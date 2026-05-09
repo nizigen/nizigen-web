@@ -6,9 +6,12 @@ import { AuthGuard } from "./common/guards/auth.guard";
 import { OwnerScopeGuard } from "./common/guards/owner-scope.guard";
 import { HttpErrorFilter } from "./common/filters/http-error.filter";
 import { AuditInterceptor } from "./common/interceptors/audit.interceptor";
+import { DashboardModule } from "./modules/dashboard/dashboard.module";
+import { LibraryModule } from "./modules/library/library.module";
+import { DetailModule } from "./modules/detail/detail.module";
 
 @Module({
-  imports: [PrismaModule, HealthModule],
+  imports: [PrismaModule, HealthModule, DashboardModule, LibraryModule, DetailModule],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: OwnerScopeGuard },
