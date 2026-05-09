@@ -13,6 +13,9 @@ import { DiscoverModule } from "./modules/discover/discover.module";
 import { CalendarModule } from "./modules/calendar/calendar.module";
 import { MineModule } from "./modules/mine/mine.module";
 import { SettingsModule } from "./modules/settings/settings.module";
+import { CircleModule } from "./modules/circle/circle.module";
+import { AlbumModule } from "./modules/album/album.module";
+import { ShareModule } from "./modules/share/share.module";
 
 @Module({
   imports: [
@@ -24,7 +27,10 @@ import { SettingsModule } from "./modules/settings/settings.module";
     DiscoverModule,
     CalendarModule,
     MineModule,
-    SettingsModule
+    SettingsModule,
+    CircleModule,
+    AlbumModule,
+    ShareModule
   ],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },

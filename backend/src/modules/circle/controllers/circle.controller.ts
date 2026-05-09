@@ -1,0 +1,24 @@
+import { Body, Controller, Delete, Get, Param, Post } from "@nestjs/common";
+import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
+import { CreateCirclePostDto } from "@/modules/circle/dto/circle-post.dto";
+import { CircleService } from "@/modules/circle/services/circle.service";
+
+@Controller("circle/posts")
+export class CircleController {
+  constructor(private readonly service: CircleService) {}
+
+  @Get()
+  async list(@CurrentUserCtx() user: CurrentUser) {
+    return { data: await this.service.list(user.userId) };
+  }
+
+  @Post()
+  async create(@CurrentUserCtx() user: CurrentUser, @Body() dto: CreateCirclePostDto) {
+    return { data: await this.service.create(user.userId, dto) };
+  }
+
+  @Delete(":id")
+  async remove(@CurrentUserCtx() user: CurrentUser, @Param("id") id: string) {
+    return { data: await this.service.remove(user.userId, id) };
+  }
+}

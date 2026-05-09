@@ -1,0 +1,40 @@
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { CreateCirclePostDto } from "@/modules/circle/dto/circle-post.dto";
+import { CircleRepository } from "@/modules/circle/repositories/circle.repository";
+
+@Injectable()
+export class CircleService {
+  constructor(private readonly repo: CircleRepository) {}
+
+  async list(ownerUserId: string) {
+    const rows = await this.repo.listPosts(ownerUserId);
+    return rows.map((row) => ({
+      id: row.id,
+      contentText: row.contentText,
+      mood: row.mood,
+      tags: row.tagsJson,
+      mediaUrls: row.media.map((m) => m.assetUrl),
+      boundItem: row.boundModule
+        ? {
+            module: row.boundModule,
+            itemId: row.boundItemId,
+            title: row.boundItemTitleSnapshot
+          }
+        : null,
+      createdAt: row.createdAt
+    }));
+  }
+
+  async create(ownerUserId: string, dto: CreateCirclePostDto) {
+    const post = await this.repo.createPost(ownerUserId, dto);
+    return { id: post.id };
+  }
+
+  async remove(ownerUserId: string, id: string) {
+    const result = await this.repo.softDeletePost(ownerUserId, id);
+    if (!result.count) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+    return { id, deleted: true };
+  }
+}
