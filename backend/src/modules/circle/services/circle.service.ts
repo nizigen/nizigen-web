@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { CreateCirclePostDto } from "@/modules/circle/dto/circle-post.dto";
+import { CreateCirclePostDto, CreateCircleShareDto } from "@/modules/circle/dto/circle-post.dto";
 import { CircleRepository } from "@/modules/circle/repositories/circle.repository";
 
 @Injectable()
@@ -36,5 +36,19 @@ export class CircleService {
       throw new NotFoundException("NOT_FOUND");
     }
     return { id, deleted: true };
+  }
+
+  async createShare(ownerUserId: string, postId: string, dto: CreateCircleShareDto) {
+    const share = await this.repo.createShareProjection(ownerUserId, postId, dto.expiresInDays ?? 7);
+    if (!share) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+
+    return {
+      postId,
+      shareId: share.shareId,
+      shareUrl: `/share/circle/${share.shareId}`,
+      expiresAt: share.expiresAt
+    };
   }
 }

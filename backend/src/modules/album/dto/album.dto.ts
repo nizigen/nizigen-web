@@ -43,3 +43,43 @@ export class CreateAlbumAssetDto {
   @IsString()
   sourceType?: string;
 }
+
+export class CreateAlbumFolderDto {
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  parentId?: string;
+
+  @IsOptional()
+  @IsString()
+  folderType?: "system" | "custom";
+
+  @IsOptional()
+  @IsString()
+  module?: "anime" | "comic" | "novel" | "game" | "goods";
+
+  @IsOptional()
+  @IsString()
+  itemId?: string;
+}
+
+export class CreateAlbumReferenceDto {
+  @IsString()
+  @IsNotEmpty()
+  folderId!: string;
+
+  @IsOptional()
+  @IsString()
+  refType?: "system" | "custom";
+
+  @IsOptional()
+  @IsString()
+  module?: "anime" | "comic" | "novel" | "game" | "goods";
+
+  @IsOptional()
+  @IsString()
+  itemId?: string;
+}

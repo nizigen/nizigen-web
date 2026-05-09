@@ -1,4 +1,5 @@
-import { IsArray, IsIn, IsOptional, IsString } from "class-validator";
+import { Type } from "class-transformer";
+import { IsArray, IsIn, IsInt, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateCirclePostDto {
   @IsOptional()
@@ -23,4 +24,12 @@ export class CreateCirclePostDto {
     itemId: string;
     title: string;
   };
+}
+
+export class CreateCircleShareDto {
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  expiresInDays?: number;
 }

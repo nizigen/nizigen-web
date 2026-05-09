@@ -1,6 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/infra/prisma/prisma.service";
-import { CreateAlbumAssetDto } from "@/modules/album/dto/album.dto";
+import {
+  CreateAlbumAssetDto,
+  CreateAlbumFolderDto,
+  CreateAlbumReferenceDto
+} from "@/modules/album/dto/album.dto";
 
 @Injectable()
 export class AlbumRepository {
@@ -13,7 +17,14 @@ export class AlbumRepository {
     });
   }
 
-  createAsset(ownerUserId: string, dto: CreateAlbumAssetDto) {
+  async createAsset(ownerUserId: string, dto: CreateAlbumAssetDto) {
+    const existing = await this.prisma.albumAsset.findFirst({
+      where: { ownerUserId, hash: dto.hash, deletedAt: null }
+    });
+    if (existing) {
+      return existing;
+    }
+
     return this.prisma.albumAsset.create({
       data: {
         ownerUserId,
@@ -49,5 +60,46 @@ export class AlbumRepository {
 
   purgeAsset(ownerUserId: string, id: string) {
     return this.prisma.albumAsset.deleteMany({ where: { id, ownerUserId } });
+  }
+
+  listFolders(ownerUserId: string) {
+    return this.prisma.albumFolder.findMany({
+      where: { ownerUserId, deletedAt: null },
+      orderBy: [{ folderType: "asc" }, { createdAt: "asc" }]
+    });
+  }
+
+  createFolder(ownerUserId: string, dto: CreateAlbumFolderDto) {
+    return this.prisma.albumFolder.create({
+      data: {
+        ownerUserId,
+        name: dto.name,
+        folderType: dto.folderType ?? "custom",
+        parentId: dto.parentId,
+        module: dto.module,
+        itemId: dto.itemId
+      }
+    });
+  }
+
+  listReferences(ownerUserId: string, assetId: string) {
+    return this.prisma.albumReference.findMany({
+      where: { ownerUserId, assetId, deletedAt: null },
+      include: { folder: true },
+      orderBy: { createdAt: "desc" }
+    });
+  }
+
+  createReference(ownerUserId: string, assetId: string, dto: CreateAlbumReferenceDto) {
+    return this.prisma.albumReference.create({
+      data: {
+        ownerUserId,
+        assetId,
+        folderId: dto.folderId,
+        refType: dto.refType ?? "custom",
+        module: dto.module,
+        itemId: dto.itemId
+      }
+    });
   }
 }

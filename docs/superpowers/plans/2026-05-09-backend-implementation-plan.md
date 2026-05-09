@@ -155,15 +155,15 @@
 - Create: `backend/src/modules/circle/*`
 
 - [x] Step 1: CRUD posts/media/tags
-- [ ] Step 2: Share payload generation API
-- [ ] Step 3: Emit outbox events for album sync
+- [x] Step 2: Share payload generation API
+- [x] Step 3: Emit outbox events for album sync
 
 ### Task B6-02: Album ingest/dedupe/reference APIs
 **Files:**
 - Create: `backend/src/modules/album/*`
 
-- [ ] Step 1: ingest job + hash dedupe
-- [ ] Step 2: reference/folder/trash APIs
+- [x] Step 1: ingest job + hash dedupe
+- [x] Step 2: reference/folder/trash APIs
 - [ ] Step 3: verify+cleanup policy handling
 
 ### Task B6-03: Public share projection + revoke
