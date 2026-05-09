@@ -190,7 +190,9 @@ Parallel lanes:
 - [x] T5-06 Circle-Album integration baseline
 - [x] T5-07 Public share projection baseline
 - [ ] T5-08 Share revoke invalidation（full behavior pending）
-- [ ] T6-01~T6-03 Hardening + Release
+- [x] T6-01 统一错误处理与降级 baseline
+- [x] T6-02 测试补齐 baseline（unit + e2e）
+- [x] T6-03 发布/回滚/监控基线文档与回归验证
 
 ## E. Detailed Task Backlog
 
