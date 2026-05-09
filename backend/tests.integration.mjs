@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { PrismaClient } from '@prisma/client';
 
 const BASE = 'http://127.0.0.1:4000/api/v1';
+const prisma = new PrismaClient();
 
 function log(msg) {
   process.stdout.write(`${msg}\n`);
@@ -159,6 +161,21 @@ async function run() {
       throw new Error(`share create failed: ${shareCreate.status} ${shareCreate.text}`);
     }
 
+    const circleOutbox = await prisma.outboxEvent.findMany({
+      where: {
+        ownerUserId: '6384e2b2-184b-4bf5-aecc-f10ca7a6563c',
+        aggregateId: postId,
+        eventType: { in: ['circle_post_created', 'circle_album_sync_requested', 'circle_share_generated'] }
+      }
+    });
+    const eventTypes = new Set(circleOutbox.map((x) => x.eventType));
+    for (const required of ['circle_post_created', 'circle_album_sync_requested', 'circle_share_generated']) {
+      if (!eventTypes.has(required)) {
+        throw new Error(`outbox missing ${required} for post ${postId}`);
+      }
+    }
+    log('[OK] circle outbox events persisted');
+
     const shareId = shareCreate.json.data.shareId;
     const publicRead = await req(`/share/circle/${shareId}`);
     if (publicRead.status !== 200 || publicRead.json?.data?.shareId !== shareId) {
@@ -208,6 +225,19 @@ async function run() {
       throw new Error(`discover import1 failed: ${import1.status} ${import1.text}`);
     }
 
+    const importRecordId = import1.json.data.importRecordId;
+    const discoverOutbox = await prisma.outboxEvent.findFirst({
+      where: {
+        ownerUserId: '6384e2b2-184b-4bf5-aecc-f10ca7a6563c',
+        aggregateId: importRecordId,
+        eventType: 'discover_imported'
+      }
+    });
+    if (!discoverOutbox) {
+      throw new Error(`outbox missing discover_imported for record ${importRecordId}`);
+    }
+    log('[OK] discover outbox event persisted');
+
     const import2 = await req('/discover/import', {
       method: 'POST',
       userId: 'alice',
@@ -225,10 +255,16 @@ async function run() {
     if (!steamHealth || typeof steamHealth.healthy !== 'boolean') {
       throw new Error(`discover source health snapshot missing: ${settings.text}`);
     }
+
+    const calendar = await req('/calendar?axis=future', { userId: 'alice' });
+    if (calendar.status !== 200 || !Array.isArray(calendar.json?.data)) {
+      throw new Error(`calendar query failed: ${calendar.status} ${calendar.text}`);
+    }
     log('[OK] discover import conflict and source health snapshot verified');
 
     log('\nIntegration checks passed.');
   } finally {
+    await prisma.$disconnect();
     server.kill('SIGTERM');
     await sleep(1000);
     if (!server.killed) {
