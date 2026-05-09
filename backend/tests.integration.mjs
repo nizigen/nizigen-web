@@ -1,0 +1,150 @@
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const BASE = 'http://127.0.0.1:4000/api/v1';
+
+function log(msg) {
+  process.stdout.write(`${msg}\n`);
+}
+
+async function waitForHealth(timeoutMs = 30000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    try {
+      const r = await fetch(`${BASE}/health`);
+      if (r.ok) return;
+    } catch {}
+    await sleep(500);
+  }
+  throw new Error('Backend not ready within timeout');
+}
+
+async function req(path, { method = 'GET', body, userId } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  if (userId) headers['x-user-id'] = userId;
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch {}
+  return { status: res.status, json, text };
+}
+
+async function run() {
+  const server = spawn('npm', ['run', 'start'], {
+    cwd: process.cwd(),
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: process.env
+  });
+
+  server.stdout.on('data', () => {});
+  server.stderr.on('data', () => {});
+
+  try {
+    await waitForHealth();
+    log('[OK] health ready');
+
+    const suffix = Date.now();
+
+    // 1) dedupe idempotency
+    const create1 = await req('/album/assets', {
+      method: 'POST',
+      userId: 'alice',
+      body: {
+        hash: `it-hash-${suffix}`,
+        storageKey: `it-k1-${suffix}`,
+        cloudProvider: 'local',
+        originalFilename: 'a.png',
+        mimeType: 'image/png',
+        sizeBytes: 100
+      }
+    });
+    if (![200, 201].includes(create1.status) || !create1.json?.data?.id) {
+      throw new Error(`create1 failed: ${create1.status} ${create1.text}`);
+    }
+
+    const create2 = await req('/album/assets', {
+      method: 'POST',
+      userId: 'alice',
+      body: {
+        hash: `it-hash-${suffix}`,
+        storageKey: `it-k2-${suffix}`,
+        cloudProvider: 'local',
+        originalFilename: 'b.png',
+        mimeType: 'image/png',
+        sizeBytes: 200
+      }
+    });
+    if (![200, 201].includes(create2.status) || create2.json?.data?.id !== create1.json.data.id) {
+      throw new Error(`dedupe failed: ${create1.text} / ${create2.text}`);
+    }
+    log('[OK] album dedupe returns same id');
+
+    // 2) owner isolation on references
+    const aliceAssetId = create1.json.data.id;
+    const bobFolder = await req('/album/assets/folders', {
+      method: 'POST',
+      userId: 'bob',
+      body: { name: `BobFolder-${suffix}` }
+    });
+    if (![200, 201].includes(bobFolder.status) || !bobFolder.json?.data?.id) {
+      throw new Error(`bob folder create failed: ${bobFolder.status} ${bobFolder.text}`);
+    }
+
+    const crossRef = await req(`/album/assets/${aliceAssetId}/references`, {
+      method: 'POST',
+      userId: 'alice',
+      body: { folderId: bobFolder.json.data.id }
+    });
+    if (crossRef.status !== 404) {
+      throw new Error(`owner isolation failed: expected 404 got ${crossRef.status} ${crossRef.text}`);
+    }
+    log('[OK] cross-owner reference blocked with 404');
+
+    // 3) duplicate reference conflict precision
+    const aliceFolder = await req('/album/assets/folders', {
+      method: 'POST',
+      userId: 'alice',
+      body: { name: `AliceFolder-${suffix}` }
+    });
+    if (![200, 201].includes(aliceFolder.status) || !aliceFolder.json?.data?.id) {
+      throw new Error(`alice folder create failed: ${aliceFolder.status} ${aliceFolder.text}`);
+    }
+
+    const ref1 = await req(`/album/assets/${aliceAssetId}/references`, {
+      method: 'POST',
+      userId: 'alice',
+      body: { folderId: aliceFolder.json.data.id }
+    });
+    if (![200, 201].includes(ref1.status)) {
+      throw new Error(`first reference create failed: ${ref1.status} ${ref1.text}`);
+    }
+
+    const ref2 = await req(`/album/assets/${aliceAssetId}/references`, {
+      method: 'POST',
+      userId: 'alice',
+      body: { folderId: aliceFolder.json.data.id }
+    });
+    if (ref2.status !== 409) {
+      throw new Error(`expected duplicate reference 409, got ${ref2.status} ${ref2.text}`);
+    }
+    log('[OK] duplicate reference returns 409');
+
+    log('\nIntegration checks passed.');
+  } finally {
+    server.kill('SIGTERM');
+    await sleep(1000);
+    if (!server.killed) {
+      server.kill('SIGKILL');
+    }
+  }
+}
+
+run().catch((error) => {
+  console.error('\nIntegration checks failed:', error.message);
+  process.exit(1);
+});
