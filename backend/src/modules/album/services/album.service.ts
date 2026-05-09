@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import {
   CreateAlbumAssetDto,
   CreateAlbumFolderDto,
@@ -12,11 +13,6 @@ export class AlbumService {
 
   async list(ownerUserId: string) {
     return this.repo.listAssets(ownerUserId);
-  }
-
-  async create(ownerUserId: string, dto: CreateAlbumAssetDto) {
-    const created = await this.repo.createAsset(ownerUserId, dto);
-    return { id: created.id };
   }
 
   async trash(ownerUserId: string, id: string) {
@@ -57,11 +53,34 @@ export class AlbumService {
   }
 
   async createReference(ownerUserId: string, assetId: string, dto: CreateAlbumReferenceDto) {
+    const [asset, folder] = await Promise.all([
+      this.repo.getAsset(ownerUserId, assetId),
+      this.repo.getFolder(ownerUserId, dto.folderId)
+    ]);
+    if (!asset || !folder) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+
     try {
       const created = await this.repo.createReference(ownerUserId, assetId, dto);
       return { id: created.id };
-    } catch {
-      throw new ConflictException("ALBUM_REFERENCE_CONFLICT");
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new ConflictException("ALBUM_REFERENCE_CONFLICT");
+      }
+      throw error;
+    }
+  }
+
+  async create(ownerUserId: string, dto: CreateAlbumAssetDto) {
+    try {
+      const created = await this.repo.createAsset(ownerUserId, dto);
+      return { id: created.id };
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new ConflictException("ALBUM_ASSET_CONFLICT");
+      }
+      throw error;
     }
   }
 }

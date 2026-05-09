@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "@/infra/prisma/prisma.service";
 import {
   CreateAlbumAssetDto,
@@ -25,23 +26,35 @@ export class AlbumRepository {
       return existing;
     }
 
-    return this.prisma.albumAsset.create({
-      data: {
-        ownerUserId,
-        createdByUserId: ownerUserId,
-        updatedByUserId: ownerUserId,
-        hash: dto.hash,
-        storageKey: dto.storageKey,
-        cloudProvider: dto.cloudProvider,
-        originalFilename: dto.originalFilename,
-        mimeType: dto.mimeType,
-        sizeBytes: dto.sizeBytes,
-        width: dto.width,
-        height: dto.height,
-        sourceType: dto.sourceType ?? "album_local_upload",
-        importedAt: new Date()
+    try {
+      return await this.prisma.albumAsset.create({
+        data: {
+          ownerUserId,
+          createdByUserId: ownerUserId,
+          updatedByUserId: ownerUserId,
+          hash: dto.hash,
+          storageKey: dto.storageKey,
+          cloudProvider: dto.cloudProvider,
+          originalFilename: dto.originalFilename,
+          mimeType: dto.mimeType,
+          sizeBytes: dto.sizeBytes,
+          width: dto.width,
+          height: dto.height,
+          sourceType: dto.sourceType ?? "album_local_upload",
+          importedAt: new Date()
+        }
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const deduped = await this.prisma.albumAsset.findFirst({
+          where: { ownerUserId, hash: dto.hash, deletedAt: null }
+        });
+        if (deduped) {
+          return deduped;
+        }
       }
-    });
+      throw error;
+    }
   }
 
   trashAsset(ownerUserId: string, id: string) {
@@ -87,6 +100,18 @@ export class AlbumRepository {
       where: { ownerUserId, assetId, deletedAt: null },
       include: { folder: true },
       orderBy: { createdAt: "desc" }
+    });
+  }
+
+  getAsset(ownerUserId: string, assetId: string) {
+    return this.prisma.albumAsset.findFirst({
+      where: { id: assetId, ownerUserId, deletedAt: null }
+    });
+  }
+
+  getFolder(ownerUserId: string, folderId: string) {
+    return this.prisma.albumFolder.findFirst({
+      where: { id: folderId, ownerUserId, deletedAt: null }
     });
   }
 
