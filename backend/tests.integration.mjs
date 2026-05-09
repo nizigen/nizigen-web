@@ -181,6 +181,52 @@ async function run() {
     }
     log('[OK] share lifecycle works (create/read/revoke/invalidate)');
 
+    // 5) discover search/import idempotency + health snapshot persistence
+    const discoverSearch = await req(`/discover/game?source=steam&q=persona-${suffix}`, {
+      userId: 'alice'
+    });
+    if (discoverSearch.status !== 200 || !Array.isArray(discoverSearch.json?.data) || discoverSearch.json.data.length === 0) {
+      throw new Error(`discover search failed: ${discoverSearch.status} ${discoverSearch.text}`);
+    }
+
+    const importPayload = {
+      module: 'game',
+      source: 'steam',
+      sourceItemId: `steam-import-${suffix}`,
+      payload: {
+        title: `Imported-${suffix}`,
+        summary: 'integration import'
+      }
+    };
+
+    const import1 = await req('/discover/import', {
+      method: 'POST',
+      userId: 'alice',
+      body: importPayload
+    });
+    if (![200, 201].includes(import1.status) || !import1.json?.data?.importRecordId) {
+      throw new Error(`discover import1 failed: ${import1.status} ${import1.text}`);
+    }
+
+    const import2 = await req('/discover/import', {
+      method: 'POST',
+      userId: 'alice',
+      body: importPayload
+    });
+    if (import2.status !== 409) {
+      throw new Error(`discover import duplicate should be 409, got ${import2.status} ${import2.text}`);
+    }
+
+    const settings = await req('/settings', { userId: 'alice' });
+    if (settings.status !== 200) {
+      throw new Error(`settings read failed: ${settings.status} ${settings.text}`);
+    }
+    const steamHealth = settings.json?.data?.discoverSources?.health?.steam;
+    if (!steamHealth || typeof steamHealth.healthy !== 'boolean') {
+      throw new Error(`discover source health snapshot missing: ${settings.text}`);
+    }
+    log('[OK] discover import conflict and source health snapshot verified');
+
     log('\nIntegration checks passed.');
   } finally {
     server.kill('SIGTERM');
