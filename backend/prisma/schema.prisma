@@ -1,0 +1,383 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ModuleType {
+  anime
+  comic
+  novel
+  game
+  goods
+}
+
+enum AxisType {
+  past
+  future
+}
+
+enum CircleMood {
+  happy
+  calm
+  sad
+  excited
+  tired
+}
+
+enum CircleVisibility {
+  private
+}
+
+enum FolderType {
+  system
+  custom
+}
+
+enum RefType {
+  system
+  custom
+}
+
+enum OutboxStatus {
+  pending
+  processing
+  done
+  failed
+}
+
+model User {
+  id        String    @id @default(uuid()) @db.Uuid
+  email     String    @unique @db.Citext
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  sessions Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  sessionToken String    @unique @map("session_token")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model ContentItem {
+  id              String     @id @default(uuid()) @db.Uuid
+  ownerUserId     String     @map("owner_user_id") @db.Uuid
+  createdByUserId String     @map("created_by_user_id") @db.Uuid
+  updatedByUserId String     @map("updated_by_user_id") @db.Uuid
+  module          ModuleType
+  title           String
+  subtitle        String?
+  status          String
+  source          String?
+  sourceItemId    String?    @map("source_item_id")
+  coverUrl        String?    @map("cover_url")
+  notes           String?
+  favorite        Boolean    @default(false)
+  metadata        Json?
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz(6)
+
+  progressRecords ProgressRecord[]
+  ratings         ItemRating[]
+  moments         ItemMoment[]
+
+  @@index([ownerUserId, module, updatedAt(sort: Desc)])
+  @@map("content_items")
+}
+
+model ProgressRecord {
+  id              String    @id @default(uuid()) @db.Uuid
+  ownerUserId     String    @map("owner_user_id") @db.Uuid
+  createdByUserId String    @map("created_by_user_id") @db.Uuid
+  updatedByUserId String    @map("updated_by_user_id") @db.Uuid
+  itemId          String    @map("item_id") @db.Uuid
+  current         Int
+  total           Int?
+  unit            String
+  status          String
+  lastProgressAt  DateTime? @map("last_progress_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  item ContentItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, itemId])
+  @@index([ownerUserId, updatedAt(sort: Desc)])
+  @@map("progress_records")
+}
+
+model ItemRating {
+  id              String    @id @default(uuid()) @db.Uuid
+  ownerUserId     String    @map("owner_user_id") @db.Uuid
+  createdByUserId String    @map("created_by_user_id") @db.Uuid
+  updatedByUserId String    @map("updated_by_user_id") @db.Uuid
+  itemId          String    @map("item_id") @db.Uuid
+  score           Decimal   @db.Decimal(3, 1)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  item ContentItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, itemId])
+  @@index([ownerUserId, updatedAt(sort: Desc)])
+  @@map("item_ratings")
+}
+
+model ItemMoment {
+  id              String      @id @default(uuid()) @db.Uuid
+  ownerUserId     String      @map("owner_user_id") @db.Uuid
+  createdByUserId String      @map("created_by_user_id") @db.Uuid
+  updatedByUserId String      @map("updated_by_user_id") @db.Uuid
+  itemId          String      @map("item_id") @db.Uuid
+  module          ModuleType
+  contentText     String?     @map("content_text")
+  moodTag         CircleMood? @map("mood_tag")
+  anchorJson      Json?       @map("anchor_json")
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  item ContentItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, module, createdAt(sort: Desc)])
+  @@map("item_moments")
+}
+
+model DiscoverImportRecord {
+  id             String     @id @default(uuid()) @db.Uuid
+  ownerUserId    String     @map("owner_user_id") @db.Uuid
+  module         ModuleType
+  source         String
+  sourceItemId   String     @map("source_item_id")
+  importedItemId String?    @map("imported_item_id") @db.Uuid
+  payloadJson    Json       @map("payload_json")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?  @map("deleted_at") @db.Timestamptz(6)
+
+  @@unique([ownerUserId, module, source, sourceItemId])
+  @@index([ownerUserId, createdAt(sort: Desc)])
+  @@map("discover_import_records")
+}
+
+model CalendarEvent {
+  id             String     @id @default(uuid()) @db.Uuid
+  ownerUserId    String     @map("owner_user_id") @db.Uuid
+  axis           AxisType
+  module         ModuleType
+  eventType      String     @map("event_type")
+  itemId         String?    @map("item_id") @db.Uuid
+  title          String
+  subtitle       String?
+  occurAt        DateTime   @map("occur_at") @db.Timestamptz(6)
+  occurDate      String     @map("occur_date")
+  source         String
+  sourceItemId   String?    @map("source_item_id")
+  payloadJson    Json?      @map("payload_json")
+  isUserAdjusted Boolean    @default(false) @map("is_user_adjusted")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?  @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([ownerUserId, axis, occurDate])
+  @@map("calendar_events")
+}
+
+model MineProfile {
+  id           String    @id @default(uuid()) @db.Uuid
+  ownerUserId  String    @unique @map("owner_user_id") @db.Uuid
+  displayName  String    @map("display_name")
+  avatarUrl    String?   @map("avatar_url")
+  headline     String
+  bio          String
+  identityTags Json      @map("identity_tags")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  @@map("mine_profiles")
+}
+
+model SettingsProfile {
+  id                  String    @id @default(uuid()) @db.Uuid
+  ownerUserId         String    @unique @map("owner_user_id") @db.Uuid
+  generalJson         Json      @map("general_json")
+  appearanceJson      Json      @map("appearance_json")
+  notificationsJson   Json      @map("notifications_json")
+  dataBackupJson      Json      @map("data_backup_json")
+  discoverSourcesJson Json      @map("discover_sources_json")
+  accountSecurityJson Json      @map("account_security_json")
+  cloudStorageJson    Json      @map("cloud_storage_json")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  @@map("settings_profiles")
+}
+
+model CirclePost {
+  id                     String           @id @default(uuid()) @db.Uuid
+  ownerUserId            String           @map("owner_user_id") @db.Uuid
+  createdByUserId        String           @map("created_by_user_id") @db.Uuid
+  updatedByUserId        String           @map("updated_by_user_id") @db.Uuid
+  contentText            String?          @map("content_text")
+  visibility             CircleVisibility @default(private)
+  mood                   CircleMood?
+  tagsJson               Json             @map("tags_json")
+  boundModule            ModuleType?      @map("bound_module")
+  boundItemId            String?          @map("bound_item_id") @db.Uuid
+  boundItemTitleSnapshot String?          @map("bound_item_title_snapshot")
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt              DateTime?        @map("deleted_at") @db.Timestamptz(6)
+
+  media CircleMedia[]
+
+  @@index([ownerUserId, createdAt(sort: Desc)])
+  @@map("circle_posts")
+}
+
+model CircleMedia {
+  id           String    @id @default(uuid()) @db.Uuid
+  ownerUserId  String    @map("owner_user_id") @db.Uuid
+  postId       String    @map("post_id") @db.Uuid
+  assetUrl     String    @map("asset_url")
+  thumbnailUrl String?   @map("thumbnail_url")
+  width        Int?
+  height       Int?
+  caption      String?
+  orderIndex   Int       @default(0) @map("order_index")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  post CirclePost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, orderIndex])
+  @@index([ownerUserId, createdAt(sort: Desc)])
+  @@map("circle_media")
+}
+
+model CircleShareProjection {
+  id          String    @id @default(uuid()) @db.Uuid
+  ownerUserId String    @map("owner_user_id") @db.Uuid
+  postId      String    @map("post_id") @db.Uuid
+  shareId     String    @unique @map("share_id")
+  shareMode   String    @map("share_mode")
+  payloadJson Json      @map("payload_json")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
+  generatedAt DateTime  @map("generated_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([ownerUserId, createdAt(sort: Desc)])
+  @@map("circle_share_projections")
+}
+
+model AlbumAsset {
+  id                 String    @id @default(uuid()) @db.Uuid
+  ownerUserId        String    @map("owner_user_id") @db.Uuid
+  createdByUserId    String    @map("created_by_user_id") @db.Uuid
+  updatedByUserId    String    @map("updated_by_user_id") @db.Uuid
+  hash               String
+  storageKey         String    @map("storage_key")
+  cloudProvider      String    @map("cloud_provider")
+  originalFilename   String    @map("original_filename")
+  mimeType           String    @map("mime_type")
+  sizeBytes          Int       @map("size_bytes")
+  width              Int?
+  height             Int?
+  caption            String?
+  sourceType         String    @map("source_type")
+  importedAt         DateTime  @map("imported_at") @db.Timestamptz(6)
+  localFileDeletedAt DateTime? @map("local_file_deleted_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  references AlbumReference[]
+
+  @@unique([ownerUserId, hash])
+  @@index([ownerUserId, createdAt(sort: Desc)])
+  @@map("album_assets")
+}
+
+model AlbumFolder {
+  id           String      @id @default(uuid()) @db.Uuid
+  ownerUserId  String      @map("owner_user_id") @db.Uuid
+  name         String
+  folderType   FolderType  @map("folder_type")
+  parentId     String?     @map("parent_id") @db.Uuid
+  module       ModuleType?
+  itemId       String?     @map("item_id") @db.Uuid
+  coverAssetId String?     @map("cover_asset_id") @db.Uuid
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  references AlbumReference[]
+
+  @@index([ownerUserId, folderType])
+  @@map("album_folders")
+}
+
+model AlbumReference {
+  id          String      @id @default(uuid()) @db.Uuid
+  ownerUserId String      @map("owner_user_id") @db.Uuid
+  assetId     String      @map("asset_id") @db.Uuid
+  folderId    String      @map("folder_id") @db.Uuid
+  refType     RefType     @map("ref_type")
+  module      ModuleType?
+  itemId      String?     @map("item_id") @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  asset  AlbumAsset  @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  folder AlbumFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, assetId, folderId])
+  @@index([ownerUserId, createdAt(sort: Desc)])
+  @@map("album_references")
+}
+
+model OutboxEvent {
+  id            String       @id @default(uuid()) @db.Uuid
+  ownerUserId   String       @map("owner_user_id") @db.Uuid
+  eventType     String       @map("event_type")
+  aggregateType String       @map("aggregate_type")
+  aggregateId   String       @map("aggregate_id") @db.Uuid
+  payloadJson   Json         @map("payload_json")
+  status        OutboxStatus @default(pending)
+  retryCount    Int          @default(0) @map("retry_count")
+  nextRetryAt   DateTime?    @map("next_retry_at") @db.Timestamptz(6)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@index([ownerUserId, createdAt(sort: Desc)])
+  @@map("outbox_events")
+}
