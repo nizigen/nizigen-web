@@ -11,9 +11,21 @@ import { LibraryModule } from "./modules/library/library.module";
 import { DetailModule } from "./modules/detail/detail.module";
 import { DiscoverModule } from "./modules/discover/discover.module";
 import { CalendarModule } from "./modules/calendar/calendar.module";
+import { MineModule } from "./modules/mine/mine.module";
+import { SettingsModule } from "./modules/settings/settings.module";
 
 @Module({
-  imports: [PrismaModule, HealthModule, DashboardModule, LibraryModule, DetailModule, DiscoverModule, CalendarModule],
+  imports: [
+    PrismaModule,
+    HealthModule,
+    DashboardModule,
+    LibraryModule,
+    DetailModule,
+    DiscoverModule,
+    CalendarModule,
+    MineModule,
+    SettingsModule
+  ],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: OwnerScopeGuard },

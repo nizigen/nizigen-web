@@ -1,0 +1,113 @@
+import { Injectable } from "@nestjs/common";
+import { MineRepository } from "@/modules/mine/repositories/mine.repository";
+import {
+  UpdateMineFavoritesDto,
+  UpdateMineProfileDto,
+  UpdateMineScopeDto,
+  UpdateMineSharePolicyDto
+} from "@/modules/mine/dto/update-mine.dto";
+
+@Injectable()
+export class MineService {
+  constructor(private readonly repo: MineRepository) {}
+
+  async getProfile(ownerUserId: string) {
+    const profile = await this.repo.getProfile(ownerUserId);
+    const settings = await this.repo.getSettings(ownerUserId);
+
+    return {
+      profile: profile
+        ? {
+            displayName: profile.displayName,
+            avatarUrl: profile.avatarUrl,
+            headline: profile.headline,
+            bio: profile.bio,
+            identityTags: profile.identityTags
+          }
+        : null,
+      sharePolicy: settings?.generalJson ?? {
+        enabled: false,
+        publicSections: [],
+        shareId: null
+      },
+      favorites: settings?.appearanceJson ?? {},
+      scope: settings?.notificationsJson ?? {}
+    };
+  }
+
+  async patchProfile(ownerUserId: string, dto: UpdateMineProfileDto) {
+    const current = await this.repo.getProfile(ownerUserId);
+    const next = await this.repo.upsertProfile(ownerUserId, {
+      displayName: dto.displayName ?? current?.displayName ?? "未命名用户",
+      avatarUrl: dto.avatarUrl ?? current?.avatarUrl ?? null,
+      headline: dto.headline ?? current?.headline ?? "ACGN User",
+      bio: dto.bio ?? current?.bio ?? "",
+      identityTags: (dto.identityTags ?? (current?.identityTags as string[] | null) ?? []) as never
+    });
+
+    return {
+      displayName: next.displayName,
+      avatarUrl: next.avatarUrl,
+      headline: next.headline,
+      bio: next.bio,
+      identityTags: next.identityTags
+    };
+  }
+
+  async patchSharePolicy(ownerUserId: string, dto: UpdateMineSharePolicyDto) {
+    const settings = await this.repo.getSettings(ownerUserId);
+    const general = (settings?.generalJson as Record<string, unknown> | null) ?? {};
+    const merged = {
+      ...general,
+      enabled: dto.enabled ?? general.enabled ?? false,
+      publicSections: dto.publicSections ?? general.publicSections ?? [],
+      shareId: dto.shareId ?? general.shareId ?? null
+    };
+
+    await this.repo.upsertSettings(ownerUserId, {
+      generalJson: merged as never,
+      appearanceJson: settings?.appearanceJson ?? {},
+      notificationsJson: settings?.notificationsJson ?? {},
+      dataBackupJson: settings?.dataBackupJson ?? {},
+      discoverSourcesJson: settings?.discoverSourcesJson ?? {},
+      accountSecurityJson: settings?.accountSecurityJson ?? {},
+      cloudStorageJson: settings?.cloudStorageJson ?? {}
+    });
+
+    return merged;
+  }
+
+  async patchFavorites(ownerUserId: string, dto: UpdateMineFavoritesDto) {
+    const settings = await this.repo.getSettings(ownerUserId);
+    const favorites = dto.favorites ?? {};
+
+    await this.repo.upsertSettings(ownerUserId, {
+      generalJson: settings?.generalJson ?? {},
+      appearanceJson: favorites as never,
+      notificationsJson: settings?.notificationsJson ?? {},
+      dataBackupJson: settings?.dataBackupJson ?? {},
+      discoverSourcesJson: settings?.discoverSourcesJson ?? {},
+      accountSecurityJson: settings?.accountSecurityJson ?? {},
+      cloudStorageJson: settings?.cloudStorageJson ?? {}
+    });
+
+    return favorites;
+  }
+
+  async patchScope(ownerUserId: string, dto: UpdateMineScopeDto) {
+    const settings = await this.repo.getSettings(ownerUserId);
+    const scope = dto.scope ?? {};
+
+    await this.repo.upsertSettings(ownerUserId, {
+      generalJson: settings?.generalJson ?? {},
+      appearanceJson: settings?.appearanceJson ?? {},
+      notificationsJson: scope as never,
+      dataBackupJson: settings?.dataBackupJson ?? {},
+      discoverSourcesJson: settings?.discoverSourcesJson ?? {},
+      accountSecurityJson: settings?.accountSecurityJson ?? {},
+      cloudStorageJson: settings?.cloudStorageJson ?? {}
+    });
+
+    return scope;
+  }
+}
