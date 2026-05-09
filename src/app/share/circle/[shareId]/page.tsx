@@ -22,7 +22,7 @@ export default async function CircleSharePage({
 
   if (!vm) {
     return (
-      <div className="space-y-3">
+      <div className="surface-base space-y-3 rounded-card p-5">
         <h1 className="text-xl font-semibold">分享内容不存在或已撤销</h1>
         <p className="text-sm text-slate-600">该页面只提供白名单字段的只读展示。</p>
       </div>
@@ -30,7 +30,7 @@ export default async function CircleSharePage({
   }
 
   return (
-    <div className="space-y-4 rounded-card border border-slate-200 bg-white p-5">
+    <div className="surface-base space-y-4 rounded-card p-5">
       <h1 className="text-xl font-semibold">圈子公开分享</h1>
       <p className="text-sm text-slate-600">shareId: {vm.shareId} · generatedAt: {vm.generatedAt}</p>
       <p className="text-sm">{vm.contentText}</p>

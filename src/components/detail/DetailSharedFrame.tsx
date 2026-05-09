@@ -5,13 +5,13 @@ import { ModuleSemanticPanel } from "@/components/detail/ModuleSemanticPanel";
 export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
   return (
     <div className="space-y-5">
-      <header className="rounded-card border border-slate-200 bg-white p-4">
+      <header className="surface-base rounded-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="text-2xl font-semibold">{vm.title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{vm.title}</h1>
             <p className="text-sm text-slate-600">{vm.subtitle ?? "无副标题"}</p>
           </div>
-          <Link href={`/library/${vm.module}`} className="focus-ring rounded-lg border border-slate-300 px-3 py-2 text-xs hover:bg-slate-100">
+          <Link href={`/library/${vm.module}`} className="focus-ring btn-secondary px-3 py-2 text-xs">
             返回 {vm.module}
           </Link>
         </div>
@@ -24,16 +24,16 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
         </div>
       </header>
 
-      <section className="rounded-card border border-slate-200 bg-white p-4">
+      <section className="surface-base rounded-card p-4">
         <h2 className="text-sm font-semibold">Progress / Status 操作区</h2>
         <p className="mt-2 text-sm text-slate-600">当前为 Wave 2.2 的语义占位实现，后续接入真实编辑状态机与保存流程。</p>
       </section>
 
-      <section className="rounded-card border border-slate-200 bg-white p-4">
+      <section className="surface-base rounded-card p-4">
         <h2 className="text-sm font-semibold">Moments（私有日记）</h2>
         <ul className="mt-2 space-y-2 text-sm text-slate-600">
           {vm.moments.map((moment) => (
-            <li key={moment.id} className="rounded-lg border border-slate-100 bg-slate-50 p-2">
+            <li key={moment.id} className="surface-soft rounded-xl p-2">
               <p>{moment.text}</p>
               {moment.anchor ? <p className="mt-1 text-xs text-slate-500">锚点: {moment.anchor}</p> : null}
             </li>
@@ -41,7 +41,7 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
         </ul>
       </section>
 
-      <section className="rounded-card border border-slate-200 bg-white p-4">
+      <section className="surface-base rounded-card p-4">
         <h2 className="text-sm font-semibold">Recommendation</h2>
         <p className="mt-2 text-sm text-slate-600">推荐来源会在 Discover adapter 接入后联动展示。</p>
       </section>

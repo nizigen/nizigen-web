@@ -43,14 +43,14 @@ export default async function LibraryCategoryPage({
     <div className="space-y-6">
       <PageHeader title={`内容库 / ${category}`} subtitle="筛选、排序、评分榜单" />
 
-      <section className="flex flex-wrap gap-2 text-xs">
-        <a className="focus-ring rounded-full border border-slate-300 px-3 py-1 hover:bg-slate-100" href={`?sort=recent_updated`}>
+      <section className="surface-base flex flex-wrap gap-2 rounded-card p-3 text-xs">
+        <a className="focus-ring chip" href={`?sort=recent_updated`}>
           最近更新
         </a>
-        <a className="focus-ring rounded-full border border-slate-300 px-3 py-1 hover:bg-slate-100" href={`?sort=title`}>
+        <a className="focus-ring chip" href={`?sort=title`}>
           标题排序
         </a>
-        <a className="focus-ring rounded-full border border-slate-300 px-3 py-1 hover:bg-slate-100" href={`?sort=rating_desc`}>
+        <a className="focus-ring chip" href={`?sort=rating_desc`}>
           评分排序
         </a>
       </section>
@@ -62,7 +62,7 @@ export default async function LibraryCategoryPage({
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <article className="rounded-card border border-slate-200 bg-white p-4">
+        <article className="surface-base rounded-card p-4">
           <h2 className="text-sm font-semibold">红榜 Top 10</h2>
           <ol className="mt-2 space-y-1 text-sm text-slate-700">
             {ranking.top10.map((item) => (
@@ -70,7 +70,7 @@ export default async function LibraryCategoryPage({
             ))}
           </ol>
         </article>
-        <article className="rounded-card border border-slate-200 bg-white p-4">
+        <article className="surface-base rounded-card p-4">
           <h2 className="text-sm font-semibold">黑榜 Bottom 10</h2>
           <ol className="mt-2 space-y-1 text-sm text-slate-700">
             {ranking.bottom10.map((item) => (

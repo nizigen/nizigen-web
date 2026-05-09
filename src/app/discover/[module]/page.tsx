@@ -28,25 +28,33 @@ export default async function DiscoverModulePage({
     <div className="space-y-5">
       <PageHeader title={`发现 / ${module}`} subtitle="来源切换、搜索、预览、导入（模块隔离）" />
 
-      <section className="flex flex-wrap gap-2">
-        {modules.map((entry) => (
-          <Link
-            key={entry}
-            href={`/discover/${entry}`}
-            className={`focus-ring rounded-full px-3 py-1 text-xs ${entry === module ? "bg-primary text-white" : "border border-slate-300 hover:bg-slate-100"}`}
-          >
-            {entry}
-          </Link>
-        ))}
+      <section className="surface-base rounded-card p-3">
+        <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-slate-500">Modules</p>
+        <div className="flex flex-wrap gap-2">
+          {modules.map((entry) => (
+            <Link
+              key={entry}
+              href={`/discover/${entry}`}
+              className={`focus-ring px-3 py-1 text-xs transition ${
+                entry === module ? "chip-active" : "chip"
+              }`}
+            >
+              {entry}
+            </Link>
+          ))}
+        </div>
       </section>
 
-      <section className="rounded-card border border-slate-200 bg-white p-4">
+      <section className="surface-base rounded-card p-4">
+        <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-slate-500">Sources</p>
         <div className="flex flex-wrap items-center gap-2">
           {vm.availableSources.map((source) => (
             <Link
               key={source}
               href={`/discover/${module}?source=${source}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}`}
-              className={`focus-ring rounded-full px-3 py-1 text-xs ${source === vm.source ? "bg-primary text-white" : "border border-slate-300 hover:bg-slate-100"}`}
+              className={`focus-ring px-3 py-1 text-xs transition ${
+                source === vm.source ? "chip-active" : "chip"
+              }`}
             >
               {source}
             </Link>
@@ -59,16 +67,19 @@ export default async function DiscoverModulePage({
             name="q"
             defaultValue={query.q ?? ""}
             placeholder="搜索标题"
-            className="focus-ring h-10 flex-1 rounded-lg border border-slate-300 px-3 text-sm"
+            className="focus-ring h-10 flex-1 rounded-full border border-white/20 bg-white/8 px-4 text-sm text-slate-100 placeholder:text-slate-400"
           />
-          <button type="submit" className="focus-ring h-10 rounded-lg bg-primary px-3 text-sm text-white hover:opacity-90">
+          <button
+            type="submit"
+            className="focus-ring btn-primary h-10 px-4 text-sm"
+          >
             搜索
           </button>
         </form>
       </section>
 
       {vm.state === "empty" ? (
-        <section className="rounded-card border border-slate-200 bg-white p-4 text-sm text-slate-600">暂无结果，请调整关键词或切换来源。</section>
+        <section className="surface-base rounded-card p-4 text-sm text-slate-600">暂无结果，请调整关键词或切换来源。</section>
       ) : (
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {vm.items.map((item) => (

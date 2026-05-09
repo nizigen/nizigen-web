@@ -5,7 +5,7 @@ export function LibraryCard({ card }: { card: LibraryCardVm }) {
   return (
     <Link
       href={`/detail/${card.module}/${card.id}`}
-      className="focus-ring block overflow-hidden rounded-card border border-slate-200 bg-white hover:shadow-card"
+      className="surface-base focus-ring block overflow-hidden rounded-card transition hover:-translate-y-0.5"
     >
       <div className="aspect-[3/4] bg-slate-100">
         {card.coverUrl ? <img src={card.coverUrl} alt={card.title} className="h-full w-full object-cover" /> : null}

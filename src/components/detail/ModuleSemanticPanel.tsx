@@ -3,7 +3,7 @@ import { ModuleType } from "@/domain/entities/common";
 export function ModuleSemanticPanel({ module }: { module: ModuleType }) {
   if (module === "anime") {
     return (
-      <section className="rounded-card border border-slate-200 bg-white p-4">
+      <section className="surface-base rounded-card p-4">
         <h3 className="text-sm font-semibold">Anime 语义</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
           <li>进度单位: episode，支持 -1/+1 与手动输入</li>
@@ -16,7 +16,7 @@ export function ModuleSemanticPanel({ module }: { module: ModuleType }) {
 
   if (module === "comic") {
     return (
-      <section className="rounded-card border border-slate-200 bg-white p-4">
+      <section className="surface-base rounded-card p-4">
         <h3 className="text-sm font-semibold">Comic 语义</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
           <li>阅读进度: volume + chapter 双控制</li>
@@ -29,7 +29,7 @@ export function ModuleSemanticPanel({ module }: { module: ModuleType }) {
 
   if (module === "novel") {
     return (
-      <section className="rounded-card border border-slate-200 bg-white p-4">
+      <section className="surface-base rounded-card p-4">
         <h3 className="text-sm font-semibold">Novel 语义</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
           <li>进度单位: volume + chapter</li>
@@ -42,7 +42,7 @@ export function ModuleSemanticPanel({ module }: { module: ModuleType }) {
 
   if (module === "game") {
     return (
-      <section className="rounded-card border border-slate-200 bg-white p-4">
+      <section className="surface-base rounded-card p-4">
         <h3 className="text-sm font-semibold">Game 语义</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
           <li>主进度为 chapter/quest 文本</li>
@@ -54,7 +54,7 @@ export function ModuleSemanticPanel({ module }: { module: ModuleType }) {
   }
 
   return (
-    <section className="rounded-card border border-slate-200 bg-white p-4">
+    <section className="surface-base rounded-card p-4">
       <h3 className="text-sm font-semibold">Goods 语义</h3>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
         <li>必填字段: character, price</li>

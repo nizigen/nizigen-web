@@ -13,9 +13,9 @@ export default function LibraryPage() {
           <Link
             key={module}
             href={`/library/${module}`}
-            className="focus-ring rounded-card border border-slate-200 bg-white p-4 hover:shadow-card"
+            className="surface-base focus-ring rounded-card p-4 transition hover:-translate-y-0.5"
           >
-            <h2 className="text-base font-semibold capitalize">{module}</h2>
+            <h2 className="text-base font-semibold capitalize tracking-tight">{module}</h2>
             <p className="mt-2 text-sm text-slate-600">条目数: {preview[module]}</p>
             <p className="mt-1 text-xs text-slate-500">进入分类页查看筛选、排序和评分榜单</p>
           </Link>

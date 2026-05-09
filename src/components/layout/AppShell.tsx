@@ -8,25 +8,28 @@ type AppShellProps = {
 
 export function AppShell({ children }: AppShellProps) {
   return (
-    <div className="min-h-screen bg-shellBg text-ink">
-      <div className="mx-auto flex w-full max-w-[1280px] gap-6 px-4 py-4 md:px-6 lg:px-8">
-        <aside className="hidden w-56 shrink-0 rounded-card bg-cardBg p-4 shadow-card lg:block">
-          <h1 className="mb-4 text-lg font-semibold">Nizigen</h1>
-          <nav className="space-y-2">
+    <div className="min-h-screen px-3 py-3 text-ink md:px-6 md:py-5">
+      <div className="mx-auto grid w-full max-w-[1800px] grid-cols-1 overflow-hidden rounded-[18px] border border-white/10 bg-[#0a0d14]/75 shadow-[0_30px_80px_rgba(0,0,0,0.45)] lg:grid-cols-[250px_1fr]">
+        <aside className="border-b border-white/10 bg-white/[0.02] p-4 lg:border-b-0 lg:border-r">
+          <h1 className="text-lg font-bold tracking-wide">
+            <span className="text-gradient">Nizigen</span>
+          </h1>
+          <p className="mb-4 mt-1 text-[10px] uppercase tracking-[0.22em] text-slate-400">workspace</p>
+          <nav className="grid gap-1.5">
             {TOP_LEVEL_NAV.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="focus-ring block rounded-lg px-3 py-2 text-sm hover:bg-slate-100"
+                className="focus-ring rounded-[10px] px-3 py-2 text-sm text-slate-300 transition hover:bg-white/[0.06] hover:text-white"
               >
                 {item.label}
               </Link>
             ))}
           </nav>
         </aside>
-        <main className="min-h-[80vh] flex-1 rounded-card bg-cardBg p-4 shadow-card md:p-6">
-          {children}
-        </main>
+        <div className="min-w-0">
+          <main className="min-h-[82vh] px-4 py-4 lg:px-6 lg:py-6">{children}</main>
+        </div>
       </div>
     </div>
   );
