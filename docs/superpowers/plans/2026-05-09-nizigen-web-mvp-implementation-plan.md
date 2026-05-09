@@ -182,7 +182,14 @@ Parallel lanes:
 - [ ] T4-04 Discover sources settings 联动 discover（full behavior pending）
 - [ ] T4-05 Backup import/export/clear-cache
 - [ ] T4-06 Cloud storage lanes
-- [ ] T5-01~T5-08 Album + Circle + Share
+- [x] T5-01 Album schema/model baseline
+- [x] T5-02 Album ingest pipeline baseline（mock）
+- [x] T5-03 Album UI baseline
+- [x] T5-04 Circle models baseline
+- [x] T5-05 Circle UI + share flow baseline
+- [x] T5-06 Circle-Album integration baseline
+- [x] T5-07 Public share projection baseline
+- [ ] T5-08 Share revoke invalidation（full behavior pending）
 - [ ] T6-01~T6-03 Hardening + Release
 
 ## E. Detailed Task Backlog

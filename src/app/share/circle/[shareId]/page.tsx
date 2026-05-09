@@ -1,13 +1,30 @@
-import { PageFallback } from "@/lib/page-fallback";
+import { getPublicShareProjection } from "@/modules/share/services/share-service";
 
 export default async function CircleSharePage({ params }: { params: Promise<{ shareId: string }> }) {
   const { shareId } = await params;
+  const vm = getPublicShareProjection(shareId);
+
+  if (!vm) {
+    return (
+      <div className="space-y-3">
+        <h1 className="text-xl font-semibold">分享内容不存在或已撤销</h1>
+        <p className="text-sm text-slate-600">该页面只提供白名单字段的只读展示。</p>
+      </div>
+    );
+  }
 
   return (
-    <PageFallback
-      title={`圈子分享 / ${shareId}`}
-      subtitle="只读公开投影视图"
-      emptyDescription="分享内容不存在、已撤销或已过期。"
-    />
+    <div className="space-y-4 rounded-card border border-slate-200 bg-white p-5">
+      <h1 className="text-xl font-semibold">圈子公开分享</h1>
+      <p className="text-sm text-slate-600">shareId: {vm.shareId} · generatedAt: {vm.generatedAt}</p>
+      <p className="text-sm">{vm.contentText}</p>
+      {vm.boundItem ? <p className="text-xs text-slate-600">关联条目: {vm.boundItem.module} / {vm.boundItem.itemTitleSnapshot}</p> : null}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {vm.media.map((entry, index) => (
+          <img key={`${entry.url}-${index}`} src={entry.url} alt="shared media" className="h-40 w-full rounded-lg object-cover" />
+        ))}
+      </div>
+      <p className="text-xs text-slate-500">白名单字段展示中（未暴露 ownerUserId/storageKey/hash/internal ids）。</p>
+    </div>
   );
 }

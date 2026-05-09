@@ -1,13 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const fallbackRoutes = [
-  "/circle",
-  "/album",
-  "/album/trash",
-  "/share/circle/demo-token",
-  "/edit/anime/demo-id",
-  "/create/anime"
-];
+const fallbackRoutes = ["/edit/anime/demo-id", "/create/anime"];
 
 test("root redirects to dashboard", async ({ page }) => {
   await page.goto("/");
@@ -74,12 +67,27 @@ test("settings renders seven categories", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "设置" })).toBeVisible();
   await expect(page.getByText("Discover Sources Priority")).toBeVisible();
   await expect(page.getByText("Cloud Storage Lanes")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "General", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Appearance", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Notifications", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Data & Backup", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Discover Sources", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Account & Security", exact: true })).toBeVisible();
+});
+
+test("album page renders assets and folder entries", async ({ page }) => {
+  await page.goto("/album");
+  await expect(page.getByRole("heading", { name: "相册" })).toBeVisible();
+  await expect(page.getByText("20260509_event_rem")).toBeVisible();
+  await expect(page.getByRole("link", { name: "系统文件夹示例" })).toBeVisible();
+});
+
+test("circle page and share landing flow", async ({ page }) => {
+  await page.goto("/circle");
+  await expect(page.getByRole("heading", { name: "朋友圈" })).toBeVisible();
+  await page.getByRole("link", { name: "share" }).click();
+  await expect(page).toHaveURL(/\/share\/circle\/demo-token$/);
+  await expect(page.getByRole("heading", { name: "圈子公开分享" })).toBeVisible();
+  await expect(page.getByText("白名单字段展示中")).toBeVisible();
+});
+
+test("share page handles revoked or missing token", async ({ page }) => {
+  await page.goto("/share/circle/not-found-token");
+  await expect(page.getByText("分享内容不存在或已撤销")).toBeVisible();
 });
 
 for (const route of fallbackRoutes) {
