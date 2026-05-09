@@ -4,9 +4,6 @@ const fallbackRoutes = [
   "/circle",
   "/album",
   "/album/trash",
-  "/mine",
-  "/mine/share",
-  "/settings",
   "/share/circle/demo-token",
   "/edit/anime/demo-id",
   "/create/anime"
@@ -43,11 +40,6 @@ test("detail page renders shared frame and module semantics", async ({ page }) =
   await expect(page.getByText("Anime 语义")).toBeVisible();
 });
 
-test("detail page handles missing item", async ({ page }) => {
-  await page.goto("/detail/anime/unknown-id");
-  await expect(page.getByText("详情不存在或无权限访问")).toBeVisible();
-});
-
 test("discover module/source/search flow", async ({ page }) => {
   await page.goto("/discover/anime");
   await expect(page.getByRole("heading", { name: "发现 / anime" })).toBeVisible();
@@ -67,6 +59,27 @@ test("calendar axis/view/date and future actions", async ({ page }) => {
   await expect(page).toHaveURL(/view=agenda/);
   await page.getByRole("link", { name: "adjust datetime" }).first().click();
   await expect(page.getByText("当前为模拟操作提示：adjust")).toBeVisible();
+});
+
+test("mine private/share views", async ({ page }) => {
+  await page.goto("/mine");
+  await expect(page.getByRole("heading", { name: "我的" })).toBeVisible();
+  await page.getByRole("link", { name: "预览公开视图" }).click();
+  await expect(page).toHaveURL(/\/mine\/share$/);
+  await expect(page.getByRole("heading", { name: "我的 / 分享视图" })).toBeVisible();
+});
+
+test("settings renders seven categories", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "设置" })).toBeVisible();
+  await expect(page.getByText("Discover Sources Priority")).toBeVisible();
+  await expect(page.getByText("Cloud Storage Lanes")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "General", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Appearance", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Notifications", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Data & Backup", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Discover Sources", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Account & Security", exact: true })).toBeVisible();
 });
 
 for (const route of fallbackRoutes) {

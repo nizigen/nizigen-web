@@ -176,7 +176,12 @@ Parallel lanes:
 - [x] T3-06 Calendar normalized model baseline
 - [x] T3-07 Calendar future sync/adjust/reset baseline
 - [x] T3-08 Calendar UI baseline
-- [ ] T4-01~T4-06 Mine + Settings
+- [x] T4-01 Mine models + share view composer（baseline）
+- [x] T4-02 Mine UI 分区保存流（baseline）
+- [x] T4-03 Settings profile + 7 panels（baseline）
+- [ ] T4-04 Discover sources settings 联动 discover（full behavior pending）
+- [ ] T4-05 Backup import/export/clear-cache
+- [ ] T4-06 Cloud storage lanes
 - [ ] T5-01~T5-08 Album + Circle + Share
 - [ ] T6-01~T6-03 Hardening + Release
 
