@@ -1,8 +1,19 @@
 import { Module } from "@nestjs/common";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { HealthModule } from "./modules/health/health.module";
 import { PrismaModule } from "./infra/prisma/prisma.module";
+import { AuthGuard } from "./common/guards/auth.guard";
+import { OwnerScopeGuard } from "./common/guards/owner-scope.guard";
+import { HttpErrorFilter } from "./common/filters/http-error.filter";
+import { AuditInterceptor } from "./common/interceptors/audit.interceptor";
 
 @Module({
-  imports: [PrismaModule, HealthModule]
+  imports: [PrismaModule, HealthModule],
+  providers: [
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: OwnerScopeGuard },
+    { provide: APP_FILTER, useClass: HttpErrorFilter },
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor }
+  ]
 })
 export class AppModule {}
