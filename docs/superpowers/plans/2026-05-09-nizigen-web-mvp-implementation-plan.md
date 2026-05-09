@@ -179,9 +179,9 @@ Parallel lanes:
 - [x] T4-01 Mine models + share view composer（baseline）
 - [x] T4-02 Mine UI 分区保存流（baseline）
 - [x] T4-03 Settings profile + 7 panels（baseline）
-- [ ] T4-04 Discover sources settings 联动 discover（full behavior pending）
-- [ ] T4-05 Backup import/export/clear-cache
-- [ ] T4-06 Cloud storage lanes
+- [x] T4-04 Discover sources settings 联动 discover（full behavior pending）
+- [x] T4-05 Backup import/export/clear-cache
+- [x] T4-06 Cloud storage lanes
 - [x] T5-01 Album schema/model baseline
 - [x] T5-02 Album ingest pipeline baseline（mock）
 - [x] T5-03 Album UI baseline
@@ -189,7 +189,7 @@ Parallel lanes:
 - [x] T5-05 Circle UI + share flow baseline
 - [x] T5-06 Circle-Album integration baseline
 - [x] T5-07 Public share projection baseline
-- [ ] T5-08 Share revoke invalidation（full behavior pending）
+- [x] T5-08 Share revoke invalidation（full behavior pending）
 - [x] T6-01 统一错误处理与降级 baseline
 - [x] T6-02 测试补齐 baseline（unit + e2e）
 - [x] T6-03 发布/回滚/监控基线文档与回归验证

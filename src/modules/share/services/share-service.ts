@@ -11,15 +11,67 @@ export type PublicCircleShareVm = {
   createdAt: string;
 };
 
+type ShareRecord = {
+  shareId: string;
+  postId: string;
+  generatedAt: string;
+  revokedAt?: string;
+};
+
+const shareRecords = new Map<string, ShareRecord>();
+
+function ensureSeedShareRecord(): void {
+  if (!shareRecords.has("demo-token")) {
+    shareRecords.set("demo-token", {
+      shareId: "demo-token",
+      postId: "post-1",
+      generatedAt: "2026-05-09"
+    });
+  }
+}
+
+export function revokePublicShare(shareId: string): boolean {
+  ensureSeedShareRecord();
+  const current = shareRecords.get(shareId);
+  if (!current || current.revokedAt) {
+    return false;
+  }
+  shareRecords.set(shareId, {
+    ...current,
+    revokedAt: new Date().toISOString()
+  });
+  return true;
+}
+
+export function isPublicShareActive(shareId: string): boolean {
+  ensureSeedShareRecord();
+  const record = shareRecords.get(shareId);
+  return Boolean(record && !record.revokedAt);
+}
+
+export function resetPublicShareStateForTests(shareId = "demo-token"): void {
+  ensureSeedShareRecord();
+  const record = shareRecords.get(shareId);
+  if (!record) {
+    return;
+  }
+  shareRecords.set(shareId, {
+    ...record,
+    revokedAt: undefined
+  });
+}
+
 export function getPublicShareProjection(shareId: string): PublicCircleShareVm | null {
+  ensureSeedShareRecord();
+  const shareRecord = shareRecords.get(shareId);
   const post = getCirclePosts()[0];
-  if (!post || shareId !== "demo-token") {
+  if (!post || !shareRecord || shareRecord.revokedAt) {
     return null;
   }
 
   return {
     shareId,
-    generatedAt: "2026-05-09",
+    generatedAt: shareRecord.generatedAt,
     contentText: post.contentText,
     media: post.mediaUrls.map((url) => ({ url })),
     mood: post.mood,

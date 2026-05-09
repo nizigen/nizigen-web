@@ -28,6 +28,12 @@ export default function CirclePage() {
               <Link href="/share/circle/demo-token" className="focus-ring rounded-lg bg-primary px-3 py-1 text-xs text-white hover:opacity-90">
                 share
               </Link>
+              <Link
+                href="/share/circle/demo-token?revoke=1"
+                className="focus-ring rounded-lg border border-rose-300 px-3 py-1 text-xs text-rose-700 hover:bg-rose-50"
+              >
+                revoke share
+              </Link>
               <Link href="/album" className="focus-ring rounded-lg border border-slate-300 px-3 py-1 text-xs hover:bg-slate-100">
                 选图/同步到相册
               </Link>

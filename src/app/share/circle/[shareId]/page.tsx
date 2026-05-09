@@ -1,7 +1,23 @@
-import { getPublicShareProjection } from "@/modules/share/services/share-service";
+import { getPublicShareProjection, resetPublicShareStateForTests } from "@/modules/share/services/share-service";
+import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 
-export default async function CircleSharePage({ params }: { params: Promise<{ shareId: string }> }) {
+type SearchParams = Promise<{ revoke?: string; reset?: string }>;
+
+export default async function CircleSharePage({
+  params,
+  searchParams
+}: {
+  params: Promise<{ shareId: string }>;
+  searchParams: SearchParams;
+}) {
   const { shareId } = await params;
+  const query = await searchParams;
+  if (query.reset === "1") {
+    resetPublicShareStateForTests(shareId);
+  }
+  if (query.revoke === "1") {
+    revokeShareById(shareId);
+  }
   const vm = getPublicShareProjection(shareId);
 
   if (!vm) {

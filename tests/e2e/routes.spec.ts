@@ -77,12 +77,21 @@ test("album page renders assets and folder entries", async ({ page }) => {
 });
 
 test("circle page and share landing flow", async ({ page }) => {
+  await page.goto("/share/circle/demo-token?reset=1");
   await page.goto("/circle");
   await expect(page.getByRole("heading", { name: "朋友圈" })).toBeVisible();
-  await page.getByRole("link", { name: "share" }).click();
+  await page.getByRole("link", { name: "share", exact: true }).click();
   await expect(page).toHaveURL(/\/share\/circle\/demo-token$/);
   await expect(page.getByRole("heading", { name: "圈子公开分享" })).toBeVisible();
   await expect(page.getByText("白名单字段展示中")).toBeVisible();
+});
+
+test("share revoke invalidates public landing immediately", async ({ page }) => {
+  await page.goto("/share/circle/demo-token?reset=1");
+  await page.goto("/circle");
+  await page.getByRole("link", { name: "revoke share" }).click();
+  await expect(page).toHaveURL(/\/share\/circle\/demo-token\?revoke=1$/);
+  await expect(page.getByText("分享内容不存在或已撤销")).toBeVisible();
 });
 
 test("share page handles revoked or missing token", async ({ page }) => {
