@@ -1,13 +1,54 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
+import { DiscoverSourceAdapter } from "@/modules/discover/adapters/discover-adapter.types";
+import {
+  AniListAdapter,
+  BangumiAdapter,
+  defaultSourceForModule,
+  IgdbAdapter,
+  ImageSearchAdapter,
+  SteamAdapter
+} from "@/modules/discover/adapters/stub-adapters";
 import { DiscoverImportDto } from "@/modules/discover/dto/discover-import.dto";
 import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
 
 @Injectable()
 export class DiscoverService {
-  constructor(private readonly repo: DiscoverRepository) {}
+  private readonly adaptersBySource: Record<string, DiscoverSourceAdapter>;
 
-  async search(ownerUserId: string, module: ModuleType, keyword?: string) {
+  constructor(
+    private readonly repo: DiscoverRepository,
+    bangumi: BangumiAdapter,
+    anilist: AniListAdapter,
+    steam: SteamAdapter,
+    igdb: IgdbAdapter,
+    imageSearch: ImageSearchAdapter
+  ) {
+    this.adaptersBySource = {
+      [bangumi.source]: bangumi,
+      [anilist.source]: anilist,
+      [steam.source]: steam,
+      [igdb.source]: igdb,
+      [imageSearch.source]: imageSearch
+    };
+  }
+
+  async search(ownerUserId: string, module: ModuleType, keyword?: string, source?: string) {
+    const sourceKey = source ?? defaultSourceForModule(module);
+    const adapter = this.adaptersBySource[sourceKey];
+    if (adapter) {
+      const r = await adapter.search({ ownerUserId, module, q: keyword, page: 1, pageSize: 20 });
+      await this.repo.saveSourceHealthSnapshot(ownerUserId, sourceKey, {
+        healthy: r.healthy,
+        latencyMs: r.latencyMs,
+        errorCode: r.errorCode,
+        at: new Date().toISOString()
+      });
+      if (r.healthy && r.hits.length > 0) {
+        return r.hits;
+      }
+    }
+
     const rows = await this.repo.searchByModule(ownerUserId, module, keyword);
     return rows.map((row) => ({
       module: row.module,

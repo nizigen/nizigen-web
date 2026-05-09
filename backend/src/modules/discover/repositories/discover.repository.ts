@@ -87,4 +87,38 @@ export class DiscoverRepository {
       return { created, record };
     });
   }
+
+  async saveSourceHealthSnapshot(ownerUserId: string, source: string, snapshot: {
+    healthy: boolean;
+    latencyMs: number;
+    at: string;
+    errorCode?: string;
+  }) {
+    const settings = await this.prisma.settingsProfile.findUnique({ where: { ownerUserId } });
+    const current = ((settings?.discoverSourcesJson as Record<string, unknown> | null) ?? {}) as Record<string, unknown>;
+    const next = {
+      ...current,
+      health: {
+        ...((current.health as Record<string, unknown> | undefined) ?? {}),
+        [source]: snapshot
+      }
+    } as Prisma.InputJsonValue;
+
+    await this.prisma.settingsProfile.upsert({
+      where: { ownerUserId },
+      create: {
+        ownerUserId,
+        generalJson: {},
+        appearanceJson: {},
+        notificationsJson: {},
+        dataBackupJson: {},
+        discoverSourcesJson: next,
+        accountSecurityJson: {},
+        cloudStorageJson: {}
+      },
+      update: {
+        discoverSourcesJson: next
+      }
+    });
+  }
 }

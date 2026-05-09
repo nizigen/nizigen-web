@@ -16,7 +16,7 @@ export class DiscoverController {
     @Query() query: DiscoverQueryDto
   ) {
     return {
-      data: await this.service.search(user.userId, module, query.q)
+      data: await this.service.search(user.userId, module, query.q, query.source)
     };
   }
 

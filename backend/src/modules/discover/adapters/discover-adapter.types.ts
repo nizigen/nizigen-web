@@ -1,0 +1,37 @@
+import { ModuleType } from "@prisma/client";
+
+export type DiscoverHit = {
+  module: ModuleType;
+  source: string;
+  sourceItemId: string;
+  title: string;
+  subtitle?: string | null;
+  coverUrl?: string | null;
+  summary?: string | null;
+  tags?: string[];
+  score?: number | null;
+  releaseDate?: string | null;
+  meta?: Record<string, unknown>;
+};
+
+export type DiscoverAdapterQuery = {
+  ownerUserId: string;
+  module: ModuleType;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+};
+
+export type DiscoverAdapterResult = {
+  source: string;
+  healthy: boolean;
+  latencyMs: number;
+  hits: DiscoverHit[];
+  errorCode?: string;
+};
+
+export interface DiscoverSourceAdapter {
+  readonly source: string;
+  search(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
+}
+

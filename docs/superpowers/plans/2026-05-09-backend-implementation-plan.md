@@ -18,10 +18,10 @@
 - Create: `backend/src/app.module.ts`
 - Create: `backend/src/modules/{auth,dashboard,library,detail,discover,calendar,mine,settings,circle,album,share}/*`
 
-- [ ] Step 1: Scaffold NestJS app with module boundaries
-- [ ] Step 2: Add global validation/error pipeline
-- [ ] Step 3: Add health endpoint `/api/v1/health`
-- [ ] Step 4: Verify boot and smoke test
+- [x] Step 1: Scaffold NestJS app with module boundaries
+- [x] Step 2: Add global validation/error pipeline
+- [x] Step 3: Add health endpoint `/api/v1/health`
+- [x] Step 4: Verify boot and smoke test
 
 ### Task B0-02: Setup Prisma + PostgreSQL connection
 **Files:**
@@ -29,9 +29,9 @@
 - Create: `backend/.env.example`
 - Create: `backend/src/infra/prisma/*`
 
-- [ ] Step 1: Configure datasource and generator
-- [ ] Step 2: Add Prisma service + lifecycle hooks
-- [ ] Step 3: Verify DB connectivity locally
+- [x] Step 1: Configure datasource and generator
+- [x] Step 2: Add Prisma service + lifecycle hooks
+- [x] Step 3: Verify DB connectivity locally
 
 ---
 
@@ -41,18 +41,18 @@
 **Files:**
 - Modify: `backend/prisma/schema.prisma`
 
-- [ ] Step 1: Add auth/content/discover/calendar tables
-- [ ] Step 2: Add mine/settings/circle/album/share tables
-- [ ] Step 3: Add outbox/audit infra tables
-- [ ] Step 4: Add unique constraints and indexes
+- [x] Step 1: Add auth/content/discover/calendar tables
+- [x] Step 2: Add mine/settings/circle/album/share tables
+- [x] Step 3: Add outbox/audit infra tables
+- [x] Step 4: Add unique constraints and indexes
 
 ### Task B1-02: Generate initial migration
 **Files:**
 - Create: `backend/prisma/migrations/*`
 
-- [ ] Step 1: Run `prisma migrate dev` for baseline
-- [ ] Step 2: Review SQL for constraints/index correctness
-- [ ] Step 3: Snapshot migration notes in docs
+- [x] Step 1: Run `prisma migrate dev` for baseline
+- [x] Step 2: Review SQL for constraints/index correctness
+- [x] Step 3: Snapshot migration notes in docs
 
 ---
 
@@ -63,17 +63,17 @@
 - Create: `backend/src/common/guards/auth.guard.ts`
 - Create: `backend/src/common/guards/owner-scope.guard.ts`
 
-- [ ] Step 1: Resolve current user from session
-- [ ] Step 2: Inject owner context into request
-- [ ] Step 3: Block cross-owner access consistently
+- [x] Step 1: Resolve current user from session
+- [x] Step 2: Inject owner context into request
+- [x] Step 3: Block cross-owner access consistently
 
 ### Task B2-02: Implement PostgreSQL RLS policies
 **Files:**
 - Create: `backend/prisma/sql/rls.sql`
 - Modify: `backend/prisma/migrations/*`
 
-- [ ] Step 1: Enable RLS on owner-scoped tables
-- [ ] Step 2: Add policies tied to `app.user_id`
+- [x] Step 1: Enable RLS on owner-scoped tables
+- [x] Step 2: Add policies tied to `app.user_id`
 - [ ] Step 3: Validate with A/B user access tests
 
 ---
@@ -85,9 +85,9 @@
 - Create: `backend/src/modules/{dashboard,library,detail}/{controller,service,repository}.ts`
 - Create: `backend/src/modules/{dashboard,library,detail}/dto/*`
 
-- [ ] Step 1: Implement GET endpoints
-- [ ] Step 2: Map DB entities to response DTOs
-- [ ] Step 3: Validate owner isolation and empty states
+- [x] Step 1: Implement GET endpoints
+- [x] Step 2: Map DB entities to response DTOs
+- [x] Step 3: Validate owner isolation and empty states
 
 ### Task B3-02: Detail write APIs
 **Files:**
@@ -106,24 +106,24 @@
 - Create: `backend/src/modules/discover/adapters/*`
 - Modify: `backend/src/modules/discover/service.ts`
 
-- [ ] Step 1: Adapter interface + bangumi/anilist/steam/igdb/image-search stubs
-- [ ] Step 2: Query + paging + error normalization
-- [ ] Step 3: Source health snapshot persistence
+- [x] Step 1: Adapter interface + bangumi/anilist/steam/igdb/image-search stubs
+- [x] Step 2: Query + paging + error normalization
+- [x] Step 3: Source health snapshot persistence
 
 ### Task B4-02: Discover import idempotency
 **Files:**
 - Modify: `backend/src/modules/discover/*`
 
-- [ ] Step 1: Enforce unique key `(owner,module,source,source_item_id)`
-- [ ] Step 2: Return conflict decision payload (update/keep)
-- [ ] Step 3: Emit outbox event `discover_imported`
+- [x] Step 1: Enforce unique key `(owner,module,source,source_item_id)`
+- [x] Step 2: Return conflict decision payload (update/keep)
+- [x] Step 3: Emit outbox event `discover_imported`
 
 ### Task B4-03: Calendar event aggregation
 **Files:**
 - Create: `backend/src/modules/calendar/*`
 
-- [ ] Step 1: Build past/future query APIs
-- [ ] Step 2: Apply future override/reset APIs
+- [x] Step 1: Build past/future query APIs
+- [x] Step 2: Apply future override/reset APIs
 - [ ] Step 3: Consume outbox events into calendar rows
 
 ---
@@ -134,7 +134,7 @@
 **Files:**
 - Create: `backend/src/modules/mine/*`
 
-- [ ] Step 1: GET/PATCH profile/favorites/scope
+- [x] Step 1: GET/PATCH profile/favorites/scope
 - [ ] Step 2: GET preview via whitelist policy
 - [ ] Step 3: Persist share policy and token metadata
 
@@ -142,9 +142,9 @@
 **Files:**
 - Create: `backend/src/modules/settings/*`
 
-- [ ] Step 1: GET/PATCH settings sections
-- [ ] Step 2: source priority persistence + discover integration
-- [ ] Step 3: cloud lane config persistence
+- [x] Step 1: GET/PATCH settings sections
+- [x] Step 2: source priority persistence + discover integration
+- [x] Step 3: cloud lane config persistence
 
 ---
 
@@ -154,7 +154,7 @@
 **Files:**
 - Create: `backend/src/modules/circle/*`
 
-- [ ] Step 1: CRUD posts/media/tags
+- [x] Step 1: CRUD posts/media/tags
 - [ ] Step 2: Share payload generation API
 - [ ] Step 3: Emit outbox events for album sync
 
@@ -170,9 +170,9 @@
 **Files:**
 - Create: `backend/src/modules/share/*`
 
-- [ ] Step 1: Build projection whitelist mapper
-- [ ] Step 2: Public readonly endpoint `/share/circle/:shareId`
-- [ ] Step 3: Revoke path invalidates projection immediately
+- [x] Step 1: Build projection whitelist mapper
+- [x] Step 2: Public readonly endpoint `/share/circle/:shareId`
+- [x] Step 3: Revoke path invalidates projection immediately
 
 ---
 
@@ -204,4 +204,3 @@
 - [ ] Step 1: migration-before-traffic procedure
 - [ ] Step 2: flag rollback procedure
 - [ ] Step 3: backup restore drill evidence
-
