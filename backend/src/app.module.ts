@@ -9,9 +9,11 @@ import { AuditInterceptor } from "./common/interceptors/audit.interceptor";
 import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { LibraryModule } from "./modules/library/library.module";
 import { DetailModule } from "./modules/detail/detail.module";
+import { DiscoverModule } from "./modules/discover/discover.module";
+import { CalendarModule } from "./modules/calendar/calendar.module";
 
 @Module({
-  imports: [PrismaModule, HealthModule, DashboardModule, LibraryModule, DetailModule],
+  imports: [PrismaModule, HealthModule, DashboardModule, LibraryModule, DetailModule, DiscoverModule, CalendarModule],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: OwnerScopeGuard },

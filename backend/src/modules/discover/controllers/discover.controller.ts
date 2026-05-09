@@ -1,0 +1,29 @@
+import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { ModuleType } from "@prisma/client";
+import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
+import { DiscoverImportDto } from "@/modules/discover/dto/discover-import.dto";
+import { DiscoverQueryDto } from "@/modules/discover/dto/discover-query.dto";
+import { DiscoverService } from "@/modules/discover/services/discover.service";
+
+@Controller("discover")
+export class DiscoverController {
+  constructor(private readonly service: DiscoverService) {}
+
+  @Get(":module")
+  async search(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module") module: ModuleType,
+    @Query() query: DiscoverQueryDto
+  ) {
+    return {
+      data: await this.service.search(user.userId, module, query.q)
+    };
+  }
+
+  @Post("import")
+  async import(@CurrentUserCtx() user: CurrentUser, @Body() dto: DiscoverImportDto) {
+    return {
+      data: await this.service.import(user.userId, dto)
+    };
+  }
+}

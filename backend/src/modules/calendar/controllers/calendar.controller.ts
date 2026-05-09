@@ -1,0 +1,36 @@
+import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { AxisType } from "@prisma/client";
+import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
+import { CalendarQueryDto } from "@/modules/calendar/dto/calendar-query.dto";
+import { CalendarService } from "@/modules/calendar/services/calendar.service";
+
+@Controller("calendar")
+export class CalendarController {
+  constructor(private readonly service: CalendarService) {}
+
+  @Get()
+  async list(@CurrentUserCtx() user: CurrentUser, @Query() query: CalendarQueryDto) {
+    const axis = (query.axis ?? "past") as AxisType;
+    return {
+      data: await this.service.list(user.userId, axis, query.date)
+    };
+  }
+
+  @Post("future/:eventId/adjust")
+  async adjust(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("eventId") eventId: string,
+    @Body() body: { occurAt: string }
+  ) {
+    return {
+      data: await this.service.adjust(user.userId, eventId, body.occurAt)
+    };
+  }
+
+  @Post("future/:eventId/reset")
+  async reset(@CurrentUserCtx() user: CurrentUser, @Param("eventId") eventId: string) {
+    return {
+      data: await this.service.reset(user.userId, eventId)
+    };
+  }
+}

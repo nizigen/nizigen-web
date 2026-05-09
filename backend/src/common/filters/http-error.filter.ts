@@ -20,6 +20,10 @@ export class HttpErrorFilter implements ExceptionFilter {
       return;
     }
 
+    // Temporary server-side logging for backend bring-up.
+    // eslint-disable-next-line no-console
+    console.error("UNHANDLED_EXCEPTION", exception);
+
     response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       error: {
         code: "INTERNAL_ERROR",
