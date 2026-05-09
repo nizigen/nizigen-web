@@ -134,6 +134,53 @@ async function run() {
     }
     log('[OK] duplicate reference returns 409');
 
+    // 4) circle share lifecycle: generate -> public read -> revoke -> not found
+    const postCreate = await req('/circle/posts', {
+      method: 'POST',
+      userId: 'alice',
+      body: {
+        contentText: `Share Post ${suffix}`,
+        mood: 'calm',
+        tags: ['integration'],
+        mediaUrls: ['https://img.example/1.jpg']
+      }
+    });
+    if (![200, 201].includes(postCreate.status) || !postCreate.json?.data?.id) {
+      throw new Error(`circle post create failed: ${postCreate.status} ${postCreate.text}`);
+    }
+
+    const postId = postCreate.json.data.id;
+    const shareCreate = await req(`/circle/posts/${postId}/share`, {
+      method: 'POST',
+      userId: 'alice',
+      body: { expiresInDays: 3 }
+    });
+    if (![200, 201].includes(shareCreate.status) || !shareCreate.json?.data?.shareId) {
+      throw new Error(`share create failed: ${shareCreate.status} ${shareCreate.text}`);
+    }
+
+    const shareId = shareCreate.json.data.shareId;
+    const publicRead = await req(`/share/circle/${shareId}`);
+    if (publicRead.status !== 200 || publicRead.json?.data?.shareId !== shareId) {
+      throw new Error(`public share read failed: ${publicRead.status} ${publicRead.text}`);
+    }
+
+    const revoke = await req(`/share/circle/post/${postId}/revoke`, {
+      method: 'POST',
+      userId: 'alice'
+    });
+    if (![200, 201].includes(revoke.status)) {
+      throw new Error(`share revoke failed: ${revoke.status} ${revoke.text}`);
+    }
+
+    const publicReadAfterRevoke = await req(`/share/circle/${shareId}`);
+    if (publicReadAfterRevoke.status !== 404) {
+      throw new Error(
+        `revoked share should be 404, got ${publicReadAfterRevoke.status} ${publicReadAfterRevoke.text}`
+      );
+    }
+    log('[OK] share lifecycle works (create/read/revoke/invalidate)');
+
     log('\nIntegration checks passed.');
   } finally {
     server.kill('SIGTERM');
