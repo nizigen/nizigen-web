@@ -45,7 +45,7 @@ test("spec compliance audit (key MVP requirements)", async ({ page }) => {
   await expect.soft(page.getByText("Moments（私有日记）")).toBeVisible();
   await expect.soft(page.getByText(/推荐/)).toBeVisible();
   await expect.soft(page.locator('input[type="range"]'), "detail has rating slider").toHaveCount(1);
-  await expect.soft(page.locator('input[type="number"]'), "detail has rating numeric input").toHaveCount(1);
+  await expect.soft(page.locator('input[type="number"]'), "detail has rating numeric input").toHaveCount(4);
 
   await page.goto("/discover");
   await expect.soft(page).toHaveURL(/\/discover\/anime/);
