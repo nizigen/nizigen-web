@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { randomUUID } from "crypto";
 import { MineRepository } from "@/modules/mine/repositories/mine.repository";
 import {
   UpdateMineFavoritesDto,
@@ -61,7 +62,9 @@ export class MineService {
       ...general,
       enabled: dto.enabled ?? general.enabled ?? false,
       publicSections: dto.publicSections ?? general.publicSections ?? [],
-      shareId: dto.shareId ?? general.shareId ?? null
+      shareId: dto.shareId ?? general.shareId ?? null,
+      shareToken: dto.enabled === false ? null : ((general.shareToken as string | undefined) ?? randomUUID()),
+      shareUpdatedAt: new Date().toISOString()
     };
 
     await this.repo.upsertSettings(ownerUserId, {
@@ -75,6 +78,28 @@ export class MineService {
     });
 
     return merged;
+  }
+
+  async getPublicPreview(ownerUserId: string) {
+    const mine = await this.getProfile(ownerUserId);
+    const policy = (mine.sharePolicy ?? {}) as { enabled?: boolean; publicSections?: string[] };
+    const sections = new Set(Array.isArray(policy.publicSections) ? policy.publicSections : []);
+    if (!policy.enabled) {
+      return { enabled: false, sections: [] as string[], payload: {} };
+    }
+
+    const payload: Record<string, unknown> = {};
+    if (sections.has("profile")) {
+      payload.profile = mine.profile;
+    }
+    if (sections.has("favorites")) {
+      payload.favorites = mine.favorites;
+    }
+    if (sections.has("scope")) {
+      payload.scope = mine.scope;
+    }
+
+    return { enabled: true, sections: [...sections], payload };
   }
 
   async patchFavorites(ownerUserId: string, dto: UpdateMineFavoritesDto) {

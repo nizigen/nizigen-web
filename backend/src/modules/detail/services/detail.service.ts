@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { DetailRepository } from "@/modules/detail/repositories/detail.repository";
+import { CreateDetailMomentDto, PatchDetailProgressDto, PatchDetailRatingDto } from "@/modules/detail/dto/detail-write.dto";
 
 @Injectable()
 export class DetailService {
@@ -34,6 +35,63 @@ export class DetailService {
         text: moment.contentText,
         anchor: moment.anchorJson
       }))
+    };
+  }
+
+  async patchProgress(ownerUserId: string, module: ModuleType, id: string, dto: PatchDetailProgressDto) {
+    const item = await this.repo.getItem(ownerUserId, module, id);
+    if (!item) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+
+    const current = await this.repo.getProgress(ownerUserId, id);
+    if (!current) {
+      const created = await this.repo.createProgress(ownerUserId, id, dto);
+      return { id: created.id, updatedAt: created.updatedAt.toISOString() };
+    }
+
+    const result = await this.repo.patchProgressWithLock(ownerUserId, id, {
+      ...dto,
+      expectedUpdatedAt: new Date(dto.expectedUpdatedAt)
+    });
+    if (!result.count) {
+      throw new ConflictException("OPTIMISTIC_LOCK_CONFLICT");
+    }
+    const next = await this.repo.getProgress(ownerUserId, id);
+    return { id: next?.id, updatedAt: next?.updatedAt.toISOString() };
+  }
+
+  async patchRating(ownerUserId: string, module: ModuleType, id: string, dto: PatchDetailRatingDto) {
+    const item = await this.repo.getItem(ownerUserId, module, id);
+    if (!item) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+
+    const current = await this.repo.getRating(ownerUserId, id);
+    if (!current) {
+      const created = await this.repo.createRating(ownerUserId, id, dto.score);
+      return { id: created.id, updatedAt: created.updatedAt.toISOString() };
+    }
+
+    const result = await this.repo.patchRatingWithLock(ownerUserId, id, dto.score, new Date(dto.expectedUpdatedAt));
+    if (!result.count) {
+      throw new ConflictException("OPTIMISTIC_LOCK_CONFLICT");
+    }
+    const next = await this.repo.getRating(ownerUserId, id);
+    return { id: next?.id, updatedAt: next?.updatedAt.toISOString() };
+  }
+
+  async createMoment(ownerUserId: string, module: ModuleType, id: string, dto: CreateDetailMomentDto) {
+    const item = await this.repo.getItem(ownerUserId, module, id);
+    if (!item) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+
+    const created = await this.repo.createMoment(ownerUserId, item, dto);
+    return {
+      id: created.id,
+      text: created.contentText,
+      anchor: created.anchorJson
     };
   }
 }

@@ -36,4 +36,9 @@ export class MineController {
   async patchScope(@CurrentUserCtx() user: CurrentUser, @Body() dto: UpdateMineScopeDto) {
     return { data: await this.service.patchScope(user.userId, dto) };
   }
+
+  @Get("share")
+  async getSharePreview(@CurrentUserCtx() user: CurrentUser) {
+    return { data: await this.service.getPublicPreview(user.userId) };
+  }
 }

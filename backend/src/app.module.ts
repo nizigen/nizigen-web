@@ -6,6 +6,8 @@ import { AuthGuard } from "./common/guards/auth.guard";
 import { OwnerScopeGuard } from "./common/guards/owner-scope.guard";
 import { HttpErrorFilter } from "./common/filters/http-error.filter";
 import { AuditInterceptor } from "./common/interceptors/audit.interceptor";
+import { TraceLogInterceptor } from "./common/interceptors/trace-log.interceptor";
+import { ObservabilityModule } from "./common/observability/observability.module";
 import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { LibraryModule } from "./modules/library/library.module";
 import { DetailModule } from "./modules/detail/detail.module";
@@ -20,6 +22,7 @@ import { ShareModule } from "./modules/share/share.module";
 @Module({
   imports: [
     PrismaModule,
+    ObservabilityModule,
     HealthModule,
     DashboardModule,
     LibraryModule,
@@ -36,7 +39,8 @@ import { ShareModule } from "./modules/share/share.module";
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: OwnerScopeGuard },
     { provide: APP_FILTER, useClass: HttpErrorFilter },
-    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor }
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: TraceLogInterceptor }
   ]
 })
 export class AppModule {}

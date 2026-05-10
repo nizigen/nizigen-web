@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { CreateCirclePostDto, CreateCircleShareDto } from "@/modules/circle/dto/circle-post.dto";
 import { CircleRepository } from "@/modules/circle/repositories/circle.repository";
+import { ObservabilityService } from "@/common/observability/observability.service";
 
 @Injectable()
 export class CircleService {
-  constructor(private readonly repo: CircleRepository) {}
+  constructor(
+    private readonly repo: CircleRepository,
+    private readonly observability: ObservabilityService
+  ) {}
 
   async list(ownerUserId: string) {
     const rows = await this.repo.listPosts(ownerUserId);
@@ -39,8 +43,10 @@ export class CircleService {
   }
 
   async createShare(ownerUserId: string, postId: string, dto: CreateCircleShareDto) {
+    this.observability.increment("share_projection_requests");
     const share = await this.repo.createShareProjection(ownerUserId, postId, dto.expiresInDays ?? 7);
     if (!share) {
+      this.observability.increment("share_projection_failures");
       throw new NotFoundException("NOT_FOUND");
     }
 

@@ -85,6 +85,28 @@ export async function runAlbumScenario({ req, suffix }) {
     throw new Error(`reference list failed: ${refsList.status} ${refsList.text}`);
   }
 
+  const verifyBeforeCleanup = await req(`/album/assets/${aliceAssetId}/verify-cleanup`, {
+    method: 'POST',
+    userId: 'alice',
+    body: {}
+  });
+  if (!okStatus(verifyBeforeCleanup.status) || verifyBeforeCleanup.json?.data?.canPurge !== false) {
+    throw new Error(`verify cleanup (before) failed: ${verifyBeforeCleanup.status} ${verifyBeforeCleanup.text}`);
+  }
+
+  const verifyAndCleanup = await req(`/album/assets/${aliceAssetId}/verify-cleanup`, {
+    method: 'POST',
+    userId: 'alice',
+    body: { cleanupDanglingReferences: true }
+  });
+  if (
+    !okStatus(verifyAndCleanup.status) ||
+    verifyAndCleanup.json?.data?.canPurge !== true ||
+    verifyAndCleanup.json?.data?.cleanedReferences < 1
+  ) {
+    throw new Error(`verify cleanup (cleanup) failed: ${verifyAndCleanup.status} ${verifyAndCleanup.text}`);
+  }
+
   const ref2 = await req(`/album/assets/${aliceAssetId}/references`, {
     method: 'POST',
     userId: 'alice',

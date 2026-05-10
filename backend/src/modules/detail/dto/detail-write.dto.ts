@@ -1,0 +1,41 @@
+import { IsDateString, IsNumber, IsObject, IsOptional, IsString, Max, Min } from "class-validator";
+
+export class PatchDetailProgressDto {
+  @IsNumber()
+  @Min(0)
+  current!: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  total?: number;
+
+  @IsString()
+  unit!: string;
+
+  @IsString()
+  status!: string;
+
+  @IsDateString()
+  expectedUpdatedAt!: string;
+}
+
+export class PatchDetailRatingDto {
+  @IsNumber()
+  @Min(0)
+  @Max(10)
+  score!: number;
+
+  @IsDateString()
+  expectedUpdatedAt!: string;
+}
+
+export class CreateDetailMomentDto {
+  @IsOptional()
+  @IsString()
+  contentText?: string;
+
+  @IsOptional()
+  @IsObject()
+  anchor?: Record<string, unknown>;
+}
