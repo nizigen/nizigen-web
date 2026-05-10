@@ -36,7 +36,7 @@ export async function submitCreateCirclePostAction(_prev: CircleFormState, formD
       mood: "calm",
       tags: ["phase5", "form"],
       mediaUrls: ["https://placehold.co/320x200"],
-      boundItem: { module: "anime", itemId: "a1", title: "地狱乐 第二季" }
+      boundItem: { module: "anime", itemId: "11111111-1111-4111-8111-111111111111", title: "地狱乐 第二季" }
     });
     revalidatePath("/circle");
     return ok("帖子已创建");

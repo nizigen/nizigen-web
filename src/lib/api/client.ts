@@ -33,7 +33,12 @@ function getBackendBaseUrl(): string {
 }
 
 function getDevUserId(): string {
-  return process.env.BACKEND_DEV_USER_ID?.trim() || "test_user_a";
+  const raw = process.env.BACKEND_DEV_USER_ID?.trim() || "test_user_a";
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(raw);
+  if (isUuid) {
+    return raw;
+  }
+  return "11111111-1111-4111-8111-111111111111";
 }
 
 export function shouldUseBackendMainPath(): boolean {

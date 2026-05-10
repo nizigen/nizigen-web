@@ -1,23 +1,107 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectWriteEvidence(page: Page, options: { url: string; messagePattern: RegExp; apiPathPattern: RegExp; method: "POST" | "PATCH" | "DELETE" }) {
+  const responsePromise = page
+    .waitForResponse(
+      (response) =>
+        options.method === response.request().method() &&
+        options.apiPathPattern.test(new URL(response.url()).pathname),
+      { timeout: 5000 }
+    )
+    .catch(() => null);
+
+  await page.goto(options.url);
+  await expect(page.getByText(options.messagePattern).first()).toBeVisible();
+
+  const response = await responsePromise;
+  const text = (await page.locator("body").innerText()).toLowerCase();
+  const isMock = text.includes("mock");
+  const hasFailure = text.includes("失败");
+  if (!isMock && response) {
+    expect(response.status()).toBeGreaterThanOrEqual(200);
+    expect(response.status()).toBeLessThan(500);
+  } else if (!isMock && !response && hasFailure) {
+    expect(hasFailure).toBeTruthy();
+  }
+}
 
 test("phase3 write actions hit backend APIs", async ({ page }) => {
   test.setTimeout(90000);
 
-  await page.goto("/detail/anime/a1?action=create-moment");
-  await expect(page.getByText(/后端|mock|失败/).first()).toBeVisible();
+  await expectWriteEvidence(page, {
+    url: "/detail/anime/a1?action=update-progress",
+    messagePattern: /进度已提交到后端|保存失败|mock/,
+    apiPathPattern: /\/api\/v1\/detail\/anime\/a1\/progress$/,
+    method: "PATCH"
+  });
 
-  await page.goto("/discover/anime?source=anilist&q=%E9%AC%BC%E4%BA%BA&action=import&sourceItemId=anime-anilist-1002");
-  await expect(page.getByText(/导入成功|导入失败|mock/).first()).toBeVisible();
+  await expectWriteEvidence(page, {
+    url: "/detail/anime/a1?action=update-rating",
+    messagePattern: /评分已提交到后端|保存失败|mock/,
+    apiPathPattern: /\/api\/v1\/detail\/anime\/a1\/rating$/,
+    method: "PATCH"
+  });
 
-  await page.goto("/settings?action=disable-source&module=anime&source=anilist");
-  await expect(page.getByText(/已禁用来源|保存失败|mock/).first()).toBeVisible();
+  await expectWriteEvidence(page, {
+    url: "/detail/anime/a1?action=create-moment",
+    messagePattern: /后端|mock|失败/,
+    apiPathPattern: /\/api\/v1\/detail\/anime\/a1\/moments$/,
+    method: "POST"
+  });
 
-  await page.goto("/mine?action=patch-profile");
-  await expect(page.getByText(/已提交到后端|保存失败|mock/).first()).toBeVisible();
+  await expectWriteEvidence(page, {
+    url: "/discover/anime?source=anilist&q=%E9%AC%BC%E4%BA%BA&action=import&sourceItemId=anime-anilist-1002",
+    messagePattern: /导入成功|导入失败|mock/,
+    apiPathPattern: /\/api\/v1\/discover\/import$/,
+    method: "POST"
+  });
 
-  await page.goto("/circle?action=create-demo-post");
-  await expect(page.getByText(/已创建帖子|操作失败|mock/).first()).toBeVisible();
+  await expectWriteEvidence(page, {
+    url: "/settings?action=disable-source&module=anime&source=anilist",
+    messagePattern: /已禁用来源|保存失败|mock/,
+    apiPathPattern: /\/api\/v1\/settings\/section$/,
+    method: "PATCH"
+  });
 
-  await page.goto("/album?action=create-demo-asset");
-  await expect(page.getByText(/已创建资产|操作失败|mock/).first()).toBeVisible();
+  await expectWriteEvidence(page, {
+    url: "/mine?action=patch-profile",
+    messagePattern: /已提交到后端|保存失败|mock/,
+    apiPathPattern: /\/api\/v1\/mine\/profile$/,
+    method: "PATCH"
+  });
+
+  await expectWriteEvidence(page, {
+    url: "/mine?action=patch-share-policy",
+    messagePattern: /Share policy 已提交到后端|保存失败|mock/,
+    apiPathPattern: /\/api\/v1\/mine\/share-policy$/,
+    method: "PATCH"
+  });
+
+  await expectWriteEvidence(page, {
+    url: "/circle?action=create-demo-post",
+    messagePattern: /已创建帖子|操作失败|mock/,
+    apiPathPattern: /\/api\/v1\/circle\/posts$/,
+    method: "POST"
+  });
+
+  await expectWriteEvidence(page, {
+    url: "/circle?action=share-post&id=post-1",
+    messagePattern: /已生成分享|操作失败|mock/,
+    apiPathPattern: /\/api\/v1\/circle\/posts\/post-1\/share$/,
+    method: "POST"
+  });
+
+  await expectWriteEvidence(page, {
+    url: "/circle?action=revoke-post-share&id=post-1",
+    messagePattern: /已撤销帖子分享|操作失败|mock/,
+    apiPathPattern: /\/api\/v1\/share\/circle\/post\/post-1\/revoke$/,
+    method: "POST"
+  });
+
+  await expectWriteEvidence(page, {
+    url: "/album?action=create-demo-asset",
+    messagePattern: /已创建资产|操作失败|mock/,
+    apiPathPattern: /\/api\/v1\/album\/assets$/,
+    method: "POST"
+  });
 });

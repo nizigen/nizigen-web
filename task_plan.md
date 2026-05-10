@@ -17,6 +17,6 @@
 - `task_plan.md`（执行追踪）
 
 ## 下一个执行动作
-1. 开始 Phase 5.2：补齐结果可视化（album references 列表、detail 冲突后重试引导），减少“仅文案反馈”。
-2. 开始 Phase 5.3：拆分并固化前后端独立 typecheck/test 命令，避免 backend 既有 TS 配置问题阻塞前端流水线。
-3. 开始 Phase 5.4：增加服务端请求证据层（日志/埋点断言），补足 server-component 下的请求级可审计性。
+1. 验证并收敛 CI：确保新增前后端独立 workflow 在远端稳定运行。
+2. 完成 Phase 5 关账：更新覆盖矩阵与阶段结论，标记 Phase 5 完成。
+3. 视需要增加 `server action` 级别审计日志断言，进一步强化“服务端请求证据”。

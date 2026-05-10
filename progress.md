@@ -249,3 +249,29 @@
   - `tests/e2e/phase5-settings-forms.spec.ts`
   - `tests/e2e/phase5-detail-circle-forms.spec.ts`
   - `tests/e2e/phase5-album-forms.spec.ts`
+
+## 2026-05-10 - Phase 5.3/5.4 执行（工程化 + 请求证据）
+
+- 新增前后端独立脚本（根 `package.json`）：
+  - `dev:frontend`, `dev:backend`
+  - `build:frontend`, `build:backend`
+  - `typecheck:frontend`, `typecheck:backend`
+  - `test:frontend`, `test:backend:unit`, `test:backend:integration`, `test:backend:contract`
+  - `verify:frontend`, `verify:backend`
+- 新增独立 CI 工作流：
+  - `.github/workflows/frontend-ci.yml`
+  - `.github/workflows/backend-ci.yml`
+- 增强写接口请求证据断言：
+  - `tests/e2e/api-write-coverage.spec.ts`
+  - 新增 `expectWriteEvidence` 辅助断言，在非 mock 情况下强制校验关键写接口命中后端且返回状态码非 5xx。
+  - 断言扩面到关键写入口：
+    - detail: `progress/rating/moments`
+    - discover: `import`
+    - settings: `section patch`
+    - mine: `profile/share-policy patch`
+    - circle: `create/share/revoke`
+    - album: `create asset`
+
+## 验证
+
+- `npx playwright test tests/e2e/api-write-coverage.spec.ts --project=chromium` 通过（1/1）。

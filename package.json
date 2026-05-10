@@ -4,12 +4,24 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:frontend": "next dev",
+    "dev:backend": "npm --prefix backend run dev",
     "build": "next build",
+    "build:frontend": "next build",
+    "build:backend": "npm --prefix backend run build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "typecheck:frontend": "tsc --noEmit -p tsconfig.frontend.json",
+    "typecheck:backend": "npm --prefix backend run typecheck",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:frontend": "vitest run",
+    "test:backend:unit": "npm --prefix backend run test:unit",
+    "test:backend:integration": "npm --prefix backend run test:integration",
+    "test:backend:contract": "npm --prefix backend run test:contract",
+    "verify:frontend": "npm run typecheck:frontend && npm run test:frontend",
+    "verify:backend": "npm run typecheck:backend && npm run test:backend:unit && npm run test:backend:integration && npm run test:backend:contract"
   },
   "dependencies": {
     "@fontsource/noto-sans-sc": "^5.2.9",
