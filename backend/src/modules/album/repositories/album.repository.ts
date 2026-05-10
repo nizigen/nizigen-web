@@ -109,6 +109,19 @@ export class AlbumRepository {
     });
   }
 
+  countReferences(ownerUserId: string, assetId: string) {
+    return this.prisma.albumReference.count({
+      where: { ownerUserId, assetId, deletedAt: null }
+    });
+  }
+
+  cleanupReferences(ownerUserId: string, assetId: string) {
+    return this.prisma.albumReference.updateMany({
+      where: { ownerUserId, assetId, deletedAt: null },
+      data: { deletedAt: new Date() }
+    });
+  }
+
   getFolder(ownerUserId: string, folderId: string) {
     return this.prisma.albumFolder.findFirst({
       where: { id: folderId, ownerUserId, deletedAt: null }

@@ -31,4 +31,90 @@ export class DetailRepository {
       take: 20
     });
   }
+
+  patchProgressWithLock(ownerUserId: string, itemId: string, input: {
+    current: number;
+    total?: number;
+    unit: string;
+    status: string;
+    expectedUpdatedAt: Date;
+  }) {
+    return this.prisma.progressRecord.updateMany({
+      where: {
+        ownerUserId,
+        itemId,
+        deletedAt: null,
+        updatedAt: input.expectedUpdatedAt
+      },
+      data: {
+        current: input.current,
+        total: input.total,
+        unit: input.unit,
+        status: input.status,
+        updatedByUserId: ownerUserId
+      }
+    });
+  }
+
+  createProgress(ownerUserId: string, itemId: string, input: {
+    current: number;
+    total?: number;
+    unit: string;
+    status: string;
+  }) {
+    return this.prisma.progressRecord.create({
+      data: {
+        ownerUserId,
+        createdByUserId: ownerUserId,
+        updatedByUserId: ownerUserId,
+        itemId,
+        current: input.current,
+        total: input.total,
+        unit: input.unit,
+        status: input.status,
+        lastProgressAt: new Date()
+      }
+    });
+  }
+
+  patchRatingWithLock(ownerUserId: string, itemId: string, score: number, expectedUpdatedAt: Date) {
+    return this.prisma.itemRating.updateMany({
+      where: {
+        ownerUserId,
+        itemId,
+        deletedAt: null,
+        updatedAt: expectedUpdatedAt
+      },
+      data: {
+        score,
+        updatedByUserId: ownerUserId
+      }
+    });
+  }
+
+  createRating(ownerUserId: string, itemId: string, score: number) {
+    return this.prisma.itemRating.create({
+      data: {
+        ownerUserId,
+        createdByUserId: ownerUserId,
+        updatedByUserId: ownerUserId,
+        itemId,
+        score
+      }
+    });
+  }
+
+  createMoment(ownerUserId: string, item: { id: string; module: ModuleType }, input: { contentText?: string; anchor?: unknown }) {
+    return this.prisma.itemMoment.create({
+      data: {
+        ownerUserId,
+        createdByUserId: ownerUserId,
+        updatedByUserId: ownerUserId,
+        itemId: item.id,
+        module: item.module,
+        contentText: input.contentText,
+        anchorJson: (input.anchor ?? null) as never
+      }
+    });
+  }
 }

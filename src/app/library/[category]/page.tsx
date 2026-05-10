@@ -55,6 +55,20 @@ export default async function LibraryCategoryPage({
         </a>
       </section>
 
+      <section className="surface-base flex flex-wrap gap-2 rounded-card p-3 text-xs">
+        <span className="chip-active">status</span>
+        <a className="focus-ring chip" href="?status=in_progress">in_progress</a>
+        <a className="focus-ring chip" href="?status=completed">completed</a>
+        <span className="chip-active">tags</span>
+        <a className="focus-ring chip" href="?tag=热血">热血</a>
+        <a className="focus-ring chip" href="?tag=剧情">剧情</a>
+        <span className="chip-active">score range</span>
+        <a className="focus-ring chip" href="?minScore=8">{">= 8.0"}</a>
+        <a className="focus-ring chip" href="?maxScore=7.5">{"<= 7.5"}</a>
+        <span className="chip-active">year</span>
+        <a className="focus-ring chip" href="?year=2025">2025</a>
+      </section>
+
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
           <LibraryCard key={card.id} card={card} />

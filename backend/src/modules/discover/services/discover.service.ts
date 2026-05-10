@@ -11,6 +11,7 @@ import {
 } from "@/modules/discover/adapters/stub-adapters";
 import { DiscoverImportDto } from "@/modules/discover/dto/discover-import.dto";
 import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
+import { ObservabilityService } from "@/common/observability/observability.service";
 
 @Injectable()
 export class DiscoverService {
@@ -18,6 +19,7 @@ export class DiscoverService {
 
   constructor(
     private readonly repo: DiscoverRepository,
+    private readonly observability: ObservabilityService,
     bangumi: BangumiAdapter,
     anilist: AniListAdapter,
     steam: SteamAdapter,
@@ -34,18 +36,26 @@ export class DiscoverService {
   }
 
   async search(ownerUserId: string, module: ModuleType, keyword?: string, source?: string) {
+    this.observability.increment("discover_requests");
     const sourceKey = source ?? defaultSourceForModule(module);
     const adapter = this.adaptersBySource[sourceKey];
     if (adapter) {
-      const r = await adapter.search({ ownerUserId, module, q: keyword, page: 1, pageSize: 20 });
-      await this.repo.saveSourceHealthSnapshot(ownerUserId, sourceKey, {
-        healthy: r.healthy,
-        latencyMs: r.latencyMs,
-        errorCode: r.errorCode,
-        at: new Date().toISOString()
-      });
-      if (r.healthy && r.hits.length > 0) {
-        return r.hits;
+      try {
+        const r = await adapter.search({ ownerUserId, module, q: keyword, page: 1, pageSize: 20 });
+        await this.repo.saveSourceHealthSnapshot(ownerUserId, sourceKey, {
+          healthy: r.healthy,
+          latencyMs: r.latencyMs,
+          errorCode: r.errorCode,
+          at: new Date().toISOString()
+        });
+        if (!r.healthy) {
+          this.observability.increment("discover_failures");
+        }
+        if (r.healthy && r.hits.length > 0) {
+          return r.hits;
+        }
+      } catch {
+        this.observability.increment("discover_failures");
       }
     }
 

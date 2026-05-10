@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
+import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class CreateAlbumAssetDto {
   @IsString()
@@ -82,4 +82,10 @@ export class CreateAlbumReferenceDto {
   @IsOptional()
   @IsString()
   itemId?: string;
+}
+
+export class VerifyCleanupPolicyDto {
+  @IsOptional()
+  @IsBoolean()
+  cleanupDanglingReferences?: boolean;
 }

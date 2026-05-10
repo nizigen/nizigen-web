@@ -3,7 +3,8 @@ import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.de
 import {
   CreateAlbumAssetDto,
   CreateAlbumFolderDto,
-  CreateAlbumReferenceDto
+  CreateAlbumReferenceDto,
+  VerifyCleanupPolicyDto
 } from "@/modules/album/dto/album.dto";
 import { AlbumService } from "@/modules/album/services/album.service";
 
@@ -58,5 +59,14 @@ export class AlbumController {
     @Body() dto: CreateAlbumReferenceDto
   ) {
     return { data: await this.service.createReference(user.userId, id, dto) };
+  }
+
+  @Post(":id/verify-cleanup")
+  async verifyCleanup(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("id") id: string,
+    @Body() dto: VerifyCleanupPolicyDto
+  ) {
+    return { data: await this.service.verifyCleanupPolicy(user.userId, id, dto) };
   }
 }

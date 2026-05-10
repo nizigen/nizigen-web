@@ -74,7 +74,7 @@
 
 - [x] Step 1: Enable RLS on owner-scoped tables
 - [x] Step 2: Add policies tied to `app.user_id`
-- [ ] Step 3: Validate with A/B user access tests
+- [x] Step 3: Validate with A/B user access tests
 
 ---
 
@@ -93,9 +93,9 @@
 **Files:**
 - Modify: `backend/src/modules/detail/*`
 
-- [ ] Step 1: Implement PATCH detail/progress/rating
-- [ ] Step 2: Implement POST moments
-- [ ] Step 3: Add optimistic-lock conflict handling
+- [x] Step 1: Implement PATCH detail/progress/rating
+- [x] Step 2: Implement POST moments
+- [x] Step 3: Add optimistic-lock conflict handling
 
 ---
 
@@ -124,7 +124,7 @@
 
 - [x] Step 1: Build past/future query APIs
 - [x] Step 2: Apply future override/reset APIs
-- [ ] Step 3: Consume outbox events into calendar rows
+- [x] Step 3: Consume outbox events into calendar rows
 
 ---
 
@@ -135,8 +135,8 @@
 - Create: `backend/src/modules/mine/*`
 
 - [x] Step 1: GET/PATCH profile/favorites/scope
-- [ ] Step 2: GET preview via whitelist policy
-- [ ] Step 3: Persist share policy and token metadata
+- [x] Step 2: GET preview via whitelist policy
+- [x] Step 3: Persist share policy and token metadata
 
 ### Task B5-02: Settings APIs
 **Files:**
@@ -164,7 +164,7 @@
 
 - [x] Step 1: ingest job + hash dedupe
 - [x] Step 2: reference/folder/trash APIs
-- [ ] Step 3: verify+cleanup policy handling
+- [x] Step 3: verify+cleanup policy handling
 
 ### Task B6-03: Public share projection + revoke
 **Files:**
@@ -183,24 +183,24 @@
 - Create: `backend/src/common/observability/*`
 - Create: `backend/src/common/audit/*`
 
-- [ ] Step 1: Structured logs with `traceId/ownerUserId/module`
-- [ ] Step 2: Metrics for source/upload/share failures
-- [ ] Step 3: Alert thresholds from release guide
+- [x] Step 1: Structured logs with `traceId/ownerUserId/module`
+- [x] Step 2: Metrics for source/upload/share failures
+- [x] Step 3: Alert thresholds from release guide
 
 ### Task B7-02: Test matrix
 **Files:**
 - Create: `backend/tests/{unit,integration,contract}/*`
 - Modify: `tests/e2e/*` (frontend against real backend)
 
-- [ ] Step 1: Unit tests for guards/services/mappers
-- [ ] Step 2: Integration tests for module APIs + DB
-- [ ] Step 3: Contract tests for share whitelist/no-leak
-- [ ] Step 4: Playwright E2E end-to-end with real backend
+- [x] Step 1: Unit tests for guards/services/mappers
+- [x] Step 2: Integration tests for module APIs + DB
+- [x] Step 3: Contract tests for share whitelist/no-leak
+- [x] Step 4: Playwright E2E end-to-end with real backend
 
 ### Task B7-03: Rollout and rollback drills
 **Files:**
 - Create: `backend/docs/release-runbook.md`
 
-- [ ] Step 1: migration-before-traffic procedure
-- [ ] Step 2: flag rollback procedure
-- [ ] Step 3: backup restore drill evidence
+- [x] Step 1: migration-before-traffic procedure
+- [x] Step 2: flag rollback procedure
+- [x] Step 3: backup restore drill evidence
