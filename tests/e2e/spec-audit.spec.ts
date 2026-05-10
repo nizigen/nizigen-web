@@ -11,8 +11,8 @@ test("spec compliance audit (key MVP requirements)", async ({ page }) => {
     "/album",
     "/mine",
     "/settings",
-    "/share/circle/demo-token?reset=1",
-    "/detail/anime/a1",
+    "/share/circle/share-11111111-1111-4111-8111-111111111199?reset=1",
+    "/detail/anime/11111111-1111-4111-8111-111111111111",
     "/edit/anime/demo-id",
     "/create/anime"
   ];
@@ -40,7 +40,7 @@ test("spec compliance audit (key MVP requirements)", async ({ page }) => {
   await expect.soft(page.getByText(/score range/i), "library has score range filter").toBeVisible();
   await expect.soft(page.getByText(/year/i), "library has year filter").toBeVisible();
 
-  await page.goto("/detail/anime/a1");
+  await page.goto("/detail/anime/11111111-1111-4111-8111-111111111111");
   await expect.soft(page.getByText("Progress / Status 操作区")).toBeVisible();
   await expect.soft(page.getByText("Moments（私有日记）")).toBeVisible();
   await expect.soft(page.getByText(/推荐/)).toBeVisible();

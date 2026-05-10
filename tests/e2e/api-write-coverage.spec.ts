@@ -29,23 +29,23 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
   test.setTimeout(90000);
 
   await expectWriteEvidence(page, {
-    url: "/detail/anime/a1?action=update-progress",
+    url: "/detail/anime/11111111-1111-4111-8111-111111111111?action=update-progress",
     messagePattern: /进度已提交到后端|保存失败|mock/,
-    apiPathPattern: /\/api\/v1\/detail\/anime\/a1\/progress$/,
+    apiPathPattern: /\/api\/v1\/detail\/anime\/11111111-1111-4111-8111-111111111111\/progress$/,
     method: "PATCH"
   });
 
   await expectWriteEvidence(page, {
-    url: "/detail/anime/a1?action=update-rating",
+    url: "/detail/anime/11111111-1111-4111-8111-111111111111?action=update-rating",
     messagePattern: /评分已提交到后端|保存失败|mock/,
-    apiPathPattern: /\/api\/v1\/detail\/anime\/a1\/rating$/,
+    apiPathPattern: /\/api\/v1\/detail\/anime\/11111111-1111-4111-8111-111111111111\/rating$/,
     method: "PATCH"
   });
 
   await expectWriteEvidence(page, {
-    url: "/detail/anime/a1?action=create-moment",
+    url: "/detail/anime/11111111-1111-4111-8111-111111111111?action=create-moment",
     messagePattern: /后端|mock|失败/,
-    apiPathPattern: /\/api\/v1\/detail\/anime\/a1\/moments$/,
+    apiPathPattern: /\/api\/v1\/detail\/anime\/11111111-1111-4111-8111-111111111111\/moments$/,
     method: "POST"
   });
 
@@ -85,16 +85,16 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
   });
 
   await expectWriteEvidence(page, {
-    url: "/circle?action=share-post&id=post-1",
+    url: "/circle?action=share-post&id=11111111-1111-4111-8111-111111111112",
     messagePattern: /已生成分享|操作失败|mock/,
-    apiPathPattern: /\/api\/v1\/circle\/posts\/post-1\/share$/,
+    apiPathPattern: /\/api\/v1\/circle\/posts\/11111111-1111-4111-8111-111111111112\/share$/,
     method: "POST"
   });
 
   await expectWriteEvidence(page, {
-    url: "/circle?action=revoke-post-share&id=post-1",
+    url: "/circle?action=revoke-post-share&id=11111111-1111-4111-8111-111111111112",
     messagePattern: /已撤销帖子分享|操作失败|mock/,
-    apiPathPattern: /\/api\/v1\/share\/circle\/post\/post-1\/revoke$/,
+    apiPathPattern: /\/api\/v1\/share\/circle\/post\/11111111-1111-4111-8111-111111111112\/revoke$/,
     method: "POST"
   });
 

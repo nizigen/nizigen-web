@@ -13,12 +13,12 @@ export type CirclePostVm = {
 
 const posts: CirclePostVm[] = [
   {
-    id: "post-1",
+    id: "11111111-1111-4111-8111-111111111112",
     contentText: "今天把地狱乐补到 EP7，节奏很稳。",
     mood: "excited",
     tags: ["追番", "周末"],
     mediaUrls: ["https://placehold.co/320x200"],
-    boundItem: { module: "anime", itemId: "a1", title: "地狱乐 第二季" },
+    boundItem: { module: "anime", itemId: "11111111-1111-4111-8111-111111111111", title: "地狱乐 第二季" },
     createdAt: "2026-05-09"
   }
 ];

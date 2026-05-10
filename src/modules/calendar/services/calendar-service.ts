@@ -23,7 +23,7 @@ const events: CalendarEventVm[] = [
     title: "地狱乐 第二季 进度更新",
     occurAt: "2026-05-08T19:30:00+08:00",
     occurDate: "2026-05-08",
-    mappedDetailPath: "/detail/anime/a1",
+    mappedDetailPath: "/detail/anime/11111111-1111-4111-8111-111111111111",
     source: "internal"
   },
   {
@@ -33,7 +33,7 @@ const events: CalendarEventVm[] = [
     title: "蓝色监狱 新增 Moment",
     occurAt: "2026-05-08T21:30:00+08:00",
     occurDate: "2026-05-08",
-    mappedDetailPath: "/detail/comic/c1",
+    mappedDetailPath: "/detail/comic/11111111-1111-4111-8111-111111111113",
     source: "internal"
   },
   {
@@ -43,7 +43,7 @@ const events: CalendarEventVm[] = [
     title: "地狱乐 第二季 airing_release",
     occurAt: "2026-05-10T18:00:00+08:00",
     occurDate: "2026-05-10",
-    mappedDetailPath: "/detail/anime/a1",
+    mappedDetailPath: "/detail/anime/11111111-1111-4111-8111-111111111111",
     source: "bangumi"
   },
   {
@@ -53,7 +53,7 @@ const events: CalendarEventVm[] = [
     title: "蓝色监狱 chapter_release",
     occurAt: "2026-05-10T21:00:00+08:00",
     occurDate: "2026-05-10",
-    mappedDetailPath: "/detail/comic/c1",
+    mappedDetailPath: "/detail/comic/11111111-1111-4111-8111-111111111113",
     source: "bangumi",
     isUserAdjusted: true
   }

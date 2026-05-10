@@ -22,11 +22,13 @@ type ShareRecord = {
 
 const shareRecords = new Map<string, ShareRecord>();
 
+const DEFAULT_SHARE_ID = "share-11111111-1111-4111-8111-111111111199";
+
 function ensureSeedShareRecord(): void {
-  if (!shareRecords.has("demo-token")) {
-    shareRecords.set("demo-token", {
-      shareId: "demo-token",
-      postId: "post-1",
+  if (!shareRecords.has(DEFAULT_SHARE_ID)) {
+    shareRecords.set(DEFAULT_SHARE_ID, {
+      shareId: DEFAULT_SHARE_ID,
+      postId: "11111111-1111-4111-8111-111111111112",
       generatedAt: "2026-05-09"
     });
   }
@@ -51,7 +53,7 @@ export function isPublicShareActive(shareId: string): boolean {
   return Boolean(record && !record.revokedAt);
 }
 
-export function resetPublicShareStateForTests(shareId = "demo-token"): void {
+export function resetPublicShareStateForTests(shareId = DEFAULT_SHARE_ID): void {
   ensureSeedShareRecord();
   const record = shareRecords.get(shareId);
   if (!record) {

@@ -74,8 +74,8 @@ export default async function AlbumPage({ searchParams }: { searchParams: Search
         </div>
         <AlbumGlobalForms />
         <div className="mt-2 flex flex-wrap gap-2">
-          <Link href="/album/system/anime/a1" className="focus-ring btn-secondary px-3 py-2 text-xs">系统文件夹示例</Link>
-          <Link href="/album/custom/f1" className="focus-ring btn-secondary px-3 py-2 text-xs">自定义文件夹示例</Link>
+          <Link href="/album/system/anime/11111111-1111-4111-8111-111111111111" className="focus-ring btn-secondary px-3 py-2 text-xs">系统文件夹示例</Link>
+          <Link href="/album/custom/11111111-1111-4111-8111-111111111114" className="focus-ring btn-secondary px-3 py-2 text-xs">自定义文件夹示例</Link>
           <Link href="/album/trash" className="focus-ring btn-secondary px-3 py-2 text-xs">回收站</Link>
         </div>
       </section>

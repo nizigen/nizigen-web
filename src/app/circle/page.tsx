@@ -35,11 +35,11 @@ export default async function CirclePage({ searchParams }: { searchParams: Searc
               </Link>
             ) : null}
             <div className="mt-3 flex gap-2">
-              <Link href="/share/circle/demo-token" className="focus-ring btn-primary px-3 py-1 text-xs">
+              <Link href={`/circle?action=share-post&id=${post.id}`} className="focus-ring btn-primary px-3 py-1 text-xs">
                 share
               </Link>
               <Link
-                href="/share/circle/demo-token?revoke=1"
+                href={`/circle?action=revoke-post-share&id=${post.id}`}
                 className="focus-ring rounded-full border border-rose-300 bg-rose-50/70 px-3 py-1 text-xs text-rose-700 hover:bg-rose-100"
               >
                 revoke share

@@ -4,7 +4,7 @@ const now = new Date().toISOString();
 
 export const mockItems: ContentItem[] = [
   {
-    id: "a1",
+    id: "11111111-1111-4111-8111-111111111111",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
@@ -19,7 +19,7 @@ export const mockItems: ContentItem[] = [
     favorite: true
   },
   {
-    id: "a2",
+    id: "11111111-1111-4111-8111-111111111121",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
@@ -32,7 +32,7 @@ export const mockItems: ContentItem[] = [
     tags: ["mystery"]
   },
   {
-    id: "c1",
+    id: "11111111-1111-4111-8111-111111111113",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
@@ -43,7 +43,7 @@ export const mockItems: ContentItem[] = [
     tags: ["sports"]
   },
   {
-    id: "n1",
+    id: "11111111-1111-4111-8111-111111111131",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
@@ -54,7 +54,7 @@ export const mockItems: ContentItem[] = [
     tags: ["fantasy", "travel"]
   },
   {
-    id: "g1",
+    id: "11111111-1111-4111-8111-111111111141",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
@@ -65,7 +65,7 @@ export const mockItems: ContentItem[] = [
     tags: ["jrpg"]
   },
   {
-    id: "gd1",
+    id: "11111111-1111-4111-8111-111111111151",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
@@ -79,11 +79,11 @@ export const mockItems: ContentItem[] = [
 
 export const mockProgress: ProgressRecord[] = [
   {
-    id: "p-a1",
+    id: "11111111-1111-4111-8111-111111111211",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
-    itemId: "a1",
+    itemId: "11111111-1111-4111-8111-111111111111",
     current: 6,
     total: 12,
     unit: "episode",
@@ -91,11 +91,11 @@ export const mockProgress: ProgressRecord[] = [
     lastProgressAt: now
   },
   {
-    id: "p-c1",
+    id: "11111111-1111-4111-8111-111111111213",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
-    itemId: "c1",
+    itemId: "11111111-1111-4111-8111-111111111113",
     current: 85,
     total: 120,
     unit: "chapter",
@@ -106,35 +106,35 @@ export const mockProgress: ProgressRecord[] = [
 
 export const mockRatings: ItemRating[] = [
   {
-    id: "r-a1",
+    id: "11111111-1111-4111-8111-111111111311",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
-    itemId: "a1",
+    itemId: "11111111-1111-4111-8111-111111111111",
     score: 8.6
   },
   {
-    id: "r-a2",
+    id: "11111111-1111-4111-8111-111111111321",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
-    itemId: "a2",
+    itemId: "11111111-1111-4111-8111-111111111121",
     score: 7.9
   },
   {
-    id: "r-c1",
+    id: "11111111-1111-4111-8111-111111111313",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
-    itemId: "c1",
+    itemId: "11111111-1111-4111-8111-111111111113",
     score: 8.2
   },
   {
-    id: "r-g1",
+    id: "11111111-1111-4111-8111-111111111341",
     ownerUserId: "test_user_a",
     createdAt: now,
     updatedAt: now,
-    itemId: "g1",
+    itemId: "11111111-1111-4111-8111-111111111141",
     score: 9.0
   }
 ];

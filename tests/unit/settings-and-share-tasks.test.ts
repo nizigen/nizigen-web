@@ -59,9 +59,9 @@ describe("T4 and T5 unfinished tasks", () => {
   });
 
   it("T5-08: revoked share becomes immediately inaccessible", () => {
-    expect(getPublicShareProjection("demo-token")).not.toBeNull();
-    const revokeResult = revokeShareById("demo-token");
+    expect(getPublicShareProjection("share-11111111-1111-4111-8111-111111111199")).not.toBeNull();
+    const revokeResult = revokeShareById("share-11111111-1111-4111-8111-111111111199");
     expect(revokeResult.revoked).toBe(true);
-    expect(getPublicShareProjection("demo-token")).toBeNull();
+    expect(getPublicShareProjection("share-11111111-1111-4111-8111-111111111199")).toBeNull();
   });
 });
