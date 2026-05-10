@@ -1,9 +1,9 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
+import { AniListAdapter } from "@/modules/discover/adapters/anilist-adapter";
+import { BangumiAdapter } from "@/modules/discover/adapters/bangumi-adapter";
 import { DiscoverSourceAdapter } from "@/modules/discover/adapters/discover-adapter.types";
 import {
-  AniListAdapter,
-  BangumiAdapter,
   defaultSourceForModule,
   IgdbAdapter,
   ImageSearchAdapter,
@@ -38,6 +38,7 @@ export class DiscoverService {
   async search(ownerUserId: string, module: ModuleType, keyword?: string, source?: string) {
     this.observability.increment("discover_requests");
     const sourceKey = source ?? defaultSourceForModule(module);
+    const shouldForceSourceResults = sourceKey === "anilist" && (module === "anime" || module === "comic");
     const adapter = this.adaptersBySource[sourceKey];
     if (adapter) {
       try {
@@ -51,11 +52,17 @@ export class DiscoverService {
         if (!r.healthy) {
           this.observability.increment("discover_failures");
         }
+        if (shouldForceSourceResults) {
+          return r.hits;
+        }
         if (r.healthy && r.hits.length > 0) {
           return r.hits;
         }
       } catch {
         this.observability.increment("discover_failures");
+        if (shouldForceSourceResults) {
+          return [];
+        }
       }
     }
 

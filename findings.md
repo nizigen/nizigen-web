@@ -38,3 +38,13 @@
 3. Settings 的 section-patch 是“整段覆盖”语义，表单 action 需要先读取当前 payload 再做最小合并，避免误覆盖其他字段。
 4. Detail 当前仍使用“当前时间戳”作为 optimistic lock 的 expectedUpdatedAt，存在高概率冲突；后续应引入真实 `updatedAt` 字段并随详情读取返回。
 5. Album 的资产级写入口较多（trash/restore/purge/ref/verify/refs），表单化后更适合继续做聚合结果视图，否则页面会出现过多离散反馈文本。
+
+## Phase 6 AniList 关键发现
+
+1. AniList 在本项目规格里只对应 `anime` 与 `comic` 两类 metadata source，不应扩写到 `novel/game/goods`。
+2. 只在前端禁用 mock 回退是不够的；后端 `discover.service` 也会在 adapter 失败时回退到 `contentItem`，同样会制造“像是真的”假象。
+3. 现有 Discover 导入覆盖曾依赖 stub 生成的固定 `sourceItemId`；一旦改成真实源，自动化必须改成“先搜索、再点击导入”的路径。
+4. AniList 实际可稳定提供：
+   - `anime` 搜索结果（例如 `鬼人` -> `anilist-143598`）
+   - `comic` 搜索结果（例如 `鬼` -> `anilist-43204`）
+   推荐态与导入入库仍需要继续做 MCP/DB 证据闭环。

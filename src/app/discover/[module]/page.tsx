@@ -26,6 +26,8 @@ export default async function DiscoverModulePage({
       ? await runDiscoverImportAction(module as ModuleType, query.sourceItemId, query.source, query.q)
       : null;
   const vm = await getDiscoverVm(module as ModuleType, query.source, query.q);
+  const keyword = query.q?.trim() ?? "";
+  const isSearching = keyword.length > 0;
 
   return (
     <div className="space-y-5 pb-4">
@@ -48,24 +50,31 @@ export default async function DiscoverModulePage({
           ))}
         </div>
 
-        <form className="mt-3 flex items-center gap-3" action={`/discover/${module}`} method="get">
+        <form className="mt-4 flex items-center gap-3" action={`/discover/${module}`} method="get">
           <input type="hidden" name="source" value={vm.source} />
-          <div className="flex h-11 flex-1 items-center rounded-full bg-white/6 px-4 text-slate-400">
-            <span className="mr-2 text-base">⌕</span>
+          <div className="flex h-12 flex-1 items-center rounded-full border border-white/10 bg-gradient-to-b from-[#2b2f39] to-[#1d2129] px-4 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_10px_30px_rgba(0,0,0,0.35)]">
             <input
               name="q"
               defaultValue={query.q ?? ""}
-              placeholder="搜索标题"
-              className="focus-ring w-full bg-transparent text-sm text-slate-100 placeholder:text-slate-400"
+              placeholder="有问题，尽管问"
+              className="h-full w-full bg-transparent text-[16px] leading-none text-slate-100 outline-none placeholder:text-slate-400"
             />
           </div>
           <button
             type="submit"
-            className="focus-ring flex h-11 min-w-16 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-orange-400 px-3 text-sm font-semibold text-white"
+            className="flex h-12 min-w-20 items-center justify-center rounded-full border border-white/15 bg-white/10 px-4 text-sm font-semibold text-slate-100 outline-none transition hover:bg-white/15 focus-visible:border-white/40"
             aria-label="搜索"
           >
             搜索
           </button>
+          {isSearching ? (
+            <Link
+              href={`/discover/${module}?source=${vm.source}`}
+              className="flex h-12 min-w-20 items-center justify-center rounded-full border border-white/15 bg-white/10 px-3 text-xs font-medium text-slate-100 outline-none transition hover:bg-white/15 focus-visible:border-white/40"
+            >
+              返回推荐
+            </Link>
+          ) : null}
         </form>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -83,7 +92,7 @@ export default async function DiscoverModulePage({
         </div>
       </section>
 
-      {vm.items.length > 0 ? (
+      {!isSearching && vm.items.length > 0 ? (
         <section className="overflow-hidden rounded-2xl bg-[#1f2638]/45">
           <div className="aspect-[16/8] bg-slate-900/50">
             {vm.items[0]?.coverUrl ? (
@@ -94,8 +103,10 @@ export default async function DiscoverModulePage({
       ) : null}
 
       <section className="flex items-end justify-between">
-        <h2 className="text-3xl font-semibold tracking-tight text-white">热门推荐</h2>
-        <span className="text-lg text-slate-400">查看更多</span>
+        <h2 className="text-3xl font-semibold tracking-tight text-white">
+          {isSearching ? `关键词结果：${keyword}` : "热门推荐"}
+        </h2>
+        <span className="text-lg text-slate-400">{isSearching ? `共 ${vm.items.length} 条` : "查看更多"}</span>
       </section>
 
       {vm.state === "empty" ? (

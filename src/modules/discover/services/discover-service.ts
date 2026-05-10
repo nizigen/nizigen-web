@@ -31,28 +31,38 @@ export async function getDiscoverVm(module: ModuleType, source?: string, keyword
   const fallbackSources = availableSources.length > 0 ? availableSources : adapterSources;
   const preferredSource = getDiscoverPreferredSource(module, source);
   const activeSource = fallbackSources.includes(preferredSource) ? preferredSource : fallbackSources[0];
+  const shouldForceRemoteResults = activeSource === "anilist" && (module === "anime" || module === "comic");
 
   let items: DiscoverItem[] = [];
   let state: DiscoverState = "ready";
   try {
     if (shouldUseBackendMainPath()) {
       const remoteItems = await fetchDiscoverItems(module, activeSource, keyword);
-      const normalizedKeyword = keyword?.trim().toLowerCase();
-      const hasKeywordMatch = normalizedKeyword
-        ? remoteItems.some((item) => item.title.toLowerCase().includes(normalizedKeyword))
-        : remoteItems.length > 0;
-
-      if (remoteItems.length === 0 || (normalizedKeyword && !hasKeywordMatch)) {
-        items = await getDiscoverItemsFromMock(module, activeSource, keyword);
-      } else {
+      if (shouldForceRemoteResults) {
         items = remoteItems;
+      } else {
+        const normalizedKeyword = keyword?.trim().toLowerCase();
+        const hasKeywordMatch = normalizedKeyword
+          ? remoteItems.some((item) => item.title.toLowerCase().includes(normalizedKeyword))
+          : remoteItems.length > 0;
+
+        if (remoteItems.length === 0 || (normalizedKeyword && !hasKeywordMatch)) {
+          items = await getDiscoverItemsFromMock(module, activeSource, keyword);
+        } else {
+          items = remoteItems;
+        }
       }
     } else {
       items = await getDiscoverItemsFromMock(module, activeSource, keyword);
     }
   } catch {
-    items = await getDiscoverItemsFromMock(module, activeSource, keyword);
-    state = "error";
+    if (shouldForceRemoteResults) {
+      items = [];
+      state = "error";
+    } else {
+      items = await getDiscoverItemsFromMock(module, activeSource, keyword);
+      state = "error";
+    }
   }
 
   return {

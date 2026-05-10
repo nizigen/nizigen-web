@@ -11,12 +11,13 @@
 - [x] Phase 3 写接口全接入
 - [x] Phase 4 全量覆盖验证
 - [ ] Phase 5 交互与工程化收敛
+- [ ] Phase 6 AniList 真实接入（anime/comic）
 
 ## 本次计划产物
 - `IMPLEMENTATION_PLAN.md`（完整实施计划）
 - `task_plan.md`（执行追踪）
 
 ## 下一个执行动作
-1. 验证并收敛 CI：确保新增前后端独立 workflow 在远端稳定运行。
-2. 完成 Phase 5 关账：更新覆盖矩阵与阶段结论，标记 Phase 5 完成。
-3. 视需要增加 `server action` 级别审计日志断言，进一步强化“服务端请求证据”。
+1. 完成 Phase 6 剩余验证：AniList `anime/comic` 的推荐态、搜索态、导入入库 MCP 闭环。
+2. 更新 AniList 相关覆盖矩阵与手工验证文档，补齐 DB 证据。
+3. 回到 Phase 5 关账：验证并收敛 CI，更新阶段结论。

@@ -38,7 +38,7 @@ test("discover module/source/search flow", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "发现 / anime" })).toBeVisible();
   await page.goto("/discover/anime?source=anilist");
   await expect(page).toHaveURL(/source=anilist/);
-  await page.getByPlaceholder("搜索标题").fill("鬼人");
+  await page.getByPlaceholder("有问题，尽管问").fill("鬼人");
   await page.getByRole("button", { name: "搜索" }).click();
   await expect(page.getByRole("heading", { name: /鬼人/ }).first()).toBeVisible();
 });
@@ -79,14 +79,14 @@ test("album page renders assets and folder entries", async ({ page }) => {
 test("circle page and share landing flow", async ({ page }) => {
   await page.goto("/circle");
   await expect(page.getByRole("heading", { name: "朋友圈" })).toBeVisible();
-  await page.getByRole("link", { name: "share", exact: true }).click();
+  await page.getByRole("link", { name: "share", exact: true }).first().click();
   await expect(page).toHaveURL(/\/circle\?action=share-post&id=/);
   await expect(page.getByText(/已生成分享|操作失败|mock/).first()).toBeVisible();
 });
 
 test("share revoke invalidates public landing immediately", async ({ page }) => {
   await page.goto("/circle");
-  await page.getByRole("link", { name: "revoke share" }).click();
+  await page.getByRole("link", { name: "revoke share" }).first().click();
   await expect(page).toHaveURL(/\/circle\?action=revoke-post-share&id=/);
   await expect(page.getByText(/已撤销帖子分享|操作失败|mock/).first()).toBeVisible();
 });

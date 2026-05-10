@@ -44,16 +44,6 @@ abstract class BaseStubDiscoverAdapter implements DiscoverSourceAdapter {
 }
 
 @Injectable()
-export class BangumiAdapter extends BaseStubDiscoverAdapter {
-  readonly source = "bangumi";
-}
-
-@Injectable()
-export class AniListAdapter extends BaseStubDiscoverAdapter {
-  readonly source = "anilist";
-}
-
-@Injectable()
 export class SteamAdapter extends BaseStubDiscoverAdapter {
   readonly source = "steam";
 }
@@ -71,11 +61,14 @@ export class ImageSearchAdapter extends BaseStubDiscoverAdapter {
 export function defaultSourceForModule(module: ModuleType): string {
   switch (module) {
     case "anime":
+    case "comic":
+    case "novel":
+    case "goods":
       return "bangumi";
     case "game":
       return "steam";
     default:
-      return "anilist";
+      return "bangumi";
   }
 }
 

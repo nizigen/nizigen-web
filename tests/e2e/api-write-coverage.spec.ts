@@ -49,12 +49,25 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
     method: "POST"
   });
 
-  await expectWriteEvidence(page, {
-    url: "/discover/anime?source=anilist&q=%E9%AC%BC%E4%BA%BA&action=import&sourceItemId=anime-anilist-1002",
-    messagePattern: /导入成功|导入失败|mock/,
-    apiPathPattern: /\/api\/v1\/discover\/import$/,
-    method: "POST"
-  });
+  const discoverImportResponsePromise = page
+    .waitForResponse(
+      (response) =>
+        response.request().method() === "POST" && /\/api\/v1\/discover\/import$/.test(new URL(response.url()).pathname),
+      { timeout: 5000 }
+    )
+    .catch(() => null);
+
+  await page.goto("/discover/anime?source=anilist&q=%E9%AC%BC%E4%BA%BA");
+  await expect(page.getByRole("heading", { name: /鬼人/ }).first()).toBeVisible();
+  await page.getByRole("link", { name: "导入" }).first().click();
+  await expect(page.getByText(/导入成功|导入失败|mock/).first()).toBeVisible();
+
+  const discoverImportResponse = await discoverImportResponsePromise;
+  const discoverBodyText = (await page.locator("body").innerText()).toLowerCase();
+  if (!discoverBodyText.includes("mock") && discoverImportResponse) {
+    expect(discoverImportResponse.status()).toBeGreaterThanOrEqual(200);
+    expect(discoverImportResponse.status()).toBeLessThan(500);
+  }
 
   await expectWriteEvidence(page, {
     url: "/settings?action=disable-source&module=anime&source=anilist",

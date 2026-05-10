@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
+import { AniListAdapter } from "@/modules/discover/adapters/anilist-adapter";
+import { BangumiAdapter } from "@/modules/discover/adapters/bangumi-adapter";
 import {
-  AniListAdapter,
-  BangumiAdapter,
   IgdbAdapter,
   ImageSearchAdapter,
   SteamAdapter
