@@ -1,3 +1,6 @@
+import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
+import { adjustCalendarFutureEvent, fetchCalendarEvents, resetCalendarFutureEvent } from "@/modules/calendar/api/calendar-api";
+
 export type CalendarAxis = "past" | "future";
 
 export type CalendarEventVm = {
@@ -56,6 +59,57 @@ const events: CalendarEventVm[] = [
   }
 ];
 
-export function getCalendarEvents(axis: CalendarAxis, date?: string): CalendarEventVm[] {
+function getCalendarEventsFromSeed(axis: CalendarAxis, date?: string): CalendarEventVm[] {
   return events.filter((event) => event.axis === axis && (!date || event.occurDate === date));
+}
+
+export async function getCalendarEvents(axis: CalendarAxis, date?: string): Promise<CalendarEventVm[]> {
+  if (!shouldUseBackendMainPath()) {
+    return getCalendarEventsFromSeed(axis, date);
+  }
+
+  try {
+    const remote = await fetchCalendarEvents(axis, date);
+    if (remote.length === 0) {
+      return getCalendarEventsFromSeed(axis, date);
+    }
+    return remote.map((event) => ({
+      ...event,
+      mappedDetailPath: event.mappedDetailPath
+    }));
+  } catch {
+    return getCalendarEventsFromSeed(axis, date);
+  }
+}
+
+function formatCalendarWriteError(error: unknown): string {
+  if (error instanceof ApiClientError) {
+    return `操作失败: ${error.code ?? error.message}`;
+  }
+  return "操作失败: UNKNOWN_ERROR";
+}
+
+export async function runCalendarWriteAction(action?: string, eventId?: string): Promise<string | null> {
+  if (!action || !eventId) {
+    return null;
+  }
+
+  if (!shouldUseBackendMainPath()) {
+    return `当前为 mock 模式：${action} ${eventId}`;
+  }
+
+  try {
+    if (action === "adjust") {
+      await adjustCalendarFutureEvent(eventId, new Date(Date.now() + 15 * 60 * 1000).toISOString());
+      return `已提交 adjust: ${eventId}`;
+    }
+    if (action === "reset") {
+      await resetCalendarFutureEvent(eventId);
+      return `已提交 reset: ${eventId}`;
+    }
+  } catch (error) {
+    return formatCalendarWriteError(error);
+  }
+
+  return null;
 }

@@ -1,4 +1,6 @@
 import { ModuleType } from "@/domain/entities/common";
+import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
+import { fetchHealthMetrics, fetchHealthStatus, fetchSettingsPayload, patchSettingsSection, type HealthMetricsApi, type HealthStatusApi } from "@/modules/settings/api/settings-api";
 import { getLocalStoreSnapshot, getLocalValue, removeLocalValue, setLocalValue } from "@/storage/local/local-store";
 
 export type SettingsCategory =
@@ -61,6 +63,22 @@ export type SettingsVm = {
   categories: Array<{ key: SettingsCategory; label: string; summary: string }>;
   discoverSourcePriority: Record<"anime" | "comic" | "novel" | "game" | "goods", string[]>;
   cloudStorage: CloudStorageConfig;
+};
+
+export type SettingsHealthVm = {
+  status: string;
+  timestamp: string;
+};
+
+export type SettingsMetricsVm = {
+  counters: Record<string, number>;
+  alerts: Record<string, boolean>;
+};
+
+export type SettingsPageVm = {
+  vm: SettingsVm;
+  health: SettingsHealthVm | null;
+  metrics: SettingsMetricsVm | null;
 };
 
 function buildDefaultDiscoverSourceSettings(): DiscoverSourceSettings {
@@ -258,4 +276,190 @@ export function getSettingsVm(): SettingsVm {
     discoverSourcePriority,
     cloudStorage: getCloudStorageConfig()
   };
+}
+
+function mapHealthVm(raw: HealthStatusApi): SettingsHealthVm {
+  return {
+    status: raw.status,
+    timestamp: raw.timestamp
+  };
+}
+
+function mapMetricsVm(raw: HealthMetricsApi): SettingsMetricsVm {
+  return {
+    counters: raw.counters ?? {},
+    alerts: raw.alerts ?? {}
+  };
+}
+
+function normalizeRemoteDiscoverSources(raw: unknown): DiscoverSourceSettings | null {
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+
+  const defaults = buildDefaultDiscoverSourceSettings();
+  const modules: DiscoverModule[] = ["anime", "comic", "novel", "game", "goods"];
+  const typed = raw as Record<string, unknown>;
+
+  const next: DiscoverSourceSettings = {
+    anime: { ...defaults.anime },
+    comic: { ...defaults.comic },
+    novel: { ...defaults.novel },
+    game: { ...defaults.game },
+    goods: { ...defaults.goods }
+  };
+
+  for (const module of modules) {
+    const modulePayload = typed[module];
+    if (!modulePayload || typeof modulePayload !== "object") {
+      continue;
+    }
+    const source = modulePayload as Record<string, unknown>;
+    const requestedPriority = Array.isArray(source.priority) ? source.priority.filter((item): item is string => typeof item === "string") : [];
+    const enabledRaw = source.enabled && typeof source.enabled === "object" ? (source.enabled as Record<string, unknown>) : {};
+    const normalizedPriority = normalizePriority(module, requestedPriority);
+
+    next[module] = {
+      priority: normalizedPriority,
+      enabled: Object.fromEntries(
+        normalizedPriority.map((entry) => [entry, enabledRaw[entry] === undefined ? true : Boolean(enabledRaw[entry])])
+      )
+    };
+  }
+
+  return next;
+}
+
+function normalizeRemoteCloudStorage(raw: unknown): CloudStorageConfig | null {
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+
+  const payload = raw as Record<string, unknown>;
+  const normalProvidersRaw = Array.isArray(payload.normalProviders) ? payload.normalProviders : [];
+  const normalProviders = normalProvidersRaw.filter((provider): provider is CloudNormalProvider => provider === "quark" || provider === "baidu");
+  const nsfwProvider = typeof payload.nsfwProvider === "string" ? payload.nsfwProvider : undefined;
+
+  return {
+    normalProviders: normalProviders.length > 0 ? normalProviders : ["quark"],
+    nsfwProvider,
+    defaultNormalTarget:
+      payload.defaultNormalTarget === "quark" || payload.defaultNormalTarget === "baidu"
+        ? payload.defaultNormalTarget
+        : normalProviders[0] ?? "quark",
+    defaultNsfwTarget: typeof payload.defaultNsfwTarget === "string" ? payload.defaultNsfwTarget : nsfwProvider,
+    classificationPolicy: "normal_default_manual_nsfw"
+  };
+}
+
+export async function getSettingsPageVm(): Promise<SettingsPageVm> {
+  const localVm = getSettingsVm();
+  if (!shouldUseBackendMainPath()) {
+    return { vm: localVm, health: null, metrics: null };
+  }
+
+  try {
+    const [settingsResult, healthResult, metricsResult] = await Promise.allSettled([
+      fetchSettingsPayload(),
+      fetchHealthStatus(),
+      fetchHealthMetrics()
+    ]);
+
+    const remoteSettings = settingsResult.status === "fulfilled" ? settingsResult.value : null;
+    const remoteDiscover = normalizeRemoteDiscoverSources(remoteSettings?.discoverSources);
+    const remoteCloud = normalizeRemoteCloudStorage(remoteSettings?.cloudStorage);
+
+    const vm: SettingsVm = {
+      ...localVm,
+      discoverSourcePriority: remoteDiscover
+        ? {
+            anime: [...remoteDiscover.anime.priority],
+            comic: [...remoteDiscover.comic.priority],
+            novel: [...remoteDiscover.novel.priority],
+            game: [...remoteDiscover.game.priority],
+            goods: [...remoteDiscover.goods.priority]
+          }
+        : localVm.discoverSourcePriority,
+      cloudStorage: remoteCloud ?? localVm.cloudStorage
+    };
+
+    return {
+      vm,
+      health: healthResult.status === "fulfilled" ? mapHealthVm(healthResult.value) : null,
+      metrics: metricsResult.status === "fulfilled" ? mapMetricsVm(metricsResult.value) : null
+    };
+  } catch {
+    return { vm: localVm, health: null, metrics: null };
+  }
+}
+
+function formatSettingsWriteError(error: unknown): string {
+  if (error instanceof ApiClientError) {
+    return `保存失败: ${error.code ?? error.message}`;
+  }
+  return "保存失败: UNKNOWN_ERROR";
+}
+
+async function patchSettingsSectionIfNeeded(
+  section: "discoverSources" | "cloudStorage",
+  payload: Record<string, unknown>
+): Promise<void> {
+  if (!shouldUseBackendMainPath()) {
+    return;
+  }
+
+  await patchSettingsSection({
+    section,
+    payload
+  });
+}
+
+export async function runSettingsWriteAction(
+  action?: string,
+  module?: DiscoverModule,
+  source?: string,
+  provider?: string
+): Promise<string | null> {
+  if (!action) {
+    return null;
+  }
+
+  try {
+    if (action === "disable-source" && module && source) {
+      setDiscoverSourceEnabled(module, source, false);
+      await patchSettingsSectionIfNeeded("discoverSources", getDiscoverSourceSettings() as Record<string, unknown>);
+      return `已禁用来源: ${module}/${source}`;
+    }
+    if (action === "enable-source" && module && source) {
+      setDiscoverSourceEnabled(module, source, true);
+      await patchSettingsSectionIfNeeded("discoverSources", getDiscoverSourceSettings() as Record<string, unknown>);
+      return `已启用来源: ${module}/${source}`;
+    }
+    if (action === "prefer-source" && module && source) {
+      const current = getDiscoverSourceSettings()[module].priority;
+      updateDiscoverSourcePriority(module, [source, ...current.filter((entry) => entry !== source)]);
+      await patchSettingsSectionIfNeeded("discoverSources", getDiscoverSourceSettings() as Record<string, unknown>);
+      return `已调整优先级: ${module}/${source} 置顶`;
+    }
+    if (action === "backup-clear-cache") {
+      clearSettingsCache();
+      return "已清理 settings 本地缓存";
+    }
+    if (action === "backup-import-demo") {
+      const exported = exportSettingsBackupJson();
+      const summary = importSettingsBackupJson(exported);
+      await patchSettingsSectionIfNeeded("discoverSources", getDiscoverSourceSettings() as Record<string, unknown>);
+      await patchSettingsSectionIfNeeded("cloudStorage", getCloudStorageConfig() as unknown as Record<string, unknown>);
+      return `导入完成：created=${summary.created} updated=${summary.updated} skipped=${summary.skipped}`;
+    }
+    if (action === "set-nsfw-provider") {
+      setCloudNsfwProvider(provider);
+      await patchSettingsSectionIfNeeded("cloudStorage", getCloudStorageConfig() as unknown as Record<string, unknown>);
+      return provider ? `已绑定 NSFW provider: ${provider}` : "已解绑 NSFW provider";
+    }
+  } catch (error) {
+    return formatSettingsWriteError(error);
+  }
+
+  return null;
 }

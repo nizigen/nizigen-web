@@ -1,3 +1,5 @@
+import { shouldUseBackendMainPath } from "@/lib/api/client";
+import { fetchPublicCircleShare } from "@/modules/share/api/share-api";
 import { getCirclePosts } from "@/modules/circle/services/circle-service";
 
 export type PublicCircleShareVm = {
@@ -84,4 +86,43 @@ export function getPublicShareProjection(shareId: string): PublicCircleShareVm |
       : undefined,
     createdAt: post.createdAt
   };
+}
+
+type GetPublicShareProjectionOptions = {
+  preferLocal?: boolean;
+};
+
+export async function getPublicShareProjectionForPage(
+  shareId: string,
+  options: GetPublicShareProjectionOptions = {}
+): Promise<PublicCircleShareVm | null> {
+  if (options.preferLocal || !shouldUseBackendMainPath()) {
+    return getPublicShareProjection(shareId);
+  }
+
+  try {
+    const remote = await fetchPublicCircleShare(shareId);
+    const post = remote.payload?.post;
+    if (!post?.contentText) {
+      return getPublicShareProjection(shareId);
+    }
+
+    return {
+      shareId: remote.shareId,
+      generatedAt: remote.generatedAt,
+      contentText: post.contentText,
+      media: (post.media ?? []).map((entry) => ({ url: entry.url })),
+      mood: post.mood ?? undefined,
+      tags: post.tags ?? [],
+      boundItem: post.boundItem
+        ? {
+            module: post.boundItem.module,
+            itemTitleSnapshot: post.boundItem.title
+          }
+        : undefined,
+      createdAt: post.createdAt ?? remote.generatedAt
+    };
+  } catch {
+    return getPublicShareProjection(shareId);
+  }
 }

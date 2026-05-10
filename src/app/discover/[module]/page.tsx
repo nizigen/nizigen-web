@@ -2,11 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DiscoverResultCard } from "@/components/discover/DiscoverResultCard";
 import { ModuleType } from "@/domain/entities/common";
-import { getDiscoverVm } from "@/modules/discover/services/discover-service";
+import { getDiscoverVm, runDiscoverImportAction } from "@/modules/discover/services/discover-service";
 
 const modules: ModuleType[] = ["anime", "comic", "novel", "game", "goods"];
 
-type SearchParams = Promise<{ source?: string; q?: string }>;
+type SearchParams = Promise<{ source?: string; q?: string; action?: string; sourceItemId?: string }>;
 
 export default async function DiscoverModulePage({
   params,
@@ -21,11 +21,16 @@ export default async function DiscoverModulePage({
   }
 
   const query = await searchParams;
+  const actionMessage =
+    query.action === "import"
+      ? await runDiscoverImportAction(module as ModuleType, query.sourceItemId, query.source, query.q)
+      : null;
   const vm = await getDiscoverVm(module as ModuleType, query.source, query.q);
 
   return (
     <div className="space-y-5 pb-4">
       <h1 className="text-sm font-medium tracking-wide text-slate-300">{`发现 / ${module}`}</h1>
+      {actionMessage ? <p className="surface-base rounded-card border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">{actionMessage}</p> : null}
 
       <section className="rounded-3xl bg-[#1f2638]/70 p-4 backdrop-blur-md">
         <div className="flex flex-nowrap gap-6 overflow-x-auto pb-1 text-[18px]">
@@ -98,7 +103,11 @@ export default async function DiscoverModulePage({
       ) : (
         <section className="grid grid-cols-3 gap-3">
           {vm.items.map((item) => (
-            <DiscoverResultCard key={item.sourceItemId} item={item} />
+            <DiscoverResultCard
+              key={item.sourceItemId}
+              item={item}
+              importHref={`/discover/${module}?source=${vm.source}${query.q ? `&q=${encodeURIComponent(query.q)}` : ""}&action=import&sourceItemId=${encodeURIComponent(item.sourceItemId)}`}
+            />
           ))}
         </section>
       )}

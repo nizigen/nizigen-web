@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CalendarAxisList } from "@/components/calendar/CalendarAxisList";
-import { CalendarAxis, getCalendarEvents } from "@/modules/calendar/services/calendar-service";
+import { CalendarAxis, getCalendarEvents, runCalendarWriteAction } from "@/modules/calendar/services/calendar-service";
 
 type SearchParams = Promise<{ axis?: string; date?: string; view?: string; adjust?: string; reset?: string }>;
 
@@ -14,8 +14,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   const axis = parseAxis(query.axis);
   const view = query.view === "agenda" ? "agenda" : "month";
   const date = query.date;
+  const actionMessage = await runCalendarWriteAction(query.adjust ? "adjust" : query.reset ? "reset" : undefined, query.adjust ?? query.reset);
 
-  const events = getCalendarEvents(axis, date);
+  const events = await getCalendarEvents(axis, date);
 
   return (
     <div className="space-y-5">
@@ -60,9 +61,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
       <CalendarAxisList axis={axis} events={events} date={date} />
 
-      {(query.adjust || query.reset) && axis === "future" ? (
+      {(actionMessage || query.adjust || query.reset) && axis === "future" ? (
         <section className="surface-base rounded-card border-amber-300/30 bg-amber-300/10 p-4 text-sm text-amber-200">
-          当前为模拟操作提示：{query.adjust ? `adjust ${query.adjust}` : `reset ${query.reset}`}。
+          {`当前为模拟操作提示：${query.adjust ? `adjust ${query.adjust}` : `reset ${query.reset}`}${actionMessage ? `。执行结果：${actionMessage}` : "。"}`}
         </section>
       ) : null}
     </div>

@@ -1,4 +1,4 @@
-import { getPublicShareProjection, resetPublicShareStateForTests } from "@/modules/share/services/share-service";
+import { getPublicShareProjectionForPage, resetPublicShareStateForTests } from "@/modules/share/services/share-service";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 
 type SearchParams = Promise<{ revoke?: string; reset?: string }>;
@@ -18,7 +18,9 @@ export default async function CircleSharePage({
   if (query.revoke === "1") {
     revokeShareById(shareId);
   }
-  const vm = getPublicShareProjection(shareId);
+  const vm = await getPublicShareProjectionForPage(shareId, {
+    preferLocal: query.revoke === "1" || query.reset === "1"
+  });
 
   if (!vm) {
     return (

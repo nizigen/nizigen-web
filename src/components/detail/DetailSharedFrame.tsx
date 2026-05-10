@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DetailWriteForms } from "@/app/detail/DetailWriteForms";
 import { DetailVm } from "@/modules/detail/shared/services/detail-service";
 import { ModuleSemanticPanel } from "@/components/detail/ModuleSemanticPanel";
 
@@ -48,6 +49,17 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
             defaultValue={typeof vm.score === "number" ? vm.score : 7.5}
             className="focus-ring h-10 rounded-xl border border-white/20 bg-white/8 px-3 text-sm text-slate-100"
           />
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/detail/${vm.module}/${vm.id}?action=update-progress`} className="focus-ring btn-secondary px-3 py-1 text-xs">
+              提交 progress +1
+            </Link>
+            <Link href={`/detail/${vm.module}/${vm.id}?action=update-rating`} className="focus-ring btn-secondary px-3 py-1 text-xs">
+              提交 rating +0.1
+            </Link>
+            <Link href={`/detail/${vm.module}/${vm.id}?action=force-rating-conflict`} className="focus-ring btn-secondary px-3 py-1 text-xs">
+              模拟 rating 冲突
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -61,12 +73,29 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
             </li>
           ))}
         </ul>
+        <Link href={`/detail/${vm.module}/${vm.id}?action=create-moment`} className="focus-ring btn-secondary mt-3 inline-block px-3 py-1 text-xs">
+          追加一条 moment
+        </Link>
       </section>
 
       <section className="surface-base rounded-card p-4">
         <h2 className="text-sm font-semibold">Recommendation</h2>
         <p className="mt-2 text-sm text-slate-600">推荐来源会在 Discover adapter 接入后联动展示。</p>
       </section>
+
+      <DetailWriteForms
+        module={vm.module}
+        id={vm.id}
+        status={vm.status}
+        current={Number.parseInt(vm.progressSummary.split(" ")[0]?.split("/")[0] ?? "0", 10) || 0}
+        total={(() => {
+          const totalRaw = vm.progressSummary.split(" ")[0]?.split("/")[1];
+          const parsed = totalRaw ? Number.parseInt(totalRaw, 10) : NaN;
+          return Number.isFinite(parsed) ? parsed : undefined;
+        })()}
+        unit={vm.progressSummary.includes("chapter") ? "chapter" : "episode"}
+        score={typeof vm.score === "number" ? vm.score : 7.5}
+      />
 
       <ModuleSemanticPanel module={vm.module} />
     </div>

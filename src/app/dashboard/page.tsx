@@ -4,8 +4,8 @@ import { StatCard } from "@/components/dashboard/StatCard";
 import { HeroCarousel } from "@/components/dashboard/HeroCarousel";
 import { getDashboardVm } from "@/modules/dashboard/services/dashboard-service";
 
-export default function DashboardPage() {
-  const vm = getDashboardVm("test_user_a");
+export default async function DashboardPage() {
+  const vm = await getDashboardVm("test_user_a");
 
   return (
     <div className="space-y-6">

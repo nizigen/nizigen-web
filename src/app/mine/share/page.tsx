@@ -1,8 +1,8 @@
 import { PageHeader } from "@/components/ui/PageHeader";
-import { getMineVm } from "@/modules/mine/services/mine-service";
+import { getMineVmForPage } from "@/modules/mine/services/mine-service";
 
-export default function MineSharePage() {
-  const vm = getMineVm();
+export default async function MineSharePage() {
+  const vm = await getMineVmForPage();
 
   return (
     <div className="space-y-5">

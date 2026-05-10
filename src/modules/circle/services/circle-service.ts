@@ -1,3 +1,6 @@
+import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
+import { createCirclePost, createCircleShare, deleteCirclePost, fetchCirclePosts, revokeCircleShare } from "@/modules/circle/api/circle-api";
+
 export type CirclePostVm = {
   id: string;
   contentText: string;
@@ -22,4 +25,77 @@ const posts: CirclePostVm[] = [
 
 export function getCirclePosts(): CirclePostVm[] {
   return posts;
+}
+
+export async function getCirclePostsForPage(): Promise<CirclePostVm[]> {
+  if (!shouldUseBackendMainPath()) {
+    return getCirclePosts();
+  }
+
+  try {
+    const remote = await fetchCirclePosts();
+    if (remote.length === 0) {
+      return getCirclePosts();
+    }
+    return remote.map((post) => ({
+      id: post.id,
+      contentText: post.contentText,
+      mood: post.mood ?? undefined,
+      tags: post.tags ?? [],
+      mediaUrls: post.mediaUrls ?? [],
+      boundItem: post.boundItem ?? undefined,
+      createdAt: post.createdAt
+    }));
+  } catch {
+    return getCirclePosts();
+  }
+}
+
+function formatCircleWriteError(error: unknown): string {
+  if (error instanceof ApiClientError) {
+    return `操作失败: ${error.code ?? error.message}`;
+  }
+  return "操作失败: UNKNOWN_ERROR";
+}
+
+export async function runCircleWriteAction(action?: string, id?: string): Promise<string | null> {
+  if (!action) {
+    return null;
+  }
+
+  if (!shouldUseBackendMainPath()) {
+    return "当前为 mock 模式，未执行真实写入。";
+  }
+
+  try {
+    if (action === "create-demo-post") {
+      const result = await createCirclePost({
+        contentText: `自动发布于 ${new Date().toLocaleString("zh-CN", { hour12: false })}`,
+        mood: "calm",
+        tags: ["自动化", "phase3"],
+        mediaUrls: ["https://placehold.co/320x200"],
+        boundItem: { module: "anime", itemId: "a1", title: "地狱乐 第二季" }
+      });
+      return `已创建帖子: ${result.id}`;
+    }
+
+    if (action === "delete-post" && id) {
+      await deleteCirclePost(id);
+      return `已删除帖子: ${id}`;
+    }
+
+    if (action === "share-post" && id) {
+      const result = await createCircleShare(id, 7);
+      return `已生成分享: ${result.shareId}`;
+    }
+
+    if (action === "revoke-post-share" && id) {
+      await revokeCircleShare(id);
+      return `已撤销帖子分享: ${id}`;
+    }
+  } catch (error) {
+    return formatCircleWriteError(error);
+  }
+
+  return null;
 }

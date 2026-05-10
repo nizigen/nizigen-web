@@ -30,14 +30,14 @@ export default async function LibraryCategoryPage({
   const query = await searchParams;
   const sort = parseSort(query.sort);
 
-  const cards = getCategoryCards("test_user_a", category as ModuleType, sort, {
+  const cards = await getCategoryCards("test_user_a", category as ModuleType, sort, {
     status: query.status as never,
     tag: query.tag,
     minScore: query.minScore ? Number(query.minScore) : undefined,
     maxScore: query.maxScore ? Number(query.maxScore) : undefined
   });
 
-  const ranking = getRanking("test_user_a", category as ModuleType);
+  const ranking = await getRanking("test_user_a", category as ModuleType);
 
   return (
     <div className="space-y-6">

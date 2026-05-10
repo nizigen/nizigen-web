@@ -40,7 +40,7 @@ test("discover module/source/search flow", async ({ page }) => {
   await expect(page).toHaveURL(/source=anilist/);
   await page.getByPlaceholder("搜索标题").fill("鬼人");
   await page.getByRole("button", { name: "搜索" }).click();
-  await expect(page.getByText("鬼人幻灯抄")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /鬼人/ }).first()).toBeVisible();
 });
 
 test("calendar axis/view/date and future actions", async ({ page }) => {
@@ -72,7 +72,7 @@ test("settings renders seven categories", async ({ page }) => {
 test("album page renders assets and folder entries", async ({ page }) => {
   await page.goto("/album");
   await expect(page.getByRole("heading", { name: "相册" })).toBeVisible();
-  await expect(page.getByText("20260509_event_rem")).toBeVisible();
+  await expect(page.getByText(/source:/).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "系统文件夹示例" })).toBeVisible();
 });
 

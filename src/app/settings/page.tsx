@@ -1,14 +1,11 @@
 import Link from "next/link";
+import { SettingsWriteForms } from "@/app/settings/SettingsWriteForms";
 import { PageHeader } from "@/components/ui/PageHeader";
 import {
-  clearSettingsCache,
   exportSettingsBackupJson,
+  getSettingsPageVm,
   getDiscoverSourceSettings,
-  getSettingsVm,
-  importSettingsBackupJson,
-  setCloudNsfwProvider,
-  setDiscoverSourceEnabled,
-  updateDiscoverSourcePriority
+  runSettingsWriteAction
 } from "@/modules/settings/services/settings-service";
 
 type DiscoverModule = "anime" | "comic" | "novel" | "game" | "goods";
@@ -25,40 +22,16 @@ function isDiscoverModule(value?: string): value is DiscoverModule {
   return Boolean(value && modules.includes(value as DiscoverModule));
 }
 
-function runQueryAction(action?: string, module?: string, source?: string, provider?: string): string | null {
-  if (action === "disable-source" && isDiscoverModule(module) && source) {
-    setDiscoverSourceEnabled(module, source, false);
-    return `已禁用来源: ${module}/${source}`;
-  }
-  if (action === "enable-source" && isDiscoverModule(module) && source) {
-    setDiscoverSourceEnabled(module, source, true);
-    return `已启用来源: ${module}/${source}`;
-  }
-  if (action === "prefer-source" && isDiscoverModule(module) && source) {
-    const current = getDiscoverSourceSettings()[module].priority;
-    updateDiscoverSourcePriority(module, [source, ...current.filter((entry) => entry !== source)]);
-    return `已调整优先级: ${module}/${source} 置顶`;
-  }
-  if (action === "backup-clear-cache") {
-    clearSettingsCache();
-    return "已清理 settings 本地缓存";
-  }
-  if (action === "backup-import-demo") {
-    const exported = exportSettingsBackupJson();
-    const summary = importSettingsBackupJson(exported);
-    return `导入完成：created=${summary.created} updated=${summary.updated} skipped=${summary.skipped}`;
-  }
-  if (action === "set-nsfw-provider") {
-    setCloudNsfwProvider(provider);
-    return provider ? `已绑定 NSFW provider: ${provider}` : "已解绑 NSFW provider";
-  }
-  return null;
-}
-
 export default async function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
-  const actionMessage = runQueryAction(query.action, query.module, query.source, query.provider);
-  const vm = getSettingsVm();
+  const actionMessage = await runSettingsWriteAction(
+    query.action,
+    isDiscoverModule(query.module) ? query.module : undefined,
+    query.source,
+    query.provider
+  );
+  const pageVm = await getSettingsPageVm();
+  const vm = pageVm.vm;
   const sourceSettings = getDiscoverSourceSettings();
   const backupJson = exportSettingsBackupJson();
 
@@ -166,6 +139,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
           </Link>
         </div>
       </section>
+
+      <section className="surface-base rounded-card p-4 text-sm text-slate-600">
+        <h3 className="font-semibold">Backend Health</h3>
+        <p className="mt-2">status: {pageVm.health?.status ?? "unavailable"}</p>
+        <p>timestamp: {pageVm.health?.timestamp ?? "-"}</p>
+        <p>alerts: {Object.entries(pageVm.metrics?.alerts ?? {}).filter(([, value]) => value).map(([key]) => key).join(", ") || "none"}</p>
+      </section>
+
+      <SettingsWriteForms
+        nsfwProvider={vm.cloudStorage.nsfwProvider}
+        defaultModule="anime"
+        defaultSource={sourceSettings.anime.priority[0] ?? "bangumi"}
+      />
     </div>
   );
 }

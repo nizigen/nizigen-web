@@ -1,13 +1,19 @@
 import Link from "next/link";
+import { MineWriteForms } from "@/app/mine/MineWriteForms";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { getMineVm } from "@/modules/mine/services/mine-service";
+import { getMineVmForPage, runMineWriteAction } from "@/modules/mine/services/mine-service";
 
-export default function MinePage() {
-  const vm = getMineVm();
+type SearchParams = Promise<{ action?: string }>;
+
+export default async function MinePage({ searchParams }: { searchParams: SearchParams }) {
+  const query = await searchParams;
+  const actionMessage = await runMineWriteAction(query.action);
+  const vm = await getMineVmForPage();
 
   return (
     <div className="space-y-5">
       <PageHeader title="我的" subtitle="私有模式：身份、偏好、范围、分享控制" />
+      {actionMessage ? <p className="surface-base rounded-card border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">{actionMessage}</p> : null}
 
       <section className="surface-base rounded-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -23,6 +29,20 @@ export default function MinePage() {
           </Link>
         </div>
         <p className="mt-3 text-sm text-slate-600">{vm.bio}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href="/mine?action=patch-profile" className="focus-ring btn-secondary px-3 py-1 text-xs">
+            写入 profile
+          </Link>
+          <Link href="/mine?action=patch-share-policy" className="focus-ring btn-secondary px-3 py-1 text-xs">
+            写入 share policy
+          </Link>
+          <Link href="/mine?action=patch-favorites" className="focus-ring btn-secondary px-3 py-1 text-xs">
+            写入 favorites
+          </Link>
+          <Link href="/mine?action=patch-scope" className="focus-ring btn-secondary px-3 py-1 text-xs">
+            写入 scope
+          </Link>
+        </div>
       </section>
 
       <section className="surface-base rounded-card p-4">
@@ -42,6 +62,13 @@ export default function MinePage() {
         <p>公开分区: {vm.share.publicSections.join(", ")}</p>
         <p>shareId: {vm.share.shareId}</p>
       </section>
+
+      <MineWriteForms
+        headline={vm.headline}
+        publicSections={vm.share.publicSections}
+        favorites={vm.favorites}
+        scopeTags={vm.scope.scopeTags}
+      />
     </div>
   );
 }

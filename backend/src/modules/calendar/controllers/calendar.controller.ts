@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from "@nestjs/common";
 import { AxisType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
+import { CalendarAdjustDto } from "@/modules/calendar/dto/calendar-adjust.dto";
 import { CalendarQueryDto } from "@/modules/calendar/dto/calendar-query.dto";
 import { CalendarService } from "@/modules/calendar/services/calendar.service";
 
@@ -19,8 +20,8 @@ export class CalendarController {
   @Post("future/:eventId/adjust")
   async adjust(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("eventId") eventId: string,
-    @Body() body: { occurAt: string }
+    @Param("eventId", new ParseUUIDPipe({ version: "4" })) eventId: string,
+    @Body() body: CalendarAdjustDto
   ) {
     return {
       data: await this.service.adjust(user.userId, eventId, body.occurAt)
@@ -28,7 +29,10 @@ export class CalendarController {
   }
 
   @Post("future/:eventId/reset")
-  async reset(@CurrentUserCtx() user: CurrentUser, @Param("eventId") eventId: string) {
+  async reset(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("eventId", new ParseUUIDPipe({ version: "4" })) eventId: string
+  ) {
     return {
       data: await this.service.reset(user.userId, eventId)
     };
