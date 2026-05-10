@@ -27,6 +27,28 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
       <section className="surface-base rounded-card p-4">
         <h2 className="text-sm font-semibold">Progress / Status 操作区</h2>
         <p className="mt-2 text-sm text-slate-600">当前为 Wave 2.2 的语义占位实现，后续接入真实编辑状态机与保存流程。</p>
+        <div className="mt-3 grid gap-2 sm:max-w-md">
+          <label className="text-xs font-semibold uppercase tracking-wide text-slate-500" htmlFor="detail-rating-range">
+            评分（10 分制，0.1 精度）
+          </label>
+          <input
+            id="detail-rating-range"
+            type="range"
+            min={0}
+            max={10}
+            step={0.1}
+            defaultValue={typeof vm.score === "number" ? vm.score : 7.5}
+            className="w-full accent-sky-400"
+          />
+          <input
+            type="number"
+            min={0}
+            max={10}
+            step={0.1}
+            defaultValue={typeof vm.score === "number" ? vm.score : 7.5}
+            className="focus-ring h-10 rounded-xl border border-white/20 bg-white/8 px-3 text-sm text-slate-100"
+          />
+        </div>
       </section>
 
       <section className="surface-base rounded-card p-4">

@@ -25,6 +25,30 @@ export function getDashboardVm(ownerUserId: string): DashboardVm {
     title: item.title,
     coverUrl: item.coverUrl
   }));
+  const heroFallbackPool = [
+    {
+      id: "fallback-anime-1",
+      title: "系统推荐：新番追更",
+      coverUrl: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=1200&q=80"
+    },
+    {
+      id: "fallback-anime-2",
+      title: "系统推荐：周末补番清单",
+      coverUrl: "https://images.unsplash.com/photo-1512149177596-f817c7ef5d4c?auto=format&fit=crop&w=1200&q=80"
+    },
+    {
+      id: "fallback-game-1",
+      title: "系统推荐：本周游戏热点",
+      coverUrl: "https://images.unsplash.com/photo-1552820728-8b83bb6b773f?auto=format&fit=crop&w=1200&q=80"
+    }
+  ];
+  const completedHero = [...hero];
+  for (const entry of heroFallbackPool) {
+    if (completedHero.length >= 3) {
+      break;
+    }
+    completedHero.push(entry);
+  }
 
   const snapshots: DashboardVm["snapshots"] = {
     anime: items.filter((item) => item.module === "anime").slice(0, 3).map((item) => ({ id: item.id, title: item.title })),
@@ -46,7 +70,7 @@ export function getDashboardVm(ownerUserId: string): DashboardVm {
   }));
 
   return {
-    hero,
+    hero: completedHero,
     stats: {
       weeklyWatchDuration: 340,
       monthlyWatchDuration: 1260,
