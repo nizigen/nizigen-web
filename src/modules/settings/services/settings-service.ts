@@ -414,6 +414,18 @@ async function patchSettingsSectionIfNeeded(
   });
 }
 
+export async function migrateLocalToRemote(): Promise<void> {
+  if (!shouldUseBackendMainPath()) return;
+  try {
+    const localDiscover = getDiscoverSourceSettings();
+    const localCloud = getCloudStorageConfig();
+    await patchSettingsSection({ section: "discoverSources", payload: localDiscover as Record<string, unknown> });
+    await patchSettingsSection({ section: "cloudStorage", payload: localCloud as unknown as Record<string, unknown> });
+  } catch {
+    // Migration failed — retry on next load
+  }
+}
+
 export async function runSettingsWriteAction(
   action?: string,
   module?: DiscoverModule,

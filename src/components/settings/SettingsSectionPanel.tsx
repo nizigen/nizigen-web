@@ -1,0 +1,48 @@
+"use client";
+
+import type { SettingsTab } from "@/components/settings/SettingsLayout";
+import type { SettingsVm, DiscoverSourceSettings, SettingsHealthVm, SettingsMetricsVm } from "@/modules/settings/services/settings-service";
+import {
+  GeneralControls,
+  AppearanceControls,
+  NotificationsControls,
+  DataBackupControls,
+  DiscoverSourcesControls,
+  AccountSecurityControls,
+  CloudStorageControls
+} from "./SectionControls";
+
+export function SettingsSectionPanel({
+  activeTab,
+  vm,
+  sourceSettings,
+  backupJson,
+  health,
+  metrics
+}: {
+  activeTab: SettingsTab;
+  vm: SettingsVm;
+  sourceSettings: DiscoverSourceSettings;
+  backupJson: string;
+  health: SettingsHealthVm | null;
+  metrics: SettingsMetricsVm | null;
+}) {
+  switch (activeTab) {
+    case "general":
+      return <GeneralControls />;
+    case "appearance":
+      return <AppearanceControls />;
+    case "notifications":
+      return <NotificationsControls />;
+    case "dataBackup":
+      return <DataBackupControls backupJson={backupJson} />;
+    case "discoverSources":
+      return <DiscoverSourcesControls vm={vm} sourceSettings={sourceSettings} />;
+    case "accountSecurity":
+      return <AccountSecurityControls />;
+    case "cloudStorage":
+      return <CloudStorageControls vm={vm} />;
+    default:
+      return <p className="text-slate-400">Select a category</p>;
+  }
+}
