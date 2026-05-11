@@ -122,3 +122,28 @@ Method: Playwright MCP, real page clicks only.
 - 结果：
   - AniList `anime/comic` 已完成“默认推荐 + 搜索态 + 导入入库”闭环；
   - Bangumi `anime/comic` 回归通过，本次 AniList 改造未破坏既有真实数据链路。
+
+## 2026-05-10 - Playwright MCP 手工点击回归（小块 13：Bangumi comic + Steam game 入库与详情）
+
+- Bangumi comic：
+  - 打开 `/discover/comic/preview?source=bangumi&q=鬼&sourceItemId=bangumi-501811`
+  - 页面可见 `返回`、`收藏`、`简介`
+  - 点击 `收藏` 后页面反馈 `已加入收藏。`
+  - DB：
+    - `content_items.id=fce77a01-ca08-41ec-ba63-f68ddc0cb77b`
+    - `title=鬼`
+    - `source=bangumi`
+    - `source_item_id=bangumi-501811`
+    - `favorite=true`
+  - 详情页 `/detail/comic/fce77a01-ca08-41ec-ba63-f68ddc0cb77b` 可正常打开，页面可见 `收藏: 是`、`来源: bangumi`、`Comic 语义`
+- Steam game：
+  - 首次打开 `/discover/game?source=steam` 命中过一次超时空态；刷新后恢复真实推荐列表。
+  - 打开 `/discover/game/preview?source=steam&sourceItemId=steam-2483190`
+  - 页面可见 `平台 Windows`、`开发 Playground Games`、`发行 Xbox Game Studios`、`简介`
+  - 点击 `收藏` 后页面反馈 `已加入收藏。`
+  - DB：
+    - `discover_import_records.source_item_id=steam-2483190`
+    - `imported_item_id=93a0d3c8-274f-4f95-8cc7-3cb042b5e7dc`
+    - `content_items.title=极限竞速：地平线 6`
+    - `favorite=true`
+  - 详情页 `/detail/game/93a0d3c8-274f-4f95-8cc7-3cb042b5e7dc` 可正常打开，页面可见 `收藏: 是`、`来源: steam`、`Game 语义`

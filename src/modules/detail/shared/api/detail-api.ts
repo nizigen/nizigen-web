@@ -57,3 +57,10 @@ export async function createDetailMoment(module: ModuleType, id: string, payload
     body: payload
   });
 }
+
+export async function patchDetailFavorite(module: ModuleType, id: string, favorite: boolean): Promise<{ id: string; favorite: boolean }> {
+  return apiRequest<{ id: string; favorite: boolean }>(`/api/v1/detail/${module}/${id}/favorite`, {
+    method: "PATCH",
+    body: { favorite }
+  });
+}

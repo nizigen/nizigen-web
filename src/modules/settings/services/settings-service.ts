@@ -23,7 +23,7 @@ const SETTINGS_BACKUP_SCHEMA_VERSION: BackupSchemaVersion = 1;
 const DEFAULT_DISCOVER_SOURCES: Record<DiscoverModule, string[]> = {
   anime: ["bangumi", "anilist"],
   comic: ["bangumi", "anilist"],
-  novel: ["bangumi"],
+  novel: ["bangumi", "vndb"],
   game: ["steam", "igdb"],
   goods: ["bangumi", "image_search"]
 };
@@ -85,7 +85,7 @@ function buildDefaultDiscoverSourceSettings(): DiscoverSourceSettings {
   return {
     anime: { priority: [...DEFAULT_DISCOVER_SOURCES.anime], enabled: { bangumi: true, anilist: true } },
     comic: { priority: [...DEFAULT_DISCOVER_SOURCES.comic], enabled: { bangumi: true, anilist: true } },
-    novel: { priority: [...DEFAULT_DISCOVER_SOURCES.novel], enabled: { bangumi: true } },
+    novel: { priority: [...DEFAULT_DISCOVER_SOURCES.novel], enabled: { bangumi: true, vndb: true } },
     game: { priority: [...DEFAULT_DISCOVER_SOURCES.game], enabled: { steam: true, igdb: true } },
     goods: { priority: [...DEFAULT_DISCOVER_SOURCES.goods], enabled: { bangumi: true, image_search: true } }
   };

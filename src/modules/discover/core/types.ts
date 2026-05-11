@@ -26,8 +26,18 @@ export type DiscoverItem = {
   meta: Record<string, unknown>;
 };
 
+export type DiscoverBangumiSort = "rank" | "heat" | "score";
+
+export type DiscoverFilters = {
+  tag?: string;
+  year?: string;
+  form?: string;
+  sort?: DiscoverBangumiSort;
+};
+
 export type DiscoverQuery = {
   module: ModuleType;
   source: string;
   keyword?: string;
+  filters?: DiscoverFilters;
 };

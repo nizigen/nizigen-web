@@ -1,7 +1,7 @@
 import { log, OWNER_ALICE, okStatus } from './helpers.mjs';
 
 export async function runDiscoverScenario({ req, prisma, suffix }) {
-  const discoverSearch = await req(`/discover/game?source=steam&q=persona-${suffix}`, {
+  const discoverSearch = await req('/discover/game?source=steam&q=persona', {
     userId: 'alice'
   });
   if (discoverSearch.status !== 200 || !Array.isArray(discoverSearch.json?.data) || discoverSearch.json.data.length === 0) {

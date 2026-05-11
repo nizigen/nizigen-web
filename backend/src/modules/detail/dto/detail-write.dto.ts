@@ -1,4 +1,4 @@
-import { IsDateString, IsNumber, IsObject, IsOptional, IsString, Max, Min } from "class-validator";
+import { IsBoolean, IsDateString, IsNumber, IsObject, IsOptional, IsString, Max, Min } from "class-validator";
 
 export class PatchDetailProgressDto {
   @IsNumber()
@@ -38,4 +38,9 @@ export class CreateDetailMomentDto {
   @IsOptional()
   @IsObject()
   anchor?: Record<string, unknown>;
+}
+
+export class PatchDetailFavoriteDto {
+  @IsBoolean()
+  favorite!: boolean;
 }

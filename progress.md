@@ -461,3 +461,385 @@
 - 结论：
   - AniList `anime/comic` 已达到与 Bangumi 同标准的“页面真实点击 -> 后端写入 -> DB可见”闭环；
   - Bangumi 既有 discover 真实链路未被本次 AniList 改造破坏。
+
+## 2026-05-10 - Discover 预览页交互拆分
+
+- 将 discover 卡片点击从“导入后跳到 library detail”改为“进入独立 discover 预览页”：
+  - 新增 `src/app/discover/[module]/preview/page.tsx`
+  - `src/app/discover/[module]/page.tsx`
+  - `src/modules/discover/services/discover-service.ts`
+  - `src/components/discover/DiscoverResultCard.tsx`
+- 预览页能力：
+  - 顶部简介布局（封面 / 标题 / meta / 简介）
+  - 只保留 `收藏`、`返回列表` 两个主按钮
+  - 底部 `相关作品` 网格，继续停留在 discover 语义内跳转
+- 收藏链路：
+  - 在预览页内完成 `discover import -> favorite=true`
+  - 不再把 discover 用户流强制带入 `/detail/:module/:id`
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Playwright MCP：
+  - 访问 `/discover/anime?source=bangumi`
+  - 点击首张卡片进入 `/discover/anime/preview?source=bangumi&sourceItemId=bangumi-1530`
+  - 页面可见 `收藏`、`返回列表`、`简介`、`相关作品`
+- 点击 `收藏` 后仍停留在预览页，页面反馈 `已加入收藏。`，按钮状态变为 `已收藏`
+
+## 2026-05-10 - Discover 模块名恢复 + Bangumi 筛选条
+
+- 恢复 discover 顶部模块导航语义，不再把模块名改写成二次元子类：
+  - `动画 / 漫画 / 小说 / 游戏 / 周边`
+- 为 Bangumi 来源增加独立筛选条，不再拿模块导航充当分类：
+  - 当前实装：`分类(tag)`、`排序(rank/heat/score)`
+  - 当前挂载范围：`/discover/anime`、`/discover/comic` 且 `source=bangumi`
+- 前后端 discover 查询契约已扩展：
+  - 前端 `fetchDiscoverItems` 支持 `tag/sort`
+  - 后端 `discover query dto/controller/service` 支持 `tag/sort`
+  - `BangumiAdapter` 将 `tag/sort` 透传到真实 `/v0/search/subjects`
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm --prefix backend run build` 通过。
+- Playwright MCP：
+  - 访问 `/discover/anime?source=bangumi`
+  - 顶部模块导航已显示为 `动画/漫画/小说/游戏/周边`
+- Bangumi 来源下可见独立 `分类`、`排序` 筛选条
+- 点击 `治愈` 后 URL 变为 `/discover/anime?source=bangumi&tag=治愈`
+
+## 2026-05-10 - Bangumi 年份/形式筛选接入
+
+- Discover 前后端继续扩展 Bangumi 真实筛选能力：
+  - 新增查询参数：`year`、`form`
+  - 前端页面与预览页均透传并保留筛选状态
+  - 后端 `BangumiAdapter`：
+    - browse 场景（无关键词/无 tag）切到 `GET /v0/subjects`
+    - `year` 走 Bangumi 真实 query 参数
+    - `form` 基于 Bangumi 返回的 `platform` 字段做后端过滤
+    - 搜索场景（有关键词或 tag）继续走 `POST /v0/search/subjects`，并补做 `year/form` 后过滤
+- 当前前端已新增：
+  - `形式`
+    - anime: `TV / OVA / 剧场版`
+    - comic: `漫画 / 小说`
+  - `年份`
+    - 最近 20 年
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm --prefix backend run build` 通过。
+- 重启 backend 后实测：
+  - 页面：`/discover/anime?source=bangumi&year=2026&form=TV`
+  - 后端返回前 5 条为：
+    - `异国日记` `2026-01-04` `TV`
+    - `咒术回战 死灭回游 前篇` `2026-01-08` `TV`
+    - `金牌得主 第二季` `2026-01-24` `TV`
+  - Playwright 页面首屏也已同步变为 `异国日记`
+
+## 2026-05-10 - Discover 预览页向 Bangumi 详情页收敛
+
+- 参考页面：
+  - `https://bgm.tv/subject/326`
+- `discover preview` 结构已重新收敛为更接近 Bangumi 的信息页，而不是夸张的营销式 hero：
+  - 左侧封面
+  - 右侧标题 + 形式 + 评分
+  - 下方基础信息列表
+  - 单独 `简介`
+  - 下方 `相关推荐`
+- 字段选择遵循“够用且稳定”原则，当前保留：
+  - 标题
+  - 别名
+  - 放送开始/出版开始
+  - 形式（Bangumi `platform` / AniList `format`）
+  - 状态（如有）
+  - 排名（如有）
+  - 标签
+  - 简介
+- 交互调整：
+  - 删除第二个返回按钮，只保留顶部一个 `返回`
+  - 主操作保留 `收藏`
+  - 下方 `更多` 链接移除，相关推荐保持紧凑卡阵
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Playwright MCP：
+  - 打开 `/discover/anime/preview?source=bangumi&sourceItemId=bangumi-326`
+  - 页面可见：
+    - 单个 `返回`
+    - `收藏`
+    - `简介`
+    - `相关推荐`
+
+## 2026-05-10 - Phase 6 继续执行（Steam 真实接入，第一批）
+
+- 后端 Discover Steam 从 stub 切换为真实 Store adapter：
+  - 新增 `backend/src/modules/discover/adapters/steam-adapter.ts`
+  - `backend/src/modules/discover/discover.module.ts`
+  - `backend/src/modules/discover/services/discover.service.ts`
+- 环境变量示例补充：
+  - `backend/.env.example`
+  - 新增 `STEAM_STORE_BASE_URL`
+  - 新增 `STEAM_TIMEOUT_MS`
+  - 新增 `STEAM_STORE_LANGUAGE`
+  - 新增 `STEAM_STORE_COUNTRY_CODE`
+- 前端 Steam 回退策略收紧：
+  - `src/modules/discover/services/discover-service.ts`
+  - 对 `game + steam` 不再因空结果或异常回退本地 mock。
+- Discover game 预览页补齐 Steam 元数据展示：
+  - `src/app/discover/[module]/preview/page.tsx`
+  - 新增 `平台/开发/发行/游玩` 信息行。
+- 集成测试关键字修正：
+  - `backend/tests/integration/discover.mjs`
+  - 搜索词从 stub 专用随机串改为真实可命中的 `persona`。
+
+## 2026-05-10 - Playwright MCP 手工点击回归（小块 13：Bangumi comic + Steam game 入库与详情）
+
+- 测试方式：
+  - 真实页面访问与点击 `收藏`，随后直接查询 PostgreSQL，再打开 `/detail/:module/:id` 详情页确认。
+- Bangumi comic：
+  - 预览页：`/discover/comic/preview?source=bangumi&q=鬼&sourceItemId=bangumi-501811`
+  - 页面可见：`返回`、`收藏/已收藏`、`简介`
+  - 点击后反馈：`已加入收藏。`
+  - DB：
+    - `content_items.id=fce77a01-ca08-41ec-ba63-f68ddc0cb77b`
+    - `title=鬼`
+    - `source=bangumi`
+    - `source_item_id=bangumi-501811`
+    - `favorite=true`
+    - `updated_at=2026-05-10 13:17:36.889+00`
+  - 详情页：`/detail/comic/fce77a01-ca08-41ec-ba63-f68ddc0cb77b`
+  - 页面可见：`收藏: 是`、`来源: bangumi`、`Comic 语义`
+- Steam game：
+  - 首次访问 `/discover/game?source=steam` 时命中过一次超时空态；刷新后恢复真实推荐列表。
+  - 预览页：`/discover/game/preview?source=steam&sourceItemId=steam-2483190`
+  - 页面可见：`平台 Windows`、`开发 Playground Games`、`发行 Xbox Game Studios`、`简介`
+  - 点击后反馈：`已加入收藏。`
+  - DB：
+    - `discover_import_records.source_item_id=steam-2483190`
+    - `imported_item_id=93a0d3c8-274f-4f95-8cc7-3cb042b5e7dc`
+    - `created_at=2026-05-10 13:21:06.179+00`
+    - `content_items.title=极限竞速：地平线 6`
+    - `favorite=true`
+  - 详情页：`/detail/game/93a0d3c8-274f-4f95-8cc7-3cb042b5e7dc`
+  - 页面可见：`收藏: 是`、`来源: steam`、`Game 语义`
+
+## 2026-05-10 - Phase 6 继续执行（IGDB + VNDB 接入）
+
+- 后端新增真实来源 adapter：
+  - `backend/src/modules/discover/adapters/igdb-adapter.ts`
+  - `backend/src/modules/discover/adapters/vndb-adapter.ts`
+  - `backend/src/modules/discover/discover.module.ts`
+  - `backend/src/modules/discover/services/discover.service.ts`
+- 前端 `game` 来源扩展：
+  - `src/modules/discover/adapters/mock-adapters.ts`
+  - `src/modules/discover/services/discover-service.ts`
+  - `src/modules/settings/services/settings-service.ts`
+  - `src/app/settings/actions.ts`
+- 默认来源调整：
+  - `game`: `steam -> igdb -> vndb`
+- 环境变量示例补充：
+  - `backend/.env.example`
+  - 新增 `IGDB_API_BASE_URL`
+  - 新增 `IGDB_TIMEOUT_MS`
+  - 新增 `IGDB_CLIENT_ID`
+  - 新增 `IGDB_CLIENT_SECRET`
+  - 新增 `TWITCH_TOKEN_URL`
+  - 新增 `VNDB_API_BASE_URL`
+  - 新增 `VNDB_TIMEOUT_MS`
+- 单测更新：
+  - `tests/unit/settings-and-share-tasks.test.ts`
+
+## 验证
+
+- `npm --prefix backend run build` 通过。
+- `npm run typecheck:frontend` 通过。
+- `npx vitest run tests/unit/settings-and-share-tasks.test.ts` 通过（4/4）。
+- 直接后端接口验证：
+  - `GET /api/v1/discover/game?source=vndb&q=clannad` 返回真实 VNDB 结果，如 `CLANNAD`（`sourceItemId=vndb-v4`，开发者 `Key`）。
+  - `GET /api/v1/discover/game?source=igdb&q=persona` 当前返回空数组；`/settings` 健康快照记录为 `igdb: { healthy: false, errorCode: UNCONFIGURED }`，说明代码路径已接通，但本地缺少 IGDB 凭证。
+
+## 2026-05-10 - 调整：VNDB 改挂到 novel 模块
+
+- 根据最新产品决策，将 VNDB 从 `game` discover 链路迁回 `novel`：
+  - `backend/src/modules/discover/adapters/vndb-adapter.ts`
+  - `src/modules/discover/adapters/mock-adapters.ts`
+  - `src/modules/settings/services/settings-service.ts`
+  - `src/app/settings/actions.ts`
+  - `src/modules/discover/services/discover-service.ts`
+  - `tests/unit/settings-and-share-tasks.test.ts`
+- 默认来源调整：
+  - `novel`: `bangumi -> vndb`
+  - `game`: `steam -> igdb`
+
+## 验证
+
+- `npm --prefix backend run build` 通过。
+- `npm run typecheck:frontend` 通过。
+- `npx vitest run tests/unit/settings-and-share-tasks.test.ts` 通过（4/4）。
+- 直接后端接口验证：
+  - `GET /api/v1/discover/novel?source=vndb&q=clannad` 返回真实 VNDB 结果，如 `CLANNAD`（`sourceItemId=vndb-v4`）。
+
+## 2026-05-10 - IGDB 凭证接通后的联调修复
+
+- 已确认本地 `backend/.env` 中 `IGDB_CLIENT_ID / IGDB_CLIENT_SECRET` 已配置，且 Twitch `client_credentials` 在系统 HTTP 栈下可成功换取 token。
+- 复现并定位根因：
+  - `PowerShell Invoke-RestMethod` / `curl.exe` 可正常请求 Twitch 与 IGDB。
+  - Node 运行时中的 `fetch` 与 `node:https` 在当前 Windows 环境下都会卡在 Twitch token 请求，并最终超时。
+  - 因此前一版 `igdb-adapter` 返回 `NETWORK_ERROR / TIMEOUT` 并导致 `/api/v1/discover/game?source=igdb&q=persona` 为空数组。
+- 修复内容：
+  - `backend/src/modules/discover/adapters/igdb-adapter.ts`
+  - Windows 下改为使用 `curl.exe` 作为真实请求通道；
+  - 非 Windows 平台保留 `node:https` 兜底路径；
+  - 保留现有 IGDB hit 映射逻辑，不改 discover 契约。
+
+## 验证
+
+- `npm --prefix backend run build` 通过。
+- 直接后端接口验证：
+  - `GET /api/v1/discover/game?source=igdb&q=persona` 已返回 20 条真实 IGDB 结果。
+  - 包含示例：`Persona 3`、`Persona 5`、`Revelations: Persona`。
+- `GET /api/v1/settings` 健康快照已更新为：
+  - `igdb: { healthy: true, latencyMs: 1176 }`
+
+## 2026-05-10 - Discover 卡片缩放 + Album 首页收敛
+
+- `discover` 列表页卡片等比例缩小，网格统一收敛为大屏 6 列：
+  - `src/app/discover/[module]/page.tsx`
+  - `src/components/discover/DiscoverResultCard.tsx`
+  - 缩小封面圆角、阴影和标题/摘要字号，降低单卡占位。
+  - 列表网格改为 `2 -> 4 -> 6` 的响应式节奏，减少大屏单卡过宽问题。
+- `album` 首页从“接口动作堆叠页”整理为“概览 + 快捷入口 + 资产池”：
+  - `src/app/album/page.tsx`
+  - `src/app/album/AlbumWriteForms.tsx`
+  - 新增顶部概览区：总资产、已同步、待处理、来源类型。
+  - 新增快捷入口：系统文件夹 / 自定义文件夹 / 回收站。
+  - 将创建资产/目录收进右侧 Quick Create 面板。
+  - 资产卡片改为正式卡片样式，保留现有 `trash/restore/purge/ref/verify/refs` 链路。
+  - 表单按钮和字段文案同步改成中文，减少调试感。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- 页面探活通过：
+  - `GET http://127.0.0.1:3000/album` -> `200`
+  - `GET http://127.0.0.1:3000/discover/anime` -> `200`
+- Playwright MCP 快照确认 `album` 主区域已出现：
+  - `Album Overview`
+  - `Quick Create`
+  - `素材卡片`
+
+## 2026-05-11 - Album 改版为 Google Photos 风格相册流
+
+- 将 `/album` 从“资产卡片页”改为“相册总览页”，参考 Google Photos 的弱边界相册列表体验：
+  - `src/app/album/page.tsx`
+  - `src/components/album/AlbumGallery.tsx`
+  - `src/modules/album/services/album-service.ts`
+- 首页结构调整：
+  - 顶部改为筛选胶囊 + 右侧轻量操作按钮；
+  - 首屏展示 `置顶相册`；
+  - 中段展示 `系统相册` 与 `我的相册`；
+  - 底部保留 `项目操作入口` 和 API 联调区，弱化视觉权重。
+- 新增系统相册入口，直接生成：
+  - `anime`
+  - `comic`
+  - `novel`
+  - `game`
+  - `goods`
+- 系统/自定义/回收站子页改为统一的弱边界图片流展示：
+  - `src/app/album/system/[module]/[itemId]/page.tsx`
+  - `src/app/album/custom/[folderId]/page.tsx`
+  - `src/app/album/trash/page.tsx`
+- API 入口保留但弱化：
+  - `创建相册`
+  - `上传示例资产`
+  - `查看引用`
+  - `校验清理`
+  - `AlbumGlobalForms`
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- 页面探活通过：
+  - `GET http://127.0.0.1:3000/album` -> `200`
+  - `GET http://127.0.0.1:3000/album/system/anime/anime` -> `200`
+  - `GET http://127.0.0.1:3000/album/trash` -> `200`
+- Playwright MCP：
+  - 打开 `/album` 可见：
+    - `全部 / 系统相册 / 我的相册 / API 操作`
+    - `置顶相册`
+    - `系统相册`
+    - `我的相册`
+  - 打开 `/album/system/anime/anime` 可见：
+    - `动画`
+    - `返回相册`
+    - `上传示例资产`
+    - `创建相册`
+
+## 2026-05-11 - Album 继续向 Google Photos 风格收敛
+
+- 进一步收敛首页头部与单相册页视觉：
+  - `src/app/album/page.tsx`
+  - `src/components/album/AlbumGallery.tsx`
+  - `src/app/album/system/[module]/[itemId]/page.tsx`
+  - `src/app/album/custom/[folderId]/page.tsx`
+  - `src/app/album/trash/page.tsx`
+  - `src/modules/album/services/album-service.ts`
+- 首页改为更接近参考图的结构：
+  - 顶部大标题 `相册`
+  - 右侧轻量动作 `创建相册 / 最近的照片`
+  - 中间胶囊筛选 `全部 / 我的相册 / 与我共享 / 搜索`
+  - 相册卡片改为单大图封面 + 标题/数量/日期范围
+- 单相册页改为：
+  - 大号标题
+  - 日期范围副标题
+  - 下方弱边界瀑布流
+- 为相册卡片和详情页补统一日期范围文案，先占位为 UI 语义，后续再切真实统计。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Playwright MCP 页面文本确认 `/album` 可见：
+  - `相册`
+  - `创建相册`
+  - `最近的照片`
+  - `全部 / 我的相册 / 与我共享`
+  - `置顶相册`
+  - `动画 / 漫画 / 小说 / 游戏 / 周边`
+- `GET http://127.0.0.1:3000/album/system/anime/anime` 返回 `200`。
+
+## 2026-05-11 - Album 改造 Spec（Brainstorming）
+
+- 已完成相册改造设计对齐并锁定 A 方案（后端先行，前端跟进）。
+- 新增 spec：
+  - `docs/superpowers/specs/2026-05-11-album-ui-real-data-design.md`
+- 决策确认：
+  - 三阶段合并：Phase A（真实数据）-> Phase B（Google Photos 视觉）-> Phase C（写入闭环 + 验证）
+  - 首链路：`/album -> /album/system/[module]/[itemId] -> /album/trash`
+  - 系统详情：模块级 + 条目级都做
+  - 后端补真实查询接口（不做前端假聚合）
+  - 真实缩略图展示
+  - 默认排序：最近导入优先
+  - purge：立即永久删除 + 二次确认
+  - 首页主操作：右下 FAB
+  - 验收标准：持久化 + 数据库证据
+- 补充全局 UI 约束：侧边栏模块默认页移除重复页头（模块名+简介），以侧边栏 active 高亮作为主上下文。
+- 同步更新 Settings 主规范：在 `2026-05-08-nizigen-web-mvp-detailed-spec.md` 的 Section 18 增加“默认页去重页头”约束（依赖侧边栏 active 高亮）。
+- 新增独立 Settings 专项 spec：`docs/superpowers/specs/2026-05-11-settings-ui-real-data-design.md`。
+- 明确修正：Settings 不仅写入总规范，还需要独立可执行 spec（布局、交互、language/theme、测试验收）。
+
+## 2026-05-11 - Calendar 周表 Spec（Brainstorming）
+
+- 已完成 Calendar 新 spec 讨论并锁定后端先行路线。
+- 新增 spec：
+  - `docs/superpowers/specs/2026-05-11-calendar-week-grid-design.md`
+- 决策确认：
+  - 保留双轴 IA，`future` 新增 week-grid 次级视图（默认仍 timeline）
+  - week-grid 支持模块切换 `anime/comic`
+  - 周范围支持 `上周/本周/下周`
+  - 周几 tab 本地过滤，跨周切换请求后端
+  - 卡片主行为直达 detail
+  - 卡片信息：标题+时间+一行简介（时间优先降级）
+  - 周表卡片通过轻量菜单提供 `adjust/reset`
+  - 验收标准：持久化 + 数据库证据

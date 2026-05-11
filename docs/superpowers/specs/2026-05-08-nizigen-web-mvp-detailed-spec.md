@@ -815,6 +815,9 @@ Goods-specific status enum:
   - left category nav + right detail panel
 - Mobile layout:
   - category list -> section detail page pattern
+- Shell context rule:
+  - when Settings is entered from sidebar and sidebar active state is visible, do not render a redundant top banner that only repeats module name/intro
+  - keep orientation via sidebar highlight + in-panel section headings
 - Categories (MVP):
   1. `General`
   2. `Appearance`
@@ -932,6 +935,9 @@ Goods-specific status enum:
   - tablet `640-1023`: compact two-pane where possible
   - desktop `>=1024`: stable left nav + right panel
   - min touch target 44px
+- Shared page-title constraint:
+  - default module pages (including `/settings`) should avoid duplicated top-level module name+intro strip when it only repeats nav context
+  - deeper pages (`/detail`, `/create`, `/edit`) may keep explicit page title
 
 ---
 

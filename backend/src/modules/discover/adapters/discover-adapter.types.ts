@@ -20,6 +20,10 @@ export type DiscoverAdapterQuery = {
   q?: string;
   page?: number;
   pageSize?: number;
+  tag?: string;
+  year?: string;
+  form?: string;
+  sort?: string;
 };
 
 export type DiscoverAdapterResult = {

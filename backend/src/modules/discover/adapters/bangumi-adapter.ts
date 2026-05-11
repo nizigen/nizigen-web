@@ -11,6 +11,7 @@ type BangumiSearchResponse = {
   data?: Array<{
     id: number;
     type?: number;
+    platform?: string;
     name?: string;
     name_cn?: string;
     summary?: string;
@@ -26,6 +27,10 @@ type BangumiSearchResponse = {
     score?: number;
     rank?: number;
   }>;
+};
+
+type BangumiBrowseResponse = {
+  data?: BangumiSearchResponse["data"];
 };
 
 function mapModuleToBangumiType(module: ModuleType): number {
@@ -57,6 +62,13 @@ function getBangumiTimeoutMs(): number {
   return configured;
 }
 
+function normalizeBangumiSort(input?: string): "rank" | "heat" | "score" {
+  if (input === "heat" || input === "score") {
+    return input;
+  }
+  return "rank";
+}
+
 function toDiscoverHit(module: ModuleType, subject: NonNullable<BangumiSearchResponse["data"]>[number]): DiscoverHit {
   const title = subject.name_cn?.trim() || subject.name?.trim() || `Bangumi-${subject.id}`;
   return {
@@ -73,9 +85,30 @@ function toDiscoverHit(module: ModuleType, subject: NonNullable<BangumiSearchRes
     meta: {
       bgmId: subject.id,
       bgmType: subject.type,
-      rank: subject.rank ?? null
+      rank: subject.rank ?? null,
+      platform: subject.platform ?? null
     }
   };
+}
+
+function matchesBangumiFilters(subject: NonNullable<BangumiSearchResponse["data"]>[number], input: DiscoverAdapterQuery): boolean {
+  const tag = input.tag?.trim();
+  const year = input.year?.trim();
+  const form = input.form?.trim();
+
+  if (year && !subject.date?.startsWith(`${year}-`)) {
+    return false;
+  }
+  if (form && subject.platform?.trim() !== form) {
+    return false;
+  }
+  if (tag) {
+    const hasTag = (subject.tags ?? []).some((item) => item.name?.trim() === tag);
+    if (!hasTag) {
+      return false;
+    }
+  }
+  return true;
 }
 
 @Injectable()
@@ -89,13 +122,58 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
     const pageSize = Math.max(1, Math.min(20, input.pageSize ?? 20));
     const offset = (page - 1) * pageSize;
     const type = mapModuleToBangumiType(input.module);
+    const tag = input.tag?.trim();
+    const year = input.year?.trim();
+    const form = input.form?.trim();
+    const sort = normalizeBangumiSort(input.sort);
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), getBangumiTimeoutMs());
 
     try {
+      const useSearchApi = Boolean(keyword || tag);
+      if (!useSearchApi) {
+        const params = new URLSearchParams({
+          type: String(type),
+          sort
+        });
+        if (year) {
+          params.set("year", year);
+        }
+
+        const response = await fetch(`${getBangumiBaseUrl()}/v0/subjects?${params.toString()}`, {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            "user-agent": process.env.BANGUMI_USER_AGENT?.trim() || "nizigen-web/1.0"
+          },
+          signal: controller.signal
+        });
+
+        const latencyMs = Date.now() - start;
+        if (!response.ok) {
+          const errorCode = response.status === 429 ? "RATE_LIMITED" : `HTTP_${response.status}`;
+          return {
+            source: this.source,
+            healthy: false,
+            latencyMs,
+            hits: [],
+            errorCode
+          };
+        }
+
+        const payload = (await response.json()) as BangumiBrowseResponse;
+        const subjects = (payload.data ?? []).filter((subject) => matchesBangumiFilters(subject, input));
+        return {
+          source: this.source,
+          healthy: true,
+          latencyMs,
+          hits: subjects.map((subject) => toDiscoverHit(input.module, subject))
+        };
+      }
+
       const requestBody: Record<string, unknown> = {
-        sort: "rank",
+        sort,
         filter: {
           type: [type],
           nsfw: true
@@ -105,6 +183,12 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
       };
       if (keyword) {
         requestBody.keyword = keyword;
+      }
+      if (tag) {
+        requestBody.filter = {
+          ...(requestBody.filter as Record<string, unknown>),
+          tag: [tag]
+        };
       }
 
       const response = await fetch(`${getBangumiBaseUrl()}/v0/search/subjects`, {
@@ -130,7 +214,7 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
       }
 
       const payload = (await response.json()) as BangumiSearchResponse;
-      const subjects = payload.data ?? [];
+      const subjects = (payload.data ?? []).filter((subject) => matchesBangumiFilters(subject, input));
       return {
         source: this.source,
         healthy: true,

@@ -3,11 +3,12 @@ import { ModuleType } from "@prisma/client";
 import { AniListAdapter } from "@/modules/discover/adapters/anilist-adapter";
 import { BangumiAdapter } from "@/modules/discover/adapters/bangumi-adapter";
 import { DiscoverSourceAdapter } from "@/modules/discover/adapters/discover-adapter.types";
+import { IgdbAdapter } from "@/modules/discover/adapters/igdb-adapter";
+import { SteamAdapter } from "@/modules/discover/adapters/steam-adapter";
+import { VndbAdapter } from "@/modules/discover/adapters/vndb-adapter";
 import {
   defaultSourceForModule,
-  IgdbAdapter,
-  ImageSearchAdapter,
-  SteamAdapter
+  ImageSearchAdapter
 } from "@/modules/discover/adapters/stub-adapters";
 import { DiscoverImportDto } from "@/modules/discover/dto/discover-import.dto";
 import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
@@ -24,6 +25,7 @@ export class DiscoverService {
     anilist: AniListAdapter,
     steam: SteamAdapter,
     igdb: IgdbAdapter,
+    vndb: VndbAdapter,
     imageSearch: ImageSearchAdapter
   ) {
     this.adaptersBySource = {
@@ -31,18 +33,38 @@ export class DiscoverService {
       [anilist.source]: anilist,
       [steam.source]: steam,
       [igdb.source]: igdb,
+      [vndb.source]: vndb,
       [imageSearch.source]: imageSearch
     };
   }
 
-  async search(ownerUserId: string, module: ModuleType, keyword?: string, source?: string) {
+  async search(
+    ownerUserId: string,
+    module: ModuleType,
+    keyword?: string,
+    source?: string,
+    filters?: { tag?: string; year?: string; form?: string; sort?: string }
+  ) {
     this.observability.increment("discover_requests");
     const sourceKey = source ?? defaultSourceForModule(module);
-    const shouldForceSourceResults = sourceKey === "anilist" && (module === "anime" || module === "comic");
+    const shouldForceSourceResults =
+      (sourceKey === "anilist" && (module === "anime" || module === "comic")) ||
+      ((sourceKey === "steam" || sourceKey === "igdb" || sourceKey === "vndb") && module === "game");
     const adapter = this.adaptersBySource[sourceKey];
     if (adapter) {
       try {
-        const r = await adapter.search({ ownerUserId, module, q: keyword, page: 1, pageSize: 20 });
+        const request = {
+          ownerUserId,
+          module,
+          q: keyword,
+          page: 1,
+          pageSize: 20,
+          tag: filters?.tag,
+          year: filters?.year,
+          form: filters?.form,
+          sort: filters?.sort
+        };
+        const r = await adapter.search(request);
         await this.repo.saveSourceHealthSnapshot(ownerUserId, sourceKey, {
           healthy: r.healthy,
           latencyMs: r.latencyMs,
@@ -98,6 +120,12 @@ export class DiscoverService {
     return {
       importedItemId: result.created.id,
       importRecordId: result.record.id
+    };
+  }
+
+  async resolveImportedItem(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {
+    return {
+      importedItemId: await this.repo.findImportedItemId(ownerUserId, module, source, sourceItemId)
     };
   }
 }

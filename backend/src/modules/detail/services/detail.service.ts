@@ -1,7 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { DetailRepository } from "@/modules/detail/repositories/detail.repository";
-import { CreateDetailMomentDto, PatchDetailProgressDto, PatchDetailRatingDto } from "@/modules/detail/dto/detail-write.dto";
+import {
+  CreateDetailMomentDto,
+  PatchDetailFavoriteDto,
+  PatchDetailProgressDto,
+  PatchDetailRatingDto
+} from "@/modules/detail/dto/detail-write.dto";
 
 @Injectable()
 export class DetailService {
@@ -93,5 +98,15 @@ export class DetailService {
       text: created.contentText,
       anchor: created.anchorJson
     };
+  }
+
+  async patchFavorite(ownerUserId: string, module: ModuleType, id: string, dto: PatchDetailFavoriteDto) {
+    const item = await this.repo.getItem(ownerUserId, module, id);
+    if (!item) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+
+    await this.repo.patchFavorite(ownerUserId, id, dto.favorite);
+    return { id, favorite: dto.favorite };
   }
 }

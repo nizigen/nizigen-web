@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getDiscoverVm } from "@/modules/discover/services/discover-service";
 import { resolveAlbumUploadProvider } from "@/modules/album/policy/storage-lane-policy";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
@@ -16,10 +16,21 @@ import {
 } from "@/modules/settings/services/settings-service";
 
 describe("T4 and T5 unfinished tasks", () => {
+  const originalUseBackendMainPath = process.env.USE_BACKEND_MAIN_PATH;
+
   beforeEach(() => {
+    process.env.USE_BACKEND_MAIN_PATH = "false";
     clearSettingsCache();
     setCloudNsfwProvider("nsfw-dedicated");
     resetPublicShareStateForTests();
+  });
+
+  afterAll(() => {
+    if (originalUseBackendMainPath === undefined) {
+      delete process.env.USE_BACKEND_MAIN_PATH;
+      return;
+    }
+    process.env.USE_BACKEND_MAIN_PATH = originalUseBackendMainPath;
   });
 
   it("T4-04: discover source settings affect subsequent discover queries", async () => {
@@ -36,7 +47,7 @@ describe("T4 and T5 unfinished tasks", () => {
   });
 
   it("T4-05: backup export/import/clear-cache works with schema check", () => {
-    updateDiscoverSourcePriority("game", ["igdb", "steam"]);
+    updateDiscoverSourcePriority("novel", ["vndb", "bangumi"]);
     const exported = exportSettingsBackupJson();
     clearSettingsCache();
     const summary = importSettingsBackupJson(exported);
@@ -45,7 +56,7 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(summary.created).toBe(2);
     expect(summary.updated).toBe(0);
     expect(summary.skipped).toBe(0);
-    expect(getDiscoverSourceSettings().game.priority).toEqual(["igdb", "steam"]);
+    expect(getDiscoverSourceSettings().novel.priority).toEqual(["vndb", "bangumi"]);
   });
 
   it("T4-06: nsfw lane never falls back to normal provider", () => {

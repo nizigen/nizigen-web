@@ -9,6 +9,18 @@ import { DiscoverService } from "@/modules/discover/services/discover.service";
 export class DiscoverController {
   constructor(private readonly service: DiscoverService) {}
 
+  @Get(":module/imported-item")
+  async resolveImportedItem(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module") module: ModuleType,
+    @Query("source") source: string,
+    @Query("sourceItemId") sourceItemId: string
+  ) {
+    return {
+      data: await this.service.resolveImportedItem(user.userId, module, source, sourceItemId)
+    };
+  }
+
   @Get(":module")
   async search(
     @CurrentUserCtx() user: CurrentUser,
@@ -16,7 +28,12 @@ export class DiscoverController {
     @Query() query: DiscoverQueryDto
   ) {
     return {
-      data: await this.service.search(user.userId, module, query.q, query.source)
+      data: await this.service.search(user.userId, module, query.q, query.source, {
+        tag: query.tag,
+        year: query.year,
+        form: query.form,
+        sort: query.sort
+      })
     };
   }
 

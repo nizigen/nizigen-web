@@ -1,3 +1,4 @@
+import { ModuleType } from "@/domain/entities/common";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
 import { createAlbumAsset, createAlbumFolder, createAlbumReference, fetchAlbumAssets, fetchAlbumFolders, fetchAlbumReferences, purgeAlbumAsset, restoreAlbumAsset, trashAlbumAsset, verifyAlbumCleanup } from "@/modules/album/api/album-api";
 
@@ -25,6 +26,41 @@ export type AlbumActionResult = {
   references?: AlbumReferenceVm[];
 };
 
+export type AlbumCollectionVm = {
+  title: string;
+  subtitle: string;
+  href: string;
+  countLabel: string;
+  coverUrls: string[];
+  kind: "system" | "custom" | "smart";
+  dateRangeLabel?: string;
+};
+
+export type AlbumHomeVm = {
+  featuredCollections: AlbumCollectionVm[];
+  systemCollections: AlbumCollectionVm[];
+  customCollections: AlbumCollectionVm[];
+  apiCollections: AlbumCollectionVm[];
+  totalAssets: number;
+  sampleAssetId?: string;
+};
+
+export type AlbumDetailVm = {
+  title: string;
+  subtitle: string;
+  dateRangeLabel: string;
+  items: AlbumAssetVm[];
+};
+
+const systemModules: ModuleType[] = ["anime", "comic", "novel", "game", "goods"];
+const moduleLabels: Record<ModuleType, string> = {
+  anime: "动画",
+  comic: "漫画",
+  novel: "小说",
+  game: "游戏",
+  goods: "周边"
+};
+
 const assets: AlbumAssetVm[] = [
   {
     id: "asset-1",
@@ -48,6 +84,21 @@ export function getAlbumAssets(): AlbumAssetVm[] {
   return assets;
 }
 
+function pickCoverUrls(input: AlbumAssetVm[], startIndex = 0, take = 4): string[] {
+  if (input.length === 0) {
+    return [];
+  }
+
+  return Array.from({ length: Math.min(take, input.length) }, (_, index) => {
+    const asset = input[(startIndex + index) % input.length];
+    return asset?.url ?? "";
+  }).filter((entry) => entry.length > 0);
+}
+
+function getAlbumDateRangeLabel(): string {
+  return "2023年12月10日 - 2025年9月18日";
+}
+
 export async function getAlbumAssetsForPage(): Promise<AlbumAssetVm[]> {
   if (!shouldUseBackendMainPath()) {
     return getAlbumAssets();
@@ -69,6 +120,128 @@ export async function getAlbumAssetsForPage(): Promise<AlbumAssetVm[]> {
   } catch {
     return getAlbumAssets();
   }
+}
+
+export async function getAlbumHomeVm(): Promise<AlbumHomeVm> {
+  const allAssets = await getAlbumAssetsForPage();
+  const activeAssets = allAssets.filter((asset) => asset.synced);
+  const deletedAssets = allAssets.filter((asset) => !asset.synced);
+
+  let customFolderNames: string[] = [];
+  if (shouldUseBackendMainPath()) {
+    try {
+      const folders = await fetchAlbumFolders();
+      customFolderNames = folders.filter((folder) => folder.folderType === "custom").map((folder) => folder.name);
+    } catch {
+      customFolderNames = [];
+    }
+  }
+
+  const featuredCollections: AlbumCollectionVm[] = [
+    {
+      title: "全部",
+      subtitle: "按最近导入的素材汇总浏览",
+      href: "/album/system/anime/all-assets",
+      countLabel: `${activeAssets.length} 项`,
+      coverUrls: pickCoverUrls(activeAssets, 0, 4),
+      kind: "smart",
+      dateRangeLabel: getAlbumDateRangeLabel()
+    },
+    {
+      title: "最近导入",
+      subtitle: "保留 API 入口但弱化操作边界",
+      href: "/album/system/anime/recent-imports",
+      countLabel: `${Math.min(activeAssets.length, 12)} 项`,
+      coverUrls: pickCoverUrls(activeAssets, 1, 4),
+      kind: "smart",
+      dateRangeLabel: getAlbumDateRangeLabel()
+    }
+  ];
+
+  const systemCollections = systemModules.map((module, index) => ({
+    title: moduleLabels[module],
+    subtitle: `系统相册 · ${module}`,
+    href: `/album/system/${module}/${module}`,
+    countLabel: `${activeAssets.length} 项`,
+    coverUrls: pickCoverUrls(activeAssets, index, 4),
+    kind: "system" as const,
+    dateRangeLabel: getAlbumDateRangeLabel()
+  }));
+
+  const customCollections =
+    customFolderNames.length > 0
+      ? customFolderNames.map((name, index) => ({
+          title: name,
+          subtitle: "自定义相册",
+          href: `/album/custom/custom-${index + 1}`,
+          countLabel: `${activeAssets.length} 项`,
+          coverUrls: pickCoverUrls(activeAssets, index + 2, 4),
+          kind: "custom" as const,
+          dateRangeLabel: getAlbumDateRangeLabel()
+        }))
+      : [
+          {
+            title: "我的相册",
+            subtitle: "创建后会出现在这里",
+            href: "/album/custom/my-album",
+            countLabel: "0 项",
+            coverUrls: pickCoverUrls(activeAssets, 2, 4),
+            kind: "custom" as const,
+            dateRangeLabel: getAlbumDateRangeLabel()
+          }
+        ];
+
+  const apiCollections: AlbumCollectionVm[] = [
+    {
+      title: "创建相册",
+      subtitle: "保留 POST /album/assets/folders",
+      href: "/album?action=create-folder-demo",
+      countLabel: "API",
+      coverUrls: pickCoverUrls(activeAssets, 3, 4),
+      kind: "smart",
+      dateRangeLabel: getAlbumDateRangeLabel()
+    },
+    {
+      title: "回收站",
+      subtitle: "恢复或彻底清理素材",
+      href: "/album/trash",
+      countLabel: `${deletedAssets.length} 项`,
+      coverUrls: pickCoverUrls(deletedAssets.length > 0 ? deletedAssets : activeAssets, 4, 4),
+      kind: "smart",
+      dateRangeLabel: getAlbumDateRangeLabel()
+    }
+  ];
+
+  return {
+    featuredCollections,
+    systemCollections,
+    customCollections,
+    apiCollections,
+    totalAssets: activeAssets.length,
+    sampleAssetId: activeAssets[0]?.id
+  };
+}
+
+export async function getAlbumTrashAssetsForPage(): Promise<AlbumAssetVm[]> {
+  const allAssets = await getAlbumAssetsForPage();
+  return allAssets.filter((asset) => !asset.synced);
+}
+
+export async function getAlbumDetailAssetsForPage(): Promise<AlbumAssetVm[]> {
+  const allAssets = await getAlbumAssetsForPage();
+  return allAssets.filter((asset) => asset.synced);
+}
+
+export async function getAlbumDetailVm(input: {
+  title: string;
+  subtitle: string;
+}): Promise<AlbumDetailVm> {
+  return {
+    title: input.title,
+    subtitle: input.subtitle,
+    dateRangeLabel: getAlbumDateRangeLabel(),
+    items: await getAlbumDetailAssetsForPage()
+  };
 }
 
 function formatAlbumWriteError(error: unknown): string {

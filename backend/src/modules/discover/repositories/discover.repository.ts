@@ -32,6 +32,14 @@ export class DiscoverRepository {
     });
   }
 
+  async findImportedItemId(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {
+    const record = await this.prisma.discoverImportRecord.findFirst({
+      where: { ownerUserId, module, source, sourceItemId, deletedAt: null },
+      select: { importedItemId: true }
+    });
+    return record?.importedItemId ?? null;
+  }
+
   async importWithOutbox(ownerUserId: string, dto: {
     module: ModuleType;
     source: string;

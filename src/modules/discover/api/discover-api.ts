@@ -1,12 +1,21 @@
 import { ModuleType } from "@/domain/entities/common";
-import { DiscoverItem } from "@/modules/discover/core/types";
+import { DiscoverFilters, DiscoverItem } from "@/modules/discover/core/types";
 import { apiRequest } from "@/lib/api/client";
 
-export async function fetchDiscoverItems(module: ModuleType, source?: string, keyword?: string): Promise<DiscoverItem[]> {
+export async function fetchDiscoverItems(
+  module: ModuleType,
+  source?: string,
+  keyword?: string,
+  filters?: DiscoverFilters
+): Promise<DiscoverItem[]> {
   return apiRequest<DiscoverItem[]>(`/api/v1/discover/${module}`, {
     query: {
       source,
-      q: keyword
+      q: keyword,
+      tag: filters?.tag,
+      year: filters?.year,
+      form: filters?.form,
+      sort: filters?.sort
     }
   });
 }
@@ -27,5 +36,18 @@ export async function importDiscoverItem(payload: {
   return apiRequest<{ importedItemId: string; importRecordId: string }>("/api/v1/discover/import", {
     method: "POST",
     body: payload
+  });
+}
+
+export async function resolveDiscoverImportedItem(payload: {
+  module: ModuleType;
+  source: string;
+  sourceItemId: string;
+}): Promise<{ importedItemId: string | null }> {
+  return apiRequest<{ importedItemId: string | null }>(`/api/v1/discover/${payload.module}/imported-item`, {
+    query: {
+      source: payload.source,
+      sourceItemId: payload.sourceItemId
+    }
   });
 }

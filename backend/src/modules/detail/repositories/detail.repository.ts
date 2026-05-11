@@ -117,4 +117,18 @@ export class DetailRepository {
       }
     });
   }
+
+  patchFavorite(ownerUserId: string, itemId: string, favorite: boolean) {
+    return this.prisma.contentItem.updateMany({
+      where: {
+        id: itemId,
+        ownerUserId,
+        deletedAt: null
+      },
+      data: {
+        favorite,
+        updatedByUserId: ownerUserId
+      }
+    });
+  }
 }

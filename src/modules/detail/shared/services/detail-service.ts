@@ -1,7 +1,7 @@
 import { mockItems, mockProgress, mockRatings } from "@/data/mock-content";
 import { ModuleType } from "@/domain/entities/common";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
-import { createDetailMoment, fetchDetailVm, patchDetailProgress, patchDetailRating } from "@/modules/detail/shared/api/detail-api";
+import { createDetailMoment, fetchDetailVm, patchDetailFavorite, patchDetailProgress, patchDetailRating } from "@/modules/detail/shared/api/detail-api";
 
 export type DetailVm = {
   id: string;
@@ -91,7 +91,13 @@ export async function getDetailVm(ownerUserId: string, module: ModuleType, id: s
   }
 }
 
-export type DetailWriteAction = "update-progress" | "update-rating" | "create-moment" | "force-rating-conflict";
+export type DetailWriteAction =
+  | "update-progress"
+  | "update-rating"
+  | "create-moment"
+  | "force-rating-conflict"
+  | "set-favorite-true"
+  | "set-favorite-false";
 
 function formatDetailWriteError(error: unknown): string {
   if (error instanceof ApiClientError) {
@@ -110,21 +116,37 @@ export async function runDetailWriteAction(
     return null;
   }
 
-  const vm = await getDetailVm(ownerUserId, module, id);
-  if (!vm) {
-    return "保存失败: NOT_FOUND";
-  }
-
-  const expectedUpdatedAt = new Date().toISOString();
-
   if (!shouldUseBackendMainPath()) {
-    if (action === "update-progress" || action === "update-rating" || action === "create-moment") {
+    if (
+      action === "update-progress" ||
+      action === "update-rating" ||
+      action === "create-moment" ||
+      action === "set-favorite-true" ||
+      action === "set-favorite-false"
+    ) {
       return "当前为 mock 模式，未执行真实写入。";
     }
     return null;
   }
 
   try {
+    if (action === "set-favorite-true") {
+      await patchDetailFavorite(module, id, true);
+      return "已加入收藏。";
+    }
+
+    if (action === "set-favorite-false") {
+      await patchDetailFavorite(module, id, false);
+      return "已取消收藏。";
+    }
+
+    const vm = await getDetailVm(ownerUserId, module, id);
+    if (!vm) {
+      return "保存失败: NOT_FOUND";
+    }
+
+    const expectedUpdatedAt = new Date().toISOString();
+
     if (action === "update-progress") {
       const [currentRaw, totalRaw] = vm.progressSummary.split(" ")[0]?.split("/") ?? [];
       const current = Number.parseInt(currentRaw ?? "0", 10) || 0;

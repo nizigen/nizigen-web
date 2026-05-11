@@ -1,7 +1,12 @@
 import { Body, Controller, Get, Param, Patch, Post } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
-import { CreateDetailMomentDto, PatchDetailProgressDto, PatchDetailRatingDto } from "@/modules/detail/dto/detail-write.dto";
+import {
+  CreateDetailMomentDto,
+  PatchDetailFavoriteDto,
+  PatchDetailProgressDto,
+  PatchDetailRatingDto
+} from "@/modules/detail/dto/detail-write.dto";
 import { DetailService } from "@/modules/detail/services/detail.service";
 
 @Controller("detail")
@@ -45,5 +50,15 @@ export class DetailController {
     @Body() dto: CreateDetailMomentDto
   ) {
     return { data: await this.service.createMoment(user.userId, module, id, dto) };
+  }
+
+  @Patch(":module/:id/favorite")
+  async patchFavorite(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module") module: ModuleType,
+    @Param("id") id: string,
+    @Body() dto: PatchDetailFavoriteDto
+  ) {
+    return { data: await this.service.patchFavorite(user.userId, module, id, dto) };
   }
 }

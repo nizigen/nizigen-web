@@ -12,9 +12,17 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
             <h1 className="text-2xl font-bold tracking-tight">{vm.title}</h1>
             <p className="text-sm text-slate-600">{vm.subtitle ?? "无副标题"}</p>
           </div>
-          <Link href={`/library/${vm.module}`} className="focus-ring btn-secondary px-3 py-2 text-xs">
-            返回 {vm.module}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/detail/${vm.module}/${vm.id}?action=${vm.favorite ? "set-favorite-false" : "set-favorite-true"}`}
+              className="focus-ring btn-secondary px-3 py-2 text-xs"
+            >
+              {vm.favorite ? "取消收藏" : "加入收藏"}
+            </Link>
+            <Link href={`/library/${vm.module}`} className="focus-ring btn-secondary px-3 py-2 text-xs">
+              返回 {vm.module}
+            </Link>
+          </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-600">
           <span>状态: {vm.status}</span>

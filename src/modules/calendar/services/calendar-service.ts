@@ -17,7 +17,7 @@ export type CalendarEventVm = {
 
 const events: CalendarEventVm[] = [
   {
-    id: "past-1",
+    id: "11111111-1111-4111-8111-111111112001",
     axis: "past",
     module: "anime",
     title: "地狱乐 第二季 进度更新",
@@ -27,7 +27,7 @@ const events: CalendarEventVm[] = [
     source: "internal"
   },
   {
-    id: "past-2",
+    id: "11111111-1111-4111-8111-111111112002",
     axis: "past",
     module: "comic",
     title: "蓝色监狱 新增 Moment",
@@ -37,7 +37,7 @@ const events: CalendarEventVm[] = [
     source: "internal"
   },
   {
-    id: "future-1",
+    id: "11111111-1111-4111-8111-111111112101",
     axis: "future",
     module: "anime",
     title: "地狱乐 第二季 airing_release",
@@ -47,7 +47,7 @@ const events: CalendarEventVm[] = [
     source: "bangumi"
   },
   {
-    id: "future-2",
+    id: "11111111-1111-4111-8111-111111112102",
     axis: "future",
     module: "comic",
     title: "蓝色监狱 chapter_release",
