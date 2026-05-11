@@ -44,7 +44,7 @@ export type SettingsPatchSectionPayload = {
 };
 
 export async function patchSettingsSection(payload: SettingsPatchSectionPayload): Promise<SettingsApiPayload> {
-  return apiRequest<SettingsApiPayload>("/api/v1/settings/section", {
+  return apiRequest<SettingsApiPayload>("/api/v1/settings", {
     method: "PATCH",
     body: payload
   });

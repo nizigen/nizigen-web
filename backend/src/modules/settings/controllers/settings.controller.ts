@@ -12,7 +12,7 @@ export class SettingsController {
     return { data: await this.service.getSettings(user.userId) };
   }
 
-  @Patch("section")
+  @Patch()
   async patchSection(@CurrentUserCtx() user: CurrentUser, @Body() dto: UpdateSettingsSectionDto) {
     return { data: await this.service.patchSection(user.userId, dto) };
   }
