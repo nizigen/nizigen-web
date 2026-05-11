@@ -63,6 +63,9 @@ export type SettingsVm = {
   categories: Array<{ key: SettingsCategory; label: string; summary: string }>;
   discoverSourcePriority: Record<"anime" | "comic" | "novel" | "game" | "goods", string[]>;
   cloudStorage: CloudStorageConfig;
+  general: Record<string, unknown>;
+  appearance: Record<string, unknown>;
+  notifications: Record<string, unknown>;
 };
 
 export type SettingsHealthVm = {
@@ -274,7 +277,10 @@ export function getSettingsVm(): SettingsVm {
       { key: "cloud-storage", label: "Cloud Storage", summary: "普通/NSFW 存储车道" }
     ],
     discoverSourcePriority,
-    cloudStorage: getCloudStorageConfig()
+    cloudStorage: getCloudStorageConfig(),
+    general: {},
+    appearance: {},
+    notifications: {}
   };
 }
 
@@ -380,7 +386,10 @@ export async function getSettingsPageVm(): Promise<SettingsPageVm> {
             goods: [...remoteDiscover.goods.priority]
           }
         : localVm.discoverSourcePriority,
-      cloudStorage: remoteCloud ?? localVm.cloudStorage
+      cloudStorage: remoteCloud ?? localVm.cloudStorage,
+      general: (remoteSettings?.general ?? {}) as Record<string, unknown>,
+      appearance: (remoteSettings?.appearance ?? {}) as Record<string, unknown>,
+      notifications: (remoteSettings?.notifications ?? {}) as Record<string, unknown>
     };
 
     return {

@@ -29,11 +29,11 @@ export function SettingsSectionPanel({
 }) {
   switch (activeTab) {
     case "general":
-      return <GeneralControls />;
+      return <GeneralControls vm={vm} />;
     case "appearance":
-      return <AppearanceControls />;
+      return <AppearanceControls vm={vm} />;
     case "notifications":
-      return <NotificationsControls />;
+      return <NotificationsControls vm={vm} />;
     case "dataBackup":
       return <DataBackupControls backupJson={backupJson} />;
     case "discoverSources":

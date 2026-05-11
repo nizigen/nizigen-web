@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useEffect } from "react";
+import { useActionState, useState } from "react";
 import type { SettingsVm, DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
 import {
   saveLanguageAction,
@@ -14,25 +14,58 @@ import {
   type SettingsFormState
 } from "@/app/settings/actions";
 
-// ── General ──
+const btnPrimary = "rounded-xl bg-gradient-to-b from-white/[0.10] to-white/[0.04] border border-white/12 px-5 py-2 text-sm font-medium text-white shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-all hover:from-white/[0.14] hover:to-white/[0.06] hover:border-white/20 hover:shadow-[0_4px_16px_rgba(0,0,0,0.4)] active:scale-[0.97]";
 
-export function GeneralControls() {
-  const [state, formAction] = useActionState<SettingsFormState, FormData>(saveLanguageAction, { ok: true, message: "" });
-  const lastRef = useActionFeedback(state);
+const btnDanger = "rounded-xl border border-rose-500/30 bg-rose-500/[0.08] px-5 py-2 text-sm font-medium text-rose-300 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-all hover:bg-rose-500/[0.14] hover:border-rose-500/50 hover:text-rose-200 active:scale-[0.97]";
+
+const selectCls = "rounded-xl bg-white/[0.05] border border-white/10 px-4 py-2.5 text-sm text-white shadow-[inset_0_1px_3px_rgba(0,0,0,0.3)] focus:outline-none focus:border-white/25 focus:ring-1 focus:ring-white/10 transition-all appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px] bg-[right_12px_center] bg-no-repeat pr-10";
+
+const sectionCard = "rounded-2xl border border-white/[0.07] bg-white/[0.02] p-6 shadow-[0_4px_24px_rgba(0,0,0,0.2)] backdrop-blur-sm";
+
+function useActionFeedback(state: SettingsFormState) {
+  const [visible, setVisible] = useState(true);
+  const key = `${state.message}-${Date.now()}`;
+
+  if (!state.message) return null;
+
+  setTimeout(() => setVisible(false), 4000);
+  if (!visible) return null;
 
   return (
-    <section className="space-y-4">
-      <h3 className="text-lg font-semibold text-white">General</h3>
-      <form action={formAction} className="rounded-xl border border-white/10 p-4">
-        <label className="block text-sm text-slate-300 mb-2">Language / 语言</label>
-        <select name="language" defaultValue="zh-CN" className="rounded-lg bg-white/[0.06] border border-white/10 px-3 py-2 text-sm text-white">
-          <option value="zh-CN">简体中文 (zh-CN)</option>
-          <option value="en-US">English (en-US)</option>
-        </select>
-        <button type="submit" className="rounded-full border border-white/12 px-4 py-2 text-xs text-slate-200 ml-3 transition hover:bg-white/[0.06]">
-          Save
-        </button>
-        {lastRef}
+    <span className={`ml-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
+      state.ok
+        ? "bg-emerald-500/[0.12] text-emerald-300 border border-emerald-500/20"
+        : "bg-rose-500/[0.12] text-rose-300 border border-rose-500/20"
+    }`}>
+      <span className={state.ok ? "text-emerald-400" : "text-rose-400"}>{state.ok ? "✓" : "✗"}</span>
+      {state.message}
+    </span>
+  );
+}
+
+// ── General ──
+
+export function GeneralControls({ vm }: { vm: SettingsVm }) {
+  const currentLang = (vm.general?.language as string) || "zh-CN";
+  const [state, formAction] = useActionState<SettingsFormState, FormData>(saveLanguageAction, { ok: true, message: "" });
+  const feedbackRef = useActionFeedback(state);
+
+  return (
+    <section className="space-y-5">
+      <div>
+        <h3 className="text-lg font-semibold text-white">General</h3>
+        <p className="text-sm text-slate-400 mt-1">通用偏好与基础行为设置</p>
+      </div>
+      <form action={formAction} className={sectionCard}>
+        <label className="block text-sm font-medium text-slate-200 mb-3">Language / 语言</label>
+        <div className="flex items-center gap-3">
+          <select key={currentLang} name="language" defaultValue={currentLang} className={selectCls}>
+            <option value="zh-CN">简体中文 (zh-CN)</option>
+            <option value="en-US">English (en-US)</option>
+          </select>
+          <button type="submit" className={btnPrimary}>Save</button>
+          {feedbackRef}
+        </div>
       </form>
     </section>
   );
@@ -40,24 +73,28 @@ export function GeneralControls() {
 
 // ── Appearance ──
 
-export function AppearanceControls() {
+export function AppearanceControls({ vm }: { vm: SettingsVm }) {
+  const currentTheme = (vm.appearance?.theme as string) || "system";
   const [state, formAction] = useActionState<SettingsFormState, FormData>(saveThemeAction, { ok: true, message: "" });
-  const lastRef = useActionFeedback(state);
+  const feedbackRef = useActionFeedback(state);
 
   return (
-    <section className="space-y-4">
-      <h3 className="text-lg font-semibold text-white">Appearance</h3>
-      <form action={formAction} className="rounded-xl border border-white/10 p-4">
-        <label className="block text-sm text-slate-300 mb-2">Theme / 主题</label>
-        <select name="theme" defaultValue="system" className="rounded-lg bg-white/[0.06] border border-white/10 px-3 py-2 text-sm text-white">
-          <option value="system">跟随系统</option>
-          <option value="light">浅色</option>
-          <option value="dark">深色</option>
-        </select>
-        <button type="submit" className="rounded-full border border-white/12 px-4 py-2 text-xs text-slate-200 ml-3 transition hover:bg-white/[0.06]">
-          Save
-        </button>
-        {lastRef}
+    <section className="space-y-5">
+      <div>
+        <h3 className="text-lg font-semibold text-white">Appearance</h3>
+        <p className="text-sm text-slate-400 mt-1">外观主题与布局密度</p>
+      </div>
+      <form action={formAction} className={sectionCard}>
+        <label className="block text-sm font-medium text-slate-200 mb-3">Theme / 主题</label>
+        <div className="flex items-center gap-3">
+          <select key={currentTheme} name="theme" defaultValue={currentTheme} className={selectCls}>
+            <option value="system">跟随系统</option>
+            <option value="light">浅色</option>
+            <option value="dark">深色</option>
+          </select>
+          <button type="submit" className={btnPrimary}>Save</button>
+          {feedbackRef}
+        </div>
       </form>
     </section>
   );
@@ -65,24 +102,38 @@ export function AppearanceControls() {
 
 // ── Notifications ──
 
-export function NotificationsControls() {
+export function NotificationsControls({ vm }: { vm: SettingsVm }) {
+  const currentEnabled = !!vm.notifications?.inAppEnabled;
   const [state, formAction] = useActionState<SettingsFormState, FormData>(saveNotificationToggleAction, { ok: true, message: "" });
-  const lastRef = useActionFeedback(state);
+  const [checked, setChecked] = useState(currentEnabled);
+  const feedbackRef = useActionFeedback(state);
 
   return (
-    <section className="space-y-4">
-      <h3 className="text-lg font-semibold text-white">Notifications</h3>
-      <form action={formAction} className="rounded-xl border border-white/10 p-4">
-        <label className="flex items-center gap-3 text-sm text-slate-300">
-          <input type="checkbox" defaultChecked={false} className="rounded" />
-          Enable in-app notifications
+    <section className="space-y-5">
+      <div>
+        <h3 className="text-lg font-semibold text-white">Notifications</h3>
+        <p className="text-sm text-slate-400 mt-1">站内通知与免打扰设置</p>
+      </div>
+      <form action={formAction} className={sectionCard}>
+        <label className="flex items-center gap-3 cursor-pointer">
+          <div className="relative">
+            <input
+              type="checkbox"
+              className="sr-only peer"
+              checked={checked}
+              onChange={(e) => setChecked(e.target.checked)}
+            />
+            <div className="h-6 w-11 rounded-full border border-white/15 bg-white/[0.06] transition-colors peer-checked:bg-emerald-500/40 peer-checked:border-emerald-500/50" />
+            <div className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white/60 shadow-[0_1px_3px_rgba(0,0,0,0.3)] transition-transform peer-checked:translate-x-5 peer-checked:bg-white" />
+          </div>
+          <span className="text-sm font-medium text-slate-200">启用站内通知</span>
         </label>
         <input type="hidden" name="key" value="inAppEnabled" />
-        <input type="hidden" name="enabled" value="true" />
-        <button type="submit" className="rounded-full border border-white/12 px-4 py-2 text-xs text-slate-200 mt-3 transition hover:bg-white/[0.06]">
-          Save
-        </button>
-        {lastRef}
+        <input type="hidden" name="enabled" value={String(checked)} />
+        <div className="mt-4 flex items-center gap-3">
+          <button type="submit" className={btnPrimary}>Save</button>
+          {feedbackRef}
+        </div>
       </form>
     </section>
   );
@@ -92,18 +143,22 @@ export function NotificationsControls() {
 
 export function DataBackupControls({ backupJson }: { backupJson: string }) {
   const importAdapter = async (_prev: SettingsFormState, fd: FormData) => importBackupAction(fd);
-  const [state, formAction] = useActionState(importAdapter, { ok: true, message: "" });
-  const cacheFormAdapter = async (_prev: SettingsFormState, _fd: FormData) => clearCacheAction();
-  const [cacheState, cacheFormAction] = useActionState(cacheFormAdapter, { ok: true, message: "" });
-  const importFeedback = useActionFeedback(state);
+  const [importState, importFormAction] = useActionState(importAdapter, { ok: true, message: "" });
+  const cacheAdapter = async (_prev: SettingsFormState, _fd: FormData) => clearCacheAction();
+  const [cacheState, cacheFormAction] = useActionState(cacheAdapter, { ok: true, message: "" });
+  const importFeedback = useActionFeedback(importState);
   const cacheFeedback = useActionFeedback(cacheState);
 
   return (
-    <section className="space-y-4">
-      <h3 className="text-lg font-semibold text-white">Data & Backup</h3>
-      <div className="rounded-xl border border-white/10 p-4 space-y-4">
+    <section className="space-y-5">
+      <div>
+        <h3 className="text-lg font-semibold text-white">Data & Backup</h3>
+        <p className="text-sm text-slate-400 mt-1">导入导出与缓存管理</p>
+      </div>
+
+      <div className={sectionCard + " space-y-6"}>
         <div>
-          <p className="text-sm text-slate-300 mb-2">Export settings</p>
+          <p className="text-sm font-medium text-slate-200 mb-3">导出设置</p>
           <button
             onClick={() => {
               const blob = new Blob([backupJson], { type: "application/json" });
@@ -112,27 +167,36 @@ export function DataBackupControls({ backupJson }: { backupJson: string }) {
               a.href = url; a.download = "nizigen-settings-backup.json";
               a.click(); URL.revokeObjectURL(url);
             }}
-            className="rounded-full border border-white/12 px-4 py-2 text-xs text-slate-200 transition hover:bg-white/[0.06]"
+            className={btnPrimary}
           >
-            Download JSON
+            下载 JSON
           </button>
         </div>
 
+        <hr className="border-white/[0.06]" />
+
         <div>
-          <p className="text-sm text-slate-300 mb-2">Import settings</p>
-          <form action={formAction}>
-            <input type="file" name="backup" accept=".json" className="text-xs text-slate-300 mb-2 block" />
-            <button type="submit" className="rounded-full border border-white/12 px-4 py-2 text-xs text-slate-200 transition hover:bg-white/[0.06]">Import</button>
-            {importFeedback}
+          <p className="text-sm font-medium text-slate-200 mb-3">导入设置</p>
+          <form action={importFormAction} className="space-y-3">
+            <input
+              type="file"
+              name="backup"
+              accept=".json"
+              className="block w-full max-w-xs text-xs text-slate-400 file:mr-3 file:rounded-xl file:border file:border-white/10 file:bg-white/[0.06] file:px-4 file:py-2 file:text-xs file:font-medium file:text-slate-200 file:transition hover:file:bg-white/[0.10]"
+            />
+            <div className="flex items-center gap-3">
+              <button type="submit" className={btnPrimary}>导入</button>
+              {importFeedback}
+            </div>
           </form>
         </div>
 
+        <hr className="border-white/[0.06]" />
+
         <div>
-          <p className="text-sm text-slate-300 mb-2">Clear cache</p>
-          <form action={cacheFormAction}>
-            <button type="submit" className="rounded-full border border-rose-300 bg-rose-50/70 px-4 py-2 text-xs text-rose-700 hover:bg-rose-100">
-              Clear cache
-            </button>
+          <p className="text-sm font-medium text-slate-200 mb-3">清理缓存</p>
+          <form action={cacheFormAction} className="flex items-center gap-3">
+            <button type="submit" className={btnDanger}>清理缓存</button>
             {cacheFeedback}
           </form>
         </div>
@@ -152,58 +216,75 @@ export function DiscoverSourcesControls({
   vm: SettingsVm;
   sourceSettings: DiscoverSourceSettings;
 }) {
-  const [feedback, setFeedback] = useState<Record<string, string>>({});
+  const [feedback, setFeedback] = useState<Record<string, { ok: boolean; msg: string }>>({});
 
   return (
-    <section className="space-y-4">
-      <h3 className="text-lg font-semibold text-white">Discover Sources</h3>
-      {modules.map((mod) => {
-        const config = sourceSettings[mod] ?? { priority: [], enabled: {} };
-        return (
-          <div key={mod} className="rounded-xl border border-white/10 p-4">
-            <h4 className="text-sm font-medium text-white mb-1">{mod}</h4>
-            <p className="text-xs text-slate-400 mb-3">Priority: {config.priority.join(" > ")}</p>
-            {config.priority.map((source) => {
-              const enabled = config.enabled[source] ?? true;
-              return (
-                <form
-                  key={`${mod}-${source}`}
-                  action={async (formData: FormData) => {
-                    const result = await submitDiscoverSourceAction({ ok: true, message: "" }, formData);
-                    setFeedback((prev) => ({ ...prev, [`${mod}-${source}`]: result.message }));
-                  }}
-                  className="flex items-center gap-3 mb-1"
-                >
-                  <input type="hidden" name="module" value={mod} />
-                  <input type="hidden" name="source" value={source} />
-                  <input type="hidden" name="mode" value={enabled ? "disable" : "enable"} />
-                  <button type="submit" className="flex items-center gap-2 text-left">
-                    <span className="text-sm text-slate-300 min-w-[80px]">{enabled ? "✓" : "✗"} {source}</span>
-                    <span className="text-xs text-slate-500">{enabled ? "(disable)" : "(enable)"}</span>
-                  </button>
-                </form>
-              );
-            })}
-            {config.priority.map((source) => (
-              <form
-                key={`pin-${mod}-${source}`}
-                action={async (formData: FormData) => {
-                  const result = await submitDiscoverSourceAction({ ok: true, message: "" }, formData);
-                  setFeedback((prev) => ({ ...prev, [`pin-${mod}`]: result.message }));
-                }}
-                className="inline"
-              >
-                <input type="hidden" name="module" value={mod} />
-                <input type="hidden" name="source" value={source} />
-                <input type="hidden" name="mode" value="prefer" />
-                <button type="submit" className="rounded-full border border-white/12 px-3 py-1 text-xs text-slate-300 ml-[104px] mt-1 transition hover:bg-white/[0.06]">
-                  Pin top
-                </button>
-              </form>
-            ))}
-          </div>
-        );
-      })}
+    <section className="space-y-5">
+      <div>
+        <h3 className="text-lg font-semibold text-white">Discover Sources</h3>
+        <p className="text-sm text-slate-400 mt-1">发现页数据源优先级与可用性</p>
+      </div>
+      <div className="space-y-3">
+        {modules.map((mod) => {
+          const config = sourceSettings[mod] ?? { priority: [], enabled: {} };
+          return (
+            <div key={mod} className={sectionCard}>
+              <h4 className="text-sm font-semibold text-white mb-1 capitalize">{mod}</h4>
+              <p className="text-xs text-slate-500 mb-4">
+                Priority: {config.priority.map((s) => (
+                  <span key={s} className="inline-flex items-center rounded-full bg-white/[0.04] border border-white/[0.06] px-2 py-0.5 text-xs text-slate-300 mr-1">{s}</span>
+                ))}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {config.priority.map((source) => {
+                  const enabled = config.enabled[source] ?? true;
+                  const key = `${mod}-${source}`;
+                  const f = feedback[key];
+                  return (
+                    <div key={key} className="flex items-center gap-1.5">
+                      <form
+                        action={async (formData: FormData) => {
+                          const result = await submitDiscoverSourceAction({ ok: true, message: "" }, formData);
+                          setFeedback((prev) => ({ ...prev, [key]: { ok: result.ok, msg: result.message } }));
+                        }}
+                      >
+                        <input type="hidden" name="module" value={mod} />
+                        <input type="hidden" name="source" value={source} />
+                        <input type="hidden" name="mode" value={enabled ? "disable" : "enable"} />
+                        <button type="submit" className={`rounded-xl px-4 py-2 text-xs font-medium transition-all border ${
+                          enabled
+                            ? "border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-300 hover:bg-emerald-500/[0.14] hover:border-emerald-500/40"
+                            : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
+                        }`}>
+                          {enabled ? "✓" : "✗"} {source}
+                        </button>
+                      </form>
+                      <form
+                        action={async (formData: FormData) => {
+                          const result = await submitDiscoverSourceAction({ ok: true, message: "" }, formData);
+                          setFeedback((prev) => ({ ...prev, [key]: { ok: result.ok, msg: result.message } }));
+                        }}
+                      >
+                        <input type="hidden" name="module" value={mod} />
+                        <input type="hidden" name="source" value={source} />
+                        <input type="hidden" name="mode" value="prefer" />
+                        <button type="submit" className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2 py-1 text-[10px] text-slate-500 transition hover:text-slate-300 hover:border-white/15 hover:bg-white/[0.05]">
+                          Pin ↑
+                        </button>
+                      </form>
+                      {f && (
+                        <span className={`text-[10px] ${f.ok ? "text-emerald-400" : "text-rose-400"}`}>
+                          {f.ok ? "✓" : "✗"}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -212,19 +293,23 @@ export function DiscoverSourcesControls({
 
 export function AccountSecurityControls() {
   const [state, formAction] = useActionState<SettingsFormState, FormData>(saveAccountSecurityAction, { ok: true, message: "" });
-  const lastRef = useActionFeedback(state);
+  const feedbackRef = useActionFeedback(state);
 
   return (
-    <section className="space-y-4">
-      <h3 className="text-lg font-semibold text-white">Account & Security</h3>
-      <form action={formAction} className="rounded-xl border border-white/10 p-4">
-        <p className="text-sm text-slate-300 mb-3">Session management</p>
+    <section className="space-y-5">
+      <div>
+        <h3 className="text-lg font-semibold text-white">Account & Security</h3>
+        <p className="text-sm text-slate-400 mt-1">会话与设备安全管理</p>
+      </div>
+      <form action={formAction} className={sectionCard}>
+        <p className="text-sm font-medium text-slate-200 mb-2">会话管理</p>
+        <p className="text-xs text-slate-500 mb-4">重置除当前设备外的所有活跃会话</p>
         <input type="hidden" name="key" value="lastSessionReset" />
         <input type="hidden" name="value" value={new Date().toISOString()} />
-        <button type="submit" className="rounded-full border border-white/12 px-4 py-2 text-xs text-slate-200 transition hover:bg-white/[0.06]">
-          Reset other sessions
+        <button type="submit" className={btnDanger}>
+          重置其他会话
         </button>
-        {lastRef}
+        {feedbackRef}
       </form>
     </section>
   );
@@ -234,50 +319,45 @@ export function AccountSecurityControls() {
 
 export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
   const [state, formAction] = useActionState<SettingsFormState, FormData>(submitCloudProviderAction, { ok: true, message: "" });
-  const lastRef = useActionFeedback(state);
+  const feedbackRef = useActionFeedback(state);
   const config = vm.cloudStorage;
 
   return (
-    <section className="space-y-4">
-      <h3 className="text-lg font-semibold text-white">Cloud Storage</h3>
-      <div className="rounded-xl border border-white/10 p-4 space-y-4">
+    <section className="space-y-5">
+      <div>
+        <h3 className="text-lg font-semibold text-white">Cloud Storage</h3>
+        <p className="text-sm text-slate-400 mt-1">云存储车道配置</p>
+      </div>
+
+      <div className={sectionCard + " space-y-5"}>
         <div>
-          <h4 className="text-sm font-medium text-white mb-1">Normal storage</h4>
-          <p className="text-xs text-slate-400">Providers: {config.normalProviders.join(", ")}</p>
-          <p className="text-xs text-slate-400">Default: {config.defaultNormalTarget ?? "-"}</p>
+          <h4 className="text-sm font-medium text-white mb-2">Normal storage</h4>
+          <div className="flex items-center gap-2 text-xs text-slate-400">
+            {config.normalProviders.map((p) => (
+              <span key={p} className="rounded-lg bg-white/[0.04] border border-white/[0.06] px-3 py-1 text-xs text-slate-300">{p}</span>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500 mt-1">Default: {config.defaultNormalTarget ?? "-"}</p>
         </div>
 
+        <hr className="border-white/[0.06]" />
+
         <form action={formAction}>
-          <h4 className="text-sm font-medium text-white mb-2">NSFW storage lane</h4>
-          <select name="provider" defaultValue={config.nsfwProvider ?? ""} className="rounded-lg bg-white/[0.06] border border-white/10 px-3 py-2 text-sm text-white">
-            <option value="">未绑定</option>
-            <option value="nsfw-dedicated">nsfw-dedicated</option>
-          </select>
-          <button type="submit" className="rounded-full border border-white/12 px-4 py-2 text-xs text-slate-200 ml-3 transition hover:bg-white/[0.06]">
-            Save
-          </button>
-          {lastRef}
+          <h4 className="text-sm font-medium text-white mb-3">NSFW storage lane</h4>
+          <div className="flex items-center gap-3">
+            <select name="provider" defaultValue={config.nsfwProvider ?? ""} className={selectCls}>
+              <option value="">未绑定</option>
+              <option value="nsfw-dedicated">nsfw-dedicated</option>
+            </select>
+            <button type="submit" className={btnPrimary}>Save</button>
+            {feedbackRef}
+          </div>
         </form>
 
-        <p className="text-xs text-slate-500">Classification: {config.classificationPolicy}</p>
+        <p className="text-[11px] text-slate-500">
+          Classification: {config.classificationPolicy}
+        </p>
       </div>
     </section>
-  );
-}
-
-// ── Shared feedback helper ──
-
-function useActionFeedback(state: SettingsFormState) {
-  const [visible, setVisible] = useState(true);
-
-  useEffect(() => {
-    if (state.message) { setVisible(true); const t = setTimeout(() => setVisible(false), 4000); return () => clearTimeout(t); }
-  }, [state.message]);
-
-  if (!state.message || !visible) return null;
-  return (
-    <span className={`ml-2 text-xs ${state.ok ? "text-emerald-400" : "text-rose-400"}`}>
-      {state.ok ? "✓" : "✗"} {state.message}
-    </span>
   );
 }

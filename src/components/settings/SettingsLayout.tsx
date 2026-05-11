@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { SettingsSectionPanel } from "@/components/settings/SettingsSectionPanel";
 import type { SettingsVm, DiscoverSourceSettings, SettingsHealthVm, SettingsMetricsVm } from "@/modules/settings/services/settings-service";
 
@@ -38,11 +38,8 @@ export function SettingsLayout({
 }) {
   const [active, setActive] = useState<SettingsTab>("general");
 
-  useEffect(() => {
-    import("@/modules/settings/services/settings-service").then(
-      ({ migrateLocalToRemote }) => migrateLocalToRemote()
-    ).catch(() => {});
-  }, []);
+  // Migration is handled server-side on first write via server actions.
+  // Client-side direct API calls cause CORS; all writes go through "use server" actions.
 
   return (
     <div className="flex gap-0 min-h-[calc(100vh-8rem)]">
