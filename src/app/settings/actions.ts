@@ -1,23 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
+import { ApiClientError } from "@/lib/api/client";
 import { fetchSettingsPayload, patchSettingsSection } from "@/modules/settings/api/settings-api";
+import type { SettingsApiPayload } from "@/modules/settings/api/settings-api";
+
+// ── Helpers ──
 
 export type SettingsFormState = {
   ok: boolean;
   message: string;
-};
-
-type DiscoverModule = "anime" | "comic" | "novel" | "game" | "goods";
-type DiscoverSourcesPayload = Record<DiscoverModule, { priority: string[]; enabled: Record<string, boolean> }>;
-
-const DEFAULT_DISCOVER_SOURCES: Record<DiscoverModule, string[]> = {
-  anime: ["bangumi", "anilist"],
-  comic: ["bangumi", "anilist"],
-  novel: ["bangumi", "vndb"],
-  game: ["steam", "igdb"],
-  goods: ["bangumi", "image_search"]
 };
 
 function ok(message: string): SettingsFormState {
@@ -35,48 +27,57 @@ function formatError(error: unknown): string {
   return "UNKNOWN_ERROR";
 }
 
-function isDiscoverModule(value: string): value is DiscoverModule {
-  return value === "anime" || value === "comic" || value === "novel" || value === "game" || value === "goods";
+async function patchSectionField<T extends Record<string, unknown>>(
+  section: string,
+  merge: (current: Record<string, unknown>) => T
+) {
+  const full = await fetchSettingsPayload();
+  const current = (full[section as keyof SettingsApiPayload] ?? {}) as Record<string, unknown>;
+  const next = merge(current);
+  await patchSettingsSection({ section: section as never, payload: next as Record<string, unknown> });
+  revalidatePath("/settings");
 }
 
-function normalizeDiscoverSources(input: unknown): DiscoverSourcesPayload {
-  const seed: DiscoverSourcesPayload = {
-    anime: { priority: [...DEFAULT_DISCOVER_SOURCES.anime], enabled: { bangumi: true, anilist: true } },
-    comic: { priority: [...DEFAULT_DISCOVER_SOURCES.comic], enabled: { bangumi: true, anilist: true } },
-    novel: { priority: [...DEFAULT_DISCOVER_SOURCES.novel], enabled: { bangumi: true, vndb: true } },
-    game: { priority: [...DEFAULT_DISCOVER_SOURCES.game], enabled: { steam: true, igdb: true } },
-    goods: { priority: [...DEFAULT_DISCOVER_SOURCES.goods], enabled: { bangumi: true, image_search: true } }
-  };
+// ── General ──
 
-  if (!input || typeof input !== "object") {
-    return seed;
+export async function saveLanguageAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  try {
+    const lang = (formData.get("language") as string) || "zh-CN";
+    await patchSectionField("general", (c) => ({ ...c, language: lang }));
+    return ok(`Language saved: ${lang}`);
+  } catch (error) {
+    return fail(`Save failed: ${formatError(error)}`);
   }
-
-  const raw = input as Record<string, unknown>;
-  const modules: DiscoverModule[] = ["anime", "comic", "novel", "game", "goods"];
-  for (const module of modules) {
-    const payload = raw[module];
-    if (!payload || typeof payload !== "object") {
-      continue;
-    }
-    const typed = payload as Record<string, unknown>;
-    const priorityRaw = Array.isArray(typed.priority) ? typed.priority.filter((entry): entry is string => typeof entry === "string") : [];
-    const enabledRaw = typed.enabled && typeof typed.enabled === "object" ? (typed.enabled as Record<string, unknown>) : {};
-    const defaults = DEFAULT_DISCOVER_SOURCES[module];
-    const normalizedPriority = [...new Set([...priorityRaw.filter((item) => defaults.includes(item)), ...defaults])];
-    seed[module] = {
-      priority: normalizedPriority,
-      enabled: Object.fromEntries(normalizedPriority.map((entry) => [entry, enabledRaw[entry] === undefined ? true : Boolean(enabledRaw[entry])]))
-    };
-  }
-  return seed;
 }
+
+// ── Appearance ──
+
+export async function saveThemeAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  try {
+    const theme = (formData.get("theme") as string) || "system";
+    await patchSectionField("appearance", (c) => ({ ...c, theme }));
+    return ok(`Theme saved: ${theme}`);
+  } catch (error) {
+    return fail(`Save failed: ${formatError(error)}`);
+  }
+}
+
+// ── Notifications ──
+
+export async function saveNotificationToggleAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  try {
+    const key = (formData.get("key") as string) || "inAppEnabled";
+    const enabled = formData.get("enabled") === "true";
+    await patchSectionField("notifications", (c) => ({ ...c, [key]: enabled }));
+    return ok(`Notification ${key}=${enabled} saved`);
+  } catch (error) {
+    return fail(`Save failed: ${formatError(error)}`);
+  }
+}
+
+// ── Cloud Storage (legacy compatible) ──
 
 export async function submitCloudProviderAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
-  if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
-  }
-
   try {
     const raw = await fetchSettingsPayload();
     const cloudStorage = (raw.cloudStorage && typeof raw.cloudStorage === "object" ? raw.cloudStorage : {}) as Record<string, unknown>;
@@ -85,62 +86,159 @@ export async function submitCloudProviderAction(_prev: SettingsFormState, formDa
 
     const next = {
       ...cloudStorage,
-      nsfwProvider: nextProvider,
-      defaultNsfwTarget: nextProvider,
+      nsfwProvider: nextProvider || undefined,
+      defaultNsfwTarget: nextProvider || undefined,
       classificationPolicy: "normal_default_manual_nsfw"
     } as Record<string, unknown>;
 
-    await patchSettingsSection({
-      section: "cloudStorage",
-      payload: next
-    });
+    await patchSettingsSection({ section: "cloudStorage", payload: next });
     revalidatePath("/settings");
-    return ok(nextProvider ? `NSFW provider 已写入: ${nextProvider}` : "NSFW provider 已清空");
+    return ok(nextProvider ? `NSFW provider written: ${nextProvider}` : "NSFW provider cleared");
   } catch (error) {
-    return fail(`写入失败: ${formatError(error)}`);
+    return fail(`Write failed: ${formatError(error)}`);
   }
 }
 
-export async function submitDiscoverSourceAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
-  if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
-  }
+// ── Discover Sources (legacy compatible) ──
 
+export async function submitDiscoverSourceAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
   try {
     const moduleRaw = formData.get("module");
     const sourceRaw = formData.get("source");
     const modeRaw = formData.get("mode");
-    if (typeof moduleRaw !== "string" || !isDiscoverModule(moduleRaw) || typeof sourceRaw !== "string" || !sourceRaw.trim()) {
-      return fail("参数无效");
+
+    if (typeof moduleRaw !== "string" || typeof sourceRaw !== "string") {
+      return fail("Invalid params");
     }
+
     const source = sourceRaw.trim();
     const mode = modeRaw === "disable" ? "disable" : modeRaw === "enable" ? "enable" : "prefer";
 
     const raw = await fetchSettingsPayload();
-    const current = normalizeDiscoverSources(raw.discoverSources);
+    const current = (raw.discoverSources ?? {}) as Record<string, { priority: string[]; enabled: Record<string, boolean> }>;
     const entry = current[moduleRaw];
 
-    if (!entry.priority.includes(source)) {
-      entry.priority = [source, ...entry.priority];
+    if (!entry || !entry.priority.includes(source)) {
+      return fail(`Source ${source} not available for ${moduleRaw}`);
     }
+
     if (mode === "prefer") {
       entry.priority = [source, ...entry.priority.filter((item) => item !== source)];
       entry.enabled[source] = true;
-    }
-    if (mode === "enable") {
+    } else if (mode === "enable") {
       entry.enabled[source] = true;
-    }
-    if (mode === "disable") {
+    } else if (mode === "disable") {
       entry.enabled[source] = false;
     }
 
-    await patchSettingsSection({
-      section: "discoverSources",
-      payload: current as unknown as Record<string, unknown>
-    });
+    await patchSettingsSection({ section: "discoverSources", payload: current as Record<string, unknown> });
     revalidatePath("/settings");
-    return ok(`Discover source 已写入: ${moduleRaw}/${source} (${mode})`);
+    return ok(`Discover source saved: ${moduleRaw}/${source} (${mode})`);
   } catch (error) {
-    return fail(`写入失败: ${formatError(error)}`);
+    return fail(`Write failed: ${formatError(error)}`);
   }
+}
+
+// ── Account & Security ──
+
+export async function saveAccountSecurityAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  try {
+    const update: Record<string, unknown> = {};
+    const key = formData.get("key") as string | null;
+    const value = formData.get("value") as string | null;
+    if (key && value !== null) {
+      update[key] = value;
+    } else {
+      update.lastSessionReset = new Date().toISOString();
+    }
+    await patchSectionField("accountSecurity", (c) => ({ ...c, ...update }));
+    return ok("Session setting saved");
+  } catch (error) {
+    return fail(`Save failed: ${formatError(error)}`);
+  }
+}
+
+// ── Data & Backup ──
+
+export async function clearCacheAction(): Promise<SettingsFormState> {
+  try {
+    const { clearSettingsCache } = await import("@/modules/settings/services/settings-service");
+    clearSettingsCache();
+    revalidatePath("/settings");
+    return ok("Cache cleared");
+  } catch (error) {
+    return fail(`Clear failed: ${formatError(error)}`);
+  }
+}
+
+export async function importBackupAction(formData: FormData): Promise<SettingsFormState> {
+  try {
+    const file = formData.get("backup") as File | null;
+    if (!file) return fail("No file selected");
+
+    const raw = await file.text();
+    const { importSettingsBackupJson, getDiscoverSourceSettings, getCloudStorageConfig } = await import("@/modules/settings/services/settings-service");
+    const summary = importSettingsBackupJson(raw);
+
+    await Promise.all([
+      patchSectionField("discoverSources", () => getDiscoverSourceSettings() as unknown as Record<string, unknown>),
+      patchSectionField("cloudStorage", () => getCloudStorageConfig() as unknown as Record<string, unknown>)
+    ]);
+    revalidatePath("/settings");
+    return ok(`Import: created=${summary.created} updated=${summary.updated} skipped=${summary.skipped}`);
+  } catch (error) {
+    return fail(`Import failed: ${formatError(error)}`);
+  }
+}
+
+// Backward-compatible exports for existing client controls
+export async function saveLanguage(language: string) {
+  await patchSectionField("general", (c) => ({ ...c, language }));
+}
+
+export async function saveTheme(theme: string) {
+  await patchSectionField("appearance", (c) => ({ ...c, theme }));
+}
+
+export async function saveNotificationToggle(key: string, enabled: boolean) {
+  await patchSectionField("notifications", (c) => ({ ...c, [key]: enabled }));
+}
+
+export async function saveDiscoverSourceEnabled(module: string, source: string, enabled: boolean) {
+  await patchSectionField("discoverSources", (current) => {
+    const moduleConfig = (current[module] ?? { priority: [], enabled: {} }) as Record<string, unknown>;
+    const enabledMap = (moduleConfig.enabled ?? {}) as Record<string, boolean>;
+    return {
+      ...current,
+      [module]: {
+        ...moduleConfig,
+        enabled: {
+          ...enabledMap,
+          [source]: enabled
+        }
+      }
+    };
+  });
+}
+
+export async function saveDiscoverSourcePriority(module: string, priority: string[]) {
+  await patchSectionField("discoverSources", (current) => {
+    const moduleConfig = (current[module] ?? { priority: [], enabled: {} }) as Record<string, unknown>;
+    return {
+      ...current,
+      [module]: {
+        ...moduleConfig,
+        priority
+      }
+    };
+  });
+}
+
+export async function saveCloudStorageConfig(payload: Record<string, unknown>) {
+  await patchSettingsSection({ section: "cloudStorage", payload });
+  revalidatePath("/settings");
+}
+
+export async function saveAccountSecuritySection(payload: Record<string, unknown>) {
+  await patchSectionField("accountSecurity", (c) => ({ ...c, ...payload }));
 }
