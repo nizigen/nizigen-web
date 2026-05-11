@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { SettingsSectionPanel } from "@/components/settings/SettingsSectionPanel";
+import type { SettingsVm, DiscoverSourceSettings, SettingsHealthVm, SettingsMetricsVm } from "@/modules/settings/services/settings-service";
 
 export type SettingsTab =
   | "general"
@@ -21,7 +23,19 @@ const tabs: Array<{ key: SettingsTab; label: string; summary: string }> = [
   { key: "cloudStorage", label: "Cloud Storage", summary: "普通/NSFW 存储车道" }
 ];
 
-export function SettingsLayout({ children }: { children: (activeTab: SettingsTab) => React.ReactNode }) {
+export function SettingsLayout({
+  vm,
+  sourceSettings,
+  backupJson,
+  health,
+  metrics
+}: {
+  vm: SettingsVm;
+  sourceSettings: DiscoverSourceSettings;
+  backupJson: string;
+  health: SettingsHealthVm | null;
+  metrics: SettingsMetricsVm | null;
+}) {
   const [active, setActive] = useState<SettingsTab>("general");
 
   useEffect(() => {
@@ -53,7 +67,14 @@ export function SettingsLayout({ children }: { children: (activeTab: SettingsTab
         </ul>
       </nav>
       <main className="flex-1 pl-8 pt-3">
-        {children(active)}
+        <SettingsSectionPanel
+          activeTab={active}
+          vm={vm}
+          sourceSettings={sourceSettings}
+          backupJson={backupJson}
+          health={health}
+          metrics={metrics}
+        />
       </main>
     </div>
   );

@@ -1,5 +1,4 @@
 import { SettingsLayout } from "@/components/settings/SettingsLayout";
-import { SettingsSectionPanel } from "@/components/settings/SettingsSectionPanel";
 import {
   exportSettingsBackupJson,
   getSettingsPageVm,
@@ -13,17 +12,12 @@ export default async function SettingsPage() {
   const backupJson = exportSettingsBackupJson();
 
   return (
-    <SettingsLayout>
-      {(activeTab) => (
-        <SettingsSectionPanel
-          activeTab={activeTab}
-          vm={vm}
-          sourceSettings={sourceSettings}
-          backupJson={backupJson}
-          health={pageVm.health}
-          metrics={pageVm.metrics}
-        />
-      )}
-    </SettingsLayout>
+    <SettingsLayout
+      vm={vm}
+      sourceSettings={sourceSettings}
+      backupJson={backupJson}
+      health={pageVm.health}
+      metrics={pageVm.metrics}
+    />
   );
 }
