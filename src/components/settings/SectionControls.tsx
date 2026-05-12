@@ -10,7 +10,6 @@ import {
   submitCloudProviderAction,
   saveAccountSecurityAction,
   clearCacheAction,
-  importBackupAction,
   type SettingsFormState
 } from "@/app/settings/actions";
 
@@ -18,7 +17,7 @@ const btnPrimary = "rounded-xl bg-gradient-to-b from-white/[0.10] to-white/[0.04
 
 const btnDanger = "rounded-xl border border-rose-500/30 bg-rose-500/[0.08] px-5 py-2 text-sm font-medium text-rose-300 shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-all hover:bg-rose-500/[0.14] hover:border-rose-500/50 hover:text-rose-200 active:scale-[0.97]";
 
-const selectCls = "rounded-xl bg-white/[0.05] border border-white/10 px-4 py-2.5 text-sm text-white shadow-[inset_0_1px_3px_rgba(0,0,0,0.3)] focus:outline-none focus:border-white/25 focus:ring-1 focus:ring-white/10 transition-all appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px] bg-[right_12px_center] bg-no-repeat pr-10";
+const selectCls = "rounded-xl bg-[#0f1626] border border-white/15 px-4 py-2.5 text-sm text-slate-100 shadow-[inset_0_1px_3px_rgba(0,0,0,0.4)] focus:outline-none focus:border-white/30 focus:ring-1 focus:ring-white/10 transition-all appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px] bg-[right_12px_center] bg-no-repeat pr-10";
 
 const sectionCard = "rounded-2xl border border-white/[0.07] bg-white/[0.02] p-6 shadow-[0_4px_24px_rgba(0,0,0,0.2)] backdrop-blur-sm";
 
@@ -142,12 +141,10 @@ export function NotificationsControls({ vm }: { vm: SettingsVm }) {
 // ── Data & Backup ──
 
 export function DataBackupControls({ backupJson }: { backupJson: string }) {
-  const importAdapter = async (_prev: SettingsFormState, fd: FormData) => importBackupAction(fd);
-  const [importState, importFormAction] = useActionState(importAdapter, { ok: true, message: "" });
   const cacheAdapter = async (_prev: SettingsFormState, _fd: FormData) => clearCacheAction();
   const [cacheState, cacheFormAction] = useActionState(cacheAdapter, { ok: true, message: "" });
-  const importFeedback = useActionFeedback(importState);
   const cacheFeedback = useActionFeedback(cacheState);
+  const [importMsg, setImportMsg] = useState<SettingsFormState | null>(null);
 
   return (
     <section className="space-y-5">
@@ -177,18 +174,35 @@ export function DataBackupControls({ backupJson }: { backupJson: string }) {
 
         <div>
           <p className="text-sm font-medium text-slate-200 mb-3">导入设置</p>
-          <form action={importFormAction} className="space-y-3">
+          <div className="space-y-3">
             <input
               type="file"
-              name="backup"
               accept=".json"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                  const text = await file.text();
+                  // Run import client-side (uses localStorage)
+                  const { importSettingsBackupJson, getDiscoverSourceSettings, getCloudStorageConfig } = await import("@/modules/settings/services/settings-service");
+                  const result = importSettingsBackupJson(text);
+                  // Then sync to backend via server action
+                  const { importBackupSyncAction } = await import("@/app/settings/actions");
+                  const syncResult = await importBackupSyncAction();
+                  setImportMsg({ ok: true, message: `导入完成: created=${result.created} updated=${result.updated} ${syncResult.ok ? "" : "(sync: " + syncResult.message + ")"}` });
+                  e.target.value = "";
+                } catch (err) {
+                  setImportMsg({ ok: false, message: `导入失败: ${err instanceof Error ? err.message : "Unknown"}` });
+                }
+              }}
               className="block w-full max-w-xs text-xs text-slate-400 file:mr-3 file:rounded-xl file:border file:border-white/10 file:bg-white/[0.06] file:px-4 file:py-2 file:text-xs file:font-medium file:text-slate-200 file:transition hover:file:bg-white/[0.10]"
             />
-            <div className="flex items-center gap-3">
-              <button type="submit" className={btnPrimary}>导入</button>
-              {importFeedback}
-            </div>
-          </form>
+            {importMsg && (
+              <p className={`text-xs ${importMsg.ok ? "text-emerald-400" : "text-rose-400"}`}>
+                {importMsg.ok ? "✓" : "✗"} {importMsg.message}
+              </p>
+            )}
+          </div>
         </div>
 
         <hr className="border-white/[0.06]" />
@@ -321,6 +335,10 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
   const [state, formAction] = useActionState<SettingsFormState, FormData>(submitCloudProviderAction, { ok: true, message: "" });
   const feedbackRef = useActionFeedback(state);
   const config = vm.cloudStorage;
+  const [defaultNormal, setDefaultNormal] = useState<"quark" | "baidu">(
+    (config.normalProviders.includes("quark") ? "quark" : "baidu") as "quark" | "baidu"
+  );
+  const [nsfwProvider, setNsfwProvider] = useState(config.nsfwProvider ?? "");
 
   return (
     <section className="space-y-5">
@@ -331,31 +349,59 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
 
       <div className={sectionCard + " space-y-5"}>
         <div>
-          <h4 className="text-sm font-medium text-white mb-2">Normal storage</h4>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            {config.normalProviders.map((p) => (
-              <span key={p} className="rounded-lg bg-white/[0.04] border border-white/[0.06] px-3 py-1 text-xs text-slate-300">{p}</span>
+          <h4 className="text-sm font-medium text-white mb-3">Normal storage 默认提供商</h4>
+          <div className="flex flex-wrap gap-3">
+            {(["quark", "baidu"] as const).map((p) => (
+              <label key={p} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm cursor-pointer transition-all ${
+                defaultNormal === p
+                  ? "border-emerald-500/40 bg-emerald-500/[0.08] text-emerald-200"
+                  : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.06]"
+              }`}>
+                <input type="radio" name="defaultNormalTarget" value={p} checked={defaultNormal === p}
+                  onChange={() => setDefaultNormal(p)} className="sr-only" />
+                <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                  defaultNormal === p ? "border-emerald-400" : "border-white/20"
+                }`}>
+                  {defaultNormal === p && <span className="w-2 h-2 rounded-full bg-emerald-400" />}
+                </span>
+                <span className="capitalize">{p}</span>
+              </label>
             ))}
           </div>
-          <p className="text-xs text-slate-500 mt-1">Default: {config.defaultNormalTarget ?? "-"}</p>
         </div>
 
         <hr className="border-white/[0.06]" />
 
-        <form action={formAction}>
+        <div>
           <h4 className="text-sm font-medium text-white mb-3">NSFW storage lane</h4>
-          <div className="flex items-center gap-3">
-            <select name="provider" defaultValue={config.nsfwProvider ?? ""} className={selectCls}>
+          <div className="flex items-center gap-3 flex-wrap">
+            <select
+              value={nsfwProvider}
+              onChange={(e) => setNsfwProvider(e.target.value)}
+              className={selectCls}
+            >
               <option value="">未绑定</option>
               <option value="nsfw-dedicated">nsfw-dedicated</option>
             </select>
-            <button type="submit" className={btnPrimary}>Save</button>
-            {feedbackRef}
           </div>
+        </div>
+
+        <form
+          action={async (formData: FormData) => {
+            formData.set("provider", nsfwProvider);
+            formData.set("defaultNormalTarget", defaultNormal);
+            const result = await submitCloudProviderAction({ ok: true, message: "" }, formData);
+            // feedback is handled via useActionFeedback
+          }}
+          className="flex items-center gap-3"
+        >
+          <input type="hidden" name="defaultNormalTarget" value={defaultNormal} />
+          <button type="submit" className={btnPrimary}>Save Cloud Config</button>
+          {feedbackRef}
         </form>
 
         <p className="text-[11px] text-slate-500">
-          Classification: {config.classificationPolicy}
+          Classification: {config.classificationPolicy} &middot; Active normal: {defaultNormal} &middot; Active NSFW: {nsfwProvider || "none"}
         </p>
       </div>
     </section>

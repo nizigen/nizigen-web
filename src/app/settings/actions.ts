@@ -83,17 +83,20 @@ export async function submitCloudProviderAction(_prev: SettingsFormState, formDa
     const cloudStorage = (raw.cloudStorage && typeof raw.cloudStorage === "object" ? raw.cloudStorage : {}) as Record<string, unknown>;
     const provider = formData.get("provider");
     const nextProvider = typeof provider === "string" && provider.trim() ? provider.trim() : undefined;
+    const normalTargetRaw = formData.get("defaultNormalTarget");
+    const normalTarget = typeof normalTargetRaw === "string" && ["quark", "baidu"].includes(normalTargetRaw) ? normalTargetRaw : undefined;
 
     const next = {
       ...cloudStorage,
       nsfwProvider: nextProvider || undefined,
       defaultNsfwTarget: nextProvider || undefined,
+      defaultNormalTarget: normalTarget,
       classificationPolicy: "normal_default_manual_nsfw"
     } as Record<string, unknown>;
 
     await patchSettingsSection({ section: "cloudStorage", payload: next });
     revalidatePath("/settings");
-    return ok(nextProvider ? `NSFW provider written: ${nextProvider}` : "NSFW provider cleared");
+    return ok(`Cloud storage saved. NSFW: ${nextProvider || "none"}, Normal default: ${normalTarget || "quark"}`);
   } catch (error) {
     return fail(`Write failed: ${formatError(error)}`);
   }
@@ -171,23 +174,18 @@ export async function clearCacheAction(): Promise<SettingsFormState> {
   }
 }
 
-export async function importBackupAction(formData: FormData): Promise<SettingsFormState> {
+export async function importBackupSyncAction(): Promise<SettingsFormState> {
+  // Called after client-side import to sync localStorage → backend
   try {
-    const file = formData.get("backup") as File | null;
-    if (!file) return fail("No file selected");
-
-    const raw = await file.text();
-    const { importSettingsBackupJson, getDiscoverSourceSettings, getCloudStorageConfig } = await import("@/modules/settings/services/settings-service");
-    const summary = importSettingsBackupJson(raw);
-
+    const { getDiscoverSourceSettings, getCloudStorageConfig } = await import("@/modules/settings/services/settings-service");
     await Promise.all([
       patchSectionField("discoverSources", () => getDiscoverSourceSettings() as unknown as Record<string, unknown>),
       patchSectionField("cloudStorage", () => getCloudStorageConfig() as unknown as Record<string, unknown>)
     ]);
     revalidatePath("/settings");
-    return ok(`Import: created=${summary.created} updated=${summary.updated} skipped=${summary.skipped}`);
+    return ok("Sync complete");
   } catch (error) {
-    return fail(`Import failed: ${formatError(error)}`);
+    return fail(`Sync failed: ${error}`);
   }
 }
 
