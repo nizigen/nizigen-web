@@ -1,13 +1,19 @@
 import Link from "next/link";
 import { AlbumMasonry } from "@/components/album/AlbumGallery";
-import { getAlbumDetailVm } from "@/modules/album/services/album-service";
+import { EmptyState } from "@/components/album/EmptyState";
+import { getAlbumCustomDetailVm } from "@/modules/album/services/album-service";
 
-export default async function AlbumCustomFolderPage({ params }: { params: Promise<{ folderId: string }> }) {
+export default async function AlbumCustomFolderPage({
+  params,
+  searchParams
+}: {
+  params: Promise<{ folderId: string }>;
+  searchParams: Promise<{ page?: string }>;
+}) {
   const { folderId } = await params;
-  const vm = await getAlbumDetailVm({
-    title: folderId,
-    subtitle: "自定义相册"
-  });
+  const query = await searchParams;
+  const page = parseInt(query.page ?? "1", 10) || 1;
+  const vm = await getAlbumCustomDetailVm({ folderId, title: folderId, page });
 
   return (
     <div className="space-y-6 pb-8">
@@ -18,16 +24,20 @@ export default async function AlbumCustomFolderPage({ params }: { params: Promis
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           <Link href="/album" className="focus-ring rounded-full border border-white/12 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/[0.06]">返回相册</Link>
-          <span className="rounded-full bg-white/[0.06] px-4 py-2 text-sm text-slate-300">{vm.items.length} 项</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {vm.items[0]?.id ? (
-            <Link href={`/album?action=create-reference-demo&id=${vm.items[0].id}`} className="focus-ring rounded-full border border-white/12 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/[0.06]">创建引用</Link>
-          ) : null}
-          <Link href="/album?action=create-folder-demo" className="focus-ring rounded-full border border-white/12 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/[0.06]">创建相册</Link>
+          <span className="rounded-full bg-white/[0.06] px-4 py-2 text-sm text-slate-300">{vm.meta.total} 项</span>
         </div>
       </div>
-      <AlbumMasonry items={vm.items} />
+      {vm.items.length > 0 ? <AlbumMasonry items={vm.items} /> : <EmptyState message="暂无内容" />}
+      {vm.meta.hasMore ? (
+        <div className="flex justify-center">
+          <Link
+            href={`/album/custom/${folderId}?page=${page + 1}`}
+            className="focus-ring rounded-full border border-white/12 px-6 py-3 text-sm text-slate-100 transition hover:bg-white/[0.06]"
+          >
+            加载更多 (第 {page + 1} 页)
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }

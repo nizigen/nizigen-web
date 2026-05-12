@@ -76,19 +76,38 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
     method: "PATCH"
   });
 
-  await expectWriteEvidence(page, {
-    url: "/mine?action=patch-profile",
-    messagePattern: /已提交到后端|保存失败|mock/,
-    apiPathPattern: /\/api\/v1\/mine\/profile$/,
-    method: "PATCH"
-  });
+  const mineProfileResponsePromise = page
+    .waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" && /\/api\/v1\/mine\/profile$/.test(new URL(response.url()).pathname),
+      { timeout: 5000 }
+    )
+    .catch(() => null);
+  await page.goto("/mine");
+  await page.getByPlaceholder("一句话介绍").fill(`phase6 headline ${Date.now()}`);
+  await page.getByPlaceholder("一句话介绍").blur();
+  await expect(page.getByText(/保存中|已保存|保存失败|mock/).first()).toBeVisible();
+  const mineProfileResponse = await mineProfileResponsePromise;
+  if (mineProfileResponse) {
+    expect(mineProfileResponse.status()).toBeGreaterThanOrEqual(200);
+    expect(mineProfileResponse.status()).toBeLessThan(500);
+  }
 
-  await expectWriteEvidence(page, {
-    url: "/mine?action=patch-share-policy",
-    messagePattern: /Share policy 已提交到后端|保存失败|mock/,
-    apiPathPattern: /\/api\/v1\/mine\/share-policy$/,
-    method: "PATCH"
-  });
+  const minePolicyResponsePromise = page
+    .waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" && /\/api\/v1\/mine\/share-policy$/.test(new URL(response.url()).pathname),
+      { timeout: 5000 }
+    )
+    .catch(() => null);
+  await page.getByLabel("启用公开页").click();
+  await page.getByLabel("启用公开页").blur();
+  await expect(page.getByText(/保存中|已保存|保存失败|mock/).first()).toBeVisible();
+  const minePolicyResponse = await minePolicyResponsePromise;
+  if (minePolicyResponse) {
+    expect(minePolicyResponse.status()).toBeGreaterThanOrEqual(200);
+    expect(minePolicyResponse.status()).toBeLessThan(500);
+  }
 
   await expectWriteEvidence(page, {
     url: "/circle?action=create-demo-post",

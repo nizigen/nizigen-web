@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { ModuleType, Prisma } from "@prisma/client";
 import { PrismaService } from "@/infra/prisma/prisma.service";
 import {
   CreateAlbumAssetDto,
@@ -16,6 +16,203 @@ export class AlbumRepository {
       where: { ownerUserId, deletedAt: null },
       orderBy: { createdAt: "desc" }
     });
+  }
+
+  listAssetsPaginated(
+    ownerUserId: string,
+    opts: {
+      scope?: "active" | "trash";
+      page: number;
+      pageSize: number;
+      sort: string;
+    }
+  ) {
+    const where: Prisma.AlbumAssetWhereInput = { ownerUserId };
+    if (opts.scope === "trash") {
+      where.deletedAt = { not: null };
+    } else {
+      where.deletedAt = null;
+    }
+    const orderBy: Prisma.AlbumAssetOrderByWithRelationInput =
+      opts.sort === "importedAt_desc" ? { importedAt: "desc" } : { createdAt: "desc" };
+
+    return Promise.all([
+      this.prisma.albumAsset.findMany({
+        where,
+        orderBy,
+        skip: (opts.page - 1) * opts.pageSize,
+        take: opts.pageSize
+      }),
+      this.prisma.albumAsset.count({ where })
+    ]);
+  }
+
+  listSystemAssets(
+    ownerUserId: string,
+    module: ModuleType,
+    itemId: string | undefined,
+    opts: {
+      page: number;
+      pageSize: number;
+      sort: string;
+    }
+  ) {
+    const refWhere: Prisma.AlbumReferenceWhereInput = {
+      ownerUserId,
+      refType: "system",
+      module,
+      deletedAt: null
+    };
+    if (itemId) {
+      refWhere.itemId = itemId;
+    }
+
+    const orderBy: Prisma.AlbumAssetOrderByWithRelationInput =
+      opts.sort === "importedAt_desc" ? { importedAt: "desc" } : { createdAt: "desc" };
+
+    return Promise.all([
+      this.prisma.albumAsset.findMany({
+        where: {
+          ownerUserId,
+          deletedAt: null,
+          references: { some: refWhere }
+        },
+        orderBy,
+        skip: (opts.page - 1) * opts.pageSize,
+        take: opts.pageSize
+      }),
+      this.prisma.albumAsset.count({
+        where: {
+          ownerUserId,
+          deletedAt: null,
+          references: { some: refWhere }
+        }
+      })
+    ]);
+  }
+
+  listCustomFolderAssets(
+    ownerUserId: string,
+    folderId: string,
+    opts: {
+      page: number;
+      pageSize: number;
+      sort: string;
+    }
+  ) {
+    const orderBy: Prisma.AlbumAssetOrderByWithRelationInput =
+      opts.sort === "importedAt_desc" ? { importedAt: "desc" } : { createdAt: "desc" };
+
+    return Promise.all([
+      this.prisma.albumAsset.findMany({
+        where: {
+          ownerUserId,
+          deletedAt: null,
+          references: {
+            some: {
+              ownerUserId,
+              folderId,
+              refType: "custom",
+              deletedAt: null
+            }
+          }
+        },
+        orderBy,
+        skip: (opts.page - 1) * opts.pageSize,
+        take: opts.pageSize
+      }),
+      this.prisma.albumAsset.count({
+        where: {
+          ownerUserId,
+          deletedAt: null,
+          references: {
+            some: {
+              ownerUserId,
+              folderId,
+              refType: "custom",
+              deletedAt: null
+            }
+          }
+        }
+      })
+    ]);
+  }
+
+  async getOverviewData(ownerUserId: string) {
+    const [activeAssets, trashAssets, folders, recentImports] = await Promise.all([
+      this.prisma.albumAsset.count({ where: { ownerUserId, deletedAt: null } }),
+      this.prisma.albumAsset.count({ where: { ownerUserId, deletedAt: { not: null } } }),
+      this.prisma.albumFolder.findMany({
+        where: { ownerUserId, deletedAt: null },
+        orderBy: { createdAt: "asc" }
+      }),
+      this.prisma.albumAsset.findMany({
+        where: { ownerUserId, deletedAt: null },
+        orderBy: { importedAt: "desc" },
+        take: 12
+      })
+    ]);
+
+    const [moduleCounts, customFolderCounts] = await Promise.all([
+      this.prisma.albumReference.groupBy({
+        by: ["module"],
+        where: { ownerUserId, refType: "system", deletedAt: null },
+        _count: { assetId: true }
+      }),
+      this.prisma.albumReference.groupBy({
+        by: ["folderId"],
+        where: { ownerUserId, refType: "custom", deletedAt: null },
+        _count: { assetId: true }
+      })
+    ]);
+
+    return { activeAssets, trashAssets, folders, recentImports, moduleCounts, customFolderCounts };
+  }
+
+  async ensureSystemReference(
+    ownerUserId: string,
+    assetId: string,
+    module: ModuleType,
+    itemId: string
+  ) {
+    const folder = await this.prisma.albumFolder.findFirst({
+      where: {
+        ownerUserId,
+        folderType: "system",
+        module,
+        itemId,
+        deletedAt: null
+      }
+    });
+
+    const targetFolder =
+      folder ??
+      (await this.prisma.albumFolder.create({
+        data: {
+          ownerUserId,
+          name: `${module}/${itemId}`,
+          folderType: "system",
+          module,
+          itemId
+        }
+      }));
+
+    try {
+      await this.prisma.albumReference.create({
+        data: {
+          ownerUserId,
+          assetId,
+          folderId: targetFolder.id,
+          refType: "system",
+          module,
+          itemId
+        }
+      });
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) {
+        throw error;
+      }
+    }
   }
 
   async createAsset(ownerUserId: string, dto: CreateAlbumAssetDto) {

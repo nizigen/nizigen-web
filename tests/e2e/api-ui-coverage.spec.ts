@@ -45,12 +45,15 @@ test("phase4 partial API entries are exercised from UI entrypoints", async ({ pa
   await page.getByRole("link", { name: "purge" }).first().click();
   await expect(page.getByText(/已永久删除资产|操作失败|mock/).first()).toBeVisible();
 
-  await page.goto("/mine?action=patch-share-policy");
-  await expect(page.getByText(/Share policy 已提交到后端|保存失败|mock/).first()).toBeVisible();
+  await page.goto("/mine");
+  await page.getByLabel("启用公开页").click();
+  await expect(page.getByText(/保存中|已保存|保存失败|mock/).first()).toBeVisible();
 
-  await page.goto("/mine?action=patch-favorites");
-  await expect(page.getByText(/Favorites 已提交到后端|保存失败|mock/).first()).toBeVisible();
+  await page.getByLabel("Characters").fill("雷姆, 爱蜜莉雅");
+  await page.getByLabel("Characters").blur();
+  await expect(page.getByText(/保存中|已保存|保存失败|mock/).first()).toBeVisible();
 
-  await page.goto("/mine?action=patch-scope");
-  await expect(page.getByText(/Scope 已提交到后端|保存失败|mock/).first()).toBeVisible();
+  await page.getByPlaceholder("逗号分隔的范围标签").fill("剧情党, 角色党");
+  await page.getByPlaceholder("逗号分隔的范围标签").blur();
+  await expect(page.getByText(/保存中|已保存|保存失败|mock/).first()).toBeVisible();
 });

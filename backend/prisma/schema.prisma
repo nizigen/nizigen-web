@@ -13,6 +13,7 @@ enum ModuleType {
   novel
   game
   goods
+  circle
 }
 
 enum AxisType {
@@ -30,6 +31,11 @@ enum CircleMood {
 
 enum CircleVisibility {
   private
+}
+
+enum MediaMode {
+  upload
+  album_ref
 }
 
 enum FolderType {
@@ -288,6 +294,8 @@ model CircleMedia {
   id           String    @id @default(uuid()) @db.Uuid
   ownerUserId  String    @map("owner_user_id") @db.Uuid
   postId       String    @map("post_id") @db.Uuid
+  mode         MediaMode @default(upload) @map("mode")
+  assetId      String?   @map("asset_id") @db.Uuid
   assetUrl     String    @map("asset_url")
   thumbnailUrl String?   @map("thumbnail_url")
   width        Int?

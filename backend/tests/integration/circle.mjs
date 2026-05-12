@@ -8,7 +8,7 @@ export async function runCircleScenario({ req, prisma, suffix }) {
       contentText: `Share Post ${suffix}`,
       mood: 'calm',
       tags: ['integration'],
-      mediaUrls: ['https://img.example/1.jpg']
+      media: [{ mode: 'upload', tempUploadKey: 'https://img.example/1.jpg', mimeType: 'image/jpeg' }]
     }
   });
   if (!okStatus(postCreate.status) || !postCreate.json?.data?.id) {

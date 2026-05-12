@@ -6,7 +6,14 @@ type CirclePostApi = {
   contentText: string;
   mood?: CirclePostVm["mood"] | null;
   tags?: string[] | null;
-  mediaUrls?: string[] | null;
+  media?: Array<{
+    mode?: "upload" | "album_ref";
+    assetId?: string | null;
+    url?: string | null;
+    thumbnailUrl?: string | null;
+    width?: number | null;
+    height?: number | null;
+  }> | null;
   boundItem?: {
     module: string;
     itemId: string;
@@ -23,10 +30,17 @@ export async function createCirclePost(payload: {
   contentText?: string;
   mood?: "happy" | "calm" | "sad" | "excited" | "tired";
   tags?: string[];
-  mediaUrls?: string[];
-  boundItem?: { module: "anime" | "comic" | "novel" | "game" | "goods"; itemId: string; title: string };
-}): Promise<{ id: string }> {
-  return apiRequest<{ id: string }>("/api/v1/circle/posts", {
+  media?: Array<{
+    mode: "upload" | "album_ref";
+    assetId?: string;
+    tempUploadKey?: string;
+    hash?: string;
+    mimeType?: string;
+    sizeBytes?: number;
+  }>;
+  boundItem?: { module: "anime" | "comic" | "novel" | "game" | "goods" | "circle"; itemId: string; title: string };
+}): Promise<{ id: string; syncStatus?: "pending" }> {
+  return apiRequest<{ id: string; syncStatus?: "pending" }>("/api/v1/circle/posts", {
     method: "POST",
     body: payload
   });

@@ -48,5 +48,6 @@ export const ADAPTER_REGISTRY: Record<ModuleType, SourceAdapter[]> = {
   comic: [new ModuleSourceAdapter("comic", "bangumi"), new ModuleSourceAdapter("comic", "anilist")],
   novel: [new ModuleSourceAdapter("novel", "bangumi"), new ModuleSourceAdapter("novel", "vndb")],
   game: [new ModuleSourceAdapter("game", "steam"), new ModuleSourceAdapter("game", "igdb")],
-  goods: [new ModuleSourceAdapter("goods", "bangumi"), new ModuleSourceAdapter("goods", "image_search")]
+  goods: [new ModuleSourceAdapter("goods", "bangumi"), new ModuleSourceAdapter("goods", "image_search")],
+  circle: [new ModuleSourceAdapter("circle", "bangumi")]
 };

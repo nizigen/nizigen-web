@@ -1,6 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Post, Query } from "@nestjs/common";
+import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
 import {
+  AlbumListQueryDto,
+  AlbumSystemQueryDto,
   CreateAlbumAssetDto,
   CreateAlbumFolderDto,
   CreateAlbumReferenceDto,
@@ -13,8 +16,41 @@ export class AlbumController {
   constructor(private readonly service: AlbumService) {}
 
   @Get()
-  async list(@CurrentUserCtx() user: CurrentUser) {
-    return { data: await this.service.list(user.userId) };
+  async list(@CurrentUserCtx() user: CurrentUser, @Query() query: AlbumListQueryDto) {
+    return { data: await this.service.listPaginated(user.userId, query) };
+  }
+
+  @Get("system/:module")
+  async listSystemByModule(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module") module: string,
+    @Query() query: AlbumSystemQueryDto
+  ) {
+    return { data: await this.service.listSystem(user.userId, module as ModuleType, undefined, query) };
+  }
+
+  @Get("system/:module/:itemId")
+  async listSystemByItem(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module") module: string,
+    @Param("itemId") itemId: string,
+    @Query() query: AlbumSystemQueryDto
+  ) {
+    return { data: await this.service.listSystem(user.userId, module as ModuleType, itemId, query) };
+  }
+
+  @Get("folders/:folderId/assets")
+  async listCustomFolderAssets(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("folderId") folderId: string,
+    @Query() query: AlbumSystemQueryDto
+  ) {
+    return { data: await this.service.listCustomFolder(user.userId, folderId, query) };
+  }
+
+  @Get("overview")
+  async overview(@CurrentUserCtx() user: CurrentUser) {
+    return { data: await this.service.getOverview(user.userId) };
   }
 
   @Post()

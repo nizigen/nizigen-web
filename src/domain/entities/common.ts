@@ -1,4 +1,4 @@
-export type ModuleType = "anime" | "comic" | "novel" | "game" | "goods";
+export type ModuleType = "anime" | "comic" | "novel" | "game" | "goods" | "circle";
 
 export type OwnerScoped = {
   ownerUserId: string;

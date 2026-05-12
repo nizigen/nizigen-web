@@ -18,6 +18,29 @@
 - `task_plan.md`（执行追踪）
 
 ## 下一个执行动作
-1. 完成 Phase 6 剩余验证：AniList `anime/comic` 的推荐态、搜索态、导入入库 MCP 闭环。
-2. 更新 AniList 相关覆盖矩阵与手工验证文档，补齐 DB 证据。
-3. 回到 Phase 5 关账：验证并收敛 CI，更新阶段结论。
+1. 继续 Phase 6：补齐 Album Real Data 剩余验证（integration 需先配置 `DATABASE_URL`）。
+2. 复跑 backend integration，确认 `album overview/scope/system` 全链路可在 CI 环境稳定通过。
+3. 在 GitHub 凭证恢复后执行 push，并继续 Settings/Calendar 对应 real-data 计划。
+
+## 2026-05-11 Spec Gap 补丁（执行中）
+- [x] 重写执行计划：`docs/superpowers/plans/2026-05-11-album-system-sync-plan-v2.md`
+- [x] 实现 `detail/circle` 资产自动 system 引用（backend）
+- [x] 前端 `createAlbumAsset` 补齐 `module/itemId` 兼容字段
+- [x] 补 backend integration 断言：dedupe 后补引用 + system item 查询可见
+- [x] 补 Playwright E2E：`detail_capture` 自动同步可见
+- [ ] 处理与本任务无关的 integration 既有失败（`PATCH /settings/section` 404）
+
+## 2026-05-12 计划补充（已完成）
+- [x] 执行 `docs/superpowers/plans/2026-05-12-spec-gap-fixes.md`
+  - [x] Album `dateRangeLabel`
+  - [x] `ModuleType` 扩展 `circle` + Prisma migration
+  - [x] Circle `mediaUrls` -> 结构化 `media[]`
+  - [x] Circle create 写入 `circle_album_sync_requested` outbox
+- [x] 执行 `docs/superpowers/plans/2026-05-12-mine-inline-edit-autosave-plan.md`
+  - [x] `useAutoSaveField` + 单测
+  - [x] `/mine` inline-edit 分区组件化重写
+  - [x] `/mine/share` 公共预览重写
+  - [x] 删除旧 `MineWriteForms` / `actions.ts`
+- [x] Playwright MCP 点击 + DB 落库验证
+  - [x] Mine headline autosave 落库
+  - [x] Circle 结构化 media + outbox 落库

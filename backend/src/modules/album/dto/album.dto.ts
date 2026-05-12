@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
+import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, Min } from "class-validator";
 
 export class CreateAlbumAssetDto {
   @IsString()
@@ -42,6 +42,14 @@ export class CreateAlbumAssetDto {
   @IsOptional()
   @IsString()
   sourceType?: string;
+
+  @IsOptional()
+  @IsIn(["anime", "comic", "novel", "game", "goods", "circle"])
+  module?: "anime" | "comic" | "novel" | "game" | "goods" | "circle";
+
+  @IsOptional()
+  @IsUUID()
+  itemId?: string;
 }
 
 export class CreateAlbumFolderDto {
@@ -59,7 +67,7 @@ export class CreateAlbumFolderDto {
 
   @IsOptional()
   @IsString()
-  module?: "anime" | "comic" | "novel" | "game" | "goods";
+  module?: "anime" | "comic" | "novel" | "game" | "goods" | "circle";
 
   @IsOptional()
   @IsString()
@@ -77,7 +85,7 @@ export class CreateAlbumReferenceDto {
 
   @IsOptional()
   @IsString()
-  module?: "anime" | "comic" | "novel" | "game" | "goods";
+  module?: "anime" | "comic" | "novel" | "game" | "goods" | "circle";
 
   @IsOptional()
   @IsString()
@@ -88,4 +96,46 @@ export class VerifyCleanupPolicyDto {
   @IsOptional()
   @IsBoolean()
   cleanupDanglingReferences?: boolean;
+}
+
+export class AlbumListQueryDto {
+  @IsOptional()
+  @IsString()
+  scope?: "active" | "trash";
+
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  pageSize?: number;
+
+  @IsOptional()
+  @IsString()
+  sort?: string;
+}
+
+export class AlbumSystemQueryDto {
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  pageSize?: number;
+
+  @IsOptional()
+  @IsString()
+  sort?: string;
 }

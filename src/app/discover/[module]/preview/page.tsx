@@ -9,7 +9,9 @@ import {
   runDiscoverPreviewFavoriteAction
 } from "@/modules/discover/services/discover-service";
 
-const modules: ModuleType[] = ["anime", "comic", "novel", "game", "goods"];
+type DiscoverModule = Extract<ModuleType, "anime" | "comic" | "novel" | "game" | "goods">;
+
+const modules: DiscoverModule[] = ["anime", "comic", "novel", "game", "goods"];
 
 type SearchParams = Promise<{
   source?: string;
@@ -22,7 +24,7 @@ type SearchParams = Promise<{
   sort?: DiscoverBangumiSort;
 }>;
 
-function getInfoRows(item: NonNullable<Awaited<ReturnType<typeof getDiscoverPreviewVm>>>["item"], module: ModuleType): Array<{ label: string; value: string }> {
+function getInfoRows(item: NonNullable<Awaited<ReturnType<typeof getDiscoverPreviewVm>>>["item"], module: DiscoverModule): Array<{ label: string; value: string }> {
   const rows: Array<{ label: string; value: string }> = [];
   if (item.subtitle?.trim()) {
     rows.push({ label: "别名", value: item.subtitle.trim() });
@@ -84,9 +86,10 @@ export default async function DiscoverPreviewPage({
   searchParams: SearchParams;
 }) {
   const { module } = await params;
-  if (!modules.includes(module as ModuleType)) {
+  if (!modules.includes(module as DiscoverModule)) {
     notFound();
   }
+  const activeModule = module as DiscoverModule;
 
   const query = await searchParams;
   const filters: DiscoverFilters = {
@@ -97,16 +100,16 @@ export default async function DiscoverPreviewPage({
   };
   const favoriteMessage =
     query.action === "favorite"
-      ? await runDiscoverPreviewFavoriteAction(module as ModuleType, query.sourceItemId, query.source, query.q, filters)
+      ? await runDiscoverPreviewFavoriteAction(activeModule, query.sourceItemId, query.source, query.q, filters)
       : null;
 
-  const vm = await getDiscoverPreviewVm(module as ModuleType, query.sourceItemId, query.source, query.q, filters);
+  const vm = await getDiscoverPreviewVm(activeModule, query.sourceItemId, query.source, query.q, filters);
   if (!vm) {
     notFound();
   }
 
   const item = vm.item;
-  const infoRows = getInfoRows(item, module as ModuleType);
+  const infoRows = getInfoRows(item, activeModule);
   const isFavorited = vm.favorite || favoriteMessage === "已加入收藏。" || favoriteMessage === "已在收藏中。";
 
   return (

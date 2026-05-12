@@ -5,9 +5,13 @@ const BAIDU_DEVICE_CODE_URL = "https://openapi.baidu.com/oauth/2.0/device/code";
 const BAIDU_TOKEN_URL = "https://openapi.baidu.com/oauth/2.0/token";
 const BAIDU_API_BASE = "https://pan.baidu.com/rest/2.0/xpan";
 
-/** Our registered Baidu app credentials — embedded for direct user-facing auth (device code flow) */
-const BAIDU_APP_KEY = process.env.BAIDU_APP_KEY || "EVaI5x0U6lEmP125G0Su55ROEXZtItdD";
-const BAIDU_SECRET_KEY = process.env.BAIDU_SECRET_KEY || "VPgfmrt8UBM5kgkeUemwRVmr5AjhFuEV";
+/** Lazily-load credentials so dot-env has time to initialize */
+function baiduCreds() {
+  return {
+    appKey: process.env.BAIDU_APP_KEY || "",
+    secretKey: process.env.BAIDU_SECRET_KEY || ""
+  };
+}
 
 interface DeviceCodeResponse {
   device_code: string;
@@ -33,11 +37,11 @@ export class BaiduOAuthService {
 
   async startDeviceCodeFlow(ownerUserId: string) {
     const existing = await this.repo.findByUserAndType(ownerUserId, "baidu");
-    if (existing?.isActive) {
+    if (existing?.isActive && !existing.deletedAt) {
       throw new ConflictException("BAIDU_ACCOUNT_ALREADY_BOUND");
     }
 
-    const url = `${BAIDU_DEVICE_CODE_URL}?response_type=device_code&client_id=${BAIDU_APP_KEY}&scope=basic,netdisk`;
+    const url = `${BAIDU_DEVICE_CODE_URL}?response_type=device_code&client_id=${baiduCreds().appKey}&scope=basic,netdisk`;
     const res = await fetch(url, { headers: { "User-Agent": "pan.baidu.com" } });
     if (!res.ok) throw new InternalServerErrorException("BAIDU_DEVICE_CODE_FAILED");
 
@@ -46,8 +50,8 @@ export class BaiduOAuthService {
 
     // Store device_code temporarily for polling
     await this.repo.upsert(ownerUserId, "baidu", {
-      appKey: BAIDU_APP_KEY,
-      appSecret: BAIDU_SECRET_KEY,
+      appKey: baiduCreds().appKey,
+      appSecret: baiduCreds().secretKey,
       providerLabel: "百度网盘",
       isActive: false,
       accessToken: JSON.stringify({
@@ -66,7 +70,7 @@ export class BaiduOAuthService {
   }
 
   async pollForToken(ownerUserId: string, deviceCode: string) {
-    const url = `${BAIDU_TOKEN_URL}?grant_type=device_token&code=${deviceCode}&client_id=${BAIDU_APP_KEY}&client_secret=${BAIDU_SECRET_KEY}`;
+    const url = `${BAIDU_TOKEN_URL}?grant_type=device_token&code=${deviceCode}&client_id=${baiduCreds().appKey}&client_secret=${baiduCreds().secretKey}`;
     const res = await fetch(url, { headers: { "User-Agent": "pan.baidu.com" } });
     const data = (await res.json()) as TokenResponse;
 
@@ -115,7 +119,7 @@ export class BaiduOAuthService {
   }
 
   async refreshAccessToken(ownerUserId: string, refreshToken: string) {
-    const url = `${BAIDU_TOKEN_URL}?grant_type=refresh_token&refresh_token=${refreshToken}&client_id=${BAIDU_APP_KEY}&client_secret=${BAIDU_SECRET_KEY}`;
+    const url = `${BAIDU_TOKEN_URL}?grant_type=refresh_token&refresh_token=${refreshToken}&client_id=${baiduCreds().appKey}&client_secret=${baiduCreds().secretKey}`;
     const res = await fetch(url, { headers: { "User-Agent": "pan.baidu.com" } });
     const data = (await res.json()) as TokenResponse;
 

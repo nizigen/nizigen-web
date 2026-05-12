@@ -1,6 +1,21 @@
 import { ModuleType } from "@/domain/entities/common";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
-import { createAlbumAsset, createAlbumFolder, createAlbumReference, fetchAlbumAssets, fetchAlbumFolders, fetchAlbumReferences, purgeAlbumAsset, restoreAlbumAsset, trashAlbumAsset, verifyAlbumCleanup } from "@/modules/album/api/album-api";
+import {
+  AlbumAssetApiFull,
+  createAlbumAsset,
+  createAlbumFolder,
+  createAlbumReference,
+  fetchAlbumAssetsPaginated,
+  fetchAlbumFolders,
+  fetchAlbumOverview,
+  fetchAlbumReferences,
+  fetchAlbumCustomFolderAssets,
+  fetchAlbumSystemAssets,
+  purgeAlbumAsset,
+  restoreAlbumAsset,
+  trashAlbumAsset,
+  verifyAlbumCleanup
+} from "@/modules/album/api/album-api";
 
 export type AlbumAssetVm = {
   id: string;
@@ -9,6 +24,9 @@ export type AlbumAssetVm = {
   url: string;
   sourceType: "circle_local_upload" | "circle_album_ref" | "detail_capture" | "album_local_upload" | "external_import";
   synced: boolean;
+  importedAt?: string;
+  width?: number | null;
+  height?: number | null;
 };
 
 export type AlbumReferenceVm = {
@@ -42,7 +60,6 @@ export type AlbumHomeVm = {
   customCollections: AlbumCollectionVm[];
   apiCollections: AlbumCollectionVm[];
   totalAssets: number;
-  sampleAssetId?: string;
 };
 
 export type AlbumDetailVm = {
@@ -50,198 +67,233 @@ export type AlbumDetailVm = {
   subtitle: string;
   dateRangeLabel: string;
   items: AlbumAssetVm[];
+  meta: {
+    page: number;
+    pageSize: number;
+    total: number;
+    hasMore: boolean;
+  };
 };
 
-const systemModules: ModuleType[] = ["anime", "comic", "novel", "game", "goods"];
-const moduleLabels: Record<ModuleType, string> = {
-  anime: "动画",
-  comic: "漫画",
-  novel: "小说",
-  game: "游戏",
-  goods: "周边"
+export type WriteState = "idle" | "pending" | "success" | "error";
+
+export type WriteActionResult = {
+  state: WriteState;
+  message: string;
 };
 
-const assets: AlbumAssetVm[] = [
-  {
-    id: "asset-1",
-    hash: "sha256:111",
-    title: "20260509_event_rem",
-    url: "https://placehold.co/300x300",
-    sourceType: "circle_local_upload",
-    synced: true
-  },
-  {
-    id: "asset-2",
-    hash: "sha256:222",
-    title: "20260509_event_emilia",
-    url: "https://placehold.co/300x300",
-    sourceType: "detail_capture",
-    synced: true
+function mapApiAssetToVm(asset: AlbumAssetApiFull): AlbumAssetVm {
+  return {
+    id: asset.id,
+    hash: asset.hash,
+    title: asset.originalFilename ?? `asset-${asset.id.slice(0, 8)}`,
+    url: asset.thumbnailUrl ?? "",
+    sourceType: asset.sourceType,
+    synced: !asset.deletedAt,
+    importedAt: asset.importedAt,
+    width: asset.width,
+    height: asset.height
+  };
+}
+
+export function computeDateRangeLabel(items: Pick<AlbumAssetVm, "importedAt">[]): string {
+  const dates = items
+    .map((item) => item.importedAt)
+    .filter((date): date is string => Boolean(date))
+    .sort();
+  if (dates.length === 0) {
+    return "";
   }
-];
-
-export function getAlbumAssets(): AlbumAssetVm[] {
-  return assets;
+  const formatDate = (iso: string) => {
+    const d = new Date(iso);
+    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+  };
+  const first = formatDate(dates[0]);
+  const last = formatDate(dates[dates.length - 1]);
+  return first === last ? first : `${first} - ${last}`;
 }
 
-function pickCoverUrls(input: AlbumAssetVm[], startIndex = 0, take = 4): string[] {
-  if (input.length === 0) {
-    return [];
-  }
-
-  return Array.from({ length: Math.min(take, input.length) }, (_, index) => {
-    const asset = input[(startIndex + index) % input.length];
-    return asset?.url ?? "";
-  }).filter((entry) => entry.length > 0);
-}
-
-function getAlbumDateRangeLabel(): string {
-  return "2023年12月10日 - 2025年9月18日";
-}
-
-export async function getAlbumAssetsForPage(): Promise<AlbumAssetVm[]> {
+export async function getAlbumAssetsForPage(opts?: {
+  scope?: "active" | "trash";
+  page?: number;
+  pageSize?: number;
+}): Promise<{
+  items: AlbumAssetVm[];
+  meta: { page: number; pageSize: number; total: number; hasMore: boolean };
+}> {
   if (!shouldUseBackendMainPath()) {
-    return getAlbumAssets();
+    return { items: [], meta: { page: 1, pageSize: 24, total: 0, hasMore: false } };
   }
 
   try {
-    const remote = await fetchAlbumAssets();
-    if (remote.length === 0) {
-      return getAlbumAssets();
-    }
-    return remote.map((asset) => ({
-      id: asset.id,
-      hash: asset.hash,
-      title: asset.originalFilename ?? `asset-${asset.id.slice(0, 8)}`,
-      url: "https://placehold.co/300x300",
-      sourceType: asset.sourceType,
-      synced: !asset.deletedAt
-    }));
+    const res = await fetchAlbumAssetsPaginated({
+      scope: opts?.scope ?? "active",
+      page: opts?.page ?? 1,
+      pageSize: opts?.pageSize ?? 24,
+      sort: "importedAt_desc"
+    });
+    return {
+      items: res.items.map(mapApiAssetToVm),
+      meta: res.meta
+    };
   } catch {
-    return getAlbumAssets();
+    return { items: [], meta: { page: 1, pageSize: 24, total: 0, hasMore: false } };
   }
 }
 
 export async function getAlbumHomeVm(): Promise<AlbumHomeVm> {
-  const allAssets = await getAlbumAssetsForPage();
-  const activeAssets = allAssets.filter((asset) => asset.synced);
-  const deletedAssets = allAssets.filter((asset) => !asset.synced);
-
-  let customFolderNames: string[] = [];
-  if (shouldUseBackendMainPath()) {
-    try {
-      const folders = await fetchAlbumFolders();
-      customFolderNames = folders.filter((folder) => folder.folderType === "custom").map((folder) => folder.name);
-    } catch {
-      customFolderNames = [];
-    }
+  if (!shouldUseBackendMainPath()) {
+    return {
+      featuredCollections: [],
+      systemCollections: [],
+      customCollections: [],
+      apiCollections: [],
+      totalAssets: 0
+    };
   }
 
-  const featuredCollections: AlbumCollectionVm[] = [
-    {
-      title: "全部",
-      subtitle: "按最近导入的素材汇总浏览",
-      href: "/album/system/anime/all-assets",
-      countLabel: `${activeAssets.length} 项`,
-      coverUrls: pickCoverUrls(activeAssets, 0, 4),
-      kind: "smart",
-      dateRangeLabel: getAlbumDateRangeLabel()
-    },
-    {
-      title: "最近导入",
-      subtitle: "保留 API 入口但弱化操作边界",
-      href: "/album/system/anime/recent-imports",
-      countLabel: `${Math.min(activeAssets.length, 12)} 项`,
-      coverUrls: pickCoverUrls(activeAssets, 1, 4),
-      kind: "smart",
-      dateRangeLabel: getAlbumDateRangeLabel()
-    }
-  ];
-
-  const systemCollections = systemModules.map((module, index) => ({
-    title: moduleLabels[module],
-    subtitle: `系统相册 · ${module}`,
-    href: `/album/system/${module}/${module}`,
-    countLabel: `${activeAssets.length} 项`,
-    coverUrls: pickCoverUrls(activeAssets, index, 4),
-    kind: "system" as const,
-    dateRangeLabel: getAlbumDateRangeLabel()
-  }));
-
-  const customCollections =
-    customFolderNames.length > 0
-      ? customFolderNames.map((name, index) => ({
-          title: name,
-          subtitle: "自定义相册",
-          href: `/album/custom/custom-${index + 1}`,
-          countLabel: `${activeAssets.length} 项`,
-          coverUrls: pickCoverUrls(activeAssets, index + 2, 4),
-          kind: "custom" as const,
-          dateRangeLabel: getAlbumDateRangeLabel()
-        }))
-      : [
-          {
-            title: "我的相册",
-            subtitle: "创建后会出现在这里",
-            href: "/album/custom/my-album",
-            countLabel: "0 项",
-            coverUrls: pickCoverUrls(activeAssets, 2, 4),
-            kind: "custom" as const,
-            dateRangeLabel: getAlbumDateRangeLabel()
-          }
-        ];
-
-  const apiCollections: AlbumCollectionVm[] = [
-    {
-      title: "创建相册",
-      subtitle: "保留 POST /album/assets/folders",
-      href: "/album?action=create-folder-demo",
-      countLabel: "API",
-      coverUrls: pickCoverUrls(activeAssets, 3, 4),
-      kind: "smart",
-      dateRangeLabel: getAlbumDateRangeLabel()
-    },
-    {
-      title: "回收站",
-      subtitle: "恢复或彻底清理素材",
-      href: "/album/trash",
-      countLabel: `${deletedAssets.length} 项`,
-      coverUrls: pickCoverUrls(deletedAssets.length > 0 ? deletedAssets : activeAssets, 4, 4),
-      kind: "smart",
-      dateRangeLabel: getAlbumDateRangeLabel()
-    }
-  ];
-
-  return {
-    featuredCollections,
-    systemCollections,
-    customCollections,
-    apiCollections,
-    totalAssets: activeAssets.length,
-    sampleAssetId: activeAssets[0]?.id
-  };
+  try {
+    const d = await fetchAlbumOverview();
+    return {
+      featuredCollections: d.featuredCollections.map((collection) => ({
+        title: collection.title,
+        subtitle: collection.subtitle,
+        href: collection.href,
+        countLabel: collection.countLabel,
+        coverUrls: collection.coverThumbnails,
+        kind: "smart",
+        dateRangeLabel: collection.dateRangeLabel
+      })),
+      systemCollections: d.systemCollections.map((collection) => ({
+        title: collection.title,
+        subtitle: `系统相册 · ${collection.module}`,
+        href: collection.href,
+        countLabel: `${collection.itemCount} 项`,
+        coverUrls: collection.coverThumbnails,
+        kind: "system"
+      })),
+      customCollections: d.customCollections.map((collection) => ({
+        title: collection.name,
+        subtitle: "自定义相册",
+        href: collection.href,
+        countLabel: `${collection.itemCount} 项`,
+        coverUrls: collection.coverThumbnails,
+        kind: "custom"
+      })),
+      apiCollections: [
+        {
+          title: "回收站",
+          subtitle: "恢复或彻底清理素材",
+          href: "/album/trash",
+          countLabel: `${d.totals.totalTrashed ?? 0} 项`,
+          coverUrls: [],
+          kind: "smart"
+        }
+      ],
+      totalAssets: d.totals.totalAssets
+    };
+  } catch {
+    return {
+      featuredCollections: [],
+      systemCollections: [],
+      customCollections: [],
+      apiCollections: [],
+      totalAssets: 0
+    };
+  }
 }
 
-export async function getAlbumTrashAssetsForPage(): Promise<AlbumAssetVm[]> {
-  const allAssets = await getAlbumAssetsForPage();
-  return allAssets.filter((asset) => !asset.synced);
-}
-
-export async function getAlbumDetailAssetsForPage(): Promise<AlbumAssetVm[]> {
-  const allAssets = await getAlbumAssetsForPage();
-  return allAssets.filter((asset) => asset.synced);
+export async function getAlbumTrashAssetsForPage(opts?: {
+  page?: number;
+  pageSize?: number;
+}): Promise<{
+  items: AlbumAssetVm[];
+  meta: { page: number; pageSize: number; total: number; hasMore: boolean };
+}> {
+  return getAlbumAssetsForPage({
+    scope: "trash",
+    page: opts?.page ?? 1,
+    pageSize: opts?.pageSize ?? 24
+  });
 }
 
 export async function getAlbumDetailVm(input: {
+  module: string;
+  itemId: string;
   title: string;
-  subtitle: string;
+  page?: number;
 }): Promise<AlbumDetailVm> {
-  return {
-    title: input.title,
-    subtitle: input.subtitle,
-    dateRangeLabel: getAlbumDateRangeLabel(),
-    items: await getAlbumDetailAssetsForPage()
-  };
+  if (!shouldUseBackendMainPath()) {
+    return {
+      title: input.title,
+      subtitle: "系统相册",
+      dateRangeLabel: "",
+      items: [],
+      meta: { page: 1, pageSize: 24, total: 0, hasMore: false }
+    };
+  }
+  try {
+    const res = await fetchAlbumSystemAssets(input.module, input.itemId, {
+      page: input.page ?? 1,
+      pageSize: 24,
+      sort: "importedAt_desc"
+    });
+    const items = res.items.map(mapApiAssetToVm);
+    return {
+      title: input.title,
+      subtitle: `系统相册 · ${input.module}`,
+      dateRangeLabel: computeDateRangeLabel(items),
+      items,
+      meta: res.meta
+    };
+  } catch {
+    return {
+      title: input.title,
+      subtitle: "系统相册",
+      dateRangeLabel: "",
+      items: [],
+      meta: { page: 1, pageSize: 24, total: 0, hasMore: false }
+    };
+  }
+}
+
+export async function getAlbumCustomDetailVm(input: {
+  folderId: string;
+  title?: string;
+  page?: number;
+}): Promise<AlbumDetailVm> {
+  if (!shouldUseBackendMainPath()) {
+    return {
+      title: input.title ?? input.folderId,
+      subtitle: "自定义相册",
+      dateRangeLabel: "",
+      items: [],
+      meta: { page: 1, pageSize: 24, total: 0, hasMore: false }
+    };
+  }
+  try {
+    const res = await fetchAlbumCustomFolderAssets(input.folderId, {
+      page: input.page ?? 1,
+      pageSize: 24,
+      sort: "importedAt_desc"
+    });
+    const items = res.items.map(mapApiAssetToVm);
+    return {
+      title: input.title ?? input.folderId,
+      subtitle: "自定义相册",
+      dateRangeLabel: computeDateRangeLabel(items),
+      items,
+      meta: res.meta
+    };
+  } catch {
+    return {
+      title: input.title ?? input.folderId,
+      subtitle: "自定义相册",
+      dateRangeLabel: "",
+      items: [],
+      meta: { page: 1, pageSize: 24, total: 0, hasMore: false }
+    };
+  }
 }
 
 function formatAlbumWriteError(error: unknown): string {
@@ -257,7 +309,7 @@ export async function runAlbumWriteAction(action?: string, id?: string): Promise
   }
 
   if (!shouldUseBackendMainPath()) {
-    return { message: "当前为 mock 模式，未执行真实写入。" };
+    return { message: "无法连接后端" };
   }
 
   try {
@@ -310,7 +362,9 @@ export async function runAlbumWriteAction(action?: string, id?: string): Promise
 
     if (action === "verify-cleanup-demo" && id) {
       const summary = await verifyAlbumCleanup(id, true);
-      return { message: `清理校验: canPurge=${summary.canPurge} refs=${summary.referenceCount} cleaned=${summary.cleanedReferences}` };
+      return {
+        message: `清理校验: canPurge=${summary.canPurge} refs=${summary.referenceCount} cleaned=${summary.cleanedReferences}`
+      };
     }
 
     if (action === "show-references" && id) {
@@ -334,3 +388,12 @@ export async function runAlbumWriteAction(action?: string, id?: string): Promise
 
   return null;
 }
+
+export const albumModuleLabels: Record<ModuleType, string> = {
+  anime: "动画",
+  comic: "漫画",
+  novel: "小说",
+  game: "游戏",
+  goods: "周边",
+  circle: "动态"
+};

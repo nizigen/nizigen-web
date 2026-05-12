@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { MediaMode, Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { PrismaService } from "@/infra/prisma/prisma.service";
 import { CreateCirclePostDto } from "@/modules/circle/dto/circle-post.dto";
@@ -32,13 +32,24 @@ export class CircleRepository {
           visibility: "private"
         }
       });
+      const outboxMedia = (dto.media ?? []).map((item) => ({
+        mode: item.mode,
+        assetId: item.assetId,
+        tempUploadKey: item.tempUploadKey,
+        hash: item.hash,
+        mimeType: item.mimeType,
+        sizeBytes: item.sizeBytes
+      }));
 
-      for (const [index, url] of (dto.mediaUrls ?? []).entries()) {
+      for (const [index, item] of (dto.media ?? []).entries()) {
+        const assetUrl = item.mode === "album_ref" ? `/api/v1/storage/reference/${item.assetId ?? ""}` : item.tempUploadKey ?? "";
         await tx.circleMedia.create({
           data: {
             ownerUserId,
             postId: post.id,
-            assetUrl: url,
+            mode: item.mode as MediaMode,
+            assetId: item.assetId,
+            assetUrl,
             orderIndex: index
           }
         });
@@ -52,22 +63,8 @@ export class CircleRepository {
           aggregateId: post.id,
           payloadJson: {
             postId: post.id,
-            mediaUrls: dto.mediaUrls ?? []
-          },
-          status: "pending"
-        }
-      });
-
-      await tx.outboxEvent.create({
-        data: {
-          ownerUserId,
-          eventType: "circle_album_sync_requested",
-          aggregateType: "circle_post",
-          aggregateId: post.id,
-          payloadJson: {
-            postId: post.id,
-            mediaUrls: dto.mediaUrls ?? []
-          },
+            media: outboxMedia
+          } as unknown as Prisma.InputJsonValue,
           status: "pending"
         }
       });

@@ -9,7 +9,7 @@ async function runShareContract() {
       contentText: `Contract Post ${suffix}`,
       mood: "calm",
       tags: ["contract"],
-      mediaUrls: ["https://img.example/contract.jpg"]
+      media: [{ mode: "upload", tempUploadKey: "https://img.example/contract.jpg", mimeType: "image/jpeg" }]
     }
   });
   if (postCreate.status !== 201 || !postCreate.json?.data?.id) {

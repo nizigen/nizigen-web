@@ -30,7 +30,8 @@ export function getCategoryPreviewCounts(ownerUserId: string): Record<ModuleType
     comic: items.filter((item) => item.module === "comic").length,
     novel: items.filter((item) => item.module === "novel").length,
     game: items.filter((item) => item.module === "game").length,
-    goods: items.filter((item) => item.module === "goods").length
+    goods: items.filter((item) => item.module === "goods").length,
+    circle: items.filter((item) => item.module === "circle").length
   };
 }
 

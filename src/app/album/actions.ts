@@ -30,7 +30,7 @@ function getId(formData: FormData): string {
 
 export async function submitCreateAlbumAssetAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return fail("无法连接后端");
   }
   try {
     const filenameRaw = typeof formData.get("filename") === "string" ? String(formData.get("filename")).trim() : "";
@@ -56,7 +56,7 @@ export async function submitCreateAlbumAssetAction(_prev: AlbumFormState, formDa
 
 export async function submitCreateAlbumFolderAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return fail("无法连接后端");
   }
   try {
     const nameRaw = typeof formData.get("name") === "string" ? String(formData.get("name")).trim() : "";
@@ -71,7 +71,7 @@ export async function submitCreateAlbumFolderAction(_prev: AlbumFormState, formD
 
 export async function submitTrashAlbumAssetAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return fail("无法连接后端");
   }
   try {
     const id = getId(formData);
@@ -86,7 +86,7 @@ export async function submitTrashAlbumAssetAction(_prev: AlbumFormState, formDat
 
 export async function submitRestoreAlbumAssetAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return fail("无法连接后端");
   }
   try {
     const id = getId(formData);
@@ -101,7 +101,7 @@ export async function submitRestoreAlbumAssetAction(_prev: AlbumFormState, formD
 
 export async function submitPurgeAlbumAssetAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return fail("无法连接后端");
   }
   try {
     const id = getId(formData);
@@ -116,7 +116,7 @@ export async function submitPurgeAlbumAssetAction(_prev: AlbumFormState, formDat
 
 export async function submitCreateAlbumReferenceAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return fail("无法连接后端");
   }
   try {
     const id = getId(formData);
@@ -134,7 +134,7 @@ export async function submitCreateAlbumReferenceAction(_prev: AlbumFormState, fo
 
 export async function submitVerifyAlbumCleanupAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return fail("无法连接后端");
   }
   try {
     const id = getId(formData);
@@ -149,7 +149,7 @@ export async function submitVerifyAlbumCleanupAction(_prev: AlbumFormState, form
 
 export async function submitShowAlbumReferencesAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return fail("无法连接后端");
   }
   try {
     const id = getId(formData);

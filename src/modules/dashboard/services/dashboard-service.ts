@@ -62,7 +62,8 @@ function getDashboardVmFromMock(ownerUserId: string): DashboardVm {
     comic: items.filter((item) => item.module === "comic").slice(0, 3).map((item) => ({ id: item.id, title: item.title })),
     novel: items.filter((item) => item.module === "novel").slice(0, 3).map((item) => ({ id: item.id, title: item.title })),
     game: items.filter((item) => item.module === "game").slice(0, 3).map((item) => ({ id: item.id, title: item.title })),
-    goods: items.filter((item) => item.module === "goods").slice(0, 3).map((item) => ({ id: item.id, title: item.title }))
+    goods: items.filter((item) => item.module === "goods").slice(0, 3).map((item) => ({ id: item.id, title: item.title })),
+    circle: items.filter((item) => item.module === "circle").slice(0, 3).map((item) => ({ id: item.id, title: item.title }))
   };
 
   const progressByItem = new Map(

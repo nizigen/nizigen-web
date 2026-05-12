@@ -165,3 +165,34 @@
 2. 周表数据应由后端聚合输出固定 7 天结构，避免前端长期承担假聚合逻辑。
 3. 周几切换本地过滤、跨周切换后端请求，可以兼顾交互速度与数据准确性。
 4. `adjust/reset` 在周表内应采用轻量菜单入口，避免卡片主视觉被写操作按钮打断。
+
+## Album Real Data 改造（2026-05-11）关键发现
+
+1. `apiRequest` 在前端已经自动解包 `{ data: ... }`，因此 album API 层不应再定义二次 `{ data: ... }` 包装类型；否则会造成类型与运行时不一致。
+2. 从“mock fallback”切向“real-data + empty state”时，服务层失败回退应该返回空集合而不是伪数据，这样页面问题会被尽早暴露并可测试。
+3. `system/:module/:itemId` 里存在 `all-assets/recent-imports` 这类虚拟 itemId，需要在 service 层短路，不应强行走 references 的 `itemId` 精确过滤。
+4. 回收站 purge 交互必须做二次确认；直接 destructive 按钮会导致误删风险，且很难通过 E2E 证明“有防误触机制”。
+5. Windows 下 backend integration 启动脚本直接 `spawn('npm')` 不稳定，使用 `cmd /c npm run start` 更可靠；否则测试会被环境问题误判为代码失败。
+6. 本轮 integration 最后阶段报错来自本地 `DATABASE_URL` 缺失，属于环境配置阻塞而非 album 逻辑回归。
+
+## Album 图片可见性修复（2026-05-11）关键发现
+
+1. 后端返回的 `thumbnailUrl=/api/v1/storage/...` 如果前端没有同路径路由，会直接在 `3000` 上 404，导致“所有图片都看不到”。
+2. 对开发环境最稳妥的补救是前端提供同路径 route handler，把 `storageKey` 映射到本地目录读取，并在缺图时返回占位图而不是 404。
+3. 自定义相册页必须按 `folderId` 做后端 scoped 查询；用“active 全量列表”代替会产生明显的数据串页（看到别的相册的图）。
+
+## Album system auto-sync（2026-05-11）关键发现
+
+1. 仅有 `sourceType=detail_capture` 不足以自动归档到系统相册；必须同时提供明确的 `module + itemId` 才能建立可追踪的 system reference。
+2. dedupe 场景下不能只返回“已有资产 id”就结束，否则旧资产会长期缺失 system reference；应在 dedupe 命中后继续执行“补引用”逻辑。
+3. Playwright 中直接 `request.post('/api/v1/...')` 默认走前端 baseURL；对后端写接口校验应显式使用 `BACKEND_BASE_URL`，避免误判 404。
+
+## Spec Gap + Mine Autosave（2026-05-12）关键发现
+
+1. Mine 从 server action 表单切到“浏览器直连 backend PATCH”后，若未显式开启 CORS，会在浏览器端表现为 `net::ERR_FAILED`，并在 UI 上出现 `UNKNOWN_ERROR`；这不是业务逻辑错误，而是跨域链路中断。
+2. `ModuleType` 扩展 `circle` 会触发前端大量 `Record<ModuleType, ...>` 类型连锁；最稳方案是：
+   - 对真正支持 discover 的路径收窄为 `DiscoverModule`（anime/comic/novel/game/goods）；
+   - 对通用映射补齐 `circle` 默认键，避免“隐式遗漏”。
+3. Circle 结构化 media 改造后，`outbox payload` 不能继续沿用 `mediaUrls`；必须保留 `mode/assetId/tempUploadKey/...`，否则异步消费端无法精确区分 `upload` 与 `album_ref`。
+4. Prisma migration 在 Windows 下用 PowerShell 写文件时，BOM 很容易导致 `P3006`（`syntax error at or near "﻿"`）；迁移 SQL 必须使用 UTF-8 无 BOM。
+5. 本地 backend integration 现存 `PATCH /settings/section` 404 仍是独立历史问题，不属于本次 spec-gap/mine autosave 改动引入。

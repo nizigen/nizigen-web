@@ -35,7 +35,7 @@ export async function submitCreateCirclePostAction(_prev: CircleFormState, formD
       contentText: contentText || `自动发布于 ${new Date().toLocaleString("zh-CN", { hour12: false })}`,
       mood: "calm",
       tags: ["phase5", "form"],
-      mediaUrls: ["https://placehold.co/320x200"],
+      media: [{ mode: "upload", tempUploadKey: "https://placehold.co/320x200", mimeType: "image/jpeg" }],
       boundItem: { module: "anime", itemId: "11111111-1111-4111-8111-111111111111", title: "地狱乐 第二季" }
     });
     revalidatePath("/circle");

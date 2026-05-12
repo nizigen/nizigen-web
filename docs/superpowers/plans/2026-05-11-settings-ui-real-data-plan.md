@@ -15,8 +15,8 @@
 ### Backend
 | File | Action | Purpose |
 |------|--------|---------|
+| `backend/src/modules/settings/controllers/settings.controller.ts` | Modify | Change `@Patch("section")` to `@Patch()` so route resolves to `/api/v1/settings` (section is in body, per spec) |
 | `backend/src/modules/settings/settings.module.ts` | No change | Already configured |
-| `backend/src/modules/settings/controllers/settings.controller.ts` | No change | GET/PATCH already defined |
 | `backend/src/modules/settings/services/settings.service.ts` | No change | Section-level merge already implemented |
 | `backend/src/modules/settings/dto/update-settings.dto.ts` | No change | Already correct |
 
@@ -141,12 +141,34 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
 
 Delete `<PageHeader title="设置" subtitle="系统配置中心（7 分类）" />` — the layout's nav heading replaces it.
 
+- [ ] **Step 3: Create stub `SectionControls.tsx` and `SettingsSectionPanel` to unblock typecheck**
+
+Before running typecheck, create minimal stubs so all imports resolve:
+
+```typescript
+// src/components/settings/SectionControls.tsx (STUB — completed in Task S3.1)
+export function GeneralControls() { return <p className="text-slate-400">General — coming soon</p>; }
+export function AppearanceControls() { return <p className="text-slate-400">Appearance — coming soon</p>; }
+export function NotificationsControls() { return <p className="text-slate-400">Notifications — coming soon</p>; }
+export function DataBackupControls(_p: Record<string, unknown>) { return <p className="text-slate-400">Data & Backup — coming soon</p>; }
+export function DiscoverSourcesControls(_p: Record<string, unknown>) { return <p className="text-slate-400">Discover Sources — coming soon</p>; }
+export function AccountSecurityControls() { return <p className="text-slate-400">Account & Security — coming soon</p>; }
+export function CloudStorageControls(_p: Record<string, unknown>) { return <p className="text-slate-400">Cloud Storage — coming soon</p>; }
+
+// src/components/settings/SettingsSectionPanel.tsx (STUB — completed in Task S1.2)
+// This is intentionally a stub without SectionControls imports.
+// The real implementation in S1.2 will wire activeTab to the stub controls.
+export function SettingsSectionPanel(props: Record<string, unknown>) {
+  return <p className="text-slate-400">选择一个分类</p>;
+}
+```
+
 - [ ] **Step 4: Run typecheck and commit**
 
 ```bash
-cd /c/GitHub/nizigen-web && npx tsc --noEmit
-git add src/components/settings/SettingsLayout.tsx src/app/settings/page.tsx
-git commit -m "feat: add two-pane settings layout with category navigation"
+npx tsc --noEmit
+git add src/components/settings/SettingsLayout.tsx src/components/settings/SettingsSectionPanel.tsx src/components/settings/SectionControls.tsx src/app/settings/page.tsx
+git commit -m "feat: add two-pane settings layout with category navigation and stubs"
 ```
 
 ### Task S1.2: Create Settings Section Panel
@@ -240,46 +262,67 @@ Extend `src/app/settings/actions.ts`:
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { patchSettingsSection } from "@/modules/settings/api/settings-api";
+import { patchSettingsSection, fetchSettingsPayload } from "@/modules/settings/api/settings-api";
+
+// Helper: read current section, merge changes, PATCH full section payload
+// Per spec Section 6: full replacement, not deep merge. Client sends complete section state.
+async function patchSectionField<T extends Record<string, unknown>>(
+  section: string,
+  merge: (current: Record<string, unknown>) => T
+) {
+  const full = await fetchSettingsPayload();
+  const current = (full[section as keyof typeof full] ?? {}) as Record<string, unknown>;
+  const next = merge(current);
+  await patchSettingsSection({ section: section as never, payload: next as Record<string, unknown> });
+  revalidatePath("/settings");
+}
 
 // Language
 export async function saveLanguage(language: string) {
-  await patchSettingsSection({ section: "general", payload: { language } });
-  revalidatePath("/settings");
+  await patchSectionField("general", (c) => ({ ...c, language }));
   return { ok: true };
 }
 
 // Theme
 export async function saveTheme(theme: string) {
-  await patchSettingsSection({ section: "appearance", payload: { theme } });
-  revalidatePath("/settings");
+  await patchSectionField("appearance", (c) => ({ ...c, theme }));
   return { ok: true };
 }
 
 // Notifications toggle
 export async function saveNotificationToggle(key: string, enabled: boolean) {
-  await patchSettingsSection({ section: "notifications", payload: { [key]: enabled } });
-  revalidatePath("/settings");
+  await patchSectionField("notifications", (c) => ({ ...c, [key]: enabled }));
   return { ok: true };
 }
 
 // Discover sources
 export async function saveDiscoverSourceEnabled(module: string, source: string, enabled: boolean) {
-  // ... read current, merge, patch
+  await patchSectionField("discoverSources", (current) => {
+    const m = (current[module] ?? { priority: [], enabled: {} }) as Record<string, unknown>;
+    const e = (m.enabled ?? {}) as Record<string, boolean>;
+    return { ...current, [module]: { ...m, enabled: { ...e, [source]: enabled } } };
+  });
   revalidatePath("/settings");
   return { ok: true };
 }
 
 export async function saveDiscoverSourcePriority(module: string, priority: string[]) {
-  // ... read current, merge, patch
+  await patchSectionField("discoverSources", (current) => {
+    const m = (current[module] ?? { priority: [], enabled: {} }) as Record<string, unknown>;
+    return { ...current, [module]: { ...m, priority } };
+  });
   revalidatePath("/settings");
   return { ok: true };
 }
 
 // Cloud storage
 export async function saveCloudStorageConfig(config: Record<string, unknown>) {
-  await patchSettingsSection({ section: "cloudStorage", payload: config });
-  revalidatePath("/settings");
+  await patchSectionField("cloudStorage", () => config);
+  return { ok: true };
+}
+
+export async function saveAccountSecuritySection(update: Record<string, unknown>) {
+  await patchSectionField("accountSecurity", (c) => ({ ...c, ...update }));
   return { ok: true };
 }
 
@@ -291,9 +334,16 @@ export async function clearCacheAction() {
   return { ok: true };
 }
 
-export async function importBackupAction(raw: string) {
-  const { importSettingsBackupJson } = await import("@/modules/settings/services/settings-service");
+export async function importBackupAction(formData: FormData) {
+  const file = formData.get("backup") as File | null;
+  if (!file) return { ok: false, summary: { created: 0, updated: 0, skipped: 0 } };
+  const raw = await file.text();
+  const { importSettingsBackupJson, getDiscoverSourceSettings, getCloudStorageConfig } = await import("@/modules/settings/services/settings-service");
   const summary = importSettingsBackupJson(raw);
+  await Promise.all([
+    patchSectionField("discoverSources", () => getDiscoverSourceSettings() as unknown as Record<string, unknown>),
+    patchSectionField("cloudStorage", () => getCloudStorageConfig() as unknown as Record<string, unknown>)
+  ]);
   revalidatePath("/settings");
   return { ok: true, summary };
 }
@@ -449,19 +499,221 @@ export function NotificationsControls() {
 }
 ```
 
-- [ ] **Step 4: Write remaining section controls (DataBackup, DiscoverSources, AccountSecurity, CloudStorage)**
+- [ ] **Step 4: Write AccountSecurityControls with session management control**
 
-Adapt existing functionality from the removed query-action links to form-based controls. Each control must:
-- Show current value
-- Have explicit save button
-- Show inline success/error feedback
-- Call the corresponding server action
+```typescript
+export function AccountSecurityControls() {
+  const [state, setState] = useState<"idle" | "saving" | "save_success" | "save_error">("idle");
 
-- [ ] **Step 5: Commit**
+  return (
+    <section className="space-y-4">
+      <h3 className="text-lg font-semibold text-white">Account & Security</h3>
+      <div className="rounded-xl border border-white/10 p-4">
+        <p className="text-sm text-slate-300 mb-3">会话管理</p>
+        <button
+          onClick={async () => {
+            setState("saving");
+            try {
+              await saveAccountSecuritySection({ lastSessionReset: new Date().toISOString() });
+              setState("save_success");
+            } catch { setState("save_error"); }
+          }}
+          className="btn-secondary px-3 py-2 text-xs"
+        >
+          重置其他会话
+        </button>
+        {state === "save_success" && <span className="text-xs text-emerald-400 ml-2">已重置</span>}
+        {state === "save_error" && <span className="text-xs text-rose-400 ml-2">操作失败</span>}
+      </div>
+    </section>
+  );
+}
+```
+
+- [ ] **Step 5: Write DiscoverSourcesControls**
+
+```typescript
+"use client";
+import { useState } from "react";
+import { saveDiscoverSourceEnabled, saveDiscoverSourcePriority } from "@/app/settings/actions";
+
+const modules = ["anime", "comic", "novel", "game", "goods"] as const;
+
+export function DiscoverSourcesControls({
+  vm, sourceSettings
+}: {
+  vm: SettingsVm;
+  sourceSettings: DiscoverSourceSettings;
+}) {
+  return (
+    <section className="space-y-4">
+      <h3 className="text-lg font-semibold text-white">Discover Sources</h3>
+      {modules.map((mod) => {
+        const config = sourceSettings[mod];
+        return (
+          <div key={mod} className="rounded-xl border border-white/10 p-4">
+            <h4 className="text-sm font-medium text-white mb-2">{mod}</h4>
+            <p className="text-xs text-slate-400 mb-2">优先级: {config.priority.join(" > ")}</p>
+            {config.priority.map((source) => (
+              <div key={`${mod}-${source}`} className="flex items-center gap-3 mb-1">
+                <input
+                  type="checkbox"
+                  checked={config.enabled[source] ?? true}
+                  onChange={async (e) => {
+                    await saveDiscoverSourceEnabled(mod, source, e.target.checked);
+                  }}
+                  className="rounded"
+                />
+                <span className="text-sm text-slate-300">{source}</span>
+                <button
+                  onClick={async () => {
+                    const newPriority = [source, ...config.priority.filter((s) => s !== source)];
+                    await saveDiscoverSourcePriority(mod, newPriority);
+                  }}
+                  className="btn-secondary px-2 py-0.5 text-xs"
+                >
+                  置顶
+                </button>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+```
+
+- [ ] **Step 6: Write DataBackupControls**
+
+```typescript
+"use client";
+import { useState } from "react";
+import { clearCacheAction, importBackupAction } from "@/app/settings/actions";
+
+export function DataBackupControls({ backupJson }: { backupJson: string }) {
+  const [state, setState] = useState<"idle" | "in_progress" | "success" | "error">("idle");
+
+  return (
+    <section className="space-y-4">
+      <h3 className="text-lg font-semibold text-white">Data & Backup</h3>
+
+      <div className="rounded-xl border border-white/10 p-4 space-y-3">
+        <div>
+          <p className="text-sm text-slate-300 mb-2">导出设置</p>
+          <button
+            onClick={() => {
+              const blob = new Blob([backupJson], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url; a.download = "nizigen-settings-backup.json";
+              a.click(); URL.revokeObjectURL(url);
+            }}
+            className="btn-secondary px-3 py-2 text-xs"
+          >
+            下载 JSON
+          </button>
+        </div>
+
+        <div>
+          <p className="text-sm text-slate-300 mb-2">导入设置</p>
+          <form action={async (formData) => {
+            setState("in_progress");
+            try { const r = await importBackupAction(formData); setState(r.ok ? "success" : "error"); }
+            catch { setState("error"); }
+          }}>
+            <input type="file" name="backup" accept=".json" className="text-xs text-slate-300 mb-2" />
+            <button type="submit" className="btn-secondary px-3 py-1 text-xs">导入</button>
+          </form>
+          {state === "success" && <p className="text-xs text-emerald-400 mt-1">导入成功</p>}
+          {state === "error" && <p className="text-xs text-rose-400 mt-1">导入失败</p>}
+        </div>
+
+        <div>
+          <p className="text-sm text-slate-300 mb-2">清理缓存</p>
+          <button
+            onClick={async () => {
+              setState("in_progress");
+              try { await clearCacheAction(); setState("success"); }
+              catch { setState("error"); }
+            }}
+            className="rounded-full border border-rose-300 bg-rose-50/70 px-3 py-1 text-xs text-rose-700 hover:bg-rose-100"
+          >
+            清理缓存
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+```
+
+- [ ] **Step 7: Write CloudStorageControls**
+
+```typescript
+"use client";
+import { useState } from "react";
+import { saveCloudStorageConfig } from "@/app/settings/actions";
+
+export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
+  const [nsfwProvider, setNsfwProvider] = useState(vm.cloudStorage.nsfwProvider ?? "");
+  const [state, setState] = useState<"idle" | "saving" | "save_success" | "save_error">("idle");
+
+  const config = vm.cloudStorage;
+
+  return (
+    <section className="space-y-4">
+      <h3 className="text-lg font-semibold text-white">Cloud Storage</h3>
+
+      <div className="rounded-xl border border-white/10 p-4 space-y-4">
+        <div>
+          <h4 className="text-sm font-medium text-white mb-1">普通存储</h4>
+          <p className="text-xs text-slate-400">提供者: {config.normalProviders.join(", ")}</p>
+          <p className="text-xs text-slate-400">默认: {config.defaultNormalTarget ?? "-"}</p>
+        </div>
+
+        <div>
+          <h4 className="text-sm font-medium text-white mb-2">NSFW 存储车道</h4>
+          <select
+            value={nsfwProvider}
+            onChange={(e) => setNsfwProvider(e.target.value)}
+            className="rounded-lg bg-white/[0.06] border border-white/10 px-3 py-2 text-sm text-white"
+          >
+            <option value="">未绑定</option>
+            <option value="nsfw-dedicated">nsfw-dedicated</option>
+          </select>
+          <button
+            onClick={async () => {
+              setState("saving");
+              try {
+                await saveCloudStorageConfig({
+                  ...config,
+                  nsfwProvider: nsfwProvider || undefined,
+                  defaultNsfwTarget: nsfwProvider || undefined
+                } as unknown as Record<string, unknown>);
+                setState("save_success");
+              } catch { setState("save_error"); }
+            }}
+            className="btn-secondary ml-3 px-3 py-2 text-xs"
+          >
+            保存
+          </button>
+          {state === "save_success" && <span className="text-xs text-emerald-400 ml-2">已保存</span>}
+          {state === "save_error" && <span className="text-xs text-rose-400 ml-2">保存失败</span>}
+        </div>
+
+        <p className="text-xs text-slate-500">分类策略: {config.classificationPolicy}</p>
+      </div>
+    </section>
+  );
+}
+```
+
+- [ ] **Step 6: Commit**
 
 ```bash
 git add src/components/settings/SectionControls.tsx
-git commit -m "feat: add language, theme, notification controls with section-level save"
+git commit -m "feat: add language, theme, notification, and session controls with section-level save"
 ```
 
 ### Task S3.2: Local-to-Remote Migration Logic
@@ -493,11 +745,19 @@ export async function migrateLocalToRemote(): Promise<void> {
 }
 ```
 
-- [ ] **Step 2: Update `getSettingsPageVm` to call migration first**
+- [ ] **Step 2: Call migration from SettingsLayout on mount**
 
-At the top of `getSettingsPageVm`, add:
+Since `migrateLocalToRemote()` accesses `localStorage`, it must run in a client component. In `src/components/settings/SettingsLayout.tsx`, add a `useEffect` on mount:
+
 ```typescript
-await migrateLocalToRemote();
+import { useEffect } from "react";
+
+// Inside SettingsLayout component:
+useEffect(() => {
+  import("@/modules/settings/services/settings-service").then(
+    ({ migrateLocalToRemote }) => migrateLocalToRemote()
+  );
+}, []);
 ```
 
 - [ ] **Step 3: Update write paths to go via server actions first, localStorage as cache**
@@ -539,12 +799,12 @@ test.describe("Settings", () => {
     await page.getByText("保存").first().click();
     await expect(page.getByText("已保存")).toBeVisible({ timeout: 5000 });
 
-    // Refresh
+    // Refresh and verify persistence (spec Section 8: write, refresh, verify)
     await page.reload();
     await page.waitForLoadState("networkidle");
-
-    // Verify — value should come from backend
-    // (optional, depends on backend state)
+    await page.getByText("General").first().click();
+    const selectAfter = page.locator("select").first();
+    await expect(selectAfter).toHaveValue("en-US");
   });
 
   test("theme selector persists after refresh", async ({ page }) => {
@@ -558,9 +818,11 @@ test.describe("Settings", () => {
     await page.getByText("保存").first().click();
     await expect(page.getByText("已保存")).toBeVisible({ timeout: 5000 });
 
+    // Refresh and verify persistence
     await page.reload();
     await page.waitForLoadState("networkidle");
-    // Verify theme persisted
+    await page.getByText("Appearance").first().click();
+    await expect(page.locator("select").first()).toHaveValue("dark");
   });
 
   test("notification toggle persists after refresh", async ({ page }) => {
@@ -574,9 +836,11 @@ test.describe("Settings", () => {
     await page.getByText("保存").first().click();
     await expect(page.getByText("已保存")).toBeVisible({ timeout: 5000 });
 
+    // Refresh and verify persistence
     await page.reload();
     await page.waitForLoadState("networkidle");
-    // Optional: verify checkbox state from backend
+    await page.getByText("Notifications").first().click();
+    await expect(page.locator("input[type='checkbox']").first()).toBeChecked();
   });
 
   test("all 7 categories have at least one writable control", async ({ page }) => {
@@ -618,23 +882,59 @@ git commit -m "test: add E2E persistence tests for settings language, theme, and
 - [ ] **Step 1: Write test for local→remote migration logic**
 
 ```typescript
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+// Mock localStorage
+const store = new Map<string, string>();
+vi.stubGlobal("localStorage", {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => { store.set(k, v); },
+  removeItem: (k: string) => { store.delete(k); },
+  clear: () => { store.clear(); }
+});
+
+// Mock API
+vi.mock("@/modules/settings/api/settings-api", () => ({
+  fetchSettingsPayload: vi.fn().mockResolvedValue({}),
+  patchSettingsSection: vi.fn().mockResolvedValue({})
+}));
+
+import { patchSettingsSection } from "@/modules/settings/api/settings-api";
+import { migrateLocalToRemote } from "@/modules/settings/services/settings-service";
 
 describe("Settings Migration", () => {
-  it("should not re-migrate after first successful migration", () => {
-    // Test that MIGRATED_KEY flag prevents duplicate migration
-    // (requires localStorage mock)
+  beforeEach(() => { store.clear(); vi.clearAllMocks(); });
+
+  it("should not re-migrate after first successful migration", async () => {
+    // First migration: should call patchSettingsSection
+    store.set("settings.migrated.v1", "false");
+    await migrateLocalToRemote();
+    expect(patchSettingsSection).toHaveBeenCalled();
+
+    // Second migration: should NOT call patchSettingsSection again
+    vi.clearAllMocks();
+    await migrateLocalToRemote();
+    expect(patchSettingsSection).not.toHaveBeenCalled();
   });
 
-  it("should push local data to remote on first connection", () => {
-    // Test that migrateLocalToRemote calls patchSettingsSection
+  it("should handle migration failure and retry on next load", async () => {
+    vi.mocked(patchSettingsSection).mockRejectedValueOnce(new Error("network"));
+    await migrateLocalToRemote();
+    // Migration failed — flag should remain false so next load retries
+    expect(store.get("settings.migrated.v1")).toBeFalsy();
   });
 
-  it("should handle migration failure gracefully", () => {
-    // Test that failed migration doesn't crash, retries on next load
+  it("should set migrated flag on success", async () => {
+    vi.mocked(patchSettingsSection).mockResolvedValueOnce({});
+    await migrateLocalToRemote();
+    expect(store.get("settings.migrated.v1")).toBe("true");
   });
 });
 ```
+
+- [ ] **Step 1b: Export `migrateLocalToRemote` for testing**
+
+Ensure `migrateLocalToRemote` is exported from `settings-service.ts`.
 
 - [ ] **Step 2: Run unit tests**
 

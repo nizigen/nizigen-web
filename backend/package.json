@@ -11,6 +11,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
+    "seed": "npx ts-node prisma/seed.ts",
     "test:unit": "node tests.unit.mjs",
     "test:integration": "node tests.integration.mjs",
     "test:contract": "node tests.contract.mjs"

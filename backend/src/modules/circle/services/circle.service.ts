@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { PrismaService } from "@/infra/prisma/prisma.service";
 import { CreateCirclePostDto, CreateCircleShareDto } from "@/modules/circle/dto/circle-post.dto";
 import { CircleRepository } from "@/modules/circle/repositories/circle.repository";
 import { ObservabilityService } from "@/common/observability/observability.service";
@@ -7,6 +9,7 @@ import { ObservabilityService } from "@/common/observability/observability.servi
 export class CircleService {
   constructor(
     private readonly repo: CircleRepository,
+    private readonly prisma: PrismaService,
     private readonly observability: ObservabilityService
   ) {}
 
@@ -17,7 +20,14 @@ export class CircleService {
       contentText: row.contentText,
       mood: row.mood,
       tags: row.tagsJson,
-      mediaUrls: row.media.map((m) => m.assetUrl),
+      media: row.media.map((m) => ({
+        mode: m.mode,
+        assetId: m.assetId,
+        url: m.assetUrl,
+        thumbnailUrl: m.thumbnailUrl,
+        width: m.width,
+        height: m.height
+      })),
       boundItem: row.boundModule
         ? {
             module: row.boundModule,
@@ -31,7 +41,31 @@ export class CircleService {
 
   async create(ownerUserId: string, dto: CreateCirclePostDto) {
     const post = await this.repo.createPost(ownerUserId, dto);
-    return { id: post.id };
+    const mediaPayload = (dto.media ?? []).map((item, index) => ({ ...item, index }));
+    await this.prisma.outboxEvent.create({
+      data: {
+        ownerUserId,
+        eventType: "circle_album_sync_requested",
+        aggregateType: "circle_post",
+        aggregateId: post.id,
+        payloadJson: {
+          postId: post.id,
+          ownerUserId,
+          boundItem: dto.boundItem
+            ? {
+                module: dto.boundItem.module,
+                itemId: dto.boundItem.itemId
+              }
+            : undefined,
+          media: mediaPayload
+        } as Prisma.InputJsonValue,
+        status: "pending",
+        retryCount: 0,
+        nextRetryAt: new Date()
+      }
+    });
+    this.observability.increment("circle_album_sync_requested_total");
+    return { id: post.id, syncStatus: "pending" as const };
   }
 
   async remove(ownerUserId: string, id: string) {

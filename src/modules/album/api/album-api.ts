@@ -1,22 +1,137 @@
 import { apiRequest } from "@/lib/api/client";
 
-export type AlbumAssetApi = {
+export type AlbumAssetApiFull = {
   id: string;
   hash: string;
-  originalFilename?: string | null;
+  thumbnailUrl: string | null;
+  originalFilename: string | null;
   sourceType: "circle_local_upload" | "circle_album_ref" | "detail_capture" | "album_local_upload" | "external_import";
-  deletedAt?: string | null;
+  importedAt: string;
+  createdAt: string;
+  deletedAt: string | null;
+  width: number | null;
+  height: number | null;
 };
 
-export async function fetchAlbumAssets(): Promise<AlbumAssetApi[]> {
-  return apiRequest<AlbumAssetApi[]>("/api/v1/album/assets");
-}
+export type PaginationMeta = {
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
+};
+
+export type AlbumListData = {
+  items: AlbumAssetApiFull[];
+  meta: PaginationMeta;
+};
 
 export type AlbumFolderApi = {
   id: string;
   name: string;
   folderType: "system" | "custom";
 };
+
+export type AlbumReferenceApi = {
+  id: string;
+  folderId?: string;
+  refType?: string;
+  module?: string | null;
+  itemId?: string | null;
+  createdAt?: string;
+  folder?: {
+    id?: string;
+    name?: string;
+    folderType?: string;
+  } | null;
+};
+
+export type AlbumOverviewData = {
+  featuredCollections: Array<{
+    id: string;
+    title: string;
+    subtitle: string;
+    href: string;
+    countLabel: string;
+    coverThumbnails: string[];
+    dateRangeLabel?: string;
+  }>;
+  systemCollections: Array<{
+    id: string;
+    title: string;
+    module: string;
+    href: string;
+    itemCount: number;
+    coverThumbnails: string[];
+  }>;
+  customCollections: Array<{
+    id: string;
+    name: string;
+    href: string;
+    itemCount: number;
+    coverThumbnails: string[];
+  }>;
+  recentImports: Array<{
+    id: string;
+    thumbnailUrl: string;
+    originalFilename: string;
+    importedAt: string;
+  }>;
+  totals: {
+    totalAssets: number;
+    totalCollections: number;
+    totalTrashed?: number;
+  };
+};
+
+export async function fetchAlbumAssetsPaginated(opts: {
+  scope?: "active" | "trash";
+  page?: number;
+  pageSize?: number;
+  sort?: string;
+}): Promise<AlbumListData> {
+  return apiRequest<AlbumListData>("/api/v1/album/assets", {
+    query: {
+      scope: opts.scope,
+      page: opts.page,
+      pageSize: opts.pageSize,
+      sort: opts.sort
+    }
+  });
+}
+
+export async function fetchAlbumSystemAssets(
+  module: string,
+  itemId: string,
+  opts?: { page?: number; pageSize?: number; sort?: string }
+): Promise<AlbumListData> {
+  return apiRequest<AlbumListData>(
+    `/api/v1/album/assets/system/${encodeURIComponent(module)}/${encodeURIComponent(itemId)}`,
+    {
+      query: {
+        page: opts?.page,
+        pageSize: opts?.pageSize,
+        sort: opts?.sort
+      }
+    }
+  );
+}
+
+export async function fetchAlbumCustomFolderAssets(
+  folderId: string,
+  opts?: { page?: number; pageSize?: number; sort?: string }
+): Promise<AlbumListData> {
+  return apiRequest<AlbumListData>(`/api/v1/album/assets/folders/${encodeURIComponent(folderId)}/assets`, {
+    query: {
+      page: opts?.page,
+      pageSize: opts?.pageSize,
+      sort: opts?.sort
+    }
+  });
+}
+
+export async function fetchAlbumOverview(): Promise<AlbumOverviewData> {
+  return apiRequest<AlbumOverviewData>("/api/v1/album/assets/overview");
+}
 
 export async function createAlbumAsset(payload: {
   hash: string;
@@ -28,6 +143,8 @@ export async function createAlbumAsset(payload: {
   width?: number;
   height?: number;
   sourceType?: string;
+  module?: "anime" | "comic" | "novel" | "game" | "goods" | "circle";
+  itemId?: string;
 }): Promise<{ id: string }> {
   return apiRequest<{ id: string }>("/api/v1/album/assets", {
     method: "POST",
@@ -77,29 +194,21 @@ export async function createAlbumReference(assetId: string, folderId: string): P
   });
 }
 
-export type AlbumReferenceApi = {
-  id: string;
-  folderId?: string;
-  refType?: string;
-  module?: string | null;
-  itemId?: string | null;
-  createdAt?: string;
-  folder?: {
-    id?: string;
-    name?: string;
-    folderType?: string;
-  } | null;
-};
-
 export async function fetchAlbumReferences(assetId: string): Promise<AlbumReferenceApi[]> {
   return apiRequest<AlbumReferenceApi[]>(`/api/v1/album/assets/${assetId}/references`);
 }
 
-export async function verifyAlbumCleanup(assetId: string, cleanupDanglingReferences = true): Promise<{ canPurge: boolean; referenceCount: number; cleanedReferences: number }> {
-  return apiRequest<{ canPurge: boolean; referenceCount: number; cleanedReferences: number }>(`/api/v1/album/assets/${assetId}/verify-cleanup`, {
-    method: "POST",
-    body: {
-      cleanupDanglingReferences
+export async function verifyAlbumCleanup(
+  assetId: string,
+  cleanupDanglingReferences = true
+): Promise<{ canPurge: boolean; referenceCount: number; cleanedReferences: number }> {
+  return apiRequest<{ canPurge: boolean; referenceCount: number; cleanedReferences: number }>(
+    `/api/v1/album/assets/${assetId}/verify-cleanup`,
+    {
+      method: "POST",
+      body: {
+        cleanupDanglingReferences
+      }
     }
-  });
+  );
 }

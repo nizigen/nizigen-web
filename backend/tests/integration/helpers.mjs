@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PrismaClient } from '@prisma/client';
@@ -47,7 +48,10 @@ export function okStatus(status) {
 }
 
 export function startServer() {
-  return spawn('npm', ['run', 'start'], {
+  const isWin = process.platform === 'win32';
+  const command = isWin ? 'cmd' : 'npm';
+  const args = isWin ? ['/c', 'npm', 'run', 'start'] : ['run', 'start'];
+  return spawn(command, args, {
     cwd: process.cwd(),
     stdio: ['ignore', 'pipe', 'pipe'],
     env: process.env

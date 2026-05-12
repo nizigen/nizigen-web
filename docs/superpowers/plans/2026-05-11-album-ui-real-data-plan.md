@@ -293,7 +293,7 @@ async listPaginated(ownerUserId: string, opts: { scope?: "active" | "trash"; pag
 }
 ```
 
-- [ ] **Step 2: Add `listSystem` and `getOverview` methods**
+- [ ] **Step 2: Add `listSystem` and `getOverview` methods** — append to `album.service.ts`:
 
 ```typescript
 async listSystem(ownerUserId: string, module: string, itemId?: string, opts?: { page?: number; pageSize?: number; sort?: string }) {
@@ -335,13 +335,13 @@ async getOverview(ownerUserId: string) {
 }
 ```
 
-- [ ] **Step 2: Run build to verify**
+- [ ] **Step 3: Run build to verify**
 
 ```bash
 cd backend && npx tsc --noEmit
 ```
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add backend/src/modules/album/services/album.service.ts
@@ -476,7 +476,7 @@ export async function fetchAlbumSystemAssets(module: string, itemId: string, opt
 - [ ] **Step 2: Run typecheck**
 
 ```bash
-cd /c/GitHub/nizigen-web && npx tsc --noEmit
+npx tsc --noEmit
 ```
 
 - [ ] **Step 3: Commit**
@@ -484,6 +484,31 @@ cd /c/GitHub/nizigen-web && npx tsc --noEmit
 ```bash
 git add src/modules/album/api/album-api.ts
 git commit -m "feat: add paginated, overview, and system-scoped album API functions"
+```
+
+### Task A5b: Frontend — Add Module-Only API Function
+
+**Files:**
+- Modify: `src/modules/album/api/album-api.ts`
+
+- [ ] **Step 1: Add `fetchAlbumSystemModuleOnly`**
+
+```typescript
+export async function fetchAlbumSystemModuleOnly(module: string, opts?: { page?: number; pageSize?: number; sort?: string }): Promise<AlbumListResponse> {
+  const params = new URLSearchParams();
+  if (opts?.page) params.set("page", String(opts.page));
+  if (opts?.pageSize) params.set("pageSize", String(opts.pageSize));
+  if (opts?.sort) params.set("sort", opts.sort);
+  const qs = params.toString();
+  return apiRequest<AlbumListResponse>(`/api/v1/album/system/${encodeURIComponent(module)}${qs ? `?${qs}` : ""}`);
+}
+```
+
+- [ ] **Step 2: Commit**
+
+```bash
+git add src/modules/album/api/album-api.ts
+git commit -m "feat: add module-only system album API function"
 ```
 
 ### Task A6: Frontend — Service Layer Rewrite (Remove Mock Data)
@@ -881,9 +906,10 @@ npm run dev
 import { useState } from "react";
 import Link from "next/link";
 
+// FAB actions — using stub hrefs that get replaced in Phase C with real form triggers
 const fabActions = [
-  { label: "上传", href: "/album?action=create-demo-asset", icon: "↑" },
-  { label: "新建相册", href: "/album?action=create-folder-demo", icon: "⊞" },
+  { label: "上传", href: "#upload", icon: "↑" },
+  { label: "新建相册", href: "#create-folder", icon: "⊞" },
   { label: "回收站", href: "/album/trash", icon: "⌫" }
 ];
 
@@ -1020,9 +1046,18 @@ Each form should track `pending`/`success`/`error` states locally and render app
 - [ ] **Step 4: Run typecheck and commit**
 
 ```bash
-cd /c/GitHub/nizigen-web && npx tsc --noEmit
+npx tsc --noEmit
 git add src/app/album/AlbumWriteForms.tsx src/modules/album/services/album-service.ts
 git commit -m "feat: unify album write model to form/action with state machine"
+```
+
+- [ ] **Step 5: Wire FAB actions to real write forms**
+
+In `src/components/album/FabMenu.tsx`, replace stub hrefs (`#upload`, `#create-folder`) with onClick handlers that trigger the real write forms (upload asset form, create folder form). The FAB must not contain any `?action=create-demo-*` links. Commit:
+
+```bash
+git add src/components/album/FabMenu.tsx
+git commit -m "feat: wire FAB actions to real album write forms"
 ```
 
 ### Task C2: Trash Page Restore and Purge
@@ -1136,6 +1171,25 @@ test.describe("Album Phase A — Real Data", () => {
 - [ ] **Step 2: Write E2E test for trash restore and purge**
 
 ```typescript
+test("write-then-refresh persistence: trash, restore, purge survive page reload", async ({ page }) => {
+  // Per spec Section 5.3: perform action, refresh page, verify state still correct
+  await page.goto("/album/trash");
+  await page.waitForLoadState("networkidle");
+
+  // If trash has items, test restore persistence
+  const restoreBtn = page.getByText("恢复").first();
+  if (await restoreBtn.isVisible().catch(() => false)) {
+    await restoreBtn.click();
+    await page.waitForTimeout(1000);
+    // Navigate away and back
+    await page.goto("/album");
+    await page.goto("/album/trash");
+    await page.waitForLoadState("networkidle");
+    // Verify the restored item is gone from trash
+    await expect(page.getByText("恢复")).not.toBeVisible();
+  }
+});
+
 test("trash page purge requires secondary confirmation", async ({ page }) => {
   await page.goto("/album/trash");
   await page.waitForLoadState("networkidle");
@@ -1163,7 +1217,95 @@ git add tests/e2e/phase6-album-real-data.spec.ts
 git commit -m "test: add E2E tests for album real data, FAB, and trash"
 ```
 
-### Task C4: Unit Tests for Album Service
+### Task C4: DB Evidence Tests (Spec Section 5.4)
+
+**Files:**
+- Modify: `backend/tests/integration/discover.mjs`
+
+- [ ] **Step 1: Add DB state transition assertions**
+
+Add a new test block after the Phase A tests:
+
+```javascript
+// Phase C: DB evidence for write operations
+{
+  // Create asset -> record exists
+  const created = await req('/album/assets', {
+    method: 'POST',
+    userId: 'alice',
+    body: {
+      hash: 'sha256:db-evidence-test-' + Date.now(),
+      storageKey: 'uploads/db-test.jpg',
+      cloudProvider: 'quark',
+      originalFilename: 'db-test.jpg',
+      mimeType: 'image/jpeg',
+      sizeBytes: 100,
+      sourceType: 'album_local_upload'
+    }
+  });
+  assertOk(created, 'create asset for db evidence');
+  const assetId = created.data.id;
+
+  // Verify asset exists
+  const assetList = await req('/album/assets?scope=active', { userId: 'alice' });
+  assert(assetList.data.items.some((item: any) => item.id === assetId), 'created asset appears in active list');
+
+  // Trash -> deleted_at set
+  const trashed = await req(`/album/assets/${assetId}/trash`, { method: 'POST', userId: 'alice' });
+  assertOk(trashed, 'trash asset');
+  const afterTrash = await req('/album/assets?scope=trash', { userId: 'alice' });
+  assert(afterTrash.data.items.some((item: any) => item.id === assetId), 'trashed asset appears in trash list');
+
+  // Restore -> deleted_at cleared
+  const restored = await req(`/album/assets/${assetId}/restore`, { method: 'POST', userId: 'alice' });
+  assertOk(restored, 'restore asset');
+  const afterRestore = await req('/album/assets?scope=active', { userId: 'alice' });
+  assert(afterRestore.data.items.some((item: any) => item.id === assetId), 'restored asset appears in active list');
+
+  // Create folder -> record exists
+  const folder = await req('/album/assets/folders', {
+    method: 'POST',
+    userId: 'alice',
+    body: { name: 'db-evidence-folder-' + Date.now(), folderType: 'custom' }
+  });
+  assertOk(folder, 'create folder');
+  const foldersAfter = await req('/album/assets/folders', { userId: 'alice' });
+  assert(foldersAfter.data.some((f: any) => f.id === folder.data.id), 'created folder appears in list');
+
+  // Create reference -> mapping exists
+  const ref = await req(`/album/assets/${assetId}/references`, {
+    method: 'POST',
+    userId: 'alice',
+    body: { folderId: folder.data.id, refType: 'custom' }
+  });
+  assertOk(ref, 'create reference');
+  const refsAfter = await req(`/album/assets/${assetId}/references`, { userId: 'alice' });
+  assert(refsAfter.data.some((r: any) => r.id === ref.data.id), 'created reference appears in list');
+
+  // Purge -> asset non-queryable or gone
+  // First trash, then purge
+  await req(`/album/assets/${assetId}/trash`, { method: 'POST', userId: 'alice' });
+  const purged = await req(`/album/assets/${assetId}/purge`, { method: 'DELETE', userId: 'alice' });
+  assertOk(purged, 'purge asset');
+  const afterPurge = await req('/album/assets?scope=trash', { userId: 'alice' });
+  assert(!afterPurge.data.items.some((item: any) => item.id === assetId), 'purged asset no longer appears in trash');
+}
+```
+
+- [ ] **Step 2: Run DB evidence tests**
+
+```bash
+cd backend && node tests/integration/discover.mjs
+```
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add backend/tests/integration/discover.mjs
+git commit -m "test: add DB evidence tests for album write state transitions"
+```
+
+### Task C5: Unit Tests for Album Service
 
 **Files:**
 - Create: `tests/unit/album-service.test.ts`

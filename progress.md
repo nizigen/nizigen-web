@@ -843,3 +843,146 @@
   - 卡片信息：标题+时间+一行简介（时间优先降级）
   - 周表卡片通过轻量菜单提供 `adjust/reset`
   - 验收标准：持久化 + 数据库证据
+
+## 2026-05-11 - Album Real Data 执行（Phase A/B/C 合并落地，第一轮）
+
+- 后端 Album 新增真实数据链路（分页 + system scope + overview）：
+  - `backend/src/modules/album/dto/album.dto.ts`
+  - `backend/src/modules/album/repositories/album.repository.ts`
+  - `backend/src/modules/album/services/album.service.ts`
+  - `backend/src/modules/album/controllers/album.controller.ts`
+- 前端 Album API/Service 移除 mock 依赖，切到真实后端响应：
+  - `src/modules/album/api/album-api.ts`
+  - `src/modules/album/services/album-service.ts`
+  - 关键点：
+    - 删除 `placehold.co` 强依赖映射与本地 mock 资产 fallback
+    - `scope=active|trash` 分页读取
+    - `system/:module/:itemId` 分页读取
+    - `overview` 聚合映射首页集合
+    - `computeDateRangeLabel` 改为真实导入时间计算
+- 页面结构更新（Google Photos 方向 + 空态）：
+  - `src/app/album/page.tsx`：移除底部调试区，新增 FAB，保留集合流
+  - `src/app/album/system/[module]/[itemId]/page.tsx`：真实分页 + 空态 + 加载更多
+  - `src/app/album/trash/page.tsx`：真实 trash 列表 + restore/purge 操作 + 二次确认
+  - `src/app/album/custom/[folderId]/page.tsx`：对齐新 service 签名
+  - 新增：
+    - `src/components/album/EmptyState.tsx`
+    - `src/components/album/FabMenu.tsx`
+    - `src/app/album/trash/actions.ts`
+    - `src/app/album/trash/PurgeButton.tsx`
+- 测试与验证补充：
+  - 新增单测：
+    - `tests/unit/album-service.test.ts`
+  - 新增 E2E：
+    - `tests/e2e/phase6-album-real-data.spec.ts`
+  - 集成测试对齐新响应结构与新端点：
+    - `backend/tests/integration/album.mjs`
+  - Windows 集成测试启动兼容修复：
+    - `backend/tests/integration/helpers.mjs`（`cmd /c npm run start`）
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npx tsc --noEmit`（backend）通过。
+- `npx vitest run tests/unit/album-service.test.ts` 通过（4/4）。
+- `npx playwright test tests/e2e/phase6-album-real-data.spec.ts --project=chromium` 通过（5/5）。
+- `rg -n "placehold\\.co" src/modules/album src/app/album` 无命中（退出码 1，表示 0 结果）。
+- `npm run test:integration`（backend）目前受环境阻塞：
+  - 已通过启动兼容修复，场景可执行到业务断言；
+  - 最终因本地缺失 `DATABASE_URL` 报错中断（非本次代码逻辑错误）。
+
+## 2026-05-11 - Album 图片可见性与自定义相册过滤修复
+
+- 修复图片 404 根因：前端缺失 `/api/v1/storage/.../thumbnail` 路由。
+  - 新增 `src/app/api/v1/storage/[...parts]/route.ts`
+  - 支持把 `storageKey` 映射到本地图片目录读取（默认 `C:\\Users\\l1234\\Desktop\\Docs\\photos`，可由 `LOCAL_PHOTOS_DIR` 覆盖）
+  - 文件不存在时返回 SVG 占位图，避免 broken image。
+- 修复自定义相册数据错误：此前 `custom/[folderId]` 页面错误展示“全部 active 资产”。
+  - 后端新增 custom folder scoped 查询：
+    - `backend/src/modules/album/repositories/album.repository.ts`
+    - `backend/src/modules/album/services/album.service.ts`
+    - `backend/src/modules/album/controllers/album.controller.ts`（`GET /album/assets/folders/:folderId/assets`）
+  - 前端新增 API 与 service 映射：
+    - `src/modules/album/api/album-api.ts`
+    - `src/modules/album/services/album-service.ts`
+  - 页面改为按 folderId 真过滤并支持分页：
+    - `src/app/album/custom/[folderId]/page.tsx`
+
+## 验证
+
+- Playwright MCP 手工验证：
+  - `/album/system/anime/anime`：`0.webp` 可见，`naturalWidth=1080`
+  - `/album/custom/c3e99369-cd3d-4556-b7d2-2acf41882837`：仅 1 张图（`0.jpg`）
+  - `/album/trash`：回收站图片可见，`naturalWidth=847`，恢复/二次确认链路正常
+- 自动化回归：
+  - `npx playwright test tests/e2e/phase6-album-real-data.spec.ts --project=chromium` 通过（5/5）
+
+## 2026-05-11 - Album Spec Gap 修复（system auto-sync）
+
+- 新增执行计划文档：
+  - `docs/superpowers/plans/2026-05-11-album-system-sync-plan-v2.md`
+- 后端能力补齐：
+  - `CreateAlbumAssetDto` 新增可选 `module/itemId`（`itemId` 为 UUID）
+  - `AlbumService.create`：当 `sourceType` 为 `detail_capture` 或 `circle_*` 且传入 `module+itemId` 时，自动创建/复用 system folder 并创建 system reference
+  - dedupe 命中旧资产时同样会补 system reference
+- 前端 API 兼容：
+  - `src/modules/album/api/album-api.ts` 的 `createAlbumAsset` payload 支持 `module/itemId`
+- 自动化覆盖：
+  - backend integration（album 场景）新增断言：dedupe + relink 后可在 `/album/assets/system/anime/:itemId` 查到资产
+  - Playwright 新增用例：`detail_capture` 创建后在 `/album/system/anime/:itemId` 页面可见（非空态）
+
+## 验证
+
+- `npm run typecheck`（backend）通过。
+- `npx playwright test tests/e2e/phase6-album-real-data.spec.ts --project=chromium` 通过（6/6）。
+- `npm run test:integration`（backend）中 Album 新断言通过；整体流程仍被既有 `PATCH /api/v1/settings/section` 404 阻断（与本改动无关）。
+
+## 2026-05-12 - Spec Gap + Mine Inline Autosave 完成
+
+- 完成 `docs/superpowers/plans/2026-05-12-spec-gap-fixes.md` 主要修复：
+  - `backend/src/modules/album/services/album.service.ts`：`overview.featuredCollections` 补齐 `dateRangeLabel`，并补 `circle` 系统模块标签。
+  - `backend/prisma/schema.prisma`：`ModuleType` 新增 `circle`；`CircleMedia` 新增 `mode`(`MediaMode`) 与 `assetId`。
+  - 新增迁移：`backend/prisma/migrations/20260512093000_add_circle_module_and_media_mode/migration.sql` 并成功应用。
+  - `backend/src/modules/circle/dto/circle-post.dto.ts`：`mediaUrls` 升级为结构化 `media[]`（`upload|album_ref`）。
+  - `backend/src/modules/circle/repositories/circle.repository.ts`：按结构化 media 落库 `circle_media.mode/asset_id`，并保留 `circle_post_created` outbox。
+  - `backend/src/modules/circle/services/circle.service.ts`：创建帖子后写入 `circle_album_sync_requested` outbox，响应增加 `syncStatus: pending`。
+- 完成 `docs/superpowers/plans/2026-05-12-mine-inline-edit-autosave-plan.md` 主要改造：
+  - 新增 `src/hooks/useAutoSaveField.ts`（800ms debounce + blur flush + 失败自动重试一次）。
+  - 新增 Mine 分区组件：
+    - `src/components/mine/MinePageShell.tsx`
+    - `src/components/mine/InlineField.tsx`
+    - `src/components/mine/MineHeroSection.tsx`
+    - `src/components/mine/MinePersonaSection.tsx`
+    - `src/components/mine/MineExternalShowcaseCard.tsx`
+    - `src/components/mine/MineFavoritesBoard.tsx`
+    - `src/components/mine/MineScopeRadarSection.tsx`
+    - `src/components/mine/MineSharePolicyPanel.tsx`
+    - `src/components/mine/MineSharePreviewCard.tsx`
+  - 重写页面：
+    - `src/app/mine/page.tsx`
+    - `src/app/mine/share/page.tsx`
+  - 删除旧调试写入代码：
+    - `src/app/mine/actions.ts`
+    - `src/app/mine/MineWriteForms.tsx`
+- 为前端浏览器直连后端 autosave 增加跨域支持：
+  - `backend/src/main.ts` 增加 `app.enableCors({ origin: true, credentials: true })`。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npx vitest run tests/unit/useAutoSaveField.test.ts` 通过（4/4）。
+- `npx playwright test tests/e2e/phase5-forms.spec.ts --project=chromium` 通过（1/1）。
+- `npm --prefix backend run test:contract` 通过。
+- `npm --prefix backend run test:integration`：新增/改造场景通过，仍被既有无关失败阻断（`PATCH /api/v1/settings/section` 404）。
+
+## Playwright MCP + DB 落库证据
+
+- `/mine` 页面点击编辑 `一句话介绍` 为 `AUTOSAVE_DB_OK_20260512_1403`，页面出现 `已保存`。
+- 数据库查询 `mine_profiles` 最新记录：
+  - `ownerUserId=11111111-1111-4111-8111-111111111111`
+  - `headline=AUTOSAVE_DB_OK_20260512_1403`
+  - `updatedAt=2026-05-12T06:02:47.817Z`
+- `/circle` 页面点击 `发布示例帖子（POST）` 后，数据库验证：
+  - `circle_media.mode=upload`、`assetUrl=https://placehold.co/320x200`
+  - `outbox_events.event_type=circle_album_sync_requested`，`payload.media[0].mode=upload`，`status=pending`

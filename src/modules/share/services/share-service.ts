@@ -77,7 +77,7 @@ export function getPublicShareProjection(shareId: string): PublicCircleShareVm |
     shareId,
     generatedAt: shareRecord.generatedAt,
     contentText: post.contentText,
-    media: post.mediaUrls.map((url) => ({ url })),
+    media: post.media.map((item) => ({ url: item.url })),
     mood: post.mood,
     tags: post.tags,
     boundItem: post.boundItem

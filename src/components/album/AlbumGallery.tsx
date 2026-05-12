@@ -52,9 +52,17 @@ export function AlbumMasonry({ items }: { items: AlbumAssetVm[] }) {
   return (
     <section className="columns-2 gap-1 md:columns-3 xl:columns-5">
       {items.map((item, index) => (
-        <article key={item.id} className="mb-1 break-inside-avoid overflow-hidden rounded-[2px] bg-[#111318]">
+        <article
+          key={item.id}
+          data-testid="album-masonry-item"
+          className="mb-1 break-inside-avoid overflow-hidden rounded-[2px] bg-[#111318]"
+        >
           <div className={`${pickAspect(index)} overflow-hidden`}>
-            <img src={item.url} alt={item.title} className="h-full w-full object-cover" />
+            {item.url ? (
+              <img src={item.url} alt={item.title} className="h-full w-full object-cover" />
+            ) : (
+              <div className="h-full w-full bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.12),_transparent_55%),linear-gradient(180deg,#1b2130,#10141d)]" />
+            )}
           </div>
         </article>
       ))}

@@ -5,8 +5,10 @@ import { ModuleType } from "@/domain/entities/common";
 import { DiscoverBangumiSort, DiscoverFilters } from "@/modules/discover/core/types";
 import { buildDiscoverListHref, buildDiscoverPreviewHref, getDiscoverVm, runDiscoverImportAction } from "@/modules/discover/services/discover-service";
 
-const modules: ModuleType[] = ["anime", "comic", "novel", "game", "goods"];
-const moduleLabels: Record<ModuleType, string> = {
+type DiscoverModule = Extract<ModuleType, "anime" | "comic" | "novel" | "game" | "goods">;
+
+const modules: DiscoverModule[] = ["anime", "comic", "novel", "game", "goods"];
+const moduleLabels: Record<DiscoverModule, string> = {
   anime: "动画",
   comic: "漫画",
   novel: "小说",
@@ -18,11 +20,11 @@ const bangumiSortOptions: Array<{ value: DiscoverBangumiSort; label: string }> =
   { value: "heat", label: "按热度" },
   { value: "score", label: "按评分" }
 ];
-const bangumiFormOptions: Partial<Record<ModuleType, string[]>> = {
+const bangumiFormOptions: Partial<Record<DiscoverModule, string[]>> = {
   anime: ["TV", "OVA", "剧场版"],
   comic: ["漫画", "小说"]
 };
-const bangumiTagOptions: Partial<Record<ModuleType, string[]>> = {
+const bangumiTagOptions: Partial<Record<DiscoverModule, string[]>> = {
   anime: ["搞笑", "原创", "轻小说改", "恋爱", "百合", "漫改", "校园", "战斗", "治愈", "奇幻", "日常", "青春", "悬疑", "科幻", "冒险", "热血", "异世界", "游戏改"],
   comic: ["搞笑", "原创", "恋爱", "百合", "漫改", "校园", "战斗", "治愈", "奇幻", "悬疑", "科幻", "冒险"]
 };
@@ -47,9 +49,10 @@ export default async function DiscoverModulePage({
   searchParams: SearchParams;
 }) {
   const { module } = await params;
-  if (!modules.includes(module as ModuleType)) {
+  if (!modules.includes(module as DiscoverModule)) {
     notFound();
   }
+  const activeModule = module as DiscoverModule;
 
   const query = await searchParams;
   const filters: DiscoverFilters = {
@@ -60,16 +63,16 @@ export default async function DiscoverModulePage({
   };
   const actionMessage =
     query.action === "import"
-      ? await runDiscoverImportAction(module as ModuleType, query.sourceItemId, query.source, query.q, filters)
+      ? await runDiscoverImportAction(activeModule, query.sourceItemId, query.source, query.q, filters)
       : null;
-  const vm = await getDiscoverVm(module as ModuleType, query.source, query.q, filters);
+  const vm = await getDiscoverVm(activeModule, query.source, query.q, filters);
   const keyword = query.q?.trim() ?? "";
   const isSearching = keyword.length > 0;
   const hasActiveFilters = Boolean(filters.tag || filters.year || filters.form || filters.sort);
   const isFilteredView = isSearching || hasActiveFilters;
   const showBangumiFilters = vm.source === "bangumi" && (module === "anime" || module === "comic");
-  const currentTagOptions = bangumiTagOptions[module as ModuleType] ?? [];
-  const currentFormOptions = bangumiFormOptions[module as ModuleType] ?? [];
+  const currentTagOptions = bangumiTagOptions[activeModule] ?? [];
+  const currentFormOptions = bangumiFormOptions[activeModule] ?? [];
   const activeFilterLabels = [
     filters.tag ? `分类 ${filters.tag}` : null,
     filters.form ? `形式 ${filters.form}` : null,
@@ -127,7 +130,7 @@ export default async function DiscoverModulePage({
           </button>
           {isSearching ? (
             <Link
-              href={buildDiscoverListHref(module as ModuleType, vm.source, undefined, filters)}
+              href={buildDiscoverListHref(activeModule, vm.source, undefined, filters)}
               className="flex h-12 min-w-20 items-center justify-center rounded-full border border-white/15 bg-white/10 px-3 text-xs font-medium text-slate-100 outline-none transition hover:bg-white/15 focus-visible:border-white/40"
             >
               返回推荐
@@ -139,7 +142,7 @@ export default async function DiscoverModulePage({
           {vm.availableSources.map((source) => (
             <Link
               key={source}
-              href={buildDiscoverListHref(module as ModuleType, source, query.q, source === "bangumi" ? filters : undefined)}
+              href={buildDiscoverListHref(activeModule, source, query.q, source === "bangumi" ? filters : undefined)}
               className={`focus-ring rounded-full px-3 py-1 text-[11px] transition ${
                 source === vm.source ? "bg-white/18 text-white" : "bg-white/6 text-slate-300"
               }`}
@@ -165,7 +168,7 @@ export default async function DiscoverModulePage({
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-sm font-semibold text-slate-200">分类</span>
               <Link
-                href={buildDiscoverListHref(module as ModuleType, vm.source, query.q, { ...filters, tag: undefined })}
+                href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, tag: undefined })}
                 className={`rounded-xl px-3 py-2 text-sm transition ${
                   !filters.tag ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
                 }`}
@@ -175,7 +178,7 @@ export default async function DiscoverModulePage({
               {currentTagOptions.map((tag) => (
                 <Link
                   key={tag}
-                  href={buildDiscoverListHref(module as ModuleType, vm.source, query.q, { ...filters, tag })}
+                  href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, tag })}
                   className={`rounded-xl px-3 py-2 text-sm transition ${
                     filters.tag === tag ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
                   }`}
@@ -187,7 +190,7 @@ export default async function DiscoverModulePage({
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-sm font-semibold text-slate-200">形式</span>
               <Link
-                href={buildDiscoverListHref(module as ModuleType, vm.source, query.q, { ...filters, form: undefined })}
+                href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, form: undefined })}
                 className={`rounded-xl px-3 py-2 text-sm transition ${
                   !filters.form ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
                 }`}
@@ -197,7 +200,7 @@ export default async function DiscoverModulePage({
               {currentFormOptions.map((form) => (
                 <Link
                   key={form}
-                  href={buildDiscoverListHref(module as ModuleType, vm.source, query.q, { ...filters, form })}
+                  href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, form })}
                   className={`rounded-xl px-3 py-2 text-sm transition ${
                     filters.form === form ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
                   }`}
@@ -209,7 +212,7 @@ export default async function DiscoverModulePage({
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-sm font-semibold text-slate-200">年份</span>
               <Link
-                href={buildDiscoverListHref(module as ModuleType, vm.source, query.q, { ...filters, year: undefined })}
+                href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, year: undefined })}
                 className={`rounded-xl px-3 py-2 text-sm transition ${
                   !filters.year ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
                 }`}
@@ -219,7 +222,7 @@ export default async function DiscoverModulePage({
               {bangumiYearOptions.map((year) => (
                 <Link
                   key={year}
-                  href={buildDiscoverListHref(module as ModuleType, vm.source, query.q, { ...filters, year })}
+                  href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, year })}
                   className={`rounded-xl px-3 py-2 text-sm transition ${
                     filters.year === year ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
                   }`}
@@ -233,7 +236,7 @@ export default async function DiscoverModulePage({
               {bangumiSortOptions.map((option) => (
                 <Link
                   key={option.value}
-                  href={buildDiscoverListHref(module as ModuleType, vm.source, query.q, { ...filters, sort: option.value })}
+                  href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, sort: option.value })}
                   className={`rounded-xl px-3 py-2 text-sm transition ${
                     (filters.sort ?? "rank") === option.value ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
                   }`}
@@ -281,7 +284,7 @@ export default async function DiscoverModulePage({
             <DiscoverResultCard
               key={item.sourceItemId}
               item={item}
-              href={buildDiscoverPreviewHref(module as ModuleType, vm.source, item.sourceItemId, query.q, filters)}
+              href={buildDiscoverPreviewHref(activeModule, vm.source, item.sourceItemId, query.q, filters)}
             />
           ))}
         </section>

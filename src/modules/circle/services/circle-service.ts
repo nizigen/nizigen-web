@@ -6,7 +6,14 @@ export type CirclePostVm = {
   contentText: string;
   mood?: "happy" | "calm" | "sad" | "excited" | "tired";
   tags: string[];
-  mediaUrls: string[];
+  media: Array<{
+    mode: "upload" | "album_ref";
+    assetId?: string;
+    url: string;
+    thumbnailUrl?: string | null;
+    width?: number | null;
+    height?: number | null;
+  }>;
   boundItem?: { module: string; itemId: string; title: string };
   createdAt: string;
 };
@@ -17,7 +24,7 @@ const posts: CirclePostVm[] = [
     contentText: "今天把地狱乐补到 EP7，节奏很稳。",
     mood: "excited",
     tags: ["追番", "周末"],
-    mediaUrls: ["https://placehold.co/320x200"],
+    media: [{ mode: "upload", url: "https://placehold.co/320x200" }],
     boundItem: { module: "anime", itemId: "11111111-1111-4111-8111-111111111111", title: "地狱乐 第二季" },
     createdAt: "2026-05-09"
   }
@@ -42,7 +49,14 @@ export async function getCirclePostsForPage(): Promise<CirclePostVm[]> {
       contentText: post.contentText,
       mood: post.mood ?? undefined,
       tags: post.tags ?? [],
-      mediaUrls: post.mediaUrls ?? [],
+      media: (post.media ?? []).map((item) => ({
+        mode: item.mode ?? "upload",
+        assetId: item.assetId ?? undefined,
+        url: item.url ?? "",
+        thumbnailUrl: item.thumbnailUrl ?? null,
+        width: item.width ?? null,
+        height: item.height ?? null
+      })),
       boundItem: post.boundItem ?? undefined,
       createdAt: post.createdAt
     }));
@@ -73,7 +87,13 @@ export async function runCircleWriteAction(action?: string, id?: string): Promis
         contentText: `自动发布于 ${new Date().toLocaleString("zh-CN", { hour12: false })}`,
         mood: "calm",
         tags: ["自动化", "phase3"],
-        mediaUrls: ["https://placehold.co/320x200"],
+        media: [
+          {
+            mode: "upload",
+            tempUploadKey: "https://placehold.co/320x200",
+            mimeType: "image/jpeg"
+          }
+        ],
         boundItem: { module: "anime", itemId: "11111111-1111-4111-8111-111111111111", title: "地狱乐 第二季" }
       });
       return `已创建帖子: ${result.id}`;

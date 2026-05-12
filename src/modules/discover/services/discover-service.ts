@@ -6,9 +6,11 @@ import { fetchDiscoverItems, importDiscoverItem, resolveDiscoverImportedItem } f
 import { fetchDetailVm, patchDetailFavorite } from "@/modules/detail/shared/api/detail-api";
 import { getDiscoverAvailableSources, getDiscoverPreferredSource } from "@/modules/settings/services/settings-service";
 
+type DiscoverModule = Extract<ModuleType, "anime" | "comic" | "novel" | "game" | "goods">;
+
 export type DiscoverVm = {
   state: DiscoverState;
-  module: ModuleType;
+  module: DiscoverModule;
   source: string;
   availableSources: string[];
   keyword?: string;
@@ -17,7 +19,7 @@ export type DiscoverVm = {
 };
 
 export type DiscoverPreviewVm = {
-  module: ModuleType;
+  module: DiscoverModule;
   source: string;
   keyword?: string;
   filters?: DiscoverFilters;
@@ -28,7 +30,7 @@ export type DiscoverPreviewVm = {
 };
 
 async function getDiscoverItemsFromMock(
-  module: ModuleType,
+  module: DiscoverModule,
   source: string,
   keyword?: string,
   filters?: DiscoverFilters
@@ -42,7 +44,7 @@ async function getDiscoverItemsFromMock(
 }
 
 export async function getDiscoverVm(
-  module: ModuleType,
+  module: DiscoverModule,
   source?: string,
   keyword?: string,
   filters?: DiscoverFilters
@@ -155,7 +157,7 @@ function dedupeDiscoverItems(items: DiscoverItem[]): DiscoverItem[] {
 }
 
 async function resolveDiscoverTarget(
-  module: ModuleType,
+  module: DiscoverModule,
   source?: string,
   keyword?: string,
   filters?: DiscoverFilters,
@@ -178,7 +180,7 @@ async function resolveDiscoverTarget(
 }
 
 export async function getDiscoverPreviewVm(
-  module: ModuleType,
+  module: DiscoverModule,
   sourceItemId?: string,
   source?: string,
   keyword?: string,
@@ -235,7 +237,7 @@ function formatDiscoverImportError(error: unknown): string {
 }
 
 export async function runDiscoverImportAction(
-  module: ModuleType,
+  module: DiscoverModule,
   sourceItemId?: string,
   source?: string,
   keyword?: string,
@@ -276,7 +278,7 @@ export async function runDiscoverImportAction(
 }
 
 export async function runDiscoverPreviewFavoriteAction(
-  module: ModuleType,
+  module: DiscoverModule,
   sourceItemId?: string,
   source?: string,
   keyword?: string,

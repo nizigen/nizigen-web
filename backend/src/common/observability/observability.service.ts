@@ -6,7 +6,8 @@ type MetricKey =
   | "album_upload_requests"
   | "album_upload_failures"
   | "share_projection_requests"
-  | "share_projection_failures";
+  | "share_projection_failures"
+  | "circle_album_sync_requested_total";
 
 const THRESHOLDS = {
   errorRate5m: 0.03,
@@ -29,6 +30,7 @@ export class ObservabilityService {
     const albumUploadFailures = this.counters.get("album_upload_failures") ?? 0;
     const shareRequests = this.counters.get("share_projection_requests") ?? 0;
     const shareFailures = this.counters.get("share_projection_failures") ?? 0;
+    const circleAlbumSyncRequestedTotal = this.counters.get("circle_album_sync_requested_total") ?? 0;
 
     const ratios = {
       discoverFailureRatio: discoverRequests ? discoverFailures / discoverRequests : 0,
@@ -51,7 +53,8 @@ export class ObservabilityService {
         albumUploadRequests,
         albumUploadFailures,
         shareRequests,
-        shareFailures
+        shareFailures,
+        circleAlbumSyncRequestedTotal
       },
       ratios,
       thresholds: THRESHOLDS,
