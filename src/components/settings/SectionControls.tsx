@@ -375,6 +375,34 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
     return () => { cancelled = true; };
   }, []);
 
+  // Auto-poll when QR screen is showing and user hasn't clicked Check yet
+  useEffect(() => {
+    if (authStep !== "qr" || !authData) return;
+    let cancelled = false;
+    const poll = async () => {
+      if (cancelled) return;
+      try {
+        const res = await pollProviderTokenAction(authData.deviceCode);
+        if (res.ok && res.data.status === "success") {
+          if (!cancelled) {
+            setAuthStep("done");
+            setAuthMsg("已绑定成功！");
+            const accs = await fetchProviderAccountsAction();
+            if (accs.ok) setAccounts(accs.data);
+          }
+          return;
+        }
+        if (res.ok && res.data.status === "expired") {
+          if (!cancelled) setAuthStep("error");
+          return;
+        }
+      } catch {}
+      if (!cancelled) setTimeout(poll, 3000);
+    };
+    const timer = setTimeout(poll, 3000);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [authStep, authData]);
+
   const hasBaidu = accounts.some((a) => a.providerType === "baidu" && a.isActive);
   const baiduAccount = accounts.find((a) => a.providerType === "baidu");
 
@@ -487,7 +515,6 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
               <button
                 onClick={async () => {
                   setAuthStep("polling");
-                  setAuthMsg("Waiting for authorization...");
                   const poll = async () => {
                     try {
                       const res = await pollProviderTokenAction(authData.deviceCode);
@@ -505,16 +532,14 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                           return;
                         }
                       }
-                      setTimeout(poll, 5000);
-                    } catch {
-                      setTimeout(poll, 5000);
-                    }
+                      setTimeout(poll, 3000);
+                    } catch { setTimeout(poll, 3000); }
                   };
                   poll();
                 }}
                 className={btnPrimary}
               >
-                Check authorization status
+                Check status
               </button>
               <button
                 onClick={() => { setAuthStep("idle"); setAuthData(null); setAuthMsg(""); }}
