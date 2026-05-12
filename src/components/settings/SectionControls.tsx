@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useEffect } from "react";
 import type { SettingsVm, DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
 import {
   saveLanguageAction,
@@ -12,6 +12,7 @@ import {
   clearCacheAction,
   type SettingsFormState
 } from "@/app/settings/actions";
+import type { ProviderAccount } from "@/modules/cloud-provider/api/provider-api";
 
 const btnPrimary = "rounded-xl bg-gradient-to-b from-white/[0.10] to-white/[0.04] border border-white/12 px-5 py-2 text-sm font-medium text-white shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-all hover:from-white/[0.14] hover:to-white/[0.06] hover:border-white/20 hover:shadow-[0_4px_16px_rgba(0,0,0,0.4)] active:scale-[0.97]";
 
@@ -347,25 +348,195 @@ export function AccountSecurityControls() {
 // ── Cloud Storage ──
 
 export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
-  const [state, formAction] = useActionState<SettingsFormState, FormData>(submitCloudProviderAction, { ok: true, message: "" });
-  const feedbackRef = useActionFeedback(state);
   const config = vm.cloudStorage;
   const [defaultNormal, setDefaultNormal] = useState<"quark" | "baidu">(
     (config.normalProviders.includes("quark") ? "quark" : "baidu") as "quark" | "baidu"
   );
   const [nsfwProvider, setNsfwProvider] = useState(config.nsfwProvider ?? "");
 
+  // Baidu OAuth state
+  const [accounts, setAccounts] = useState<ProviderAccount[]>([]);
+  const [authStep, setAuthStep] = useState<"idle" | "qr" | "polling" | "done" | "error">("idle");
+  const [authData, setAuthData] = useState<StartAuthResult | null>(null);
+  const [authMsg, setAuthMsg] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    import("@/modules/cloud-provider/api/provider-api").then((api) =>
+      api.fetchAccounts().then((accs) => { if (!cancelled) setAccounts(accs); })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setLoading(false); })
+    );
+    return () => { cancelled = true; };
+  }, []);
+
+  const hasBaidu = accounts.some((a) => a.providerType === "baidu" && a.isActive);
+  const baiduAccount = accounts.find((a) => a.providerType === "baidu");
+
   return (
     <section className="space-y-5">
       <div>
         <h3 className="text-lg font-semibold text-white">Cloud Storage</h3>
-        <p className="text-sm text-slate-400 mt-1">云存储车道配置</p>
+        <p className="text-sm text-slate-400 mt-1">云存储账号绑定</p>
       </div>
 
       <div className={sectionCard + " space-y-5"}>
+
+        {/* Baidu account section */}
         <div>
-          <h4 className="text-sm font-medium text-white mb-3">Normal storage 默认提供商</h4>
-          <div className="flex flex-wrap gap-3">
+          <h4 className="text-sm font-medium text-white mb-3">百度网盘</h4>
+
+          {loading ? (
+            <p className="text-xs text-slate-500">Loading...</p>
+          ) : baiduAccount && baiduAccount.isActive ? (
+            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-lg font-bold">
+                  {baiduAccount.userName?.charAt(0) ?? "B"}
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-slate-200">{baiduAccount.userName ?? "百度网盘"}</p>
+                  <p className="text-xs text-emerald-400">Connected</p>
+                </div>
+                {baiduAccount.storageCapacity && (
+                  <div className="ml-auto text-right">
+                    <p className="text-xs text-slate-400">
+                      {formatBytes(baiduAccount.storageUsed ?? 0)} / {formatBytes(baiduAccount.storageCapacity)}
+                    </p>
+                    <div className="mt-1 h-1.5 w-24 rounded-full bg-white/[0.08] overflow-hidden">
+                      <div className="h-full rounded-full bg-emerald-500/50"
+                        style={{ width: `${Math.min(100, ((baiduAccount.storageUsed ?? 0) / baiduAccount.storageCapacity) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={async () => {
+                    const { testConnection, fetchAccounts } = await import("@/modules/cloud-provider/api/provider-api");
+                    const res = await testConnection();
+                    if (res.connected) setAuthMsg("Connected: " + (res.userName ?? ""));
+                    else setAuthMsg("Connection failed — token may be expired");
+                    setTimeout(() => setAuthMsg(""), 4000);
+                    fetchAccounts().then(setAccounts);
+                  }}
+                  className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
+                >
+                  Test Connection
+                </button>
+                <button
+                  onClick={async () => {
+                    const { unlinkAccount, fetchAccounts } = await import("@/modules/cloud-provider/api/provider-api");
+                    await unlinkAccount();
+                    setAuthMsg("已解绑");
+                    fetchAccounts().then(setAccounts);
+                    setTimeout(() => setAuthMsg(""), 4000);
+                  }}
+                  className="rounded-lg border border-rose-500/30 bg-rose-500/[0.06] px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/[0.12]"
+                >
+                  Unbind
+                </button>
+              </div>
+              {baiduAccount.tokenExpired && (
+                <p className="text-xs text-amber-400">Token expired. Re-authorize to continue.</p>
+              )}
+              {authMsg && <p className="text-xs text-slate-400">{authMsg}</p>}
+            </div>
+          ) : authStep === "idle" ? (
+            <div>
+              <p className="text-xs text-slate-500 mb-3">Bind your Baidu Netdisk account for cloud uploads</p>
+              <button
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    const { startAuthFlow } = await import("@/modules/cloud-provider/api/provider-api");
+                    const result = await startAuthFlow();
+                    setAuthData(result);
+                    setAuthStep("qr");
+                    setAuthMsg("Scan the QR code with Baidu App, or visit: " + result.verificationUrl);
+                  } catch (err) {
+                    setAuthStep("error");
+                    setAuthMsg("Failed: " + (err instanceof Error ? err.message : "Unknown"));
+                  }
+                  setLoading(false);
+                }}
+                disabled={loading}
+                className={btnPrimary}
+              >
+                {loading ? "Connecting..." : "Bind Baidu Netdisk"}
+              </button>
+              {authMsg && <p className="text-xs text-slate-400 mt-2">{authMsg}</p>}
+            </div>
+          ) : authStep === "qr" && authData ? (
+            <div className="space-y-3">
+              <img src={authData.qrcodeUrl} alt="Scan to authorize" className="w-48 h-48 rounded-xl border border-white/10 mx-auto" />
+              <p className="text-xs text-slate-400 text-center">
+                Scan with Baidu App, or enter code: <span className="text-slate-200 font-mono">{authData.userCode}</span>
+              </p>
+              <p className="text-xs text-slate-500 text-center">Expires in {Math.floor(authData.expiresIn / 60)} min</p>
+              <button
+                onClick={async () => {
+                  setAuthStep("polling");
+                  setAuthMsg("Waiting for authorization...");
+                  const { pollToken, fetchAccounts } = await import("@/modules/cloud-provider/api/provider-api");
+                  const poll = async () => {
+                    try {
+                      const result = await pollToken(authData.deviceCode);
+                      if (result.status === "success") {
+                        setAuthStep("done");
+                        setAuthMsg("Bound successfully!");
+                        fetchAccounts().then(setAccounts);
+                        return;
+                      }
+                      if (result.status === "expired") {
+                        setAuthStep("error");
+                        setAuthMsg("QR code expired. Try again.");
+                        return;
+                      }
+                      // Retry after 5s
+                      setTimeout(poll, 5000);
+                    } catch {
+                      setTimeout(poll, 5000);
+                    }
+                  };
+                  poll();
+                }}
+                className={btnPrimary}
+              >
+                I've scanned the code
+              </button>
+              <button
+                onClick={() => { setAuthStep("idle"); setAuthData(null); setAuthMsg(""); }}
+                className="text-xs text-slate-500 hover:text-slate-300"
+              >
+                Cancel
+              </button>
+              {authMsg && <p className="text-xs text-slate-400 text-center">{authMsg}</p>}
+            </div>
+          ) : authStep === "polling" ? (
+            <div className="text-center py-6 space-y-2">
+              <div className="inline-block h-8 w-8 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
+              <p className="text-xs text-slate-400">Waiting for scan on phone...</p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-xs text-rose-400 mb-2">{authMsg}</p>
+              <button onClick={() => { setAuthStep("idle"); setAuthMsg(""); }} className="btn-secondary px-3 py-1.5 text-xs">
+                Try again
+              </button>
+            </div>
+          )}
+        </div>
+
+        <hr className="border-white/[0.06]" />
+
+        {/* Upload lane config */}
+        <div>
+          <h4 className="text-sm font-medium text-white mb-3">Upload lane settings</h4>
+          <div className="flex flex-wrap gap-3 mb-4">
+            <span className="text-xs text-slate-500 w-full">Default normal target provider:</span>
             {(["quark", "baidu"] as const).map((p) => (
               <label key={p} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm cursor-pointer transition-all ${
                 defaultNormal === p
@@ -383,13 +554,9 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
               </label>
             ))}
           </div>
-        </div>
 
-        <hr className="border-white/[0.06]" />
-
-        <div>
-          <h4 className="text-sm font-medium text-white mb-3">NSFW storage lane</h4>
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-3 flex-wrap mb-4">
+            <span className="text-xs text-slate-500">NSFW lane provider:</span>
             <select
               value={nsfwProvider}
               onChange={(e) => setNsfwProvider(e.target.value)}
@@ -399,26 +566,30 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
               <option value="nsfw-dedicated">nsfw-dedicated</option>
             </select>
           </div>
+
+          <form
+            action={async (formData: FormData) => {
+              formData.set("provider", nsfwProvider);
+              formData.set("defaultNormalTarget", defaultNormal);
+              await submitCloudProviderAction({ ok: true, message: "" }, formData);
+            }}
+            className="flex items-center gap-3"
+          >
+            <button type="submit" className={btnPrimary}>Save Lane Config</button>
+          </form>
         </div>
 
-        <form
-          action={async (formData: FormData) => {
-            formData.set("provider", nsfwProvider);
-            formData.set("defaultNormalTarget", defaultNormal);
-            const result = await submitCloudProviderAction({ ok: true, message: "" }, formData);
-            // feedback is handled via useActionFeedback
-          }}
-          className="flex items-center gap-3"
-        >
-          <input type="hidden" name="defaultNormalTarget" value={defaultNormal} />
-          <button type="submit" className={btnPrimary}>Save Cloud Config</button>
-          {feedbackRef}
-        </form>
-
         <p className="text-[11px] text-slate-500">
-          Classification: {config.classificationPolicy} &middot; Active normal: {defaultNormal} &middot; Active NSFW: {nsfwProvider || "none"}
+          Classification: {config.classificationPolicy} &middot; Lane: normal={defaultNormal} / nsfw={nsfwProvider || "none"}
         </p>
       </div>
     </section>
   );
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1e12) return (bytes / 1e12).toFixed(1) + " TB";
+  if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + " GB";
+  if (bytes >= 1e6) return (bytes / 1e6).toFixed(1) + " MB";
+  return (bytes / 1e3).toFixed(1) + " KB";
 }

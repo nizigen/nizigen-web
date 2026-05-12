@@ -18,6 +18,7 @@ import { SettingsModule } from "./modules/settings/settings.module";
 import { CircleModule } from "./modules/circle/circle.module";
 import { AlbumModule } from "./modules/album/album.module";
 import { ShareModule } from "./modules/share/share.module";
+import { CloudProviderModule } from "./modules/cloud-provider/provider.module";
 
 @Module({
   imports: [
@@ -33,7 +34,8 @@ import { ShareModule } from "./modules/share/share.module";
     SettingsModule,
     CircleModule,
     AlbumModule,
-    ShareModule
+    ShareModule,
+    CloudProviderModule
   ],
   providers: [
     { provide: APP_GUARD, useClass: AuthGuard },

@@ -235,6 +235,33 @@ model SettingsProfile {
   @@map("settings_profiles")
 }
 
+model CloudProviderAccount {
+  id              String    @id @default(uuid()) @db.Uuid
+  ownerUserId     String    @map("owner_user_id") @db.Uuid
+  providerType    String    @map("provider_type")
+  providerLabel   String?   @map("provider_label")
+  appKey          String?   @map("app_key")
+  appSecret       String?   @map("app_secret")
+  accessToken     String?   @map("access_token")
+  refreshToken    String?   @map("refresh_token")
+  tokenExpiresAt  DateTime? @map("token_expires_at")
+  tokenScope      String?   @map("token_scope")
+  userName        String?   @map("user_name")
+  avatarUrl       String?   @map("avatar_url")
+  storageUsed     BigInt?   @map("storage_used")
+  storageCapacity BigInt?   @map("storage_capacity")
+  isActive        Boolean   @default(true) @map("is_active")
+  boundAt         DateTime  @default(now()) @map("bound_at")
+  lastUsedAt      DateTime? @map("last_used_at")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  @@unique([ownerUserId, providerType])
+  @@index([ownerUserId])
+  @@map("cloud_provider_accounts")
+}
+
 model CirclePost {
   id                     String           @id @default(uuid()) @db.Uuid
   ownerUserId            String           @map("owner_user_id") @db.Uuid
