@@ -163,6 +163,44 @@ export async function saveAccountSecurityAction(_prev: SettingsFormState, formDa
 
 // ── Data & Backup ──
 
+// Read full settings from backend API and return as JSON string
+export async function exportSettingsAction(): Promise<SettingsFormState> {
+  try {
+    const { fetchSettingsPayload } = await import("@/modules/settings/api/settings-api");
+    const full = await fetchSettingsPayload();
+    const payload = {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      data: full
+    };
+    return ok(JSON.stringify(payload, null, 2));
+  } catch (error) {
+    return fail(`Export failed: ${formatError(error)}`);
+  }
+}
+
+// Import: receive parsed JSON and PATCH each section to backend
+export async function importSettingsAction(backupJson: string): Promise<SettingsFormState> {
+  try {
+    const parsed = JSON.parse(backupJson) as Record<string, unknown>;
+    if (parsed.schemaVersion !== 1) return fail("UNSUPPORTED_BACKUP_SCHEMA_VERSION");
+    const data = parsed.data as Record<string, unknown>;
+    if (!data) return fail("INVALID_BACKUP_PAYLOAD");
+
+    const sections = ["general", "appearance", "notifications", "dataBackup", "discoverSources", "accountSecurity", "cloudStorage"];
+    for (const section of sections) {
+      const payload = data[section];
+      if (payload && typeof payload === "object") {
+        await patchSettingsSection({ section: section as never, payload: payload as Record<string, unknown> });
+      }
+    }
+    revalidatePath("/settings");
+    return ok(`Import complete: ${sections.filter((s) => data[s]).length} sections restored`);
+  } catch (error) {
+    return fail(`Import failed: ${formatError(error)}`);
+  }
+}
+
 export async function clearCacheAction(): Promise<SettingsFormState> {
   try {
     const { clearSettingsCache } = await import("@/modules/settings/services/settings-service");
@@ -171,21 +209,6 @@ export async function clearCacheAction(): Promise<SettingsFormState> {
     return ok("Cache cleared");
   } catch (error) {
     return fail(`Clear failed: ${formatError(error)}`);
-  }
-}
-
-export async function importBackupSyncAction(): Promise<SettingsFormState> {
-  // Called after client-side import to sync localStorage → backend
-  try {
-    const { getDiscoverSourceSettings, getCloudStorageConfig } = await import("@/modules/settings/services/settings-service");
-    await Promise.all([
-      patchSectionField("discoverSources", () => getDiscoverSourceSettings() as unknown as Record<string, unknown>),
-      patchSectionField("cloudStorage", () => getCloudStorageConfig() as unknown as Record<string, unknown>)
-    ]);
-    revalidatePath("/settings");
-    return ok("Sync complete");
-  } catch (error) {
-    return fail(`Sync failed: ${error}`);
   }
 }
 

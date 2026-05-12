@@ -140,40 +140,57 @@ export function NotificationsControls({ vm }: { vm: SettingsVm }) {
 
 // ── Data & Backup ──
 
-export function DataBackupControls({ backupJson }: { backupJson: string }) {
+export function DataBackupControls({ backupJson: _unused }: { backupJson: string }) {
+  const [exportMsg, setExportMsg] = useState<SettingsFormState | null>(null);
+  const [importMsg, setImportMsg] = useState<SettingsFormState | null>(null);
   const cacheAdapter = async (_prev: SettingsFormState, _fd: FormData) => clearCacheAction();
   const [cacheState, cacheFormAction] = useActionState(cacheAdapter, { ok: true, message: "" });
   const cacheFeedback = useActionFeedback(cacheState);
-  const [importMsg, setImportMsg] = useState<SettingsFormState | null>(null);
 
   return (
     <section className="space-y-5">
       <div>
         <h3 className="text-lg font-semibold text-white">Data & Backup</h3>
-        <p className="text-sm text-slate-400 mt-1">导入导出与缓存管理</p>
+        <p className="text-sm text-slate-400 mt-1">从后端真实数据导入导出，非 localStorage</p>
       </div>
 
       <div className={sectionCard + " space-y-6"}>
         <div>
-          <p className="text-sm font-medium text-slate-200 mb-3">导出设置</p>
+          <p className="text-sm font-medium text-slate-200 mb-1">导出设置</p>
+          <p className="text-xs text-slate-500 mb-3">读取后端所有 settings 数据，生成 JSON 备份文件</p>
           <button
-            onClick={() => {
-              const blob = new Blob([backupJson], { type: "application/json" });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url; a.download = "nizigen-settings-backup.json";
-              a.click(); URL.revokeObjectURL(url);
+            onClick={async () => {
+              setExportMsg(null);
+              try {
+                const { exportSettingsAction } = await import("@/app/settings/actions");
+                const result = await exportSettingsAction();
+                if (!result.ok) { setExportMsg(result); return; }
+                const blob = new Blob([result.message], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url; a.download = `nizigen-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click(); URL.revokeObjectURL(url);
+                setExportMsg({ ok: true, message: "Backup downloaded" });
+              } catch (err) {
+                setExportMsg({ ok: false, message: `Export failed: ${err}` });
+              }
             }}
             className={btnPrimary}
           >
-            下载 JSON
+            Export from Backend
           </button>
+          {exportMsg && (
+            <p className={`text-xs mt-2 ${exportMsg.ok ? "text-emerald-400" : "text-rose-400"}`}>
+              {exportMsg.ok ? "✓" : "✗"} {exportMsg.message}
+            </p>
+          )}
         </div>
 
         <hr className="border-white/[0.06]" />
 
         <div>
-          <p className="text-sm font-medium text-slate-200 mb-3">导入设置</p>
+          <p className="text-sm font-medium text-slate-200 mb-1">导入设置</p>
+          <p className="text-xs text-slate-500 mb-3">上传备份 JSON，PATCH 所有 7 个分节到后端</p>
           <div className="space-y-3">
             <input
               type="file"
@@ -183,16 +200,12 @@ export function DataBackupControls({ backupJson }: { backupJson: string }) {
                 if (!file) return;
                 try {
                   const text = await file.text();
-                  // Run import client-side (uses localStorage)
-                  const { importSettingsBackupJson, getDiscoverSourceSettings, getCloudStorageConfig } = await import("@/modules/settings/services/settings-service");
-                  const result = importSettingsBackupJson(text);
-                  // Then sync to backend via server action
-                  const { importBackupSyncAction } = await import("@/app/settings/actions");
-                  const syncResult = await importBackupSyncAction();
-                  setImportMsg({ ok: true, message: `导入完成: created=${result.created} updated=${result.updated} ${syncResult.ok ? "" : "(sync: " + syncResult.message + ")"}` });
+                  const { importSettingsAction } = await import("@/app/settings/actions");
+                  const result = await importSettingsAction(text);
+                  setImportMsg(result);
                   e.target.value = "";
                 } catch (err) {
-                  setImportMsg({ ok: false, message: `导入失败: ${err instanceof Error ? err.message : "Unknown"}` });
+                  setImportMsg({ ok: false, message: `Import failed: ${err}` });
                 }
               }}
               className="block w-full max-w-xs text-xs text-slate-400 file:mr-3 file:rounded-xl file:border file:border-white/10 file:bg-white/[0.06] file:px-4 file:py-2 file:text-xs file:font-medium file:text-slate-200 file:transition hover:file:bg-white/[0.10]"
@@ -208,9 +221,11 @@ export function DataBackupControls({ backupJson }: { backupJson: string }) {
         <hr className="border-white/[0.06]" />
 
         <div>
-          <p className="text-sm font-medium text-slate-200 mb-3">清理缓存</p>
+          <p className="text-sm font-medium text-slate-200 mb-1">清理缓存</p>
+          <p className="text-xs text-slate-500 mb-3">清除本地 localStorage 中的 settings 缓存</p>
           <form action={cacheFormAction} className="flex items-center gap-3">
-            <button type="submit" className={btnDanger}>清理缓存</button>
+            <button type="submit" className={btnDanger}>Clear cache</button>
+            <span className="text-xs text-slate-500">（仅本地缓存，不影响后端数据）</span>
             {cacheFeedback}
           </form>
         </div>
