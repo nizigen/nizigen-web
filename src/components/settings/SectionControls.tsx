@@ -10,9 +10,14 @@ import {
   submitCloudProviderAction,
   saveAccountSecurityAction,
   clearCacheAction,
-  type SettingsFormState
+  fetchProviderAccountsAction,
+  startProviderAuthAction,
+  pollProviderTokenAction,
+  unlinkProviderAction,
+  testProviderConnectionAction,
+  type SettingsFormState,
+  type ProviderAccountInfo
 } from "@/app/settings/actions";
-import type { ProviderAccount } from "@/modules/cloud-provider/api/provider-api";
 
 const btnPrimary = "rounded-xl bg-gradient-to-b from-white/[0.10] to-white/[0.04] border border-white/12 px-5 py-2 text-sm font-medium text-white shadow-[0_2px_8px_rgba(0,0,0,0.3)] transition-all hover:from-white/[0.14] hover:to-white/[0.06] hover:border-white/20 hover:shadow-[0_4px_16px_rgba(0,0,0,0.4)] active:scale-[0.97]";
 
@@ -355,19 +360,18 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
   const [nsfwProvider, setNsfwProvider] = useState(config.nsfwProvider ?? "");
 
   // Baidu OAuth state
-  const [accounts, setAccounts] = useState<ProviderAccount[]>([]);
+  const [accounts, setAccounts] = useState<ProviderAccountInfo[]>([]);
   const [authStep, setAuthStep] = useState<"idle" | "qr" | "polling" | "done" | "error">("idle");
-  const [authData, setAuthData] = useState<StartAuthResult | null>(null);
+  const [authData, setAuthData] = useState<{ deviceCode: string; userCode: string; qrcodeUrl: string; verificationUrl: string; expiresIn: number } | null>(null);
   const [authMsg, setAuthMsg] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    import("@/modules/cloud-provider/api/provider-api").then((api) =>
-      api.fetchAccounts().then((accs) => { if (!cancelled) setAccounts(accs); })
-      .catch(() => {})
-      .finally(() => { if (!cancelled) setLoading(false); })
-    );
+    fetchProviderAccountsAction().then((res) => {
+      if (!cancelled && res.ok) setAccounts(res.data);
+      if (!cancelled) setLoading(false);
+    }).catch(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
 
@@ -415,12 +419,12 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
               <div className="flex gap-2">
                 <button
                   onClick={async () => {
-                    const { testConnection, fetchAccounts } = await import("@/modules/cloud-provider/api/provider-api");
-                    const res = await testConnection();
-                    if (res.connected) setAuthMsg("Connected: " + (res.userName ?? ""));
+                    const res = await testProviderConnectionAction();
+                    if (res.ok && res.data.connected) setAuthMsg("Connected: " + (res.data.userName ?? ""));
                     else setAuthMsg("Connection failed — token may be expired");
                     setTimeout(() => setAuthMsg(""), 4000);
-                    fetchAccounts().then(setAccounts);
+                    const accs = await fetchProviderAccountsAction();
+                    if (accs.ok) setAccounts(accs.data);
                   }}
                   className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
                 >
@@ -428,11 +432,11 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                 </button>
                 <button
                   onClick={async () => {
-                    const { unlinkAccount, fetchAccounts } = await import("@/modules/cloud-provider/api/provider-api");
-                    await unlinkAccount();
+                    await unlinkProviderAction();
                     setAuthMsg("已解绑");
-                    fetchAccounts().then(setAccounts);
                     setTimeout(() => setAuthMsg(""), 4000);
+                    const accs = await fetchProviderAccountsAction();
+                    if (accs.ok) setAccounts(accs.data);
                   }}
                   className="rounded-lg border border-rose-500/30 bg-rose-500/[0.06] px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/[0.12]"
                 >
@@ -451,11 +455,15 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                 onClick={async () => {
                   setLoading(true);
                   try {
-                    const { startAuthFlow } = await import("@/modules/cloud-provider/api/provider-api");
-                    const result = await startAuthFlow();
-                    setAuthData(result);
-                    setAuthStep("qr");
-                    setAuthMsg("Scan the QR code with Baidu App, or visit: " + result.verificationUrl);
+                    const res = await startProviderAuthAction();
+                    if (res.ok) {
+                      setAuthData(res.data);
+                      setAuthStep("qr");
+                      setAuthMsg("Scan the QR code with Baidu App, or visit: " + res.data.verificationUrl);
+                    } else {
+                      setAuthStep("error");
+                      setAuthMsg("Failed: " + res.message);
+                    }
                   } catch (err) {
                     setAuthStep("error");
                     setAuthMsg("Failed: " + (err instanceof Error ? err.message : "Unknown"));
@@ -480,22 +488,23 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                 onClick={async () => {
                   setAuthStep("polling");
                   setAuthMsg("Waiting for authorization...");
-                  const { pollToken, fetchAccounts } = await import("@/modules/cloud-provider/api/provider-api");
                   const poll = async () => {
                     try {
-                      const result = await pollToken(authData.deviceCode);
-                      if (result.status === "success") {
-                        setAuthStep("done");
-                        setAuthMsg("Bound successfully!");
-                        fetchAccounts().then(setAccounts);
-                        return;
+                      const res = await pollProviderTokenAction(authData.deviceCode);
+                      if (res.ok) {
+                        if (res.data.status === "success") {
+                          setAuthStep("done");
+                          setAuthMsg("Bound successfully!");
+                          const accs = await fetchProviderAccountsAction();
+                          if (accs.ok) setAccounts(accs.data);
+                          return;
+                        }
+                        if (res.data.status === "expired") {
+                          setAuthStep("error");
+                          setAuthMsg("QR code expired. Try again.");
+                          return;
+                        }
                       }
-                      if (result.status === "expired") {
-                        setAuthStep("error");
-                        setAuthMsg("QR code expired. Try again.");
-                        return;
-                      }
-                      // Retry after 5s
                       setTimeout(poll, 5000);
                     } catch {
                       setTimeout(poll, 5000);
@@ -505,7 +514,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                 }}
                 className={btnPrimary}
               >
-                I've scanned the code
+                Check authorization status
               </button>
               <button
                 onClick={() => { setAuthStep("idle"); setAuthData(null); setAuthMsg(""); }}

@@ -263,3 +263,68 @@ export async function saveCloudStorageConfig(payload: Record<string, unknown>) {
 export async function saveAccountSecuritySection(payload: Record<string, unknown>) {
   await patchSectionField("accountSecurity", (c) => ({ ...c, ...payload }));
 }
+
+// ── Cloud Provider OAuth (server-side API calls, no CORS) ──
+
+export type ProviderAccountInfo = {
+  id: string;
+  providerType: string;
+  providerLabel: string;
+  userName: string | null;
+  storageUsed: number | null;
+  storageCapacity: number | null;
+  isActive: boolean;
+  boundAt: string;
+  lastUsedAt: string | null;
+  tokenExpired: boolean;
+};
+
+export async function fetchProviderAccountsAction(): Promise<{ ok: true; data: ProviderAccountInfo[] } | { ok: false; message: string }> {
+  try {
+    const { apiRequest } = await import("@/lib/api/client");
+    const data = await apiRequest<ProviderAccountInfo[]>("/api/v1/providers/accounts");
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, message: String(e) };
+  }
+}
+
+export async function startProviderAuthAction(): Promise<{ ok: true; data: { deviceCode: string; userCode: string; qrcodeUrl: string; verificationUrl: string; expiresIn: number } } | { ok: false; message: string }> {
+  try {
+    const { apiRequest } = await import("@/lib/api/client");
+    const data = await apiRequest<{ deviceCode: string; userCode: string; qrcodeUrl: string; verificationUrl: string; expiresIn: number }>("/api/v1/providers/auth/start", { method: "POST", body: { providerType: "baidu" } });
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, message: String(e) };
+  }
+}
+
+export async function pollProviderTokenAction(deviceCode: string): Promise<{ ok: true; data: { status: string; account?: ProviderAccountInfo } } | { ok: false; message: string }> {
+  try {
+    const { apiRequest } = await import("@/lib/api/client");
+    const data = await apiRequest<{ status: string; account?: ProviderAccountInfo }>("/api/v1/providers/auth/poll", { method: "POST", body: { providerType: "baidu", deviceCode } });
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, message: String(e) };
+  }
+}
+
+export async function unlinkProviderAction(): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const { apiRequest } = await import("@/lib/api/client");
+    await apiRequest("/api/v1/providers/accounts/baidu", { method: "DELETE" });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: String(e) };
+  }
+}
+
+export async function testProviderConnectionAction(): Promise<{ ok: true; data: { connected: boolean; userName: string | null } } | { ok: false; message: string }> {
+  try {
+    const { apiRequest } = await import("@/lib/api/client");
+    const data = await apiRequest<{ connected: boolean; userName: string | null }>("/api/v1/providers/accounts/baidu/test", { method: "POST" });
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, message: String(e) };
+  }
+}
