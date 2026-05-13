@@ -46,7 +46,7 @@ export async function submitDetailProgressAction(_prev: DetailFormState, formDat
     return fail("参数无效");
   }
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return ok("当前离线，进度修改还没有真正写进去。");
   }
 
   try {
@@ -75,7 +75,7 @@ export async function submitDetailRatingAction(_prev: DetailFormState, formData:
     return fail("参数无效");
   }
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return ok("当前离线，评分修改还没有真正写进去。");
   }
 
   try {
@@ -98,7 +98,7 @@ export async function submitDetailMomentAction(_prev: DetailFormState, formData:
     return fail("参数无效");
   }
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return ok("当前离线，这条感想还没有真正写进去。");
   }
 
   try {

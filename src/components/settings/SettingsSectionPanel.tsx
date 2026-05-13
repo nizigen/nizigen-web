@@ -43,6 +43,6 @@ export function SettingsSectionPanel({
     case "cloudStorage":
       return <CloudStorageControls vm={vm} />;
     default:
-      return <p className="text-slate-400">Select a category</p>;
+      return <p className="text-slate-400">从左边先选一个你想调整的分区。</p>;
   }
 }

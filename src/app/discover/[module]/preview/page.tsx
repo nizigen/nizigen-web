@@ -121,7 +121,7 @@ export default async function DiscoverPreviewPage({
         >
           返回
         </Link>
-        <span className="text-sm uppercase tracking-[0.28em] text-slate-400">{item.source}</span>
+        <span className="text-sm text-slate-400">{`来源：${item.source}`}</span>
       </div>
 
       {favoriteMessage ? (
@@ -144,10 +144,13 @@ export default async function DiscoverPreviewPage({
 
             {typeof item.score === "number" ? (
               <div className="flex items-center gap-3 text-slate-200">
-                <span className="text-base">{item.source}评分</span>
+                <span className="text-base">来源评分</span>
                 <span className="text-3xl font-semibold text-amber-300">{item.score.toFixed(1)}</span>
               </div>
             ) : null}
+            <p className="max-w-2xl text-sm leading-7 text-slate-300">
+              先用这页快速判断这部作品值不值得收进你的内容库。觉得合适，就先收藏或继续深入看详情。
+            </p>
           </div>
 
           <div className="overflow-hidden rounded-[24px] border border-white/8 bg-white/[0.03]">
@@ -172,6 +175,9 @@ export default async function DiscoverPreviewPage({
             >
               {isFavorited ? "已收藏" : "收藏"}
             </Link>
+            <Link href={vm.backHref} className="inline-flex h-14 items-center justify-center rounded-full border border-white/14 bg-white/6 px-7 text-base font-semibold text-slate-100 transition hover:bg-white/10">
+              再看看别的
+            </Link>
           </div>
         </div>
       </section>
@@ -184,10 +190,10 @@ export default async function DiscoverPreviewPage({
       </section>
 
       <section className="space-y-5">
-        <div className="border-b border-white/10 pb-3 text-2xl font-semibold tracking-tight text-white">相关推荐</div>
+        <div className="border-b border-white/10 pb-3 text-2xl font-semibold tracking-tight text-white">如果你对这部感兴趣</div>
 
         {vm.relatedItems.length === 0 ? (
-          <div className="rounded-2xl bg-white/5 px-4 py-5 text-sm text-slate-300">当前来源暂无更多相关作品。</div>
+          <div className="rounded-2xl bg-white/5 px-4 py-5 text-sm text-slate-300">这一页暂时没有更多可继续比较的作品。</div>
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-6">
             {vm.relatedItems.map((related) => (

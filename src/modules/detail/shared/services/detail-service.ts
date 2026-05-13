@@ -124,7 +124,7 @@ export async function runDetailWriteAction(
       action === "set-favorite-true" ||
       action === "set-favorite-false"
     ) {
-      return "当前为 mock 模式，未执行真实写入。";
+      return "当前离线，这次修改还没有真正写进去。";
     }
     return null;
   }

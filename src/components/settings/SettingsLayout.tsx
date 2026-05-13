@@ -14,13 +14,13 @@ export type SettingsTab =
   | "cloudStorage";
 
 const tabs: Array<{ key: SettingsTab; label: string; summary: string }> = [
-  { key: "general", label: "General", summary: "通用偏好与基础行为" },
-  { key: "appearance", label: "Appearance", summary: "外观与布局密度" },
-  { key: "notifications", label: "Notifications", summary: "站内通知与免打扰" },
-  { key: "dataBackup", label: "Data & Backup", summary: "导入导出与缓存清理" },
-  { key: "discoverSources", label: "Discover Sources", summary: "来源优先级与可用性" },
-  { key: "accountSecurity", label: "Account & Security", summary: "会话与设备管理" },
-  { key: "cloudStorage", label: "Cloud Storage", summary: "普通/NSFW 存储车道" }
+  { key: "general", label: "通用", summary: "语言与日常使用习惯" },
+  { key: "appearance", label: "外观", summary: "主题与显示方式" },
+  { key: "notifications", label: "通知", summary: "站内提醒与打扰控制" },
+  { key: "dataBackup", label: "备份与导入", summary: "导出、导入和缓存清理" },
+  { key: "discoverSources", label: "发现来源", summary: "发现页数据从哪里来" },
+  { key: "accountSecurity", label: "账号与安全", summary: "会话与设备安全" },
+  { key: "cloudStorage", label: "云存储", summary: "绑定存储账号与上传去向" }
 ];
 
 export function SettingsLayout({

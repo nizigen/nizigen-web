@@ -10,9 +10,9 @@ export function DiscoverResultCard({ item, href }: { item: DiscoverItem; href: s
         </div>
         <h3 className="mt-2 line-clamp-1 text-sm font-semibold tracking-tight text-slate-100 md:text-base">{item.title}</h3>
         <p className="mt-1 text-[11px] text-slate-400">
-          {item.releaseDate ?? "每周六23:45更"} · {item.source}
+          {item.releaseDate ?? "时间待补充"} · {item.source}
         </p>
-        {item.summary ? <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{item.summary}</p> : null}
+        {item.summary ? <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{item.summary}</p> : <p className="mt-1 text-[11px] text-slate-500">点进去看看这部是不是你接下来想收的。</p>}
       </article>
     </Link>
   );

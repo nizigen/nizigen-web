@@ -15,19 +15,49 @@ export class CircleService {
 
   async list(ownerUserId: string) {
     const rows = await this.repo.listPosts(ownerUserId);
+    const assetIds = rows
+      .flatMap((row) => row.media)
+      .filter((media) => media.mode === "album_ref" && Boolean(media.assetId))
+      .map((media) => media.assetId as string);
+    const assetMap =
+      assetIds.length > 0
+        ? new Map(
+            (
+              await this.prisma.albumAsset.findMany({
+                where: {
+                  ownerUserId,
+                  id: { in: assetIds },
+                  deletedAt: null
+                },
+                select: {
+                  id: true,
+                  storageKey: true,
+                  width: true,
+                  height: true
+                }
+              })
+            ).map((asset) => [asset.id, asset] as const)
+          )
+        : new Map();
+
     return rows.map((row) => ({
       id: row.id,
       contentText: row.contentText,
       mood: row.mood,
       tags: row.tagsJson,
-      media: row.media.map((m) => ({
-        mode: m.mode,
-        assetId: m.assetId,
-        url: m.assetUrl,
-        thumbnailUrl: m.thumbnailUrl,
-        width: m.width,
-        height: m.height
-      })),
+      media: row.media.map((m) => {
+        const linkedAsset = m.assetId ? assetMap.get(m.assetId) : undefined;
+        const repairedUrl =
+          m.mode === "album_ref" && linkedAsset?.storageKey ? `/api/v1/storage/${linkedAsset.storageKey}/thumbnail` : m.assetUrl;
+        return {
+          mode: m.mode,
+          assetId: m.assetId,
+          url: repairedUrl,
+          thumbnailUrl: m.thumbnailUrl ?? repairedUrl,
+          width: m.width ?? linkedAsset?.width,
+          height: m.height ?? linkedAsset?.height
+        };
+      }),
       boundItem: row.boundModule
         ? {
             module: row.boundModule,

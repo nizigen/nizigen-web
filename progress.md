@@ -1,5 +1,63 @@
 # Progress Log
 
+## 2026-05-13 - 前端用户心智收口（第一轮）
+
+- 新增设计/spec 与实施计划：
+  - `docs/superpowers/specs/2026-05-13-frontend-mental-model-refactor-design.md`
+  - `docs/superpowers/plans/2026-05-13-frontend-mental-model-refactor-plan.md`
+- 共享层与全局状态页面改造：
+  - `src/components/layout/AppShell.tsx`
+  - `src/components/ui/PageHeader.tsx`
+  - `src/lib/page-fallback.tsx`
+  - `src/components/state/StatePanel.tsx`
+  - `src/app/error.tsx`
+  - `src/app/not-found.tsx`
+- 首页与内容库重写为“用户任务页”语义：
+  - `src/app/dashboard/page.tsx`
+  - `src/app/library/page.tsx`
+  - `src/app/library/[category]/page.tsx`
+  - `src/components/library/LibraryCard.tsx`
+- 发现 / 日历 / 详情 / 占位路由 / 公开分享页语义收口：
+  - `src/app/discover/[module]/page.tsx`
+  - `src/app/discover/[module]/preview/page.tsx`
+  - `src/components/discover/DiscoverResultCard.tsx`
+  - `src/app/calendar/page.tsx`
+  - `src/components/calendar/CalendarAxisList.tsx`
+  - `src/app/detail/[module]/[id]/page.tsx`
+  - `src/components/detail/DetailSharedFrame.tsx`
+  - `src/app/create/[module]/page.tsx`
+  - `src/app/edit/[module]/[id]/page.tsx`
+  - `src/app/share/circle/[shareId]/page.tsx`
+- Settings / Album / Mine / Circle 尾部文案与层级收边：
+  - `src/components/settings/SettingsLayout.tsx`
+  - `src/components/settings/SectionControls.tsx`
+  - `src/components/settings/SettingsSectionPanel.tsx`
+  - `src/app/settings/actions.ts`
+  - `src/app/album/page.tsx`
+  - `src/app/album/trash/page.tsx`
+  - `src/components/album/EmptyState.tsx`
+  - `src/components/circle/CircleEmptyState.tsx`
+  - `src/app/mine/share/page.tsx`
+  - `src/components/mine/MineExternalShowcaseCard.tsx`
+  - `src/components/mine/MineFavoritesBoard.tsx`
+  - `src/components/mine/MinePersonaSection.tsx`
+  - `src/components/mine/MineScopeRadarSection.tsx`
+  - `src/components/mine/MineSharePolicyPanel.tsx`
+  - `src/components/mine/MineSharePreviewCard.tsx`
+- 同步更新主路由 E2E 断言：
+  - `tests/e2e/routes.spec.ts`
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run build:frontend` 通过。
+- `npx vitest run tests/unit/settings-and-share-tasks.test.ts tests/unit/useAutoSaveField.test.ts` 通过（8/8）。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium` 通过（14/14）。
+- `npx playwright test tests/e2e/spec-audit.spec.ts --project=chromium` 通过（1/1）。
+- 中途出现过两类环境噪音，但已被收口：
+  - `routes.spec.ts` 早期失败来自本地 `3000/4000` 未监听，不是断言先坏；
+  - `next build` 早期失败来自根 `tsconfig.json` 把 `backend/**` 一并纳入，现已改为前端范围并构建通过。
+
 ## 2026-05-10 - Phase 1 执行
 
 - 新增统一 API client：
@@ -986,3 +1044,87 @@
 - `/circle` 页面点击 `发布示例帖子（POST）` 后，数据库验证：
   - `circle_media.mode=upload`、`assetUrl=https://placehold.co/320x200`
   - `outbox_events.event_type=circle_album_sync_requested`，`payload.media[0].mode=upload`，`status=pending`
+
+## 2026-05-12 - Circle UI/UX 二次重构（朋友圈交互收口）
+
+- `/circle` 页面从“按钮验证台”重构为信息流布局：
+  - `src/app/circle/page.tsx`
+  - `src/components/circle/CircleComposer.tsx`
+  - `src/components/circle/CirclePostCard.tsx`
+  - `src/components/circle/CirclePostActionsMenu.tsx`
+  - `src/components/circle/CircleIdentityAvatar.tsx`
+- 发布交互改为“文本框 + 相册加号选图 + 确认添加”：
+  - `src/app/circle/CircleWriteForms.tsx`
+  - `src/components/circle/CircleAlbumPicker.tsx`
+  - `src/app/circle/actions.ts`
+- Circle 身份信息改为从 Mine 同步：
+  - Circle 页头与卡片头像/昵称读取 `getMineVmForPage()`
+  - `src/components/mine/MineHeroSection.tsx` 新增 `avatarUrl` 编辑入口
+  - `src/components/mine/MinePersonaSection.tsx` 新增 `identityTags` 编辑入口
+  - `src/app/mine/page.tsx`
+- 旧 Circle 相册引用图片兼容修复：
+  - `backend/src/modules/circle/repositories/circle.repository.ts`
+  - `backend/src/modules/circle/services/circle.service.ts`
+  - 新写入的 `album_ref` 图片改存 `/api/v1/storage/<storageKey>/thumbnail`
+  - 旧的 `/api/v1/storage/reference/:assetId` 历史数据在读取时自动修正为真实缩略图地址
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "circle page and share landing flow|share revoke invalidates public landing immediately"` 通过。
+- Playwright MCP 手工验证：
+  - `/circle` 帖子菜单改为 action sheet，不再被下一张卡片遮挡。
+  - `/circle` 头部和卡片已显示同步后的昵称/头像（示例：`夜巡者`）。
+  - `/circle` 编辑器点击加号可读出相册图片、勾选并确认添加。
+  - 新发布的相册图片帖其图片地址为 `/api/v1/storage/uploads/e2e-auto-sync-1778513988161.jpg/thumbnail`，`naturalWidth=720`。
+
+## 2026-05-12 - Mine 页面心智重构
+
+- `/mine` 从“字段堆叠页”重构为四层主页结构：
+  - 身份资料
+  - 身份标签
+  - 偏好信息
+  - 内容范围
+  - 对外展示与同步
+- 主要调整：
+  - `src/components/mine/MinePageShell.tsx`：改为主页式头部和同步状态提示
+  - `src/components/mine/MineHeroSection.tsx`：强化头像/昵称/简介主信息层级
+  - `src/components/mine/MinePersonaSection.tsx`：改为“身份标签”而非英文占位标题
+  - `src/components/mine/MineFavoritesBoard.tsx`：改为“喜欢的角色 / 作品 / 风格”
+  - `src/components/mine/MineScopeRadarSection.tsx`：模块维度中文化并弱化 dashboard 感
+  - `src/components/mine/MineSharePolicyPanel.tsx`：改为“公开资料和同步范围”，并把 `External Showcase` 降级为只读说明
+  - `src/components/mine/MineSharePreviewCard.tsx`：改为“预览公开资料”，去掉原始 `shareId` 暴露
+  - `src/app/mine/share/page.tsx`：公开资料页中文化并补头像展示
+  - `src/app/mine/page.tsx`、`src/modules/mine/services/mine-service.ts`：移除 `personaHighlights` 主叙事
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "mine private/share views"` 通过。
+- Playwright MCP 手工验证：
+  - `/mine` 首屏已呈现“我的主页”而不是设置字段集合。
+  - `/mine/share` 已显示中文公开资料页结构。
+  - 修改“喜欢的角色”为 `空银子, 雷姆, 后藤一里` 后页面恢复到 `资料已同步` 状态，说明至少一条真实编辑链路可用。
+
+## 2026-05-12 - Mine 头像上传与宽版布局修正
+
+- 根据用户反馈修正 `/mine` 的核心交互与布局：
+  - `src/components/mine/MineHeroSection.tsx`：移除“头像地址 URL 输入”交互，改为真正的头像照片上传流。
+  - `src/components/mine/MineAvatarUploadField.tsx`：新增头像文件选择、即时本地预览、同步状态提示。
+  - `src/lib/image/avatar-data-url.ts`：新增浏览器端头像缩放与 data URL 序列化，复用现有 `avatarUrl` 字段存储。
+  - `src/components/mine/MinePageShell.tsx`：从中间窄列改成宽版主内容 + 右侧辅助列布局，和朋友圈页一样真正利用侧边栏外空间。
+  - `src/app/mine/page.tsx`：将“公开预览 / 同步范围 / 外部展示”移入侧栏，主列聚焦身份、标签、偏好、范围。
+  - `src/app/mine/share/page.tsx`：公开资料页同步为更完整的公开展示头部与卡片层级。
+- 同步心智文案收口：
+  - 明确写出“头像、昵称、身份标签会同步到朋友圈和公开资料”。
+  - 明确写出“不要让用户去填图片 URL，而是直接上传头像照片”。
+- 更新回归：
+  - `tests/e2e/routes.spec.ts`
+  - `tests/e2e/phase5-forms.spec.ts`
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts tests/e2e/phase5-forms.spec.ts --project=chromium --grep "mine private/share views|phase5 mine forms submit with inline feedback"` 通过（2/2）。

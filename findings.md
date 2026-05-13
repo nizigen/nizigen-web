@@ -1,5 +1,17 @@
 # Findings
 
+## 前端用户心智收口（2026-05-13）关键发现
+
+1. 当前项目最大的问题已经不再是“前端还没接后端”，而是很多页面虽然有真实数据和真实写入，但页面语言仍在暴露实现视角、接口视角和调试台心智。
+2. `dashboard` 的问题不是缺卡片，而是首页语气错了；它更应该回答“今天继续什么”，而不是表现成产品宣传页。
+3. `library` / `discover` / `calendar` / `detail` 各自都有同一种问题：真实功能已经存在，但主标题、筛选项、动作文案仍然按开发者语义命名，导致用户必须先理解实现再理解功能。
+4. `create` / `edit` 这类尚未落地完整能力的路径，不应该伪装成“待完成的真页面”；更好的做法是诚实地把用户导回当前真实支持的主路径。
+5. `share` 页面的公开心智和后台心智必须彻底分离；哪怕数据结构里天然带 `shareId / generatedAt`，也不该把这些实现字段放在公开页面主视觉里。
+6. `settings` 的结构已经比早期版本清楚很多，但只要主要分区名和反馈文案仍然是英文/后台术语，用户就会继续把它理解成控制台而不是“我的偏好中心”。
+7. 这轮验证里，`typecheck + unit tests` 已经覆盖了改动安全性，但 `routes.spec.ts` 的失败根因是本地 `3000/4000` 未监听；这说明当前线程里“环境可达性”和“代码回归”必须分开记录，否则很容易误把环境问题当成 UI 回归。
+8. `next build` 失败并不总是业务代码问题；在这个仓库里，根 `tsconfig.json` 如果把 `backend/**` 一起纳入，会让 Next build 被 backend 的独立 TS 路径问题拖死。对前端仓库来说，root tsconfig 必须明确收窄到前端范围。
+9. 对“用户心智重构”类任务，最有价值的自动化验证不是 API 覆盖本身，而是 `routes.spec.ts + spec-audit.spec.ts` 这种直接面向页面文案、入口和主路径结构的回归组合。
+
 ## Phase 1 关键发现
 
 1. 前端当前主流程原先几乎不请求后端 API，主要依赖 mock/in-memory 服务层。
@@ -196,3 +208,23 @@
 3. Circle 结构化 media 改造后，`outbox payload` 不能继续沿用 `mediaUrls`；必须保留 `mode/assetId/tempUploadKey/...`，否则异步消费端无法精确区分 `upload` 与 `album_ref`。
 4. Prisma migration 在 Windows 下用 PowerShell 写文件时，BOM 很容易导致 `P3006`（`syntax error at or near "﻿"`）；迁移 SQL 必须使用 UTF-8 无 BOM。
 5. 本地 backend integration 现存 `PATCH /settings/section` 404 仍是独立历史问题，不属于本次 spec-gap/mine autosave 改动引入。
+## Circle 交互与媒体链路（2026-05-12）关键发现
+
+1. Circle 的“更多操作”如果做成卡片内部的普通绝对定位下拉层，在长信息流里会被后续卡片遮挡；更稳的做法是直接升格为 action sheet / modal layer。
+2. `album_ref` 媒体不能把 `assetUrl` 存成抽象的 `reference/:assetId` 占位路径，否则前端没有真实文件解析能力时就会直接 404；写入时就应该落成真实可读的缩略图路径。
+3. 就算后端修好了新写入路径，历史 Circle 帖子里已经写坏的 `album_ref` 地址也仍会继续坏；因此读取层必须带一层“按 assetId 反查 storageKey”的兼容修复。
+4. Mine 当前后端实际支持 `displayName/avatarUrl/identityTags` 写入，但前端之前只暴露了 `displayName/headline/bio`；这会导致 Circle 即使想做身份同步，也拿不到真实头像和标签编辑入口。
+
+## Mine 页面心智重构（2026-05-12）关键发现
+
+1. `/mine` 最大的问题不是“样式旧”，而是信息层级错误：身份、偏好、范围、展示控制被平铺成了组件列表，用户看不出主次。
+2. 英文标题如 `Persona Highlights` / `Favorites` / `Scope` / `Share Policy` 会立刻把页面拉回“开发中后台页”的感觉，即使功能是真的。
+3. `External Showcase` 在当前后端能力下没有稳定编辑契约，不适合作为主页主区块；更合理的做法是降级为只读补充说明。
+4. 对这个项目来说，`mine` 不是孤立资料页，而是 Circle 等页面的身份上游；因此页面文案必须明确“这里修改会同步到其他页面”。
+
+## Mine 头像与布局修正（2026-05-12）关键发现
+
+1. 头像作为 Circle 与公开资料的共同身份源，交互必须是“上传照片文件”，而不是要求用户手填 `avatarUrl`；URL 输入是实现视角，不是用户视角。
+2. 在当前后端只接受字符串 `avatarUrl` 的情况下，前端最稳妥的过渡方案是：浏览器端先压缩图片，再以 data URL 写回现有字段；这样不需要额外引入新上传 API，也能把用户交互先做对。
+3. `/mine` 与 `/circle` 同属侧边栏后的主内容页，布局策略应一致；如果 `/mine` 仍被限制在中间窄列，会直接让页面退化成“表单页”而不是“主页”。
+4. `Mine` 更合理的版式是：主列承载身份/偏好主体内容，右侧承载公开预览与同步控制；这比把所有卡片串成一条长单列更符合用户理解顺序。

@@ -95,7 +95,7 @@ export async function runCalendarWriteAction(action?: string, eventId?: string):
   }
 
   if (!shouldUseBackendMainPath()) {
-    return `当前为 mock 模式：${action} ${eventId}`;
+    return "当前离线，这次时间调整还没有真正写进去。";
   }
 
   try {

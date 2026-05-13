@@ -42,7 +42,22 @@ export class CircleRepository {
       }));
 
       for (const [index, item] of (dto.media ?? []).entries()) {
-        const assetUrl = item.mode === "album_ref" ? `/api/v1/storage/reference/${item.assetId ?? ""}` : item.tempUploadKey ?? "";
+        const linkedAsset =
+          item.mode === "album_ref" && item.assetId
+            ? await tx.albumAsset.findFirst({
+                where: {
+                  id: item.assetId,
+                  ownerUserId,
+                  deletedAt: null
+                }
+              })
+            : null;
+        const assetUrl =
+          item.mode === "album_ref"
+            ? linkedAsset?.storageKey
+              ? `/api/v1/storage/${linkedAsset.storageKey}/thumbnail`
+              : ""
+            : item.tempUploadKey ?? "";
         await tx.circleMedia.create({
           data: {
             ownerUserId,
@@ -50,6 +65,9 @@ export class CircleRepository {
             mode: item.mode as MediaMode,
             assetId: item.assetId,
             assetUrl,
+            thumbnailUrl: item.mode === "album_ref" ? assetUrl : undefined,
+            width: linkedAsset?.width,
+            height: linkedAsset?.height,
             orderIndex: index
           }
         });

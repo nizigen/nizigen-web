@@ -2,15 +2,16 @@
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <div className="mx-auto mt-20 max-w-xl rounded-card border border-red-200 bg-gradient-to-br from-red-50 to-rose-100 p-6 shadow-lg shadow-rose-200/60">
-      <h2 className="text-xl font-semibold text-red-700">页面出现错误</h2>
-      <p className="mt-2 text-sm text-red-700">{error.message || "未知错误"}</p>
+    <div className="surface-base mx-auto mt-20 max-w-xl rounded-[28px] border border-rose-400/20 p-6 shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
+      <p className="text-[11px] uppercase tracking-[0.22em] text-rose-300">发生了一点问题</p>
+      <h2 className="mt-2 text-xl font-semibold text-white">这一页暂时没能打开</h2>
+      <p className="mt-2 text-sm leading-7 text-slate-300">{error.message || "请稍后再试，或者重新回到上一条主路径。"}</p>
       <button
         type="button"
         onClick={reset}
-        className="focus-ring mt-4 rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+        className="focus-ring btn-secondary mt-5 px-4 py-2 text-sm"
       >
-        重试
+        重新加载这一页
       </button>
     </div>
   );

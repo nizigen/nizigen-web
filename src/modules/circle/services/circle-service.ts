@@ -78,7 +78,7 @@ export async function runCircleWriteAction(action?: string, id?: string): Promis
   }
 
   if (!shouldUseBackendMainPath()) {
-    return "当前为 mock 模式，未执行真实写入。";
+    return "当前离线，这条动态操作还没有真正写进去。";
   }
 
   try {

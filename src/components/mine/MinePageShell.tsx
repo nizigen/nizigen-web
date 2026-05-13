@@ -26,7 +26,15 @@ export function useMineSectionStateReporter(sectionId: string, state: SectionSta
   }, [ctx, sectionId, state]);
 }
 
-export function MinePageShell({ sections, children }: { sections: SectionMeta[]; children: ReactNode }) {
+export function MinePageShell({
+  sections,
+  children,
+  aside
+}: {
+  sections: SectionMeta[];
+  children: ReactNode;
+  aside?: ReactNode;
+}) {
   const [sectionStates, setSectionStates] = useState<Record<string, SectionState>>(() =>
     Object.fromEntries(sections.map((section) => [section.id, "idle"]))
   );
@@ -52,16 +60,27 @@ export function MinePageShell({ sections, children }: { sections: SectionMeta[];
 
   return (
     <MineStatusContext.Provider value={{ reportSectionState }}>
-      <div className="pb-10">
-        <div className="sticky top-0 z-10 mb-4 flex items-center justify-between border-b border-white/10 bg-[#0f0f12]/95 py-2 backdrop-blur">
-          <h1 className="text-lg font-semibold">我的</h1>
-          <div className="flex items-center gap-3 text-xs text-slate-400">
-            {status.savingCount > 0 && <span className="text-blue-400">保存中 ({status.savingCount})...</span>}
-            {status.errorCount > 0 && <span className="text-rose-400">{status.errorCount} 个分区保存失败</span>}
-            {status.savingCount === 0 && status.errorCount === 0 && <span className="text-emerald-400">已同步</span>}
+      <div className="space-y-6 pb-10">
+        <header className="surface-base overflow-hidden rounded-[32px]">
+          <div className="relative px-5 py-5 md:px-7">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(125,211,252,0.12),transparent_28%),radial-gradient(circle_at_top_right,rgba(129,140,248,0.14),transparent_32%),linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0))]" />
+            <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div className="space-y-2">
+                <p className="text-[11px] uppercase tracking-[0.28em] text-slate-400">个人主页</p>
+                <h1 className="text-3xl font-semibold tracking-tight text-white">我的主页</h1>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {status.savingCount > 0 && <span className="rounded-full border border-sky-300/30 bg-sky-500/10 px-3 py-1 text-sky-200">保存中 {status.savingCount} 项</span>}
+                {status.errorCount > 0 && <span className="rounded-full border border-rose-300/30 bg-rose-500/10 px-3 py-1 text-rose-200">{status.errorCount} 个分区保存失败</span>}
+                {status.savingCount === 0 && status.errorCount === 0 && <span className="rounded-full border border-emerald-300/30 bg-emerald-500/10 px-3 py-1 text-emerald-200">资料已同步</span>}
+              </div>
+            </div>
           </div>
+        </header>
+        <div className={`grid gap-6 ${aside ? "xl:grid-cols-[minmax(0,1.3fr)_360px]" : ""}`}>
+          <div className="space-y-6">{children}</div>
+          {aside ? <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">{aside}</aside> : null}
         </div>
-        <div className="mx-auto max-w-2xl space-y-6">{children}</div>
       </div>
     </MineStatusContext.Provider>
   );

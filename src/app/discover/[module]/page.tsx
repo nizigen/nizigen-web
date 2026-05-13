@@ -82,8 +82,12 @@ export default async function DiscoverModulePage({
 
   return (
     <div className="space-y-5 pb-4">
-      <h1 className="text-sm font-medium tracking-wide text-slate-300">{`发现 / ${module}`}</h1>
-      {actionMessage ? <p className="surface-base rounded-card border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">{actionMessage}</p> : null}
+      <div className="space-y-1">
+        <p className="text-[11px] uppercase tracking-[0.22em] text-slate-400">下一部看什么</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-white">{moduleLabels[activeModule]}发现</h1>
+        <p className="text-sm text-slate-300">先挑一部感兴趣的，再决定是收藏起来还是直接收进内容库。</p>
+      </div>
+      {actionMessage ? <p className="rounded-2xl border border-emerald-300/20 bg-emerald-500/10 p-3 text-xs text-emerald-100">{actionMessage}</p> : null}
 
       <section
         className={`rounded-3xl backdrop-blur-md ${
@@ -117,7 +121,7 @@ export default async function DiscoverModulePage({
             <input
               name="q"
               defaultValue={query.q ?? ""}
-              placeholder="有问题，尽管问"
+              placeholder={`搜一部想看的${moduleLabels[activeModule]}`}
               className="h-full w-full bg-transparent text-[16px] leading-none text-slate-100 outline-none placeholder:text-slate-400"
             />
           </div>
@@ -139,6 +143,7 @@ export default async function DiscoverModulePage({
         </form>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] uppercase tracking-[0.2em] text-slate-500">来源</span>
           {vm.availableSources.map((source) => (
             <Link
               key={source}
@@ -154,7 +159,7 @@ export default async function DiscoverModulePage({
 
         {isFilteredView && activeFilterLabels.length > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/8 pt-3">
-            <span className="text-xs font-medium uppercase tracking-[0.22em] text-slate-500">Active</span>
+            <span className="text-xs font-medium uppercase tracking-[0.22em] text-slate-500">当前筛选</span>
             {activeFilterLabels.map((label) => (
               <span key={label} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-200">
                 {label}
@@ -265,9 +270,9 @@ export default async function DiscoverModulePage({
             ? `关键词结果：${keyword}`
             : hasActiveFilters
               ? "筛选结果"
-              : "热门推荐"}
+              : "先从这些开始看"}
         </h2>
-        <span className="text-lg text-slate-400">{isFilteredView ? `共 ${vm.items.length} 条` : "查看更多"}</span>
+        <span className="text-sm text-slate-400">{`共 ${vm.items.length} 条`}</span>
       </section>
 
       {vm.state === "empty" ? (

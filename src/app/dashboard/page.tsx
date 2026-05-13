@@ -9,24 +9,28 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="首页 Dashboard" subtitle="推荐、统计、快照、追番与今日更新" />
+      <PageHeader title="今天看什么" subtitle="从最近在看、收藏快照和今天更新里继续往前走。" />
 
       <section className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
         <div className="surface-base rounded-card p-5 md:p-7">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Curated by Nizigen</p>
+          <p className="text-[11px] uppercase tracking-[0.18em] text-slate-400">继续今天的记录</p>
           <h2 className="mt-2 text-3xl font-bold leading-tight tracking-tight md:text-4xl">
-            为你的 ACGN 记录打造
-            <span className="text-gradient"> 高密度可视化主页</span>
+            从最近在看的内容、
+            <span className="text-gradient"> 今日更新和收藏快照</span>
+            继续往下走
           </h2>
           <p className="mt-3 max-w-xl text-sm text-slate-600">
-            把追番、进度、评分和时间线压缩成一屏可理解的信息。灵感来自高质量产品落地页，但严格保持你的 IA 与功能边界。
+            这里不是宣传页，而是你每天打开后最先看到的入口。先看今天有什么更新，再决定是继续看、去发现，还是顺手发一条动态。
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/library" className="focus-ring btn-primary px-4 py-2 text-xs">
-              进入内容库
+            <Link href="/discover/anime" className="focus-ring btn-primary px-4 py-2 text-xs">
+              去找下一部想看的
             </Link>
-            <Link href="/discover/anime" className="focus-ring btn-secondary px-4 py-2 text-xs">
-              打开发现页
+            <Link href="/circle" className="focus-ring btn-secondary px-4 py-2 text-xs">
+              发一条动态
+            </Link>
+            <Link href="/library" className="focus-ring btn-secondary px-4 py-2 text-xs">
+              看看我的内容库
             </Link>
           </div>
         </div>
@@ -41,7 +45,7 @@ export default async function DashboardPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">收藏快照</h2>
+        <h2 className="mb-3 text-lg font-semibold">最近常看的分类</h2>
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
           {(Object.keys(vm.snapshots) as Array<keyof typeof vm.snapshots>).map((module) => (
             <article key={module} className="surface-base rounded-card p-3">
@@ -61,7 +65,7 @@ export default async function DashboardPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">最近追番</h2>
+        <h2 className="mb-3 text-lg font-semibold">最近在看</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {vm.recentAnime.map((entry) => (
             <Link key={entry.id} href={`/detail/anime/${entry.id}`} className="surface-base focus-ring rounded-card p-3 transition hover:-translate-y-0.5">
@@ -73,7 +77,7 @@ export default async function DashboardPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">今日更新</h2>
+        <h2 className="mb-3 text-lg font-semibold">今天更新了什么</h2>
         <ul className="space-y-2">
           {vm.todayTimeline.map((entry) => (
             <li key={`${entry.time}-${entry.title}`} className="surface-base rounded-card p-3 text-sm">

@@ -14,7 +14,8 @@ export function AppShell({ children }: AppShellProps) {
           <h1 className="text-lg font-bold tracking-wide">
             <span className="text-gradient">Nizigen</span>
           </h1>
-          <p className="mb-4 mt-1 text-[10px] uppercase tracking-[0.22em] text-slate-400">workspace</p>
+          <p className="mb-1 mt-1 text-[10px] uppercase tracking-[0.22em] text-slate-400">我的记录空间</p>
+          <p className="mb-4 text-xs text-slate-500">把想看、在看、看过和这一刻的感想放在一起。</p>
           <nav className="grid gap-1.5">
             {TOP_LEVEL_NAV.map((item) => (
               <Link

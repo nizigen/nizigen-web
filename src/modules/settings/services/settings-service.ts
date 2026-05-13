@@ -268,13 +268,13 @@ export function getSettingsVm(): SettingsVm {
 
   return {
     categories: [
-      { key: "general", label: "General", summary: "通用偏好与基础行为" },
-      { key: "appearance", label: "Appearance", summary: "外观与布局密度" },
-      { key: "notifications", label: "Notifications", summary: "站内通知与免打扰" },
-      { key: "data-backup", label: "Data & Backup", summary: "导入导出与缓存清理" },
-      { key: "discover-sources", label: "Discover Sources", summary: "来源优先级与可用性" },
-      { key: "account-security", label: "Account & Security", summary: "会话与设备管理" },
-      { key: "cloud-storage", label: "Cloud Storage", summary: "普通/NSFW 存储车道" }
+      { key: "general", label: "通用", summary: "语言与基础使用习惯" },
+      { key: "appearance", label: "外观", summary: "主题与布局密度" },
+      { key: "notifications", label: "通知", summary: "站内通知与免打扰" },
+      { key: "data-backup", label: "备份与导入", summary: "导入导出与缓存清理" },
+      { key: "discover-sources", label: "发现来源", summary: "来源优先级与可用性" },
+      { key: "account-security", label: "账号与安全", summary: "会话与设备管理" },
+      { key: "cloud-storage", label: "云存储", summary: "普通/NSFW 存储车道" }
     ],
     discoverSourcePriority,
     cloudStorage: getCloudStorageConfig(),

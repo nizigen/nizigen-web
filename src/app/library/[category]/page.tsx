@@ -41,31 +41,31 @@ export default async function LibraryCategoryPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`内容库 / ${category}`} subtitle="筛选、排序、评分榜单" />
+      <PageHeader title={`${category} 内容库`} subtitle="从最近更新、高分条目和当前状态里找到下一条想继续的内容。" />
 
       <section className="surface-base flex flex-wrap gap-2 rounded-card p-3 text-xs">
         <a className="focus-ring chip" href={`?sort=recent_updated`}>
-          最近更新
+          最近翻到这里
         </a>
         <a className="focus-ring chip" href={`?sort=title`}>
-          标题排序
+          按标题找
         </a>
         <a className="focus-ring chip" href={`?sort=rating_desc`}>
-          评分排序
+          先看高分
         </a>
       </section>
 
       <section className="surface-base flex flex-wrap gap-2 rounded-card p-3 text-xs">
-        <span className="chip-active">status</span>
-        <a className="focus-ring chip" href="?status=in_progress">in_progress</a>
-        <a className="focus-ring chip" href="?status=completed">completed</a>
-        <span className="chip-active">tags</span>
+        <span className="chip-active">按状态看</span>
+        <a className="focus-ring chip" href="?status=in_progress">正在追 / 正在看</a>
+        <a className="focus-ring chip" href="?status=completed">已经看完</a>
+        <span className="chip-active">按风格看</span>
         <a className="focus-ring chip" href="?tag=热血">热血</a>
         <a className="focus-ring chip" href="?tag=剧情">剧情</a>
-        <span className="chip-active">score range</span>
-        <a className="focus-ring chip" href="?minScore=8">{">= 8.0"}</a>
-        <a className="focus-ring chip" href="?maxScore=7.5">{"<= 7.5"}</a>
-        <span className="chip-active">year</span>
+        <span className="chip-active">按评分看</span>
+        <a className="focus-ring chip" href="?minScore=8">8 分以上</a>
+        <a className="focus-ring chip" href="?maxScore=7.5">7.5 分以下</a>
+        <span className="chip-active">按年份看</span>
         <a className="focus-ring chip" href="?year=2025">2025</a>
       </section>
 
@@ -77,7 +77,7 @@ export default async function LibraryCategoryPage({
 
       <section className="grid gap-4 lg:grid-cols-2">
         <article className="surface-base rounded-card p-4">
-          <h2 className="text-sm font-semibold">红榜 Top 10</h2>
+          <h2 className="text-sm font-semibold">这类里我最喜欢的 10 项</h2>
           <ol className="mt-2 space-y-1 text-sm text-slate-700">
             {ranking.top10.map((item) => (
               <li key={item.id}>{item.title} · {item.score?.toFixed(1)}</li>
@@ -85,7 +85,7 @@ export default async function LibraryCategoryPage({
           </ol>
         </article>
         <article className="surface-base rounded-card p-4">
-          <h2 className="text-sm font-semibold">黑榜 Bottom 10</h2>
+          <h2 className="text-sm font-semibold">这类里评分靠后的 10 项</h2>
           <ol className="mt-2 space-y-1 text-sm text-slate-700">
             {ranking.bottom10.map((item) => (
               <li key={item.id}>{item.title} · {item.score?.toFixed(1)}</li>

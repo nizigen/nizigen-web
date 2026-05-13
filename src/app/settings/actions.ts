@@ -44,9 +44,9 @@ export async function saveLanguageAction(_prev: SettingsFormState, formData: For
   try {
     const lang = (formData.get("language") as string) || "zh-CN";
     await patchSectionField("general", (c) => ({ ...c, language: lang }));
-    return ok(`Language saved: ${lang}`);
+    return ok(`界面语言已保存：${lang}`);
   } catch (error) {
-    return fail(`Save failed: ${formatError(error)}`);
+    return fail(`保存失败：${formatError(error)}`);
   }
 }
 
@@ -56,9 +56,9 @@ export async function saveThemeAction(_prev: SettingsFormState, formData: FormDa
   try {
     const theme = (formData.get("theme") as string) || "system";
     await patchSectionField("appearance", (c) => ({ ...c, theme }));
-    return ok(`Theme saved: ${theme}`);
+    return ok(`主题已保存：${theme}`);
   } catch (error) {
-    return fail(`Save failed: ${formatError(error)}`);
+    return fail(`保存失败：${formatError(error)}`);
   }
 }
 
@@ -69,9 +69,9 @@ export async function saveNotificationToggleAction(_prev: SettingsFormState, for
     const key = (formData.get("key") as string) || "inAppEnabled";
     const enabled = formData.get("enabled") === "true";
     await patchSectionField("notifications", (c) => ({ ...c, [key]: enabled }));
-    return ok(`Notification ${key}=${enabled} saved`);
+    return ok(`通知设置已保存`);
   } catch (error) {
-    return fail(`Save failed: ${formatError(error)}`);
+    return fail(`保存失败：${formatError(error)}`);
   }
 }
 
@@ -96,9 +96,9 @@ export async function submitCloudProviderAction(_prev: SettingsFormState, formDa
 
     await patchSettingsSection({ section: "cloudStorage", payload: next });
     revalidatePath("/settings");
-    return ok(`Cloud storage saved. NSFW: ${nextProvider || "none"}, Normal default: ${normalTarget || "quark"}`);
+    return ok(`云存储设置已保存`);
   } catch (error) {
-    return fail(`Write failed: ${formatError(error)}`);
+    return fail(`保存失败：${formatError(error)}`);
   }
 }
 
@@ -136,9 +136,9 @@ export async function submitDiscoverSourceAction(_prev: SettingsFormState, formD
 
     await patchSettingsSection({ section: "discoverSources", payload: current as Record<string, unknown> });
     revalidatePath("/settings");
-    return ok(`Discover source saved: ${moduleRaw}/${source} (${mode})`);
+    return ok(`发现来源已保存：${moduleRaw}/${source}`);
   } catch (error) {
-    return fail(`Write failed: ${formatError(error)}`);
+    return fail(`保存失败：${formatError(error)}`);
   }
 }
 
@@ -155,9 +155,9 @@ export async function saveAccountSecurityAction(_prev: SettingsFormState, formDa
       update.lastSessionReset = new Date().toISOString();
     }
     await patchSectionField("accountSecurity", (c) => ({ ...c, ...update }));
-    return ok("Session setting saved");
+    return ok("会话设置已保存");
   } catch (error) {
-    return fail(`Save failed: ${formatError(error)}`);
+    return fail(`保存失败：${formatError(error)}`);
   }
 }
 
@@ -175,7 +175,7 @@ export async function exportSettingsAction(): Promise<SettingsFormState> {
     };
     return ok(JSON.stringify(payload, null, 2));
   } catch (error) {
-    return fail(`Export failed: ${formatError(error)}`);
+    return fail(`导出失败：${formatError(error)}`);
   }
 }
 
@@ -183,9 +183,9 @@ export async function exportSettingsAction(): Promise<SettingsFormState> {
 export async function importSettingsAction(backupJson: string): Promise<SettingsFormState> {
   try {
     const parsed = JSON.parse(backupJson) as Record<string, unknown>;
-    if (parsed.schemaVersion !== 1) return fail("UNSUPPORTED_BACKUP_SCHEMA_VERSION");
+    if (parsed.schemaVersion !== 1) return fail("不支持这个备份版本");
     const data = parsed.data as Record<string, unknown>;
-    if (!data) return fail("INVALID_BACKUP_PAYLOAD");
+    if (!data) return fail("备份文件内容不完整");
 
     const sections = ["general", "appearance", "notifications", "dataBackup", "discoverSources", "accountSecurity", "cloudStorage"];
     for (const section of sections) {
@@ -195,9 +195,9 @@ export async function importSettingsAction(backupJson: string): Promise<Settings
       }
     }
     revalidatePath("/settings");
-    return ok(`Import complete: ${sections.filter((s) => data[s]).length} sections restored`);
+    return ok(`导入完成：恢复了 ${sections.filter((s) => data[s]).length} 个分区`);
   } catch (error) {
-    return fail(`Import failed: ${formatError(error)}`);
+    return fail(`导入失败：${formatError(error)}`);
   }
 }
 
@@ -206,9 +206,9 @@ export async function clearCacheAction(): Promise<SettingsFormState> {
     const { clearSettingsCache } = await import("@/modules/settings/services/settings-service");
     clearSettingsCache();
     revalidatePath("/settings");
-    return ok("Cache cleared");
+    return ok("本地缓存已清理");
   } catch (error) {
-    return fail(`Clear failed: ${formatError(error)}`);
+    return fail(`清理失败：${formatError(error)}`);
   }
 }
 

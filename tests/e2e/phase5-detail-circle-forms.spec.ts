@@ -22,7 +22,8 @@ test("phase5 detail and circle forms submit with inline feedback", async ({ page
   await expect(page.getByText(/Moment 已写入|写入失败|mock/).first()).toBeVisible();
 
   await page.goto("/circle");
+  await page.getByRole("button", { name: "打开动态编辑器" }).click();
   await page.getByLabel("content").fill("phase5 circle");
-  await page.getByRole("button", { name: "表单发布帖子" }).click();
+  await page.getByRole("button", { name: "发布", exact: true }).click();
   await expect(page.getByText(/帖子已创建|创建失败|mock/).first()).toBeVisible();
 });

@@ -20,7 +20,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
   return (
     <div className="space-y-5">
-      <PageHeader title="日历" subtitle="双轴时间线（past/future）" />
+      <PageHeader title="日历" subtitle="一边看已经发生过的记录，一边看接下来要追的更新时间。" />
 
       <section className="surface-base rounded-card p-4">
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -28,25 +28,25 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
             href={`/calendar?axis=past${date ? `&date=${date}` : ""}&view=${view}`}
             className={`focus-ring px-3 py-1 ${axis === "past" ? "chip-active" : "chip"}`}
           >
-            past
+            已经发生
           </Link>
           <Link
             href={`/calendar?axis=future${date ? `&date=${date}` : ""}&view=${view}`}
             className={`focus-ring px-3 py-1 ${axis === "future" ? "chip-active" : "chip"}`}
           >
-            future
+            接下来要追
           </Link>
           <Link
             href={`/calendar?axis=${axis}&view=month${date ? `&date=${date}` : ""}`}
             className={`focus-ring px-3 py-1 ${view === "month" ? "chip-active" : "chip"}`}
           >
-            month view
+            月历看
           </Link>
           <Link
             href={`/calendar?axis=${axis}&view=agenda${date ? `&date=${date}` : ""}`}
             className={`focus-ring px-3 py-1 ${view === "agenda" ? "chip-active" : "chip"}`}
           >
-            agenda view
+            列表看
           </Link>
         </div>
         <form className="mt-3 flex gap-2" action="/calendar" method="get">
@@ -63,7 +63,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
       {(actionMessage || query.adjust || query.reset) && axis === "future" ? (
         <section className="surface-base rounded-card border-amber-300/30 bg-amber-300/10 p-4 text-sm text-amber-200">
-          {`当前为模拟操作提示：${query.adjust ? `adjust ${query.adjust}` : `reset ${query.reset}`}${actionMessage ? `。执行结果：${actionMessage}` : "。"}`}
+          {`${query.adjust ? "你刚刚改了这条更新时间" : "你刚刚把时间改回来源时间"}${actionMessage ? `。执行结果：${actionMessage}` : "。"}`}
         </section>
       ) : null}
     </div>

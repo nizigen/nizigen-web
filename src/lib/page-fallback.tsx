@@ -11,7 +11,7 @@ export function PageFallback({ title, subtitle, emptyDescription }: PageFallback
   return (
     <div>
       <PageHeader title={title} subtitle={subtitle} />
-      <StatePanel title="内容准备中" description={emptyDescription} actionLabel="刷新" />
+      <StatePanel title="这条路径暂时还没开放完整操作" description={emptyDescription} />
     </div>
   );
 }

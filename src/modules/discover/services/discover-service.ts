@@ -254,7 +254,7 @@ export async function runDiscoverImportAction(
   }
 
   if (!shouldUseBackendMainPath()) {
-    return "当前为 mock 模式，未执行真实导入。";
+    return "当前离线，暂时不能把这部作品真正收进内容库。";
   }
 
   try {
@@ -294,7 +294,7 @@ export async function runDiscoverPreviewFavoriteAction(
   }
 
   if (!shouldUseBackendMainPath()) {
-    return "当前为 mock 模式，未执行真实收藏。";
+    return "当前离线，暂时不能把这部作品真正加入收藏。";
   }
 
   if (previewVm.favorite) {

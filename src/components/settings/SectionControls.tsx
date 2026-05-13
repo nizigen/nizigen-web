@@ -58,17 +58,17 @@ export function GeneralControls({ vm }: { vm: SettingsVm }) {
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-lg font-semibold text-white">General</h3>
-        <p className="text-sm text-slate-400 mt-1">通用偏好与基础行为设置</p>
+        <h3 className="text-lg font-semibold text-white">通用设置</h3>
+        <p className="text-sm text-slate-400 mt-1">先把语言和最基础的使用习惯调成自己顺手的样子。</p>
       </div>
       <form action={formAction} className={sectionCard}>
-        <label className="block text-sm font-medium text-slate-200 mb-3">Language / 语言</label>
+        <label className="block text-sm font-medium text-slate-200 mb-3">界面语言</label>
         <div className="flex items-center gap-3">
           <select key={currentLang} name="language" defaultValue={currentLang} className={selectCls}>
             <option value="zh-CN">简体中文 (zh-CN)</option>
             <option value="en-US">English (en-US)</option>
           </select>
-          <button type="submit" className={btnPrimary}>Save</button>
+          <button type="submit" className={btnPrimary}>保存</button>
           {feedbackRef}
         </div>
       </form>
@@ -86,18 +86,18 @@ export function AppearanceControls({ vm }: { vm: SettingsVm }) {
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-lg font-semibold text-white">Appearance</h3>
-        <p className="text-sm text-slate-400 mt-1">外观主题与布局密度</p>
+        <h3 className="text-lg font-semibold text-white">外观</h3>
+        <p className="text-sm text-slate-400 mt-1">决定你希望它更亮、更暗，还是跟着系统走。</p>
       </div>
       <form action={formAction} className={sectionCard}>
-        <label className="block text-sm font-medium text-slate-200 mb-3">Theme / 主题</label>
+        <label className="block text-sm font-medium text-slate-200 mb-3">显示主题</label>
         <div className="flex items-center gap-3">
           <select key={currentTheme} name="theme" defaultValue={currentTheme} className={selectCls}>
             <option value="system">跟随系统</option>
             <option value="light">浅色</option>
             <option value="dark">深色</option>
           </select>
-          <button type="submit" className={btnPrimary}>Save</button>
+          <button type="submit" className={btnPrimary}>保存</button>
           {feedbackRef}
         </div>
       </form>
@@ -116,8 +116,8 @@ export function NotificationsControls({ vm }: { vm: SettingsVm }) {
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-lg font-semibold text-white">Notifications</h3>
-        <p className="text-sm text-slate-400 mt-1">站内通知与免打扰设置</p>
+        <h3 className="text-lg font-semibold text-white">通知</h3>
+        <p className="text-sm text-slate-400 mt-1">控制站内提醒什么时候出现，避免被不需要的信息打断。</p>
       </div>
       <form action={formAction} className={sectionCard}>
         <label className="flex items-center gap-3 cursor-pointer">
@@ -136,7 +136,7 @@ export function NotificationsControls({ vm }: { vm: SettingsVm }) {
         <input type="hidden" name="key" value="inAppEnabled" />
         <input type="hidden" name="enabled" value={String(checked)} />
         <div className="mt-4 flex items-center gap-3">
-          <button type="submit" className={btnPrimary}>Save</button>
+          <button type="submit" className={btnPrimary}>保存</button>
           {feedbackRef}
         </div>
       </form>
@@ -156,14 +156,14 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-lg font-semibold text-white">Data & Backup</h3>
-        <p className="text-sm text-slate-400 mt-1">从后端真实数据导入导出，非 localStorage</p>
+        <h3 className="text-lg font-semibold text-white">备份与导入</h3>
+        <p className="text-sm text-slate-400 mt-1">把当前设置备份出来，或者把已有备份重新导回来。</p>
       </div>
 
       <div className={sectionCard + " space-y-6"}>
         <div>
           <p className="text-sm font-medium text-slate-200 mb-1">导出设置</p>
-          <p className="text-xs text-slate-500 mb-3">读取后端所有 settings 数据，生成 JSON 备份文件</p>
+          <p className="text-xs text-slate-500 mb-3">把当前设置导出成一份 JSON 备份文件，留作迁移或恢复使用。</p>
           <button
             onClick={async () => {
               setExportMsg(null);
@@ -176,14 +176,14 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
                 const a = document.createElement("a");
                 a.href = url; a.download = `nizigen-backup-${new Date().toISOString().slice(0, 10)}.json`;
                 a.click(); URL.revokeObjectURL(url);
-                setExportMsg({ ok: true, message: "Backup downloaded" });
+                setExportMsg({ ok: true, message: "备份文件已下载" });
               } catch (err) {
-                setExportMsg({ ok: false, message: `Export failed: ${err}` });
+                setExportMsg({ ok: false, message: `导出失败：${err}` });
               }
             }}
             className={btnPrimary}
           >
-            Export from Backend
+            导出备份
           </button>
           {exportMsg && (
             <p className={`text-xs mt-2 ${exportMsg.ok ? "text-emerald-400" : "text-rose-400"}`}>
@@ -196,7 +196,7 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
 
         <div>
           <p className="text-sm font-medium text-slate-200 mb-1">导入设置</p>
-          <p className="text-xs text-slate-500 mb-3">上传备份 JSON，PATCH 所有 7 个分节到后端</p>
+          <p className="text-xs text-slate-500 mb-3">上传备份文件后，会把各个设置分区恢复到备份里的状态。</p>
           <div className="space-y-3">
             <input
               type="file"
@@ -211,7 +211,7 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
                   setImportMsg(result);
                   e.target.value = "";
                 } catch (err) {
-                  setImportMsg({ ok: false, message: `Import failed: ${err}` });
+                  setImportMsg({ ok: false, message: `导入失败：${err}` });
                 }
               }}
               className="block w-full max-w-xs text-xs text-slate-400 file:mr-3 file:rounded-xl file:border file:border-white/10 file:bg-white/[0.06] file:px-4 file:py-2 file:text-xs file:font-medium file:text-slate-200 file:transition hover:file:bg-white/[0.10]"
@@ -228,10 +228,10 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
 
         <div>
           <p className="text-sm font-medium text-slate-200 mb-1">清理缓存</p>
-          <p className="text-xs text-slate-500 mb-3">清除本地 localStorage 中的 settings 缓存</p>
+          <p className="text-xs text-slate-500 mb-3">只清掉这台设备上的本地缓存，不会影响已经写进后台的设置。</p>
           <form action={cacheFormAction} className="flex items-center gap-3">
-            <button type="submit" className={btnDanger}>Clear cache</button>
-            <span className="text-xs text-slate-500">（仅本地缓存，不影响后端数据）</span>
+            <button type="submit" className={btnDanger}>清理本地缓存</button>
+            <span className="text-xs text-slate-500">（不会删除你的真实设置）</span>
             {cacheFeedback}
           </form>
         </div>
@@ -256,8 +256,8 @@ export function DiscoverSourcesControls({
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-lg font-semibold text-white">Discover Sources</h3>
-        <p className="text-sm text-slate-400 mt-1">发现页数据源优先级与可用性</p>
+        <h3 className="text-lg font-semibold text-white">发现来源</h3>
+        <p className="text-sm text-slate-400 mt-1">决定发现页先从哪里拿结果，也可以临时关掉不想用的来源。</p>
       </div>
       <div className="space-y-3">
         {modules.map((mod) => {
@@ -266,7 +266,7 @@ export function DiscoverSourcesControls({
             <div key={mod} className={sectionCard}>
               <h4 className="text-sm font-semibold text-white mb-1 capitalize">{mod}</h4>
               <p className="text-xs text-slate-500 mb-4">
-                Priority: {config.priority.map((s) => (
+                优先顺序：{config.priority.map((s) => (
                   <span key={s} className="inline-flex items-center rounded-full bg-white/[0.04] border border-white/[0.06] px-2 py-0.5 text-xs text-slate-300 mr-1">{s}</span>
                 ))}
               </p>
@@ -304,7 +304,7 @@ export function DiscoverSourcesControls({
                         <input type="hidden" name="source" value={source} />
                         <input type="hidden" name="mode" value="prefer" />
                         <button type="submit" className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2 py-1 text-[10px] text-slate-500 transition hover:text-slate-300 hover:border-white/15 hover:bg-white/[0.05]">
-                          Pin ↑
+                          置顶
                         </button>
                       </form>
                       {f && (
@@ -333,8 +333,8 @@ export function AccountSecurityControls() {
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-lg font-semibold text-white">Account & Security</h3>
-        <p className="text-sm text-slate-400 mt-1">会话与设备安全管理</p>
+        <h3 className="text-lg font-semibold text-white">账号与安全</h3>
+        <p className="text-sm text-slate-400 mt-1">如果你想让别的设备重新登录，这里可以一键清掉它们的会话。</p>
       </div>
       <form action={formAction} className={sectionCard}>
         <p className="text-sm font-medium text-slate-200 mb-2">会话管理</p>
@@ -409,8 +409,8 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-lg font-semibold text-white">Cloud Storage</h3>
-        <p className="text-sm text-slate-400 mt-1">云存储账号绑定</p>
+        <h3 className="text-lg font-semibold text-white">云存储</h3>
+        <p className="text-sm text-slate-400 mt-1">绑定你要用的存储账号，并决定普通内容默认发到哪里。</p>
       </div>
 
       <div className={sectionCard + " space-y-5"}>
@@ -420,7 +420,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
           <h4 className="text-sm font-medium text-white mb-3">百度网盘</h4>
 
           {loading ? (
-            <p className="text-xs text-slate-500">Loading...</p>
+            <p className="text-xs text-slate-500">正在读取绑定状态...</p>
           ) : baiduAccount && baiduAccount.isActive ? (
             <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-3">
               <div className="flex items-center gap-3">
@@ -429,7 +429,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-200">{baiduAccount.userName ?? "百度网盘"}</p>
-                  <p className="text-xs text-emerald-400">Connected</p>
+                  <p className="text-xs text-emerald-400">已连接</p>
                 </div>
                 {baiduAccount.storageCapacity && (
                   <div className="ml-auto text-right">
@@ -448,15 +448,15 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                 <button
                   onClick={async () => {
                     const res = await testProviderConnectionAction();
-                    if (res.ok && res.data.connected) setAuthMsg("Connected: " + (res.data.userName ?? ""));
-                    else setAuthMsg("Connection failed — token may be expired");
+                    if (res.ok && res.data.connected) setAuthMsg("连接正常：" + (res.data.userName ?? ""));
+                    else setAuthMsg("连接失败，授权可能已经过期");
                     setTimeout(() => setAuthMsg(""), 4000);
                     const accs = await fetchProviderAccountsAction();
                     if (accs.ok) setAccounts(accs.data);
                   }}
                   className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
                 >
-                  Test Connection
+                  检查连接
                 </button>
                 <button
                   onClick={async () => {
@@ -468,17 +468,17 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                   }}
                   className="rounded-lg border border-rose-500/30 bg-rose-500/[0.06] px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/[0.12]"
                 >
-                  Unbind
+                  解绑
                 </button>
               </div>
               {baiduAccount.tokenExpired && (
-                <p className="text-xs text-amber-400">Token expired. Re-authorize to continue.</p>
+                <p className="text-xs text-amber-400">授权已经过期，需要重新绑定后才能继续上传。</p>
               )}
               {authMsg && <p className="text-xs text-slate-400">{authMsg}</p>}
             </div>
           ) : authStep === "idle" ? (
             <div>
-              <p className="text-xs text-slate-500 mb-3">Bind your Baidu Netdisk account for cloud uploads</p>
+              <p className="text-xs text-slate-500 mb-3">先把百度网盘绑定进来，之后普通内容就可以直接走这个账号。</p>
               <button
                 onClick={async () => {
                   setLoading(true);
@@ -487,21 +487,21 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                     if (res.ok) {
                       setAuthData(res.data);
                       setAuthStep("qr");
-                      setAuthMsg("Scan the QR code with Baidu App, or visit: " + res.data.verificationUrl);
+                      setAuthMsg("请用百度 App 扫码，或者手动打开：" + res.data.verificationUrl);
                     } else {
                       setAuthStep("error");
-                      setAuthMsg("Failed: " + res.message);
+                      setAuthMsg("绑定失败：" + res.message);
                     }
                   } catch (err) {
                     setAuthStep("error");
-                    setAuthMsg("Failed: " + (err instanceof Error ? err.message : "Unknown"));
+                    setAuthMsg("绑定失败：" + (err instanceof Error ? err.message : "未知错误"));
                   }
                   setLoading(false);
                 }}
                 disabled={loading}
                 className={btnPrimary}
               >
-                {loading ? "Connecting..." : "Bind Baidu Netdisk"}
+                {loading ? "正在连接..." : "绑定百度网盘"}
               </button>
               {authMsg && <p className="text-xs text-slate-400 mt-2">{authMsg}</p>}
             </div>
@@ -509,9 +509,9 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
             <div className="space-y-3">
               <img src={authData.qrcodeUrl} alt="Scan to authorize" className="w-48 h-48 rounded-xl border border-white/10 mx-auto" />
               <p className="text-xs text-slate-400 text-center">
-                Scan with Baidu App, or enter code: <span className="text-slate-200 font-mono">{authData.userCode}</span>
+                用百度 App 扫码，或者输入验证码：<span className="text-slate-200 font-mono">{authData.userCode}</span>
               </p>
-              <p className="text-xs text-slate-500 text-center">Expires in {Math.floor(authData.expiresIn / 60)} min</p>
+              <p className="text-xs text-slate-500 text-center">{`二维码大约 ${Math.floor(authData.expiresIn / 60)} 分钟后过期`}</p>
               <button
                 onClick={async () => {
                   setAuthStep("polling");
@@ -521,14 +521,14 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                       if (res.ok) {
                         if (res.data.status === "success") {
                           setAuthStep("done");
-                          setAuthMsg("Bound successfully!");
+                          setAuthMsg("绑定成功");
                           const accs = await fetchProviderAccountsAction();
                           if (accs.ok) setAccounts(accs.data);
                           return;
                         }
                         if (res.data.status === "expired") {
                           setAuthStep("error");
-                          setAuthMsg("QR code expired. Try again.");
+                          setAuthMsg("二维码已经过期，请重新开始绑定。");
                           return;
                         }
                       }
@@ -539,26 +539,26 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                 }}
                 className={btnPrimary}
               >
-                Check status
+                我已经扫过码了
               </button>
               <button
                 onClick={() => { setAuthStep("idle"); setAuthData(null); setAuthMsg(""); }}
                 className="text-xs text-slate-500 hover:text-slate-300"
               >
-                Cancel
+                取消
               </button>
               {authMsg && <p className="text-xs text-slate-400 text-center">{authMsg}</p>}
             </div>
           ) : authStep === "polling" ? (
             <div className="text-center py-6 space-y-2">
               <div className="inline-block h-8 w-8 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin" />
-              <p className="text-xs text-slate-400">Waiting for scan on phone...</p>
+              <p className="text-xs text-slate-400">正在等待手机端确认...</p>
             </div>
           ) : (
             <div>
               <p className="text-xs text-rose-400 mb-2">{authMsg}</p>
               <button onClick={() => { setAuthStep("idle"); setAuthMsg(""); }} className="btn-secondary px-3 py-1.5 text-xs">
-                Try again
+                再试一次
               </button>
             </div>
           )}
@@ -568,9 +568,9 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
 
         {/* Upload lane config */}
         <div>
-          <h4 className="text-sm font-medium text-white mb-3">Upload lane settings</h4>
+          <h4 className="text-sm font-medium text-white mb-3">上传去向</h4>
           <div className="flex flex-wrap gap-3 mb-4">
-            <span className="text-xs text-slate-500 w-full">Default normal target provider:</span>
+            <span className="text-xs text-slate-500 w-full">普通内容默认发到哪里：</span>
             {(["quark", "baidu"] as const).map((p) => (
               <label key={p} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm cursor-pointer transition-all ${
                 defaultNormal === p
@@ -590,7 +590,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap mb-4">
-            <span className="text-xs text-slate-500">NSFW lane provider:</span>
+            <span className="text-xs text-slate-500">NSFW 内容单独去向：</span>
             <select
               value={nsfwProvider}
               onChange={(e) => setNsfwProvider(e.target.value)}
@@ -609,12 +609,12 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
             }}
             className="flex items-center gap-3"
           >
-            <button type="submit" className={btnPrimary}>Save Lane Config</button>
+            <button type="submit" className={btnPrimary}>保存上传去向</button>
           </form>
         </div>
 
         <p className="text-[11px] text-slate-500">
-          Classification: {config.classificationPolicy} &middot; Lane: normal={defaultNormal} / nsfw={nsfwProvider || "none"}
+          {`当前普通内容默认走 ${defaultNormal}，NSFW 单独去向为 ${nsfwProvider || "未设置"}`}
         </p>
       </div>
     </section>

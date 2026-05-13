@@ -24,7 +24,7 @@ export default async function AlbumTrashPage({
           <Link href="/album" className="focus-ring rounded-full border border-white/12 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/[0.06]">返回相册</Link>
           <span className="rounded-full bg-white/[0.06] px-4 py-2 text-sm text-slate-300">待恢复 {meta.total} 项</span>
         </div>
-        <p className="text-sm text-slate-400">这里继续承接 `restore / purge` 相关 API 流程</p>
+        <p className="text-sm text-slate-400">想找回误删的素材，就先从这里恢复；确定不要了，再永久删除。</p>
       </div>
       {items.length === 0 ? (
         <EmptyState message="回收站为空" />

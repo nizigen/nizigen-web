@@ -5,7 +5,7 @@ import { useAutoSaveField } from "@/hooks/useAutoSaveField";
 import { patchMineSharePolicy } from "@/modules/mine/api/mine-api";
 import { useMineSectionStateReporter } from "@/components/mine/MinePageShell";
 
-const SECTION_OPTIONS = ["hero", "persona", "external", "favorites", "scope"] as const;
+const SECTION_OPTIONS = ["hero", "persona", "favorites", "scope"] as const;
 
 type ShareSection = (typeof SECTION_OPTIONS)[number];
 
@@ -79,25 +79,33 @@ export function MineSharePolicyPanel({ enabled, publicSections }: { enabled: boo
   };
 
   return (
-    <section className="surface-base rounded-card p-4">
-      <h3 className="text-sm font-semibold text-slate-300">Share Policy</h3>
-      <label className="mt-3 flex items-center gap-2 text-sm text-slate-300">
+    <section className="surface-base rounded-[30px] p-5 md:p-6">
+      <div className="max-w-xl">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">对外展示与同步</p>
+        <h3 className="mt-2 text-xl font-semibold text-white">公开设置</h3>
+      </div>
+
+      <label className="mt-5 flex min-h-12 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-sm text-slate-200">
         <input type="checkbox" checked={field.value.enabled} onChange={toggleEnabled} onBlur={field.flush} />
-        启用公开页
+        启用公开资料页
       </label>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
         {SECTION_OPTIONS.map((section) => (
-          <label key={section} className="flex items-center gap-2 rounded border border-white/10 px-2 py-1.5 text-xs text-slate-400">
+          <label key={section} className="flex min-h-12 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-sm text-slate-300">
             <input
               type="checkbox"
               checked={field.value.publicSections.includes(section)}
               onChange={() => toggleSection(section)}
               onBlur={field.flush}
             />
-            {section}
+            {section === "hero" ? "身份资料" : section === "persona" ? "身份标签" : section === "favorites" ? "偏好信息" : "内容范围"}
           </label>
         ))}
+      </div>
+
+      <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm leading-6 text-slate-400">
+        <p className="text-slate-200">朋友圈头像、昵称和公开资料会一起跟着这里更新。</p>
       </div>
 
       {field.state !== "idle" && (
@@ -105,7 +113,7 @@ export function MineSharePolicyPanel({ enabled, publicSections }: { enabled: boo
           {field.state === "saving" && "保存中..."}
           {field.state === "retrying" && "重试中..."}
           {field.state === "saved" && "已保存"}
-          {field.state === "dirty" && "未保存"}
+          {field.state === "dirty" && "还没写入"}
           {field.state === "error" && (field.errorMessage ?? "保存失败")}
         </p>
       )}

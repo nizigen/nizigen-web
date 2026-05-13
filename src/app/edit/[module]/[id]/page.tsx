@@ -9,9 +9,9 @@ export default async function EditPage({
 
   return (
     <PageFallback
-      title={`编辑 / ${module} / ${id}`}
-      subtitle="编辑页（支持取消与脏状态提示）"
-      emptyDescription="编辑上下文加载失败，请返回详情页重试。"
+      title={`修改这条 ${module} 记录`}
+      subtitle="当前版本把常用修改入口收进了详情页。"
+      emptyDescription={`这条记录的常用修改动作已经放到详情页里了。回到详情页后，可以直接更新进度、评分和感想，不需要再进入独立编辑页。`}
     />
   );
 }

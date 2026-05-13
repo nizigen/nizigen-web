@@ -72,11 +72,15 @@ export function MineFavoritesBoard({ characters, ips, genres }: Props) {
   };
 
   return (
-    <section className="surface-base rounded-card p-4">
-      <h3 className="text-sm font-semibold text-slate-300">Favorites</h3>
-      <div className="mt-3 space-y-3">
+    <section className="surface-base rounded-[30px] p-5 md:p-6">
+      <div className="max-w-xl">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">偏好信息</p>
+        <h3 className="mt-2 text-xl font-semibold text-white">我偏爱的内容</h3>
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-3">
         <label className="block">
-          <span className="text-[10px] uppercase tracking-wider text-slate-500">Characters</span>
+          <span className="text-[11px] uppercase tracking-[0.24em] text-slate-500">喜欢的角色</span>
           <input
             value={charactersText}
             onChange={(event) => {
@@ -85,12 +89,12 @@ export function MineFavoritesBoard({ characters, ips, genres }: Props) {
               updateDraft(next, ipsText, genresText);
             }}
             onBlur={field.flush}
-            className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/25"
+            className="mt-2 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-200 outline-none focus:border-white/25"
             placeholder="逗号分隔的角色名"
           />
         </label>
         <label className="block">
-          <span className="text-[10px] uppercase tracking-wider text-slate-500">IPs</span>
+          <span className="text-[11px] uppercase tracking-[0.24em] text-slate-500">喜欢的作品 / IP</span>
           <input
             value={ipsText}
             onChange={(event) => {
@@ -99,12 +103,12 @@ export function MineFavoritesBoard({ characters, ips, genres }: Props) {
               updateDraft(charactersText, next, genresText);
             }}
             onBlur={field.flush}
-            className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/25"
+            className="mt-2 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-200 outline-none focus:border-white/25"
             placeholder="逗号分隔的作品名"
           />
         </label>
         <label className="block">
-          <span className="text-[10px] uppercase tracking-wider text-slate-500">Genres</span>
+          <span className="text-[11px] uppercase tracking-[0.24em] text-slate-500">喜欢的类型 / 风格</span>
           <input
             value={genresText}
             onChange={(event) => {
@@ -113,7 +117,7 @@ export function MineFavoritesBoard({ characters, ips, genres }: Props) {
               updateDraft(charactersText, ipsText, next);
             }}
             onBlur={field.flush}
-            className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/25"
+            className="mt-2 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-200 outline-none focus:border-white/25"
             placeholder="逗号分隔的风格标签"
           />
         </label>
@@ -123,7 +127,7 @@ export function MineFavoritesBoard({ characters, ips, genres }: Props) {
           {field.state === "saving" && "保存中..."}
           {field.state === "retrying" && "重试中..."}
           {field.state === "saved" && "已保存"}
-          {field.state === "dirty" && "未保存"}
+          {field.state === "dirty" && "还没写入"}
           {field.state === "error" && (field.errorMessage ?? "保存失败")}
         </p>
       )}

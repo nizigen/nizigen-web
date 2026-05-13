@@ -26,17 +26,25 @@ function formatError(error: unknown): string {
 
 export async function submitCreateCirclePostAction(_prev: CircleFormState, formData: FormData): Promise<CircleFormState> {
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return ok("当前离线，这条动态还没有真正发出去。");
   }
 
   try {
-    const contentText = typeof formData.get("contentText") === "string" ? String(formData.get("contentText")) : "";
+    const contentText = typeof formData.get("contentText") === "string" ? String(formData.get("contentText")).trim() : "";
+    const assetIds = formData
+      .getAll("assetIds")
+      .map((value) => (typeof value === "string" ? value : ""))
+      .filter(Boolean);
+    if (!contentText && assetIds.length === 0) {
+      return fail("请先输入内容或选择至少一张图片");
+    }
     await createCirclePost({
-      contentText: contentText || `自动发布于 ${new Date().toLocaleString("zh-CN", { hour12: false })}`,
+      contentText: contentText || undefined,
       mood: "calm",
-      tags: ["phase5", "form"],
-      media: [{ mode: "upload", tempUploadKey: "https://placehold.co/320x200", mimeType: "image/jpeg" }],
-      boundItem: { module: "anime", itemId: "11111111-1111-4111-8111-111111111111", title: "地狱乐 第二季" }
+      media: assetIds.map((assetId) => ({
+        mode: "album_ref" as const,
+        assetId
+      }))
     });
     revalidatePath("/circle");
     return ok("帖子已创建");
@@ -47,7 +55,7 @@ export async function submitCreateCirclePostAction(_prev: CircleFormState, formD
 
 export async function submitDeleteCirclePostAction(_prev: CircleFormState, formData: FormData): Promise<CircleFormState> {
   if (!shouldUseBackendMainPath()) {
-    return ok("mock 模式：未写入后端");
+    return ok("当前离线，这次删除还没有真正写进去。");
   }
 
   try {
