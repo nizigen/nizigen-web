@@ -1,9 +1,9 @@
-import { IsIn, IsNotEmpty, IsObject, IsString } from "class-validator";
+import { IsEnum, IsNotEmpty, IsObject, IsString } from "class-validator";
+import { ModuleType } from "@prisma/client";
 
 export class DiscoverImportDto {
-  @IsString()
-  @IsIn(["anime", "comic", "novel", "game", "goods"])
-  module!: "anime" | "comic" | "novel" | "game" | "goods";
+  @IsEnum(ModuleType, { message: "INVALID_MODULE" })
+  module!: ModuleType;
 
   @IsString()
   @IsNotEmpty()
