@@ -9,7 +9,7 @@ cli({
   domain: '127.0.0.1:4000',
   strategy: Strategy.LOCAL,
   browser: false,
-  args: [{'name':'module','positional':true,'required':true,'help':'Module: anime | manga | game ...','choices':['anime','comic','novel','game','goods','circle']},{'name':'itemId','positional':false,'required':false,'help':'Optional item id within module'},{'name':'limit','positional':false,'required':false,'default':'50','help':'Page size'}],
+  args: [{'name':'module','positional':true,'required':true,'help':'Module: anime | manga | game ...','choices':['anime','comic','novel','game','goods','vn','circle']},{'name':'itemId','positional':false,'required':false,'help':'Optional item id within module'},{'name':'limit','positional':false,'required':false,'default':'50','help':'Page size'}],
   columns: ['id','kind','itemId','storageKey','createdAt'],
   func: async (args) => {
     const q = new URLSearchParams();

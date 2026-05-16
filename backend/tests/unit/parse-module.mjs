@@ -10,7 +10,7 @@ const meta = { type: "param", data: "module" };
 
 test("ParseModulePipe accepts every ModuleType value", () => {
   const pipe = new ParseModulePipe();
-  for (const v of ["anime", "comic", "novel", "game", "goods", "circle"]) {
+  for (const v of ["anime", "comic", "novel", "game", "goods", "vn", "circle"]) {
     assert.equal(pipe.transform(v, meta), v);
   }
 });
@@ -28,9 +28,9 @@ test("ParseModulePipe rejects non-string input", () => {
   assert.throws(() => pipe.transform(undefined, meta), (e) => e.status === 400);
 });
 
-test("ParseContentModulePipe accepts anime/comic/novel/game/goods", () => {
+test("ParseContentModulePipe accepts anime/comic/novel/game/goods/vn", () => {
   const pipe = new ParseContentModulePipe();
-  for (const v of ["anime", "comic", "novel", "game", "goods"]) {
+  for (const v of ["anime", "comic", "novel", "game", "goods", "vn"]) {
     assert.equal(pipe.transform(v, meta), v);
   }
 });

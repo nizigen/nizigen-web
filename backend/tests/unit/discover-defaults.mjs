@@ -8,5 +8,5 @@ test("defaultSourceForModule resolves every supported content module", () => {
   assert.equal(defaultSourceForModule("novel"), "bangumi");
   assert.equal(defaultSourceForModule("game"), "steam");
   assert.equal(defaultSourceForModule("goods"), "image-search");
-  // vn case is added in C3 alongside the schema migration.
+  assert.equal(defaultSourceForModule("vn"), "vndb");
 });

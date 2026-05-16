@@ -44,8 +44,8 @@ export class CreateAlbumAssetDto {
   sourceType?: string;
 
   @IsOptional()
-  @IsIn(["anime", "comic", "novel", "game", "goods", "circle"])
-  module?: "anime" | "comic" | "novel" | "game" | "goods" | "circle";
+  @IsIn(["anime", "comic", "novel", "game", "goods", "vn", "circle"])
+  module?: "anime" | "comic" | "novel" | "game" | "goods" | "vn" | "circle";
 
   @IsOptional()
   @IsUUID()
@@ -67,7 +67,7 @@ export class CreateAlbumFolderDto {
 
   @IsOptional()
   @IsString()
-  module?: "anime" | "comic" | "novel" | "game" | "goods" | "circle";
+  module?: "anime" | "comic" | "novel" | "game" | "goods" | "vn" | "circle";
 
   @IsOptional()
   @IsString()
@@ -85,7 +85,7 @@ export class CreateAlbumReferenceDto {
 
   @IsOptional()
   @IsString()
-  module?: "anime" | "comic" | "novel" | "game" | "goods" | "circle";
+  module?: "anime" | "comic" | "novel" | "game" | "goods" | "vn" | "circle";
 
   @IsOptional()
   @IsString()

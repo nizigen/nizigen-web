@@ -9,7 +9,7 @@ cli({
   domain: '127.0.0.1:4000',
   strategy: Strategy.LOCAL,
   browser: false,
-  args: [{'name':'module','positional':true,'required':true,'help':'Module key','choices':['anime','comic','novel','game','goods','circle']},{'name':'id','positional':true,'required':true,'help':'Item id'},{'name':'data','positional':false,'required':true,'help':'JSON body (e.g. {\'progress\':12})'}],
+  args: [{'name':'module','positional':true,'required':true,'help':'Module key','choices':['anime','comic','novel','game','goods','vn','circle']},{'name':'id','positional':true,'required':true,'help':'Item id'},{'name':'data','positional':false,'required':true,'help':'JSON body (e.g. {\'progress\':12})'}],
   columns: ['module','id','status'],
   func: async (args) => {
     const payload = parseJsonArg(args.data, 'data') ?? {};

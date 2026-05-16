@@ -68,6 +68,8 @@ export function defaultSourceForModule(module: ModuleType): string {
       return "steam";
     case "goods":
       return "image-search";
+    case "vn":
+      return "vndb";
     case "circle":
       // circle isn't a discoverable content module; service-layer guards reject
       // it before this function is consulted. Return a safe stub source.

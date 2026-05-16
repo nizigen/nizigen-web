@@ -9,7 +9,7 @@ cli({
   domain: '127.0.0.1:4000',
   strategy: Strategy.LOCAL,
   browser: false,
-  args: [{'name':'module','positional':true,'required':true,'help':'Module key','choices':['anime','comic','novel','game','goods','circle']},{'name':'id','positional':true,'required':true,'help':'Item id'},{'name':'favorite','positional':false,'required':true,'help':'true | false'}],
+  args: [{'name':'module','positional':true,'required':true,'help':'Module key','choices':['anime','comic','novel','game','goods','vn','circle']},{'name':'id','positional':true,'required':true,'help':'Item id'},{'name':'favorite','positional':false,'required':true,'help':'true | false'}],
   columns: ['module','id','favorite','status'],
   func: async (args) => {
     const fav = String(args.favorite).toLowerCase() === 'true';
