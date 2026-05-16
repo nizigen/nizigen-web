@@ -9,7 +9,7 @@ cli({
   domain: '127.0.0.1:4000',
   strategy: Strategy.LOCAL,
   browser: false,
-  args: [{'name':'module','positional':true,'required':true,'help':'e.g. anime | manga | game | book ...'}],
+  args: [{'name':'module','positional':true,'required':true,'help':'e.g. anime | manga | game | book ...','choices':['anime','comic','novel','game','goods','circle']}],
   columns: ['id','title','status','updatedAt'],
   func: async (args) => {
     const data = await api('GET', `library/${args.module}`);
