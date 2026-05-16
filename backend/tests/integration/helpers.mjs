@@ -3,7 +3,8 @@ import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PrismaClient } from '@prisma/client';
 
-export const BASE = 'http://127.0.0.1:4000/api/v1';
+export const PORT = Number(process.env.PORT) || 4000;
+export const BASE = process.env.NIZIGEN_TEST_BASE || `http://127.0.0.1:${PORT}/api/v1`;
 export const OWNER_ALICE = '6384e2b2-184b-4bf5-aecc-f10ca7a6563c';
 export const prisma = new PrismaClient();
 

@@ -10,6 +10,7 @@ import { runAlbumScenario } from './tests/integration/album.mjs';
 import { runCircleScenario } from './tests/integration/circle.mjs';
 import { runDiscoverScenario } from './tests/integration/discover.mjs';
 import { runAppCoreScenario } from './tests/integration/app-core.mjs';
+import { runValidationScenario } from './tests/integration/validation.mjs';
 
 async function run() {
   const server = startServer();
@@ -22,6 +23,7 @@ async function run() {
 
     const suffix = Date.now();
 
+    await runValidationScenario({ req });
     await runAlbumScenario({ req, suffix });
     await runCircleScenario({ req, prisma, suffix });
     const { importedItemId } = await runDiscoverScenario({ req, prisma, suffix });
