@@ -21,7 +21,10 @@
     "test:backend:integration": "npm --prefix backend run test:integration",
     "test:backend:contract": "npm --prefix backend run test:contract",
     "verify:frontend": "npm run typecheck:frontend && npm run test:frontend",
-    "verify:backend": "npm run typecheck:backend && npm run test:backend:unit && npm run test:backend:integration && npm run test:backend:contract"
+    "verify:backend": "npm run typecheck:backend && npm run test:backend:unit && npm run test:backend:integration && npm run test:backend:contract",
+    "opencli:install": "node scripts/opencli/install.js",
+    "opencli:link": "node scripts/opencli/install.js --link",
+    "opencli:list": "opencli list"
   },
   "dependencies": {
     "@fontsource/noto-sans-sc": "^5.2.9",
