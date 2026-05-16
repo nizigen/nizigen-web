@@ -12,7 +12,7 @@ scripts/opencli/
 ├─ README.md           ← this file
 ├─ install.js          ← syncs adapter into ~/.opencli/clis/nizigen/
 ├─ api.sh / api.cmd    ← thin wrapper that injects env defaults
-└─ clis/nizigen/       ← source of truth for all 43 adapter commands
+└─ clis/nizigen/       ← source of truth for all 44 adapter commands
    ├─ _lib.js          ← shared HTTP helper (proxy-safe localhost calls)
    ├─ health.js
    ├─ dashboard.js
@@ -101,7 +101,11 @@ NIZIGEN_USER_ID=test_user_b ./scripts/opencli/api.sh dashboard
 
 ## Command reference
 
-All 43 commands are LOCAL (strategy `local`, `browser: false`). All write
+> **Valid modules**: every `<module>` argument is one of `anime | comic | novel | game | goods | circle`.
+> The backend stores `comic` (not `manga`); UI labels can localize freely to "漫画 / Manga / Comic".
+> `circle` is a timeline module — accepted by `album-system` for the album↔circle-post linkage but rejected by `library`, `discover`, `discover-import`, `discover-imported`, and `detail`.
+
+All 44 commands are LOCAL (strategy `local`, `browser: false`). All write
 commands accept a `--data '<json>'` field for an arbitrary JSON payload
 override when the typed positional arguments aren't enough.
 
@@ -207,11 +211,35 @@ opencli nizigen library anime -f json
 |--------------------------------------------------------------------|--------|--------------------------------------------|
 | `nizigen discover <module> [--q] [--source]`                       | GET    | `/api/v1/discover/:module`                 |
 | `nizigen discover-imported <module> --source <s> --sourceItemId <i>` | GET  | `/api/v1/discover/:module/imported-item`   |
+| `nizigen discover-import <module> <source> <sourceItemId> --payload <json>` | POST | `/api/v1/discover/import`              |
 
 ```bash
 opencli nizigen discover anime --q "Steins;Gate" --source bangumi
 opencli nizigen discover-imported anime --source bangumi --sourceItemId 9912
+opencli nizigen discover-import anime bangumi 10380 --payload '{"title":"Steins;Gate","coverUrl":"https://..."}'
 ```
+
+**Full import workflow** (end-to-end recipe):
+
+1. **Search** — get a candidate `sourceItemId`:
+   ```bash
+   opencli nizigen discover anime --q "Steins;Gate" --source bangumi -f json
+   ```
+2. **Check** — confirm it's not already imported (`importedItemId: null`):
+   ```bash
+   opencli nizigen discover-imported anime --source bangumi --sourceItemId 10380 -f json
+   ```
+3. **Import** — POST the payload:
+   ```bash
+   opencli nizigen discover-import anime bangumi 10380 --payload '{"title":"Steins;Gate"}' -f json
+   # → returns importedItemId + importRecordId
+   ```
+4. **Verify** — the new item shows up in your library:
+   ```bash
+   opencli nizigen library anime -f json
+   ```
+
+A duplicate `discover-import` of the same `(module, source, sourceItemId)` returns `HTTP_409 / DISCOVER_IMPORT_DUPLICATE` — this is intentional. Importing `circle` is rejected at the CLI layer (no HTTP roundtrip) — circle is a timeline-only module.
 
 ### Album
 
