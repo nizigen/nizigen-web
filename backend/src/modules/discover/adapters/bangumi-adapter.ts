@@ -50,6 +50,20 @@ function mapModuleToBangumiType(module: ModuleType): number {
   }
 }
 
+// Bangumi type=1 ("Book") spans both manga and novel. Use the per-subject
+// `platform` field to keep `discover/comic` and `discover/novel` disjoint.
+// null means no platform constraint (anime / game / etc.).
+function mapModuleToBangumiPlatforms(module: ModuleType): string[] | null {
+  switch (module) {
+    case "comic":
+      return ["漫画"];
+    case "novel":
+      return ["小说", "轻小说"];
+    default:
+      return null;
+  }
+}
+
 function getBangumiBaseUrl(): string {
   return process.env.BANGUMI_API_BASE_URL?.trim() || "https://api.bgm.tv";
 }
@@ -95,11 +109,21 @@ function matchesBangumiFilters(subject: NonNullable<BangumiSearchResponse["data"
   const tag = input.tag?.trim();
   const year = input.year?.trim();
   const form = input.form?.trim();
+  const allowedPlatforms = mapModuleToBangumiPlatforms(input.module);
+  const platform = subject.platform?.trim();
 
+  // module-derived platform gate — keeps comic ≠ novel even though both are
+  // Bangumi type=1. If the user passes an explicit `form` filter, that takes
+  // precedence over the module-derived list.
+  if (!form && allowedPlatforms) {
+    if (!platform || !allowedPlatforms.includes(platform)) {
+      return false;
+    }
+  }
   if (year && !subject.date?.startsWith(`${year}-`)) {
     return false;
   }
-  if (form && subject.platform?.trim() !== form) {
+  if (form && platform !== form) {
     return false;
   }
   if (tag) {
@@ -124,8 +148,8 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
     const type = mapModuleToBangumiType(input.module);
     const tag = input.tag?.trim();
     const year = input.year?.trim();
-    const form = input.form?.trim();
     const sort = normalizeBangumiSort(input.sort);
+    const platformAllowList = mapModuleToBangumiPlatforms(input.module);
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), getBangumiTimeoutMs());
@@ -176,7 +200,8 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
         sort,
         filter: {
           type: [type],
-          nsfw: true
+          nsfw: true,
+          ...(platformAllowList ? { platform: platformAllowList } : {})
         },
         offset,
         limit: pageSize
