@@ -63,10 +63,15 @@ export function defaultSourceForModule(module: ModuleType): string {
     case "anime":
     case "comic":
     case "novel":
-    case "goods":
       return "bangumi";
     case "game":
       return "steam";
+    case "goods":
+      return "image-search";
+    case "circle":
+      // circle isn't a discoverable content module; service-layer guards reject
+      // it before this function is consulted. Return a safe stub source.
+      return "image-search";
     default:
       return "bangumi";
   }
