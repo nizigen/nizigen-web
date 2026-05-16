@@ -32,5 +32,44 @@ export async function runValidationScenario({ req }) {
     throw new Error(`Expected 400 for bad-body discover-import, got ${importBad.status} ${importBad.text}`);
   }
 
-  log("[OK] validation scenario: invalid :module returns 400 across library/discover/album-system/detail and import body");
+  // "circle" — rejected by Library / Discover / Detail (content-only) but accepted by Album.
+  const circleRejected = [
+    "/library/circle",
+    "/discover/circle",
+    "/discover/circle/imported-item?source=bangumi&sourceItemId=1",
+    "/detail/circle/some-id"
+  ];
+  for (const path of circleRejected) {
+    const res = await req(path, { userId: "alice" });
+    if (res.status !== 400) {
+      throw new Error(`Expected 400 for circle on ${path}, got ${res.status} ${res.text}`);
+    }
+    const blob = (res.json?.error?.code ?? "") + " " + (res.json?.error?.message ?? "");
+    if (!/UNSUPPORTED_MODULE_FOR_DISCOVERY/.test(blob)) {
+      throw new Error(`Expected UNSUPPORTED_MODULE_FOR_DISCOVERY on ${path}, got "${blob}"`);
+    }
+  }
+
+  // POST /discover/import with module=circle must also 400.
+  const circleImport = await req("/discover/import", {
+    method: "POST",
+    userId: "alice",
+    body: { module: "circle", source: "bangumi", sourceItemId: "x", payload: { title: "y" } }
+  });
+  if (circleImport.status !== 400) {
+    throw new Error(`Expected 400 for circle discover-import, got ${circleImport.status} ${circleImport.text}`);
+  }
+  const cblob =
+    (circleImport.json?.error?.code ?? "") + " " + (circleImport.json?.error?.message ?? "");
+  if (!/UNSUPPORTED_MODULE_FOR_DISCOVERY/.test(cblob)) {
+    throw new Error(`Expected UNSUPPORTED_MODULE_FOR_DISCOVERY on import body, got "${cblob}"`);
+  }
+
+  // Album-system MUST still accept circle (album↔post FK linkage).
+  const albumCircle = await req("/album/assets/system/circle", { userId: "alice" });
+  if (albumCircle.status !== 200) {
+    throw new Error(`Expected 200 for /album/assets/system/circle, got ${albumCircle.status} ${albumCircle.text}`);
+  }
+
+  log("[OK] validation scenario: invalid :module → 400; circle rejected by Library/Discover/Detail/Import; Album/system/circle accepted");
 }

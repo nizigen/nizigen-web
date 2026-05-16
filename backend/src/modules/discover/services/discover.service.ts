@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { AniListAdapter } from "@/modules/discover/adapters/anilist-adapter";
 import { BangumiAdapter } from "@/modules/discover/adapters/bangumi-adapter";
@@ -105,6 +105,11 @@ export class DiscoverService {
   }
 
   async import(ownerUserId: string, dto: DiscoverImportDto) {
+    if (dto.module === ("circle" as ModuleType)) {
+      throw new BadRequestException(
+        'UNSUPPORTED_MODULE_FOR_DISCOVERY: "circle" is a timeline module, not importable content'
+      );
+    }
     const conflict = await this.repo.findImportConflict(ownerUserId, dto.module as ModuleType, dto.source, dto.sourceItemId);
     if (conflict) {
       throw new ConflictException("DISCOVER_IMPORT_DUPLICATE");

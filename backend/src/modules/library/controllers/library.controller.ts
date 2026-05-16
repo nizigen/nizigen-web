@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
-import { ParseModulePipe } from "@/common/pipes/parse-module.pipe";
+import { ParseContentModulePipe } from "@/common/pipes/parse-content-module.pipe";
 import { LibraryQueryDto } from "@/modules/library/dto/library-query.dto";
 import { LibraryService } from "@/modules/library/services/library.service";
 
@@ -12,7 +12,7 @@ export class LibraryController {
   @Get(":module")
   async listByModule(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("module", ParseModulePipe) module: ModuleType,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
     @Query() _query: LibraryQueryDto
   ) {
     return {

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
-import { ParseModulePipe } from "@/common/pipes/parse-module.pipe";
+import { ParseContentModulePipe } from "@/common/pipes/parse-content-module.pipe";
 import {
   CreateDetailMomentDto,
   PatchDetailFavoriteDto,
@@ -17,7 +17,7 @@ export class DetailController {
   @Get(":module/:id")
   async getDetail(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("module", ParseModulePipe) module: ModuleType,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
     @Param("id") id: string
   ) {
     return { data: await this.service.getDetail(user.userId, module, id) };
@@ -26,7 +26,7 @@ export class DetailController {
   @Patch(":module/:id/progress")
   async patchProgress(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("module", ParseModulePipe) module: ModuleType,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
     @Param("id") id: string,
     @Body() dto: PatchDetailProgressDto
   ) {
@@ -36,7 +36,7 @@ export class DetailController {
   @Patch(":module/:id/rating")
   async patchRating(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("module", ParseModulePipe) module: ModuleType,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
     @Param("id") id: string,
     @Body() dto: PatchDetailRatingDto
   ) {
@@ -46,7 +46,7 @@ export class DetailController {
   @Post(":module/:id/moments")
   async createMoment(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("module", ParseModulePipe) module: ModuleType,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
     @Param("id") id: string,
     @Body() dto: CreateDetailMomentDto
   ) {
@@ -56,7 +56,7 @@ export class DetailController {
   @Patch(":module/:id/favorite")
   async patchFavorite(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("module", ParseModulePipe) module: ModuleType,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
     @Param("id") id: string,
     @Body() dto: PatchDetailFavoriteDto
   ) {
