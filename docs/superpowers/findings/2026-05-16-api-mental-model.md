@@ -52,7 +52,8 @@ Net: opening any Discover module tab in the UI now always sees ≥1 row, regardl
 
 ## Locked design decisions
 
-- `ModuleType` is **closed**: `anime | comic | novel | game | goods | vn | circle`. New content types require a migration plus an audit of every hardcoded `IsIn`/literal-union list (see commit `feat(module-type): add vn to enum, wire VNDB as default source` for the full list).
+- `ModuleType` is **closed**: `anime | comic | novel | game | goods | circle`. New content types require a migration plus an audit of every hardcoded `IsIn`/literal-union list (see commit `feat(module-type): add vn to enum, wire VNDB as default source` and the follow-up `feat(module-type): fold vn into novel + VNDB as opt-in source` for the full list).
+- Visual novels are **part of `novel`**, not a separate module. The Discover UI surfaces them by passing `--source vndb` (`opencli nizigen discover novel --source vndb` → routes to the VNDB adapter). Default source for `novel` is `bangumi`.
 - `circle` stays in the enum because `album_references.module` / `album_folders.module` / `circle_media.module` can FK to it; but it is **not** a content-discoverable module. Adding any future content surface that needs an enum value must also decide whether to use `ParseModulePipe` (allows circle) or `ParseContentModulePipe` (rejects circle).
 - Empty Discover queries return the image-search stub baseline by design (Policy A). If/when the UI gates the request behind explicit user input, this can be flipped to Policy B (`return []`) by removing the `fallbackTrending` call sites.
 

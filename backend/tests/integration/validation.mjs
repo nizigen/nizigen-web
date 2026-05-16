@@ -73,7 +73,7 @@ export async function runValidationScenario({ req }) {
 
   // Policy A: every supported content module returns ≥1 row when no keyword is given
   // (image-search stub baseline). Avoids the "0 rows on anime, 30 rows on novel" lottery.
-  const baselineModules = ["anime", "comic", "novel", "game", "goods", "vn"];
+  const baselineModules = ["anime", "comic", "novel", "game", "goods"];
   for (const m of baselineModules) {
     const res = await req(`/discover/${m}`, { userId: "alice" });
     if (res.status !== 200) {

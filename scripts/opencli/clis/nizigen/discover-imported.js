@@ -11,7 +11,7 @@ cli({
   browser: false,
   args: [
     { name: 'module', positional: true, required: true,
-      choices: ['anime', 'comic', 'novel', 'game', 'goods', 'vn','circle'],
+      choices: ['anime', 'comic', 'novel', 'game', 'goods','circle'],
       help: 'Module key' },
     { name: 'source', positional: false, required: true, help: 'Source key (bangumi|anilist|steam|...)' },
     { name: 'sourceItemId', positional: false, required: true, help: 'Source item id' }

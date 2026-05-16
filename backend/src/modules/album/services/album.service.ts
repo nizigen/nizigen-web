@@ -143,14 +143,13 @@ export class AlbumService {
 
   async getOverview(ownerUserId: string) {
     const data = await this.repo.getOverviewData(ownerUserId);
-    const systemModules: ModuleType[] = ["anime", "comic", "novel", "game", "goods", "vn", "circle"];
+    const systemModules: ModuleType[] = ["anime", "comic", "novel", "game", "goods", "circle"];
     const moduleLabels: Record<ModuleType, string> = {
       anime: "动画",
       comic: "漫画",
       novel: "小说",
       game: "游戏",
       goods: "周边",
-      vn: "视觉小说",
       circle: "动态"
     };
 

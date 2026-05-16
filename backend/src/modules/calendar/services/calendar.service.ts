@@ -41,7 +41,7 @@ export class CalendarService {
     if (typeof input !== "string") {
       return null;
     }
-    const valid = new Set<ModuleType>(["anime", "comic", "novel", "game", "goods", "vn"]);
+    const valid = new Set<ModuleType>(["anime", "comic", "novel", "game", "goods"]);
     return valid.has(input as ModuleType) ? (input as ModuleType) : null;
   }
 

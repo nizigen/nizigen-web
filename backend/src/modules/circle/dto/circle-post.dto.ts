@@ -49,7 +49,7 @@ export class CreateCirclePostDto {
 
   @IsOptional()
   boundItem?: {
-    module: "anime" | "comic" | "novel" | "game" | "goods" | "vn" | "circle";
+    module: "anime" | "comic" | "novel" | "game" | "goods" | "circle";
     itemId: string;
     title: string;
   };

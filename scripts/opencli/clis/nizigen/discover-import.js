@@ -12,7 +12,7 @@ cli({
   browser: false,
   args: [
     { name: 'module', positional: true, required: true,
-      choices: ['anime', 'comic', 'novel', 'game', 'goods', 'vn'],
+      choices: ['anime', 'comic', 'novel', 'game', 'goods'],
       help: 'Content module (circle is timeline-only and cannot be imported)' },
     { name: 'source', positional: true, required: true,
       help: 'Source key (bangumi|anilist|steam|igdb|vndb|image-search)' },

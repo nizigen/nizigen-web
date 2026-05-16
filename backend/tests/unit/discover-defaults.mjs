@@ -8,5 +8,5 @@ test("defaultSourceForModule resolves every supported content module", () => {
   assert.equal(defaultSourceForModule("novel"), "bangumi");
   assert.equal(defaultSourceForModule("game"), "steam");
   assert.equal(defaultSourceForModule("goods"), "image-search");
-  assert.equal(defaultSourceForModule("vn"), "vndb");
+  // 'novel' defaults to Bangumi; pass --source vndb to discover visual novels.
 });

@@ -13,7 +13,6 @@ enum ModuleType {
   novel
   game
   goods
-  vn
   circle
 }
 

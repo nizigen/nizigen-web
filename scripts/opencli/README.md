@@ -101,9 +101,10 @@ NIZIGEN_USER_ID=test_user_b ./scripts/opencli/api.sh dashboard
 
 ## Command reference
 
-> **Valid modules**: every `<module>` argument is one of `anime | comic | novel | game | goods | vn | circle`.
+> **Valid modules**: every `<module>` argument is one of `anime | comic | novel | game | goods | circle`.
 > The backend stores `comic` (not `manga`); UI labels can localize freely to "漫画 / Manga / Comic".
-> `vn` (visual novel) defaults to the VNDB source. `circle` is a timeline module — accepted by `album-system` for the album↔circle-post linkage but rejected by `library`, `discover`, `discover-import`, `discover-imported`, and `detail`.
+> Visual novels live under `novel` — pass `--source vndb` to `discover novel` / `discover-import novel` to route through the VNDB adapter; default source for `novel` is `bangumi`.
+> `circle` is a timeline module — accepted by `album-system` for the album↔circle-post linkage but rejected by `library`, `discover`, `discover-import`, `discover-imported`, and `detail`.
 
 All 44 commands are LOCAL (strategy `local`, `browser: false`). All write
 commands accept a `--data '<json>'` field for an arbitrary JSON payload
