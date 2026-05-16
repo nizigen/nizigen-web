@@ -71,5 +71,18 @@ export async function runValidationScenario({ req }) {
     throw new Error(`Expected 200 for /album/assets/system/circle, got ${albumCircle.status} ${albumCircle.text}`);
   }
 
-  log("[OK] validation scenario: invalid :module → 400; circle rejected by Library/Discover/Detail/Import; Album/system/circle accepted");
+  // Policy A: every supported content module returns ≥1 row when no keyword is given
+  // (image-search stub baseline). Avoids the "0 rows on anime, 30 rows on novel" lottery.
+  const baselineModules = ["anime", "comic", "novel", "game", "goods", "vn"];
+  for (const m of baselineModules) {
+    const res = await req(`/discover/${m}`, { userId: "alice" });
+    if (res.status !== 200) {
+      throw new Error(`Expected 200 for /discover/${m} (no q), got ${res.status} ${res.text}`);
+    }
+    if (!Array.isArray(res.json?.data) || res.json.data.length < 1) {
+      throw new Error(`Expected ≥1 baseline row for /discover/${m} (no q), got ${JSON.stringify(res.json).slice(0,200)}`);
+    }
+  }
+
+  log("[OK] validation scenario: invalid :module → 400; circle rejected by Library/Discover/Detail/Import; Album/system/circle accepted; every content module returns ≥1 baseline row on empty discover");
 }

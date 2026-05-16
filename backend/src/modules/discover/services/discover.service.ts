@@ -75,7 +75,7 @@ export class DiscoverService {
           this.observability.increment("discover_failures");
         }
         if (shouldForceSourceResults) {
-          return r.hits;
+          return r.hits.length > 0 ? r.hits : this.fallbackTrending(module, keyword);
         }
         if (r.healthy && r.hits.length > 0) {
           return r.hits;
@@ -83,25 +83,48 @@ export class DiscoverService {
       } catch {
         this.observability.increment("discover_failures");
         if (shouldForceSourceResults) {
-          return [];
+          return this.fallbackTrending(module, keyword);
         }
       }
     }
 
     const rows = await this.repo.searchByModule(ownerUserId, module, keyword);
-    return rows.map((row) => ({
-      module: row.module,
-      source: row.source,
-      sourceItemId: row.sourceItemId,
-      title: row.title,
-      subtitle: row.subtitle,
-      coverUrl: row.coverUrl,
-      summary: row.notes,
-      tags: [],
-      score: null,
-      releaseDate: null,
-      meta: row.metadata
-    }));
+    if (rows.length > 0) {
+      return rows.map((row) => ({
+        module: row.module,
+        source: row.source,
+        sourceItemId: row.sourceItemId,
+        title: row.title,
+        subtitle: row.subtitle,
+        coverUrl: row.coverUrl,
+        summary: row.notes,
+        tags: [],
+        score: null,
+        releaseDate: null,
+        meta: row.metadata
+      }));
+    }
+    // Policy A: empty-query gets a consistent trending baseline across modules
+    // so the Discover UI never opens a tab on an empty list.
+    return this.fallbackTrending(module, keyword);
+  }
+
+  private async fallbackTrending(module: ModuleType, keyword?: string) {
+    if (keyword && keyword.trim().length > 0) {
+      return [];
+    }
+    const imageSearch = this.adaptersBySource["image-search"];
+    if (!imageSearch) {
+      return [];
+    }
+    const r = await imageSearch.search({
+      ownerUserId: "",
+      module,
+      q: undefined,
+      page: 1,
+      pageSize: 6
+    });
+    return r.hits;
   }
 
   async import(ownerUserId: string, dto: DiscoverImportDto) {
