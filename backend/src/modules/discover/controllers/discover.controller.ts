@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
+import { ParseModulePipe } from "@/common/pipes/parse-module.pipe";
 import { DiscoverImportDto } from "@/modules/discover/dto/discover-import.dto";
 import { DiscoverQueryDto } from "@/modules/discover/dto/discover-query.dto";
 import { DiscoverService } from "@/modules/discover/services/discover.service";
@@ -12,7 +13,7 @@ export class DiscoverController {
   @Get(":module/imported-item")
   async resolveImportedItem(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("module") module: ModuleType,
+    @Param("module", ParseModulePipe) module: ModuleType,
     @Query("source") source: string,
     @Query("sourceItemId") sourceItemId: string
   ) {
@@ -24,7 +25,7 @@ export class DiscoverController {
   @Get(":module")
   async search(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("module") module: ModuleType,
+    @Param("module", ParseModulePipe) module: ModuleType,
     @Query() query: DiscoverQueryDto
   ) {
     return {

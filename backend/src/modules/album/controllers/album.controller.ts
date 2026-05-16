@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Post, Query } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
+import { ParseModulePipe } from "@/common/pipes/parse-module.pipe";
 import {
   AlbumListQueryDto,
   AlbumSystemQueryDto,
@@ -23,20 +24,20 @@ export class AlbumController {
   @Get("system/:module")
   async listSystemByModule(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("module") module: string,
+    @Param("module", ParseModulePipe) module: ModuleType,
     @Query() query: AlbumSystemQueryDto
   ) {
-    return { data: await this.service.listSystem(user.userId, module as ModuleType, undefined, query) };
+    return { data: await this.service.listSystem(user.userId, module, undefined, query) };
   }
 
   @Get("system/:module/:itemId")
   async listSystemByItem(
     @CurrentUserCtx() user: CurrentUser,
-    @Param("module") module: string,
+    @Param("module", ParseModulePipe) module: ModuleType,
     @Param("itemId") itemId: string,
     @Query() query: AlbumSystemQueryDto
   ) {
-    return { data: await this.service.listSystem(user.userId, module as ModuleType, itemId, query) };
+    return { data: await this.service.listSystem(user.userId, module, itemId, query) };
   }
 
   @Get("folders/:folderId/assets")
