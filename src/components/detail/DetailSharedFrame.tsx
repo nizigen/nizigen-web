@@ -137,35 +137,48 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
         </div>
       </section>
 
-      {/* EPISODES — Bangumi-style numbered grid, watched marked. Anime/Comic/Novel only. */}
+      {/* SUMMARY — Bangumi 简介。仅在拿到 summary 时渲染。 */}
+      {vm.summary ? (
+        <section className="surface-base rounded-card p-4">
+          <h2 className="text-sm font-semibold">简介</h2>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-300/90">{vm.summary}</p>
+        </section>
+      ) : null}
+
+      {/* EPISODES — real data when Bangumi enrichment succeeded; otherwise skeleton. */}
       {(vm.module === "anime" || vm.module === "comic" || vm.module === "novel") ? (
         <section className="surface-base rounded-card p-4">
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-semibold">章节</h2>
             <span className="text-[11px] text-slate-400">
-              {total > 0 ? `已看 ${watched}/${episodeCount}` : `占位 ${episodeCount} 集 · 等接入 Bangumi`}
+              {vm.episodes && vm.episodes.length > 0
+                ? `已看 ${watched}/${vm.totalEpisodes ?? vm.episodes.length}`
+                : total > 0
+                  ? `已看 ${watched}/${total}`
+                  : "等接入 Bangumi"}
             </span>
           </div>
           <div className="mt-3 grid grid-cols-6 gap-1.5 sm:grid-cols-10">
-            {episodes.map((ep) => {
-              const seen = ep <= watched;
+            {(vm.episodes && vm.episodes.length > 0
+              ? vm.episodes.map((e) => ({ key: e.id, sort: e.sort, title: e.title, airdate: e.airdate }))
+              : episodes.map((ep) => ({ key: ep, sort: ep, title: `第 ${ep} ${progressUnit}`, airdate: null }))
+            ).map((row) => {
+              const seen = row.sort <= watched;
               return (
                 <span
-                  key={ep}
+                  key={row.key}
                   className={`grid aspect-square place-items-center rounded-md text-[11px] font-semibold transition ${
-                    seen
-                      ? "bg-rose-500/85 text-white"
-                      : "bg-white/6 text-slate-300 hover:bg-white/10"
+                    seen ? "bg-rose-500/85 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
                   }`}
-                  title={`第 ${ep} ${progressUnit}${seen ? " · 已看" : ""}`}
+                  title={`第 ${row.sort} ${progressUnit} · ${row.title}${row.airdate ? ` · ${row.airdate}` : ""}${seen ? " · 已看" : ""}`}
                 >
-                  {ep}
+                  {row.sort}
                 </span>
               );
             })}
           </div>
           <p className="mt-2 text-[11px] text-slate-500">
-            点笔记里关联章节 → 之后会跳到对应 EP 讨论。(待接入)
+            笔记关联章节 → 在 anchor 里写 episodeNumber,会显示在下面的感想里。
           </p>
         </section>
       ) : null}

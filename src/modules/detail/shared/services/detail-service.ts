@@ -3,6 +3,14 @@ import { ModuleType } from "@/domain/entities/common";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
 import { createDetailMoment, fetchDetailVm, patchDetailFavorite, patchDetailProgress, patchDetailRating } from "@/modules/detail/shared/api/detail-api";
 
+export type DetailEpisode = {
+  id: number;
+  type: number;
+  sort: number;
+  title: string;
+  airdate: string | null;
+};
+
 export type DetailVm = {
   id: string;
   module: ModuleType;
@@ -15,6 +23,9 @@ export type DetailVm = {
   favorite: boolean;
   tags: string[];
   source?: string;
+  summary?: string;
+  totalEpisodes?: number;
+  episodes?: DetailEpisode[];
   moments: Array<{ id: string; text: string; anchor?: string }>;
 };
 
@@ -74,6 +85,9 @@ async function getDetailVmFromApi(module: ModuleType, id: string): Promise<Detai
     favorite: remote.favorite,
     tags: remote.tags,
     source: remote.source ?? undefined,
+    summary: remote.summary ?? undefined,
+    totalEpisodes: remote.totalEpisodes ?? undefined,
+    episodes: remote.episodes ?? undefined,
     moments: remote.moments.map((moment) => ({
       id: moment.id,
       text: moment.text ?? "",

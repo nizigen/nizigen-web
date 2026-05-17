@@ -7,6 +7,11 @@ import {
   PatchDetailProgressDto,
   PatchDetailRatingDto
 } from "@/modules/detail/dto/detail-write.dto";
+import {
+  fetchBangumiSubjectExtract,
+  parseBangumiSubjectId,
+  type DetailEpisodeRow
+} from "@/modules/detail/services/bangumi-detail-fetcher";
 
 @Injectable()
 export class DetailService {
@@ -24,17 +29,42 @@ export class DetailService {
       throw new NotFoundException("NOT_FOUND");
     }
 
+    // Enrich anime / comic / novel from Bangumi when we have a subject id. Best-effort:
+    // network failures and rate-limits degrade silently to "no episodes / no summary".
+    let summary: string | null = null;
+    let totalEpisodes: number | null = null;
+    let episodes: DetailEpisodeRow[] = [];
+    if (item.source === "bangumi" && (item.module === "anime" || item.module === "comic" || item.module === "novel")) {
+      const subjectId = parseBangumiSubjectId(item.sourceItemId);
+      if (subjectId) {
+        try {
+          const extract = await fetchBangumiSubjectExtract(subjectId);
+          if (extract) {
+            summary = extract.summary;
+            totalEpisodes = extract.totalEpisodes;
+            episodes = extract.episodes;
+          }
+        } catch {
+          // Swallow: enrichment is opportunistic, not blocking.
+        }
+      }
+    }
+
     return {
       id: item.id,
       module: item.module,
       title: item.title,
       subtitle: item.subtitle,
+      coverUrl: item.coverUrl,
       status: item.status,
       progressSummary: progress ? `${progress.current}${progress.total ? `/${progress.total}` : ""} ${progress.unit}` : "未开始",
       score: rating ? Number(rating.score) : null,
       favorite: item.favorite,
       tags: [],
       source: item.source,
+      summary,
+      totalEpisodes,
+      episodes,
       moments: moments.map((moment: { id: string; contentText: string | null; anchorJson: unknown }) => ({
         id: moment.id,
         text: moment.contentText,

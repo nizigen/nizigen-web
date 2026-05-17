@@ -1,17 +1,29 @@
 import { ModuleType } from "@/domain/entities/common";
 import { apiRequest } from "@/lib/api/client";
 
+export type DetailApiEpisode = {
+  id: number;
+  type: number;
+  sort: number;
+  title: string;
+  airdate: string | null;
+};
+
 export type DetailApiVm = {
   id: string;
   module: ModuleType;
   title: string;
   subtitle?: string | null;
+  coverUrl?: string | null;
   status: string;
   progressSummary: string;
   score?: number | null;
   favorite: boolean;
   tags: string[];
   source?: string | null;
+  summary?: string | null;
+  totalEpisodes?: number | null;
+  episodes?: DetailApiEpisode[];
   moments: Array<{ id: string; text?: string | null; anchor?: unknown }>;
 };
 
