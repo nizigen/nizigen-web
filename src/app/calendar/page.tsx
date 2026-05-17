@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { EmptyWeekState } from "@/components/calendar/EmptyWeekState";
 import { MobileWeekStack } from "@/components/calendar/MobileWeekStack";
 import { ModuleTab } from "@/components/calendar/ModuleTab";
 import { WeekGrid } from "@/components/calendar/WeekGrid";
@@ -89,7 +88,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
       </div>
 
       {isWholeWeekEmpty ? (
-        <EmptyWeekState module={moduleName} hasAnyTracked={true} prevWeekKey={prevWeekKey} />
+        <p className="text-xs text-slate-400/70">
+          本周还没有新更新——可以 <a className="underline hover:text-slate-200" href={`/calendar?module=${moduleName}&week=${prevWeekKey}`}>‹ 翻翻上周</a> 或 <a className="underline hover:text-slate-200" href={`/discover/${moduleName}`}>去发现追新番 ›</a>。
+        </p>
       ) : null}
       <WeekGrid days={days} todayDate={today} renderKebab={renderKebab} />
       <MobileWeekStack days={days} todayDate={today} renderKebab={renderKebab} />
