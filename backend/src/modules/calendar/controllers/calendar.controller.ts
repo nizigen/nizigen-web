@@ -31,7 +31,7 @@ export class CalendarController {
     });
   }
 
-  @Post("future/:eventId/adjust")
+  @Post("events/:eventId/adjust")
   async adjust(
     @CurrentUserCtx() user: CurrentUser,
     @Param("eventId", new ParseUUIDPipe({ version: "4" })) eventId: string,
@@ -42,7 +42,7 @@ export class CalendarController {
     };
   }
 
-  @Post("future/:eventId/reset")
+  @Post("events/:eventId/reset")
   async reset(
     @CurrentUserCtx() user: CurrentUser,
     @Param("eventId", new ParseUUIDPipe({ version: "4" })) eventId: string
