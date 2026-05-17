@@ -3,6 +3,7 @@ import { AxisType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
 import { CalendarAdjustDto } from "@/modules/calendar/dto/calendar-adjust.dto";
 import { CalendarQueryDto } from "@/modules/calendar/dto/calendar-query.dto";
+import { GetWeekGridQueryDto } from "@/modules/calendar/dto/week-grid.dto";
 import { CalendarService } from "@/modules/calendar/services/calendar.service";
 
 @Controller("calendar")
@@ -15,6 +16,19 @@ export class CalendarController {
     return {
       data: await this.service.list(user.userId, axis, query.date)
     };
+  }
+
+  @Get("week-grid")
+  async weekGrid(
+    @CurrentUserCtx() user: CurrentUser,
+    @Query() query: GetWeekGridQueryDto
+  ) {
+    return this.service.aggregateWeekGrid({
+      ownerUserId: user.userId,
+      module: query.module,
+      weekKey: query.week,
+      tz: query.tz
+    });
   }
 
   @Post("future/:eventId/adjust")
