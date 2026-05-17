@@ -1,9 +1,23 @@
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   WeekGridResponseSchema,
   WeekGridItemSchema,
   type WeekGridResponse
 } from "@/modules/calendar/types/week-grid";
+
+vi.mock("@/lib/api/client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api/client")>("@/lib/api/client");
+  return {
+    ...actual,
+    shouldUseBackendMainPath: vi.fn().mockReturnValue(true)
+  };
+});
+
+vi.mock("@/modules/calendar/api/calendar-api", () => ({
+  fetchCalendarWeekGrid: vi.fn(),
+  adjustCalendarEvent: vi.fn(),
+  resetCalendarEvent: vi.fn()
+}));
 
 function buildValidPayload(): WeekGridResponse {
   return {
@@ -72,3 +86,74 @@ describe("WeekGridResponseSchema", () => {
     expect(() => WeekGridItemSchema.parse(bad)).toThrow();
   });
 });
+
+describe("getCalendarWeekGrid (service)", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const client = await import("@/lib/api/client");
+    (client.shouldUseBackendMainPath as ReturnType<typeof vi.fn>).mockReturnValue(true);
+  });
+
+  test("returns remote payload when backend available", async () => {
+    const { fetchCalendarWeekGrid } = await import("@/modules/calendar/api/calendar-api");
+    const { getCalendarWeekGrid } = await import("@/modules/calendar/services/calendar-service");
+    const payload = buildValidPayload();
+    (fetchCalendarWeekGrid as ReturnType<typeof vi.fn>).mockResolvedValue(payload);
+    const result = await getCalendarWeekGrid("anime", "2026-W20");
+    expect(result.data.days).toHaveLength(7);
+    expect(result.data.weekMeta.weekKey).toBe("2026-W20");
+  });
+
+  test("falls back to seed when shouldUseBackendMainPath is false", async () => {
+    const client = await import("@/lib/api/client");
+    (client.shouldUseBackendMainPath as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    const { fetchCalendarWeekGrid } = await import("@/modules/calendar/api/calendar-api");
+    const { getCalendarWeekGrid } = await import("@/modules/calendar/services/calendar-service");
+    const result = await getCalendarWeekGrid("anime", "2026-W20");
+    expect(result.data.days).toHaveLength(7);
+    expect(result.data.weekMeta.weekKey).toBe("2026-W20");
+    expect(fetchCalendarWeekGrid).not.toHaveBeenCalled();
+  });
+
+  test("falls back to seed on remote error", async () => {
+    const { fetchCalendarWeekGrid } = await import("@/modules/calendar/api/calendar-api");
+    const { getCalendarWeekGrid } = await import("@/modules/calendar/services/calendar-service");
+    (fetchCalendarWeekGrid as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("offline"));
+    const result = await getCalendarWeekGrid("anime", "2026-W20");
+    expect(result.data.days).toHaveLength(7);
+  });
+});
+
+describe("adjust/reset (service)", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const client = await import("@/lib/api/client");
+    (client.shouldUseBackendMainPath as ReturnType<typeof vi.fn>).mockReturnValue(true);
+  });
+
+  test("adjustCalendarEvent forwards eventId and occurAt", async () => {
+    const api = await import("@/modules/calendar/api/calendar-api");
+    const { adjustCalendarEvent } = await import("@/modules/calendar/services/calendar-service");
+    (api.adjustCalendarEvent as ReturnType<typeof vi.fn>).mockResolvedValue({ eventId: "e1", adjusted: true });
+    await adjustCalendarEvent("e1", "2026-05-14T22:00:00.000Z");
+    expect(api.adjustCalendarEvent).toHaveBeenCalledWith("e1", "2026-05-14T22:00:00.000Z");
+  });
+
+  test("resetCalendarEvent forwards eventId", async () => {
+    const api = await import("@/modules/calendar/api/calendar-api");
+    const { resetCalendarEvent } = await import("@/modules/calendar/services/calendar-service");
+    (api.resetCalendarEvent as ReturnType<typeof vi.fn>).mockResolvedValue({ eventId: "e1", reset: true });
+    await resetCalendarEvent("e1");
+    expect(api.resetCalendarEvent).toHaveBeenCalledWith("e1");
+  });
+
+  test("adjustCalendarEvent skips when offline", async () => {
+    const client = await import("@/lib/api/client");
+    (client.shouldUseBackendMainPath as ReturnType<typeof vi.fn>).mockReturnValue(false);
+    const api = await import("@/modules/calendar/api/calendar-api");
+    const { adjustCalendarEvent } = await import("@/modules/calendar/services/calendar-service");
+    await adjustCalendarEvent("e1", "2026-05-14T22:00:00.000Z");
+    expect(api.adjustCalendarEvent).not.toHaveBeenCalled();
+  });
+});
+
