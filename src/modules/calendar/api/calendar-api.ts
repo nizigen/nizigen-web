@@ -1,26 +1,43 @@
 import { apiRequest } from "@/lib/api/client";
-import type { CalendarAxis, CalendarEventVm } from "@/modules/calendar/services/calendar-service";
+import {
+  WeekGridResponseSchema,
+  type CalendarModule,
+  type WeekGridResponse
+} from "@/modules/calendar/types/week-grid";
 
-export async function fetchCalendarEvents(axis: CalendarAxis, date?: string): Promise<CalendarEventVm[]> {
-  return apiRequest<CalendarEventVm[]>("/api/v1/calendar", {
+export async function fetchCalendarWeekGrid(
+  module: CalendarModule,
+  weekKey?: string
+): Promise<WeekGridResponse> {
+  const raw = await apiRequest<unknown>("/api/v1/calendar/week-grid", {
     query: {
-      axis,
-      date
+      module,
+      ...(weekKey ? { week: weekKey } : {})
     }
   });
+  return WeekGridResponseSchema.parse(raw);
 }
 
-export async function adjustCalendarFutureEvent(eventId: string, occurAt: string): Promise<{ eventId: string; adjusted: boolean }> {
-  return apiRequest<{ eventId: string; adjusted: boolean }>(`/api/v1/calendar/future/${eventId}/adjust`, {
-    method: "POST",
-    body: {
-      occurAt
+export async function adjustCalendarEvent(
+  eventId: string,
+  occurAt: string
+): Promise<{ eventId: string; adjusted: boolean }> {
+  return apiRequest<{ eventId: string; adjusted: boolean }>(
+    `/api/v1/calendar/events/${eventId}/adjust`,
+    {
+      method: "POST",
+      body: { occurAt }
     }
-  });
+  );
 }
 
-export async function resetCalendarFutureEvent(eventId: string): Promise<{ eventId: string; reset: boolean }> {
-  return apiRequest<{ eventId: string; reset: boolean }>(`/api/v1/calendar/future/${eventId}/reset`, {
-    method: "POST"
-  });
+export async function resetCalendarEvent(
+  eventId: string
+): Promise<{ eventId: string; reset: boolean }> {
+  return apiRequest<{ eventId: string; reset: boolean }>(
+    `/api/v1/calendar/events/${eventId}/reset`,
+    {
+      method: "POST"
+    }
+  );
 }
