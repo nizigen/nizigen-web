@@ -1,0 +1,157 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - heading "Nizigen" [level=1] [ref=e5]
+      - paragraph [ref=e6]: workspace
+      - navigation [ref=e7]:
+        - link "首页" [ref=e8] [cursor=pointer]:
+          - /url: /dashboard
+        - link "内容库" [ref=e9] [cursor=pointer]:
+          - /url: /library
+        - link "发现" [ref=e10] [cursor=pointer]:
+          - /url: /discover
+        - link "日历" [ref=e11] [cursor=pointer]:
+          - /url: /calendar
+        - link "朋友圈" [ref=e12] [cursor=pointer]:
+          - /url: /circle
+        - link "相册" [ref=e13] [cursor=pointer]:
+          - /url: /album
+        - link "我的" [ref=e14] [cursor=pointer]:
+          - /url: /mine
+        - link "设置" [ref=e15] [cursor=pointer]:
+          - /url: /settings
+    - main [ref=e17]:
+      - generic [ref=e18]:
+        - generic [ref=e20]:
+          - generic [ref=e22]:
+            - generic [ref=e23]:
+              - paragraph [ref=e24]: 个人主页
+              - heading "我的主页" [level=1] [ref=e25]
+              - paragraph [ref=e26]: 维护你的身份资料、喜好和内容范围。这里保存的头像、昵称、身份标签会同步到 Circle 等页面。
+            - generic [ref=e174]: 资料已同步
+          - generic [ref=e29]:
+            - generic [ref=e30]: 身份资料
+            - generic [ref=e31]: 身份标签
+            - generic [ref=e32]: 收藏偏好
+            - generic [ref=e33]: 内容范围
+            - generic [ref=e34]: 对外展示
+        - generic [ref=e35]:
+          - generic [ref=e37]:
+            - generic [ref=e38]:
+              - img "夜巡者 的头像" [ref=e40]
+              - generic [ref=e41]:
+                - paragraph [ref=e42]: 身份资料
+                - paragraph [ref=e43]: 你在 Circle 和公开资料里最常被看到的信息都在这里维护。
+            - generic [ref=e44]:
+              - generic [ref=e45]:
+                - generic [ref=e46]:
+                  - paragraph [ref=e47]: 昵称
+                  - textbox "显示名称" [ref=e49]: 夜巡者
+                - generic [ref=e50]:
+                  - paragraph [ref=e51]: 一句话介绍
+                  - textbox "一句话介绍" [ref=e53]: Phase5 headline
+              - generic [ref=e54]:
+                - paragraph [ref=e55]: 头像地址
+                - textbox "头像图片 URL" [ref=e57]: https://placehold.co/160x160/2563eb/ffffff.png
+              - generic [ref=e58]:
+                - paragraph [ref=e59]: 个人简介
+                - textbox "个人简介" [ref=e61]
+          - generic [ref=e62]:
+            - generic [ref=e64]:
+              - paragraph [ref=e65]: 身份标签
+              - heading "别人会先看到的身份关键词" [level=3] [ref=e66]
+              - paragraph [ref=e67]: 这些标签会跟随昵称和头像一起同步到 Circle，也会影响公开资料页的第一印象。
+            - generic [ref=e68]:
+              - generic [ref=e69]: 追番
+              - generic [ref=e70]: 截图
+              - generic [ref=e71]: 收藏
+            - textbox "例如：追番 / 截图 / 收藏" [ref=e74]: 追番, 截图, 收藏
+          - generic [ref=e75]:
+            - generic [ref=e76]:
+              - paragraph [ref=e77]: 偏好信息
+              - heading "我喜欢什么" [level=3] [ref=e78]
+              - paragraph [ref=e79]: 用最少的几个维度描述你的角色偏好、作品取向和风格审美，比堆字段更有用。
+            - generic [ref=e80]:
+              - generic [ref=e81]:
+                - text: 喜欢的角色
+                - textbox "喜欢的角色" [ref=e82]:
+                  - /placeholder: 逗号分隔的角色名
+                  - text: 空银子, 雷姆, 后藤一里
+              - generic [ref=e83]:
+                - text: 喜欢的作品 / IP
+                - textbox "喜欢的作品 / IP" [ref=e84]:
+                  - /placeholder: 逗号分隔的作品名
+                  - text: Fate, 鬼灭之刃
+              - generic [ref=e85]:
+                - text: 喜欢的类型 / 风格
+                - textbox "喜欢的类型 / 风格" [ref=e86]:
+                  - /placeholder: 逗号分隔的风格标签
+                  - text: 悬疑, 奇幻
+          - generic [ref=e87]:
+            - generic [ref=e88]:
+              - paragraph [ref=e89]: 内容范围
+              - heading "我主要关注哪些内容" [level=3] [ref=e90]
+              - paragraph [ref=e91]: 这里不是精确评分，而是你当前的关注重心。它会帮助系统理解你更常记录什么。
+            - generic [ref=e92]:
+              - generic [ref=e94]:
+                - generic [ref=e95]: 动画
+                - generic [ref=e96]: "92"
+              - generic [ref=e100]:
+                - generic [ref=e101]: 漫画
+                - generic [ref=e102]: "78"
+              - generic [ref=e106]:
+                - generic [ref=e107]: 小说
+                - generic [ref=e108]: "66"
+              - generic [ref=e112]:
+                - generic [ref=e113]: 游戏
+                - generic [ref=e114]: "85"
+              - generic [ref=e118]:
+                - generic [ref=e119]: 周边
+                - generic [ref=e120]: "74"
+            - generic [ref=e123]:
+              - paragraph [ref=e124]: 范围标签
+              - textbox "例如：剧情党, 角色厨, 收藏向" [ref=e126]: 剧情党, 角色党, 收藏向
+          - generic [ref=e127]:
+            - generic [ref=e128]:
+              - paragraph [ref=e129]: 对外展示与同步
+              - heading "公开资料和同步范围" [level=3] [ref=e130]
+              - paragraph [ref=e131]: 头像、昵称、身份标签会作为你的上游身份源同步到 Circle。公开页则由你决定暴露哪些内容。
+            - generic [ref=e132]:
+              - checkbox "启用公开资料页" [checked] [ref=e133]
+              - text: 启用公开资料页
+            - generic [ref=e134]:
+              - generic [ref=e135]:
+                - checkbox "身份资料" [checked] [ref=e136]
+                - text: 身份资料
+              - generic [ref=e137]:
+                - checkbox "身份标签" [ref=e138]
+                - text: 身份标签
+              - generic [ref=e139]:
+                - checkbox "偏好信息" [checked] [ref=e140]
+                - text: 偏好信息
+              - generic [ref=e141]:
+                - checkbox "内容范围" [checked] [ref=e142]
+                - text: 内容范围
+            - generic [ref=e143]:
+              - paragraph [ref=e144]: 当前暂不支持编辑外部展示卡片。
+              - paragraph [ref=e145]: 如果后端后续补齐稳定契约，再把它升级为真实可编辑区块，而不是现在先做假入口。
+          - generic [ref=e147]:
+            - generic [ref=e148]:
+              - paragraph [ref=e149]: 公开预览
+              - heading "看看别人会看到什么" [level=3] [ref=e150]
+              - paragraph [ref=e151]: 公开页只会展示你已勾选的内容，不出现任何编辑控件。
+              - paragraph [ref=e152]: 当前预览使用已保存的数据快照。
+            - link "预览公开资料" [ref=e153] [cursor=pointer]:
+              - /url: /mine/share
+          - generic [ref=e154]:
+            - generic [ref=e155]:
+              - paragraph [ref=e156]: 补充展示
+              - heading "外部展示卡片" [level=3] [ref=e157]
+              - paragraph [ref=e158]: 这个区块目前只作为只读补充展示，不放进主编辑路径，避免给用户造成“这里也能稳定编辑”的错觉。
+            - link "Oshi Grid 卡片 用于展示公开偏好摘要" [ref=e159] [cursor=pointer]:
+              - /url: https://example.com/showcase
+              - paragraph [ref=e160]: Oshi Grid 卡片
+              - paragraph [ref=e161]: 用于展示公开偏好摘要
+  - button "Open Next.js Dev Tools" [ref=e167] [cursor=pointer]:
+    - img [ref=e168]
+  - alert [ref=e171]

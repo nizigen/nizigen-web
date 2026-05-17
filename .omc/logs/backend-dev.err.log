@@ -1,0 +1,21 @@
+{"traceId":"fd92f84d-628a-4de6-bce5-98989dec51d4","ownerUserId":"6384e2b2-184b-4bf5-aecc-f10ca7a6563c","module":"album","status":404,"error":"NOT_FOUND"}
+{"traceId":"157e40cf-d298-41da-a89b-b3666b0efafd","ownerUserId":"6384e2b2-184b-4bf5-aecc-f10ca7a6563c","module":"album","status":409,"error":"ALBUM_REFERENCE_CONFLICT"}
+{"traceId":"7998049d-4196-4797-b69f-b7c089395a3e","ownerUserId":"6384e2b2-184b-4bf5-aecc-f10ca7a6563c","module":"album","status":404,"error":"NOT_FOUND"}
+{"traceId":"ab95aa16-47a8-463c-9e49-9492639fdab2","ownerUserId":"6384e2b2-184b-4bf5-aecc-f10ca7a6563c","module":"album","status":409,"error":"ALBUM_REFERENCE_CONFLICT"}
+{"traceId":"94fd2cd0-16c0-418a-afa2-cedea74c2788","ownerUserId":null,"module":"share","status":404,"error":"NOT_FOUND"}
+{"traceId":"d613807c-3bb1-4e38-8d59-d82aa1ef4704","ownerUserId":"6384e2b2-184b-4bf5-aecc-f10ca7a6563c","module":"discover","status":409,"error":"DISCOVER_IMPORT_DUPLICATE"}
+{"traceId":"83f7538f-3bd8-4b49-a2fd-06ec117e8bba","ownerUserId":"6384e2b2-184b-4bf5-aecc-f10ca7a6563c","module":"game","status":409,"error":"OPTIMISTIC_LOCK_CONFLICT"}
+{"traceId":"34b85260-11e6-406b-9280-4c3565d430ba","ownerUserId":"9f9d51bc-70ef-41ca-ac14-f307980a29d8","module":"game","status":404,"error":"NOT_FOUND"}
+{"traceId":"b84ebd50-ee45-4ed1-8351-e18f95da718c","ownerUserId":"11111111-1111-4111-8111-111111111111","module":"anime","status":404,"error":"NOT_FOUND"}
+{"traceId":"8f7e182d-5fc7-49b7-81e5-6da386bb6239","ownerUserId":"11111111-1111-4111-8111-111111111111","module":"anime","status":400,"error":["pageSize must not be greater than 60"]}
+{"traceId":"n/a","ownerUserId":null,"module":"settings","status":404,"error":"Cannot OPTIONS /api/v1/settings"}
+{"traceId":"n/a","ownerUserId":null,"module":"settings","status":404,"error":"Cannot OPTIONS /api/v1/settings"}
+{"traceId":"n/a","ownerUserId":null,"module":"settings","status":404,"error":"Cannot OPTIONS /api/v1/settings"}
+{"traceId":"n/a","ownerUserId":null,"module":"settings","status":401,"error":"UNAUTHORIZED"}
+{"traceId":"9c86b233-52c1-494d-88b9-569ea5715ef8","ownerUserId":"6384e2b2-184b-4bf5-aecc-f10ca7a6563c","module":"album","status":404,"error":"NOT_FOUND"}
+{"traceId":"98b97496-abe8-4f46-b84f-c9013d58e9bf","ownerUserId":"6384e2b2-184b-4bf5-aecc-f10ca7a6563c","module":"album","status":409,"error":"ALBUM_REFERENCE_CONFLICT"}
+{"traceId":"241bc96e-cdf1-4a72-8903-e5210a573b08","ownerUserId":null,"module":"share","status":404,"error":"NOT_FOUND"}
+{"traceId":"1aeeb00b-6d76-4596-bac0-c7a9ad182c56","ownerUserId":"6384e2b2-184b-4bf5-aecc-f10ca7a6563c","module":"discover","status":409,"error":"DISCOVER_IMPORT_DUPLICATE"}
+{"traceId":"d34ec2a1-4091-4464-966b-b4728a75ab5f","ownerUserId":"6384e2b2-184b-4bf5-aecc-f10ca7a6563c","module":"game","status":409,"error":"OPTIMISTIC_LOCK_CONFLICT"}
+{"traceId":"0778fcc6-62d9-4172-92f7-7ffb6c0d3db5","ownerUserId":"9f9d51bc-70ef-41ca-ac14-f307980a29d8","module":"game","status":404,"error":"NOT_FOUND"}
+{"traceId":"n/a","ownerUserId":null,"module":"settings","status":404,"error":"Cannot PATCH /api/v1/settings/section"}

@@ -1,0 +1,292 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1779010148791,
+  "projectRoot": "C:\\GitHub\\nizigen-web",
+  "techStack": {
+    "languages": [
+      {
+        "name": "JavaScript/TypeScript",
+        "version": null,
+        "confidence": "high",
+        "markers": [
+          "package.json"
+        ]
+      },
+      {
+        "name": "TypeScript",
+        "version": null,
+        "confidence": "high",
+        "markers": [
+          "tsconfig.json"
+        ]
+      }
+    ],
+    "frameworks": [
+      {
+        "name": "next",
+        "version": "16.0.1",
+        "category": "fullstack"
+      },
+      {
+        "name": "react",
+        "version": "19.2.0",
+        "category": "frontend"
+      },
+      {
+        "name": "react-dom",
+        "version": "19.2.0",
+        "category": "frontend"
+      },
+      {
+        "name": "@playwright/test",
+        "version": "1.59.1",
+        "category": "testing"
+      },
+      {
+        "name": "vitest",
+        "version": "4.1.5",
+        "category": "testing"
+      }
+    ],
+    "packageManager": "npm",
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": "npm run build",
+    "testCommand": "npm test",
+    "lintCommand": "npm run lint",
+    "devCommand": "npm run dev",
+    "scripts": {
+      "dev": "next dev",
+      "dev:frontend": "next dev",
+      "dev:backend": "npm --prefix backend run dev",
+      "build": "next build",
+      "build:frontend": "next build",
+      "build:backend": "npm --prefix backend run build",
+      "start": "next start",
+      "lint": "next lint",
+      "typecheck": "tsc --noEmit",
+      "typecheck:frontend": "tsc --noEmit -p tsconfig.frontend.json",
+      "typecheck:backend": "npm --prefix backend run typecheck",
+      "test": "vitest run",
+      "test:watch": "vitest",
+      "test:frontend": "vitest run",
+      "test:backend:unit": "npm --prefix backend run test:unit",
+      "test:backend:integration": "npm --prefix backend run test:integration",
+      "test:backend:contract": "npm --prefix backend run test:contract",
+      "verify:frontend": "npm run typecheck:frontend && npm run test:frontend",
+      "verify:backend": "npm run typecheck:backend && npm run test:backend:unit && npm run test:backend:integration && npm run test:backend:contract",
+      "opencli:install": "node scripts/opencli/install.js",
+      "opencli:link": "node scripts/opencli/install.js --link",
+      "opencli:list": "opencli list"
+    }
+  },
+  "conventions": {
+    "namingStyle": null,
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": "type-based"
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [
+      "assets",
+      "docs",
+      "public",
+      "scripts",
+      "src",
+      "tests"
+    ],
+    "gitBranches": {
+      "defaultBranch": "main",
+      "branchingStrategy": null
+    }
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "assets": {
+      "path": "assets",
+      "purpose": "Static assets",
+      "fileCount": 1,
+      "lastAccessed": 1779010148713,
+      "keyFiles": [
+        "icon.png"
+      ]
+    },
+    "backend": {
+      "path": "backend",
+      "purpose": null,
+      "fileCount": 11,
+      "lastAccessed": 1779010148752,
+      "keyFiles": [
+        "docker-compose.yml",
+        "nest-cli.json",
+        "package-lock.json",
+        "package.json",
+        "tests.contract.mjs"
+      ]
+    },
+    "docs": {
+      "path": "docs",
+      "purpose": "Documentation",
+      "fileCount": 3,
+      "lastAccessed": 1779010148753,
+      "keyFiles": [
+        "api-contract.md",
+        "api-ui-coverage-matrix.md",
+        "manual-mcp-api-test-log.md"
+      ]
+    },
+    "public": {
+      "path": "public",
+      "purpose": "Public files",
+      "fileCount": 2,
+      "lastAccessed": 1779010148754,
+      "keyFiles": [
+        "icon.png",
+        "icon.svg"
+      ]
+    },
+    "scripts": {
+      "path": "scripts",
+      "purpose": "Build/utility scripts",
+      "fileCount": 0,
+      "lastAccessed": 1779010148755,
+      "keyFiles": []
+    },
+    "src": {
+      "path": "src",
+      "purpose": "Source code",
+      "fileCount": 0,
+      "lastAccessed": 1779010148755,
+      "keyFiles": []
+    },
+    "test-results": {
+      "path": "test-results",
+      "purpose": null,
+      "fileCount": 0,
+      "lastAccessed": 1779010148756,
+      "keyFiles": []
+    },
+    "tests": {
+      "path": "tests",
+      "purpose": "Test files",
+      "fileCount": 0,
+      "lastAccessed": 1779010148756,
+      "keyFiles": []
+    },
+    "backend\\dist": {
+      "path": "backend\\dist",
+      "purpose": "Distribution/build output",
+      "fileCount": 7,
+      "lastAccessed": 1779010148757,
+      "keyFiles": [
+        "app.module.d.ts",
+        "app.module.js",
+        "app.module.js.map"
+      ]
+    },
+    "backend\\docs": {
+      "path": "backend\\docs",
+      "purpose": "Documentation",
+      "fileCount": 1,
+      "lastAccessed": 1779010148758,
+      "keyFiles": [
+        "release-runbook.md"
+      ]
+    },
+    "backend\\node_modules": {
+      "path": "backend\\node_modules",
+      "purpose": "Dependencies",
+      "fileCount": 1,
+      "lastAccessed": 1779010148759,
+      "keyFiles": []
+    },
+    "src\\app": {
+      "path": "src\\app",
+      "purpose": "Application code",
+      "fileCount": 5,
+      "lastAccessed": 1779010148760,
+      "keyFiles": [
+        "error.tsx",
+        "icon.svg",
+        "layout.tsx"
+      ]
+    },
+    "src\\components": {
+      "path": "src\\components",
+      "purpose": "UI components",
+      "fileCount": 0,
+      "lastAccessed": 1779010148761,
+      "keyFiles": []
+    },
+    "src\\config": {
+      "path": "src\\config",
+      "purpose": "Configuration files",
+      "fileCount": 2,
+      "lastAccessed": 1779010148761,
+      "keyFiles": [
+        "feature-flags.ts",
+        "nav.ts"
+      ]
+    },
+    "src\\data": {
+      "path": "src\\data",
+      "purpose": "Data files",
+      "fileCount": 1,
+      "lastAccessed": 1779010148761,
+      "keyFiles": [
+        "mock-content.ts"
+      ]
+    },
+    "src\\lib": {
+      "path": "src\\lib",
+      "purpose": "Library code",
+      "fileCount": 1,
+      "lastAccessed": 1779010148762,
+      "keyFiles": [
+        "page-fallback.tsx"
+      ]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "src\\modules\\detail\\shared\\services\\detail-service.ts",
+      "accessCount": 5,
+      "lastAccessed": 1779010581663,
+      "type": "file"
+    },
+    {
+      "path": "backend\\src\\modules\\detail\\services\\bangumi-detail-fetcher.ts",
+      "accessCount": 4,
+      "lastAccessed": 1779010427382,
+      "type": "file"
+    },
+    {
+      "path": "src\\components\\detail\\DetailSharedFrame.tsx",
+      "accessCount": 4,
+      "lastAccessed": 1779010671766,
+      "type": "file"
+    },
+    {
+      "path": "backend\\src\\modules\\detail\\services\\detail.service.ts",
+      "accessCount": 3,
+      "lastAccessed": 1779010482712,
+      "type": "file"
+    },
+    {
+      "path": "src\\modules\\detail\\shared\\api\\detail-api.ts",
+      "accessCount": 2,
+      "lastAccessed": 1779010513734,
+      "type": "file"
+    },
+    {
+      "path": "docs\\superpowers\\plans\\2026-05-17-detail-phase3-handoff.md",
+      "accessCount": 1,
+      "lastAccessed": 1779010228824,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}

@@ -1,0 +1,7 @@
+{
+  "tool_name": "mcp__plugin_context-mode_context-mode__ctx_execute",
+  "tool_input_preview": "{\"code\":\"const appKey = \\\"hQ54fORxdbELRKwLkUZP4k2axMVmPy48\\\";\\nconst secretKey = \\\"grdI4Zw9VHZGXqY8vIpoRyUyAD1W5yxq\\\";\\nconst userId = \\\"11111111-1111-4111-8111-111111111111\\\";\\n\\n// 1. Start auth\\nco...",
+  "error": "Exit code: 1\n\nstdout:\n\n\nstderr:\n49 |   method: \"POST\",\n50 |   headers: { \"content-type\": \"application/json\", \"x-user-id\": userId },\n51 |   body: JSON.stringify({ providerType: \"baidu\" })\n52 | });\n53 | const auth = await authRes.json();\n54 | console.log(\"QR generated! User code:\", auth.data.userCode);\n                                                  ^\nTypeError: undefined is not an object (evaluating 'auth.data.userCode')\n      at __cm_main (C:\\Users\\l1234\\AppData\\Local\\Temp\\ctx-mode-MpTcA4\\scri...",
+  "timestamp": "2026-05-12T04:04:53.295Z",
+  "retry_count": 1
+}

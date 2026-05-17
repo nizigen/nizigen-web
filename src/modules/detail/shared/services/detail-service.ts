@@ -11,6 +11,14 @@ export type DetailEpisode = {
   airdate: string | null;
 };
 
+export type DetailCharacter = {
+  id: number;
+  name: string;
+  role: string;
+  cv: string | null;
+  avatarUrl: string | null;
+};
+
 export type DetailVm = {
   id: string;
   module: ModuleType;
@@ -26,6 +34,7 @@ export type DetailVm = {
   summary?: string;
   totalEpisodes?: number;
   episodes?: DetailEpisode[];
+  characters?: DetailCharacter[];
   moments: Array<{ id: string; text: string; anchor?: string }>;
 };
 
@@ -88,6 +97,7 @@ async function getDetailVmFromApi(module: ModuleType, id: string): Promise<Detai
     summary: remote.summary ?? undefined,
     totalEpisodes: remote.totalEpisodes ?? undefined,
     episodes: remote.episodes ?? undefined,
+    characters: remote.characters ?? undefined,
     moments: remote.moments.map((moment) => ({
       id: moment.id,
       text: moment.text ?? "",

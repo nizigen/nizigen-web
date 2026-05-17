@@ -30,6 +30,21 @@ type BangumiEpisodesResponse = {
   total?: number;
 };
 
+type BangumiCharacterActor = {
+  id?: number;
+  name?: string;
+  name_cn?: string;
+};
+
+type BangumiCharacter = {
+  id: number;
+  name?: string;
+  name_cn?: string;
+  images?: { grid?: string; medium?: string; small?: string } | null;
+  relation?: string;
+  actors?: BangumiCharacterActor[];
+};
+
 export type DetailEpisodeRow = {
   id: number;
   type: number;
@@ -38,10 +53,19 @@ export type DetailEpisodeRow = {
   airdate: string | null;
 };
 
+export type DetailCharacterRow = {
+  id: number;
+  name: string;
+  role: string;
+  cv: string | null;
+  avatarUrl: string | null;
+};
+
 export type BangumiSubjectExtract = {
   summary: string | null;
   totalEpisodes: number | null;
   episodes: DetailEpisodeRow[];
+  characters: DetailCharacterRow[];
 };
 
 function getBangumiBaseUrl(): string {
@@ -78,15 +102,46 @@ async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T | null>
   }
 }
 
+function pickCharacterAvatar(images: BangumiCharacter["images"]): string | null {
+  if (!images) return null;
+  return images.medium || images.grid || images.small || null;
+}
+
+function extractCharacterRows(raw: BangumiCharacter[] | null): DetailCharacterRow[] {
+  if (!Array.isArray(raw)) return [];
+  const mains = raw.filter((c) => (c.relation ?? "").trim() === "主角");
+  const pool = mains.length > 0 ? mains : raw;
+  return pool.slice(0, 12).map((c) => ({
+    id: c.id,
+    name: c.name_cn?.trim() || c.name?.trim() || `角色 ${c.id}`,
+    role: c.relation?.trim() || "角色",
+    cv: c.actors?.[0]?.name_cn?.trim() || c.actors?.[0]?.name?.trim() || null,
+    avatarUrl: pickCharacterAvatar(c.images)
+  }));
+}
+
+export async function fetchBangumiCharacters(subjectId: string): Promise<DetailCharacterRow[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), getBangumiTimeoutMs());
+  try {
+    const base = getBangumiBaseUrl();
+    const raw = await fetchJson<BangumiCharacter[]>(`${base}/v0/subjects/${subjectId}/characters`, controller.signal);
+    return extractCharacterRows(raw);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function fetchBangumiSubjectExtract(subjectId: string): Promise<BangumiSubjectExtract | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), getBangumiTimeoutMs());
 
   try {
     const base = getBangumiBaseUrl();
-    const [subject, episodes] = await Promise.all([
+    const [subject, episodes, characters] = await Promise.all([
       fetchJson<BangumiSubject>(`${base}/v0/subjects/${subjectId}`, controller.signal),
-      fetchJson<BangumiEpisodesResponse>(`${base}/v0/episodes?subject_id=${subjectId}&type=0&limit=100`, controller.signal)
+      fetchJson<BangumiEpisodesResponse>(`${base}/v0/episodes?subject_id=${subjectId}&type=0&limit=100`, controller.signal),
+      fetchJson<BangumiCharacter[]>(`${base}/v0/subjects/${subjectId}/characters`, controller.signal)
     ]);
 
     if (!subject) return null;
@@ -105,7 +160,8 @@ export async function fetchBangumiSubjectExtract(subjectId: string): Promise<Ban
     return {
       summary: subject.summary ?? null,
       totalEpisodes: subject.total_episodes ?? subject.eps ?? null,
-      episodes: rows
+      episodes: rows,
+      characters: extractCharacterRows(characters)
     };
   } finally {
     clearTimeout(timer);

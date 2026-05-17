@@ -1,0 +1,24 @@
+[     197ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[     241ms] [LOG] [HMR] connected @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  567338ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  567486ms] [LOG] [Fast Refresh] done in 255ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  567632ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  567770ms] [LOG] [Fast Refresh] done in 190ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  567867ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  567901ms] [LOG] [Fast Refresh] done in 96ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  568036ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  568146ms] [LOG] [Fast Refresh] done in 147ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  568301ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  568427ms] [LOG] [Fast Refresh] done in 172ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  568514ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  568628ms] [LOG] [Fast Refresh] done in 15ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  605011ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  605014ms] [ERROR] The final argument passed to %s changed size between renders. The order and size of this array must remain constant.
+
+Previous: %s
+Incoming: %s useEffect [()=>setOpen(false), ()=>setOpen(false), , false] [()=>setOpen(false), , false] @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:3124
+[  605076ms] [LOG] [Fast Refresh] done in 40ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  654498ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  654532ms] [LOG] [Fast Refresh] done in 135ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  655618ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[  655743ms] [LOG] [Fast Refresh] done in 227ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294

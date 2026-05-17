@@ -1,0 +1,267 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - heading "Nizigen" [level=1] [ref=e5]
+      - paragraph [ref=e6]: workspace
+      - navigation [ref=e7]:
+        - link "首页" [ref=e8] [cursor=pointer]:
+          - /url: /dashboard
+        - link "内容库" [ref=e9] [cursor=pointer]:
+          - /url: /library
+        - link "发现" [ref=e10] [cursor=pointer]:
+          - /url: /discover
+        - link "日历" [ref=e11] [cursor=pointer]:
+          - /url: /calendar
+        - link "朋友圈" [ref=e12] [cursor=pointer]:
+          - /url: /circle
+        - link "相册" [ref=e13] [cursor=pointer]:
+          - /url: /album
+        - link "我的" [ref=e14] [cursor=pointer]:
+          - /url: /mine
+        - link "设置" [ref=e15] [cursor=pointer]:
+          - /url: /settings
+    - main [ref=e17]:
+      - generic [ref=e18]:
+        - generic [ref=e19]:
+          - generic [ref=e20]:
+            - generic [ref=e21]:
+              - generic [ref=e23]:
+                - generic [ref=e24]:
+                  - paragraph [ref=e25]: Moments
+                  - heading "朋友圈" [level=1] [ref=e26]
+                  - paragraph [ref=e27]: 让动态像信息流一样自然浏览，发布时再进入完整编辑面板。默认仅自己可见，公开分享放到帖子菜单里处理。
+                - generic [ref=e28]: 11 条动态
+              - generic [ref=e30]:
+                - img "夜巡者 的头像" [ref=e32]
+                - generic [ref=e33]:
+                  - paragraph [ref=e34]: 夜巡者
+                  - paragraph [ref=e35]: 适合记录追番心情、截图来源和一时兴起的想法。
+            - generic [ref=e38]:
+              - button "打开动态编辑器" [active] [ref=e39] [cursor=pointer]:
+                - img [ref=e41]
+                - generic [ref=e44]:
+                  - generic [ref=e45]: 这一刻的想法...
+                  - generic [ref=e46]: 支持直接从相册挑图，再确认加入这条动态。
+              - link "相册" [ref=e47] [cursor=pointer]:
+                - /url: /album
+                - generic [ref=e48]:
+                  - img [ref=e49]
+                  - generic [ref=e53]: 相册
+          - dialog "发布一条动态" [ref=e312]:
+            - generic [ref=e313]:
+              - generic [ref=e314]:
+                - paragraph [ref=e315]: Create moment
+                - heading "发布一条动态" [level=2] [ref=e316]
+              - button "关闭动态编辑器" [ref=e317] [cursor=pointer]:
+                - img [ref=e318]
+            - generic [ref=e321]:
+              - generic [ref=e322]:
+                - text: 这一刻的想法
+                - paragraph [ref=e323]: 目前支持真实文字发帖；图片素材仍通过相册链路管理，更符合现在的后端能力。
+              - textbox "content" [ref=e324]:
+                - /placeholder: 这一刻在想什么？写下来留给未来的自己。
+              - generic [ref=e325]:
+                - generic [ref=e326]:
+                  - paragraph [ref=e327]: 图片
+                  - link "打开完整相册" [ref=e328] [cursor=pointer]:
+                    - /url: /album
+                - button "从相册添加图片" [ref=e331] [cursor=pointer]:
+                  - img [ref=e332]
+              - generic [ref=e334]:
+                - button "取消" [ref=e335] [cursor=pointer]
+                - button "发布" [ref=e336] [cursor=pointer]
+        - region "朋友圈动态列表" [ref=e54]:
+          - article [ref=e55]:
+            - generic [ref=e56]:
+              - img "夜巡者 的头像" [ref=e58]
+              - generic [ref=e59]:
+                - generic [ref=e60]:
+                  - generic [ref=e61]:
+                    - generic [ref=e62]:
+                      - paragraph [ref=e63]: 夜巡者
+                      - generic [ref=e64]: 平静
+                    - paragraph [ref=e65]: 05/12 21:42
+                  - button "更多操作" [ref=e67] [cursor=pointer]:
+                    - img [ref=e68]
+                - paragraph [ref=e72]: phase5 circle
+          - article [ref=e73]:
+            - generic [ref=e74]:
+              - img "夜巡者 的头像" [ref=e76]
+              - generic [ref=e77]:
+                - generic [ref=e78]:
+                  - generic [ref=e79]:
+                    - generic [ref=e80]:
+                      - paragraph [ref=e81]: 夜巡者
+                      - generic [ref=e82]: 平静
+                    - paragraph [ref=e83]: 05/12 20:26
+                  - button "更多操作" [ref=e85] [cursor=pointer]:
+                    - img [ref=e86]
+                - paragraph [ref=e90]: phase5 circle
+          - article [ref=e91]:
+            - generic [ref=e92]:
+              - img "夜巡者 的头像" [ref=e94]
+              - generic [ref=e95]:
+                - generic [ref=e96]:
+                  - generic [ref=e97]:
+                    - generic [ref=e98]:
+                      - paragraph [ref=e99]: 夜巡者
+                      - generic [ref=e100]: 平静
+                    - paragraph [ref=e101]: 05/12 20:25
+                  - button "更多操作" [ref=e103] [cursor=pointer]:
+                    - img [ref=e104]
+                - paragraph [ref=e108]: phase5 circle
+          - article [ref=e109]:
+            - generic [ref=e110]:
+              - img "夜巡者 的头像" [ref=e112]
+              - generic [ref=e113]:
+                - generic [ref=e114]:
+                  - generic [ref=e115]:
+                    - generic [ref=e116]:
+                      - paragraph [ref=e117]: 夜巡者
+                      - generic [ref=e118]: 平静
+                    - paragraph [ref=e119]: 05/12 20:20
+                  - button "更多操作" [ref=e121] [cursor=pointer]:
+                    - img [ref=e122]
+                - paragraph [ref=e126]: 自动发布于 2026/5/12 20:20:10
+                - generic [ref=e127]:
+                  - generic [ref=e128]: "#自动化"
+                  - generic [ref=e129]: "#phase3"
+                - link "地狱乐 第二季" [ref=e130] [cursor=pointer]:
+                  - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+                - img "动态配图 1" [ref=e132]
+          - article [ref=e133]:
+            - generic [ref=e134]:
+              - img "夜巡者 的头像" [ref=e136]
+              - generic [ref=e137]:
+                - generic [ref=e138]:
+                  - generic [ref=e139]:
+                    - generic [ref=e140]:
+                      - paragraph [ref=e141]: 夜巡者
+                      - generic [ref=e142]: 平静
+                    - paragraph [ref=e143]: 05/12 16:14
+                  - button "更多操作" [ref=e145] [cursor=pointer]:
+                    - img [ref=e146]
+                - paragraph [ref=e150]: phase5 circle
+                - generic [ref=e151]:
+                  - generic [ref=e152]: "#phase5"
+                  - generic [ref=e153]: "#form"
+                - link "地狱乐 第二季" [ref=e154] [cursor=pointer]:
+                  - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+                - img "动态配图 1" [ref=e156]
+          - article [ref=e157]:
+            - generic [ref=e158]:
+              - img "夜巡者 的头像" [ref=e160]
+              - generic [ref=e161]:
+                - generic [ref=e162]:
+                  - generic [ref=e163]:
+                    - generic [ref=e164]:
+                      - paragraph [ref=e165]: 夜巡者
+                      - generic [ref=e166]: 平静
+                    - paragraph [ref=e167]: 05/12 16:11
+                  - button "更多操作" [ref=e169] [cursor=pointer]:
+                    - img [ref=e170]
+                - paragraph [ref=e174]: phase5 circle
+                - generic [ref=e175]:
+                  - generic [ref=e176]: "#phase5"
+                  - generic [ref=e177]: "#form"
+                - link "地狱乐 第二季" [ref=e178] [cursor=pointer]:
+                  - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+                - img "动态配图 1" [ref=e180]
+          - article [ref=e181]:
+            - generic [ref=e182]:
+              - img "夜巡者 的头像" [ref=e184]
+              - generic [ref=e185]:
+                - generic [ref=e186]:
+                  - generic [ref=e187]:
+                    - generic [ref=e188]:
+                      - paragraph [ref=e189]: 夜巡者
+                      - generic [ref=e190]: 平静
+                    - paragraph [ref=e191]: 05/12 14:04
+                  - button "更多操作" [ref=e193] [cursor=pointer]:
+                    - img [ref=e194]
+                - paragraph [ref=e198]: 自动发布于 2026/5/12 14:04:10
+                - generic [ref=e199]:
+                  - generic [ref=e200]: "#自动化"
+                  - generic [ref=e201]: "#phase3"
+                - link "地狱乐 第二季" [ref=e202] [cursor=pointer]:
+                  - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+                - img "动态配图 1" [ref=e204]
+          - article [ref=e205]:
+            - generic [ref=e206]:
+              - img "夜巡者 的头像" [ref=e208]
+              - generic [ref=e209]:
+                - generic [ref=e210]:
+                  - generic [ref=e211]:
+                    - generic [ref=e212]:
+                      - paragraph [ref=e213]: 夜巡者
+                      - generic [ref=e214]: 平静
+                    - paragraph [ref=e215]: 05/11 23:56
+                  - button "更多操作" [ref=e217] [cursor=pointer]:
+                    - img [ref=e218]
+                - paragraph [ref=e222]: 自动发布于 2026/5/11 23:56:07
+                - generic [ref=e223]:
+                  - generic [ref=e224]: "#自动化"
+                  - generic [ref=e225]: "#phase3"
+                - link "地狱乐 第二季" [ref=e226] [cursor=pointer]:
+                  - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+                - img "动态配图 1" [ref=e228]
+          - article [ref=e229]:
+            - generic [ref=e230]:
+              - img "夜巡者 的头像" [ref=e232]
+              - generic [ref=e233]:
+                - generic [ref=e234]:
+                  - generic [ref=e235]:
+                    - generic [ref=e236]:
+                      - paragraph [ref=e237]: 夜巡者
+                      - generic [ref=e238]: 平静
+                    - paragraph [ref=e239]: 05/10 18:52
+                  - button "更多操作" [ref=e241] [cursor=pointer]:
+                    - img [ref=e242]
+                - paragraph [ref=e246]: 自动发布于 2026/5/10 18:52:56
+                - generic [ref=e247]:
+                  - generic [ref=e248]: "#自动化"
+                  - generic [ref=e249]: "#phase3"
+                - link "地狱乐 第二季" [ref=e250] [cursor=pointer]:
+                  - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+                - img "动态配图 1" [ref=e252]
+          - article [ref=e253]:
+            - generic [ref=e254]:
+              - img "夜巡者 的头像" [ref=e256]
+              - generic [ref=e257]:
+                - generic [ref=e258]:
+                  - generic [ref=e259]:
+                    - generic [ref=e260]:
+                      - paragraph [ref=e261]: 夜巡者
+                      - generic [ref=e262]: 平静
+                    - paragraph [ref=e263]: 05/10 14:52
+                  - button "更多操作" [ref=e265] [cursor=pointer]:
+                    - img [ref=e266]
+                - paragraph [ref=e270]: 自动发布于 2026/5/10 14:52:49
+                - generic [ref=e271]:
+                  - generic [ref=e272]: "#自动化"
+                  - generic [ref=e273]: "#phase3"
+                - link "地狱乐 第二季" [ref=e274] [cursor=pointer]:
+                  - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+                - img "动态配图 1" [ref=e276]
+          - article [ref=e277]:
+            - generic [ref=e278]:
+              - img "夜巡者 的头像" [ref=e280]
+              - generic [ref=e281]:
+                - generic [ref=e282]:
+                  - generic [ref=e283]:
+                    - generic [ref=e284]:
+                      - paragraph [ref=e285]: 夜巡者
+                      - generic [ref=e286]: 平静
+                    - paragraph [ref=e287]: 05/10 14:33
+                  - button "更多操作" [ref=e289] [cursor=pointer]:
+                    - img [ref=e290]
+                - paragraph [ref=e294]: playwright mcp smoke 2
+                - generic [ref=e295]:
+                  - generic [ref=e296]: "#phase5"
+                  - generic [ref=e297]: "#form"
+                - link "地狱乐 第二季" [ref=e298] [cursor=pointer]:
+                  - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+                - img "动态配图 1" [ref=e300]
+  - button "Open Next.js Dev Tools" [ref=e306] [cursor=pointer]:
+    - img [ref=e307]
+  - alert [ref=e310]

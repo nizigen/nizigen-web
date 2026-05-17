@@ -183,11 +183,36 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
         </section>
       ) : null}
 
-      {/* CHARACTERS — placeholder until BangumiAdapter /v0/characters wired */}
-      {vm.module === "anime" || vm.module === "comic" || vm.module === "novel" || vm.module === "game" ? (
+      {/* CHARACTERS — Bangumi 主要角色 + CV */}
+      {(vm.module === "anime" || vm.module === "comic" || vm.module === "novel" || vm.module === "game") ? (
         <section className="surface-base rounded-card p-4">
           <h2 className="text-sm font-semibold">角色介绍</h2>
-          <p className="mt-2 text-xs text-slate-400">主要角色 + CV 列表会在接入 Bangumi `/v0/characters` 后出现在这里。</p>
+          {vm.characters && vm.characters.length > 0 ? (
+            <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {vm.characters.map((ch) => (
+                <li key={ch.id} className="surface-soft flex items-center gap-2 rounded-lg p-2">
+                  <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-slate-800">
+                    {ch.avatarUrl ? (
+                      <img src={ch.avatarUrl} alt={ch.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-xs text-slate-500">
+                        {ch.name.charAt(0)}
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-semibold text-slate-100">{ch.name}</p>
+                    <p className="truncate text-[10px] text-slate-400">
+                      {ch.role}
+                      {ch.cv ? ` · CV ${ch.cv}` : ""}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-xs text-slate-400">主要角色 + CV 列表会在 Bangumi 拉到数据后出现在这里。</p>
+          )}
         </section>
       ) : null}
 

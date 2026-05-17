@@ -1,0 +1,119 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - heading "Nizigen" [level=1] [ref=e5]
+      - paragraph [ref=e6]: workspace
+      - navigation [ref=e7]:
+        - link "首页" [ref=e8] [cursor=pointer]:
+          - /url: /dashboard
+        - link "内容库" [ref=e9] [cursor=pointer]:
+          - /url: /library
+        - link "发现" [ref=e10] [cursor=pointer]:
+          - /url: /discover
+        - link "日历" [ref=e11] [cursor=pointer]:
+          - /url: /calendar
+        - link "朋友圈" [ref=e12] [cursor=pointer]:
+          - /url: /circle
+        - link "相册" [ref=e13] [cursor=pointer]:
+          - /url: /album
+        - link "我的" [ref=e14] [cursor=pointer]:
+          - /url: /mine
+        - link "设置" [ref=e15] [cursor=pointer]:
+          - /url: /settings
+    - main [ref=e17]:
+      - generic [ref=e18]:
+        - generic [ref=e19]:
+          - paragraph [ref=e20]: Nizigen Interface
+          - heading "朋友圈" [level=1] [ref=e21]
+          - paragraph [ref=e22]: 记录与分发（非关系链社交）
+        - paragraph [ref=e80]: "已创建帖子: acd69f11-37c6-456e-ae18-4f53821a06ac"
+        - generic [ref=e23]:
+          - heading "发布入口（baseline）" [level=2] [ref=e24]
+          - paragraph [ref=e25]: 当前为 MVP baseline：支持文本 + 绑定条目 + 媒体预览流程占位。
+          - link "发布示例帖子（POST）" [active] [ref=e26] [cursor=pointer]:
+            - /url: /circle?action=create-demo-post
+          - generic [ref=e27]:
+            - text: content
+            - textbox "content" [ref=e28]:
+              - /placeholder: 输入帖子内容
+            - button "表单发布帖子" [ref=e29] [cursor=pointer]
+        - generic [ref=e30]:
+          - article [ref=e81]:
+            - paragraph [ref=e82]: 自动发布于 2026/5/11 23:56:07
+            - paragraph [ref=e83]: "mood: calm · tags: 自动化, phase3"
+            - 'link "绑定条目: 地狱乐 第二季" [ref=e84] [cursor=pointer]':
+              - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+            - generic [ref=e85]:
+              - link "share" [ref=e86] [cursor=pointer]:
+                - /url: /circle?action=share-post&id=acd69f11-37c6-456e-ae18-4f53821a06ac
+              - link "revoke share" [ref=e87] [cursor=pointer]:
+                - /url: /circle?action=revoke-post-share&id=acd69f11-37c6-456e-ae18-4f53821a06ac
+              - link "选图/同步到相册" [ref=e88] [cursor=pointer]:
+                - /url: /album
+              - link "share(api)" [ref=e89] [cursor=pointer]:
+                - /url: /circle?action=share-post&id=acd69f11-37c6-456e-ae18-4f53821a06ac
+              - link "revoke(api)" [ref=e90] [cursor=pointer]:
+                - /url: /circle?action=revoke-post-share&id=acd69f11-37c6-456e-ae18-4f53821a06ac
+              - link "delete(api)" [ref=e91] [cursor=pointer]:
+                - /url: /circle?action=delete-post&id=acd69f11-37c6-456e-ae18-4f53821a06ac
+              - button "表单删除" [ref=e93] [cursor=pointer]
+          - article [ref=e31]:
+            - paragraph [ref=e32]: 自动发布于 2026/5/10 18:52:56
+            - paragraph [ref=e33]: "mood: calm · tags: 自动化, phase3"
+            - 'link "绑定条目: 地狱乐 第二季" [ref=e34] [cursor=pointer]':
+              - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+            - generic [ref=e35]:
+              - link "share" [ref=e36] [cursor=pointer]:
+                - /url: /circle?action=share-post&id=8dd11444-627c-445b-be44-b7a22e721985
+              - link "revoke share" [ref=e37] [cursor=pointer]:
+                - /url: /circle?action=revoke-post-share&id=8dd11444-627c-445b-be44-b7a22e721985
+              - link "选图/同步到相册" [ref=e38] [cursor=pointer]:
+                - /url: /album
+              - link "share(api)" [ref=e39] [cursor=pointer]:
+                - /url: /circle?action=share-post&id=8dd11444-627c-445b-be44-b7a22e721985
+              - link "revoke(api)" [ref=e40] [cursor=pointer]:
+                - /url: /circle?action=revoke-post-share&id=8dd11444-627c-445b-be44-b7a22e721985
+              - link "delete(api)" [ref=e41] [cursor=pointer]:
+                - /url: /circle?action=delete-post&id=8dd11444-627c-445b-be44-b7a22e721985
+              - button "表单删除" [ref=e43] [cursor=pointer]
+          - article [ref=e44]:
+            - paragraph [ref=e45]: 自动发布于 2026/5/10 14:52:49
+            - paragraph [ref=e46]: "mood: calm · tags: 自动化, phase3"
+            - 'link "绑定条目: 地狱乐 第二季" [ref=e47] [cursor=pointer]':
+              - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+            - generic [ref=e48]:
+              - link "share" [ref=e49] [cursor=pointer]:
+                - /url: /circle?action=share-post&id=3eebbc0a-a17e-44a2-a264-b79ad2293060
+              - link "revoke share" [ref=e50] [cursor=pointer]:
+                - /url: /circle?action=revoke-post-share&id=3eebbc0a-a17e-44a2-a264-b79ad2293060
+              - link "选图/同步到相册" [ref=e51] [cursor=pointer]:
+                - /url: /album
+              - link "share(api)" [ref=e52] [cursor=pointer]:
+                - /url: /circle?action=share-post&id=3eebbc0a-a17e-44a2-a264-b79ad2293060
+              - link "revoke(api)" [ref=e53] [cursor=pointer]:
+                - /url: /circle?action=revoke-post-share&id=3eebbc0a-a17e-44a2-a264-b79ad2293060
+              - link "delete(api)" [ref=e54] [cursor=pointer]:
+                - /url: /circle?action=delete-post&id=3eebbc0a-a17e-44a2-a264-b79ad2293060
+              - button "表单删除" [ref=e56] [cursor=pointer]
+          - article [ref=e57]:
+            - paragraph [ref=e58]: playwright mcp smoke 2
+            - paragraph [ref=e59]: "mood: calm · tags: phase5, form"
+            - 'link "绑定条目: 地狱乐 第二季" [ref=e60] [cursor=pointer]':
+              - /url: /detail/anime/11111111-1111-4111-8111-111111111111
+            - generic [ref=e61]:
+              - link "share" [ref=e62] [cursor=pointer]:
+                - /url: /circle?action=share-post&id=9a26b4d8-1416-47bb-a017-c50aadc743e6
+              - link "revoke share" [ref=e63] [cursor=pointer]:
+                - /url: /circle?action=revoke-post-share&id=9a26b4d8-1416-47bb-a017-c50aadc743e6
+              - link "选图/同步到相册" [ref=e64] [cursor=pointer]:
+                - /url: /album
+              - link "share(api)" [ref=e65] [cursor=pointer]:
+                - /url: /circle?action=share-post&id=9a26b4d8-1416-47bb-a017-c50aadc743e6
+              - link "revoke(api)" [ref=e66] [cursor=pointer]:
+                - /url: /circle?action=revoke-post-share&id=9a26b4d8-1416-47bb-a017-c50aadc743e6
+              - link "delete(api)" [ref=e67] [cursor=pointer]:
+                - /url: /circle?action=delete-post&id=9a26b4d8-1416-47bb-a017-c50aadc743e6
+              - button "表单删除" [ref=e69] [cursor=pointer]
+  - button "Open Next.js Dev Tools" [ref=e75] [cursor=pointer]:
+    - img [ref=e76]
+  - alert [ref=e79]

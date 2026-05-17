@@ -1,0 +1,123 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - heading "Nizigen" [level=1] [ref=e5]
+      - paragraph [ref=e6]: workspace
+      - navigation [ref=e7]:
+        - link "首页" [ref=e8] [cursor=pointer]:
+          - /url: /dashboard
+        - link "内容库" [ref=e9] [cursor=pointer]:
+          - /url: /library
+        - link "发现" [ref=e10] [cursor=pointer]:
+          - /url: /discover
+        - link "日历" [ref=e11] [cursor=pointer]:
+          - /url: /calendar
+        - link "朋友圈" [ref=e12] [cursor=pointer]:
+          - /url: /circle
+        - link "相册" [ref=e13] [cursor=pointer]:
+          - /url: /album
+        - link "我的" [ref=e14] [cursor=pointer]:
+          - /url: /mine
+        - link "设置" [ref=e15] [cursor=pointer]:
+          - /url: /settings
+    - main [ref=e17]:
+      - generic [ref=e18]:
+        - generic [ref=e19]:
+          - heading "我的" [level=1] [ref=e20]
+          - generic [ref=e129]: 1 个分区保存失败
+        - generic [ref=e23]:
+          - generic [ref=e24]:
+            - generic [ref=e25]:
+              - generic [ref=e26]: 未
+              - generic [ref=e27]:
+                - textbox "显示名称" [ref=e29]: 未命名用户
+                - generic [ref=e30]:
+                  - textbox "一句话介绍" [active] [ref=e31]: AUTOSAVE_DB_20260512_1400
+                  - generic [ref=e128]: 保存失败
+                  - paragraph [ref=e130]: UNKNOWN_ERROR
+            - textbox "个人简介" [ref=e34]
+          - heading "Persona Highlights" [level=3] [ref=e36]
+          - generic [ref=e37]:
+            - heading "External Showcase" [level=3] [ref=e38]
+            - link "Oshi Grid 卡片 用于展示公开偏好摘要" [ref=e39] [cursor=pointer]:
+              - /url: https://example.com/showcase
+              - paragraph [ref=e40]: Oshi Grid 卡片
+              - paragraph [ref=e41]: 用于展示公开偏好摘要
+          - generic [ref=e42]:
+            - heading "Favorites" [level=3] [ref=e43]
+            - generic [ref=e44]:
+              - generic [ref=e45]:
+                - text: Characters
+                - textbox "Characters" [ref=e46]:
+                  - /placeholder: 逗号分隔的角色名
+                  - text: 空银子, 雷姆
+              - generic [ref=e47]:
+                - text: IPs
+                - textbox "IPs" [ref=e48]:
+                  - /placeholder: 逗号分隔的作品名
+                  - text: Fate, 鬼灭之刃
+              - generic [ref=e49]:
+                - text: Genres
+                - textbox "Genres" [ref=e50]:
+                  - /placeholder: 逗号分隔的风格标签
+                  - text: 悬疑, 奇幻
+          - generic [ref=e51]:
+            - heading "Scope" [level=3] [ref=e52]
+            - generic [ref=e53]:
+              - generic [ref=e55]:
+                - generic [ref=e56]: anime
+                - generic [ref=e57]: "92"
+              - generic [ref=e61]:
+                - generic [ref=e62]: comic
+                - generic [ref=e63]: "78"
+              - generic [ref=e67]:
+                - generic [ref=e68]: novel
+                - generic [ref=e69]: "66"
+              - generic [ref=e73]:
+                - generic [ref=e74]: game
+                - generic [ref=e75]: "85"
+              - generic [ref=e79]:
+                - generic [ref=e80]: goods
+                - generic [ref=e81]: "74"
+            - generic [ref=e84]:
+              - paragraph [ref=e85]: Scope Tags
+              - textbox "逗号分隔的范围标签" [ref=e87]: 剧情党, 角色党, 收藏向
+          - generic [ref=e88]:
+            - heading "Share Policy" [level=3] [ref=e89]
+            - generic [ref=e90]:
+              - checkbox "启用公开页" [checked] [ref=e91]
+              - text: 启用公开页
+            - generic [ref=e92]:
+              - generic [ref=e93]:
+                - checkbox "hero" [checked] [ref=e94]
+                - text: hero
+              - generic [ref=e95]:
+                - checkbox "persona" [ref=e96]
+                - text: persona
+              - generic [ref=e97]:
+                - checkbox "external" [ref=e98]
+                - text: external
+              - generic [ref=e99]:
+                - checkbox "favorites" [checked] [ref=e100]
+                - text: favorites
+              - generic [ref=e101]:
+                - checkbox "scope" [checked] [ref=e102]
+                - text: scope
+          - generic [ref=e103]:
+            - heading "Public Preview" [level=3] [ref=e104]
+            - paragraph [ref=e105]: 公开页会使用最新已保存的数据，不展示任何编辑控件。
+            - paragraph [ref=e106]: "shareId: mine-demo-share"
+            - link "预览公开视图" [ref=e107] [cursor=pointer]:
+              - /url: /mine/share
+  - generic [ref=e112] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e113]:
+      - img [ref=e114]
+    - generic [ref=e118]:
+      - button "Open issues overlay" [ref=e119]:
+        - generic [ref=e120]:
+          - generic [ref=e121]: "0"
+          - generic [ref=e122]: "1"
+        - generic [ref=e123]: Issue
+      - button "Collapse issues badge" [ref=e124]:
+        - img [ref=e125]
+  - alert [ref=e117]

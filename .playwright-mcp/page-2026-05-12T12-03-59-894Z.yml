@@ -1,0 +1,139 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - heading "Nizigen" [level=1] [ref=e5]
+      - paragraph [ref=e6]: workspace
+      - navigation [ref=e7]:
+        - link "首页" [ref=e8] [cursor=pointer]:
+          - /url: /dashboard
+        - link "内容库" [ref=e9] [cursor=pointer]:
+          - /url: /library
+        - link "发现" [ref=e10] [cursor=pointer]:
+          - /url: /discover
+        - link "日历" [ref=e11] [cursor=pointer]:
+          - /url: /calendar
+        - link "朋友圈" [ref=e12] [cursor=pointer]:
+          - /url: /circle
+        - link "相册" [ref=e13] [cursor=pointer]:
+          - /url: /album
+        - link "我的" [ref=e14] [cursor=pointer]:
+          - /url: /mine
+        - link "设置" [ref=e15] [cursor=pointer]:
+          - /url: /settings
+    - main [ref=e17]:
+      - generic [ref=e18]:
+        - generic [ref=e19]:
+          - paragraph [ref=e20]: Nizigen Interface
+          - heading "首页 Dashboard" [level=1] [ref=e21]
+          - paragraph [ref=e22]: 推荐、统计、快照、追番与今日更新
+        - generic [ref=e23]:
+          - generic [ref=e24]:
+            - paragraph [ref=e25]: Curated by Nizigen
+            - heading "为你的 ACGN 记录打造 高密度可视化主页" [level=2] [ref=e26]
+            - paragraph [ref=e27]: 把追番、进度、评分和时间线压缩成一屏可理解的信息。灵感来自高质量产品落地页，但严格保持你的 IA 与功能边界。
+            - generic [ref=e28]:
+              - link "进入内容库" [ref=e29] [cursor=pointer]:
+                - /url: /library
+              - link "打开发现页" [ref=e30] [cursor=pointer]:
+                - /url: /discover/anime
+          - generic [ref=e31]:
+            - generic [ref=e32]:
+              - img "转生史莱姆日记" [ref=e34]
+              - paragraph [ref=e36]: 转生史莱姆日记
+              - button "prev slide" [ref=e37] [cursor=pointer]: ‹
+              - button "next slide" [ref=e38] [cursor=pointer]: ›
+            - generic [ref=e39]:
+              - button "slide 1" [ref=e40] [cursor=pointer]
+              - button "slide 2" [ref=e41] [cursor=pointer]
+              - button "slide 3" [ref=e42] [cursor=pointer]
+        - generic [ref=e43]:
+          - article [ref=e44]:
+            - paragraph [ref=e45]: 本周观看时长
+            - paragraph [ref=e46]: 0 min
+          - article [ref=e47]:
+            - paragraph [ref=e48]: 本月观看时长
+            - paragraph [ref=e49]: 0 min
+          - article [ref=e50]:
+            - paragraph [ref=e51]: 本周集数
+            - paragraph [ref=e52]: "0"
+          - article [ref=e53]:
+            - paragraph [ref=e54]: 本月集数
+            - paragraph [ref=e55]: "0"
+        - generic [ref=e56]:
+          - heading "收藏快照" [level=2] [ref=e57]
+          - generic [ref=e58]:
+            - article [ref=e59]:
+              - heading "anime" [level=3] [ref=e60]
+              - list [ref=e61]:
+                - listitem [ref=e62]:
+                  - link "转生史莱姆日记" [ref=e63] [cursor=pointer]:
+                    - /url: /detail/anime/c19f8013-4902-43c4-96c8-0b4c49351016
+                - listitem [ref=e64]:
+                  - link "海豹宝宝" [ref=e65] [cursor=pointer]:
+                    - /url: /detail/anime/cfe3a8be-2a79-450d-a181-3c9a5e6cc52c
+                - listitem [ref=e66]:
+                  - link "碧蓝之海 第三季" [ref=e67] [cursor=pointer]:
+                    - /url: /detail/anime/c10e4574-b949-4adc-82f2-2b7e38477dc9
+            - article [ref=e68]:
+              - heading "comic" [level=3] [ref=e69]
+              - list [ref=e70]:
+                - listitem [ref=e71]:
+                  - link "鬼" [ref=e72] [cursor=pointer]:
+                    - /url: /detail/comic/fce77a01-ca08-41ec-ba63-f68ddc0cb77b
+                - listitem [ref=e73]:
+                  - link "ちょびっツの「ツ」の字 - Chobits Fan Book" [ref=e74] [cursor=pointer]:
+                    - /url: /detail/comic/79bcad39-59eb-41af-af9c-216e0c9ab50e
+                - listitem [ref=e75]:
+                  - link "The Knight Only Lives Today" [ref=e76] [cursor=pointer]:
+                    - /url: /detail/comic/347cd6b4-8864-4322-9d02-24626ddb748b
+            - article [ref=e77]:
+              - heading "novel" [level=3] [ref=e78]
+              - list [ref=e79]:
+                - listitem [ref=e80]:
+                  - link "鬼" [ref=e81] [cursor=pointer]:
+                    - /url: /detail/novel/1c15f74e-95d7-4ca2-9526-1bf0f8bcb8dd
+            - article [ref=e82]:
+              - heading "game" [level=3] [ref=e83]
+              - list [ref=e84]:
+                - listitem [ref=e85]:
+                  - link "极限竞速：地平线 6" [ref=e86] [cursor=pointer]:
+                    - /url: /detail/game/93a0d3c8-274f-4f95-8cc7-3cb042b5e7dc
+            - article [ref=e87]:
+              - heading "goods" [level=3] [ref=e88]
+              - list [ref=e89]:
+                - listitem [ref=e90]:
+                  - link "鬼" [ref=e91] [cursor=pointer]:
+                    - /url: /detail/goods/8befb006-fdaf-4adf-b97f-4d833a0504f1
+        - generic [ref=e92]:
+          - heading "最近追番" [level=2] [ref=e93]
+          - generic [ref=e94]:
+            - link "转生史莱姆日记 未开始" [ref=e95] [cursor=pointer]:
+              - /url: /detail/anime/c19f8013-4902-43c4-96c8-0b4c49351016
+              - paragraph [ref=e96]: 转生史莱姆日记
+              - paragraph [ref=e97]: 未开始
+            - link "海豹宝宝 未开始" [ref=e98] [cursor=pointer]:
+              - /url: /detail/anime/cfe3a8be-2a79-450d-a181-3c9a5e6cc52c
+              - paragraph [ref=e99]: 海豹宝宝
+              - paragraph [ref=e100]: 未开始
+            - link "碧蓝之海 第三季 未开始" [ref=e101] [cursor=pointer]:
+              - /url: /detail/anime/c10e4574-b949-4adc-82f2-2b7e38477dc9
+              - paragraph [ref=e102]: 碧蓝之海 第三季
+              - paragraph [ref=e103]: 未开始
+            - 'link "Sword of the Demon Hunter: Kijin Gentosho 未开始" [ref=e104] [cursor=pointer]':
+              - /url: /detail/anime/8a9496f2-b011-435a-84dd-63e358d0bfb4
+              - paragraph [ref=e105]: "Sword of the Demon Hunter: Kijin Gentosho"
+              - paragraph [ref=e106]: 未开始
+            - 'link "Wistoria: Wand and Sword Season 2 未开始" [ref=e107] [cursor=pointer]':
+              - /url: /detail/anime/223939a3-3c72-4dd7-a1df-bfd4e227e83b
+              - paragraph [ref=e108]: "Wistoria: Wand and Sword Season 2"
+              - paragraph [ref=e109]: 未开始
+            - 'link "鬼人 #1 未开始" [ref=e110] [cursor=pointer]':
+              - /url: /detail/anime/4047bf85-279c-4be6-9a6d-987f13f563ef
+              - paragraph [ref=e111]: "鬼人 #1"
+              - paragraph [ref=e112]: 未开始
+        - generic [ref=e113]:
+          - heading "今日更新" [level=2] [ref=e114]
+          - list
+  - button "Open Next.js Dev Tools" [ref=e120] [cursor=pointer]:
+    - img [ref=e121]
+  - alert [ref=e124]

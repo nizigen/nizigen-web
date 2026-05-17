@@ -9,6 +9,14 @@ export type DetailApiEpisode = {
   airdate: string | null;
 };
 
+export type DetailApiCharacter = {
+  id: number;
+  name: string;
+  role: string;
+  cv: string | null;
+  avatarUrl: string | null;
+};
+
 export type DetailApiVm = {
   id: string;
   module: ModuleType;
@@ -24,6 +32,7 @@ export type DetailApiVm = {
   summary?: string | null;
   totalEpisodes?: number | null;
   episodes?: DetailApiEpisode[];
+  characters?: DetailApiCharacter[];
   moments: Array<{ id: string; text?: string | null; anchor?: unknown }>;
 };
 

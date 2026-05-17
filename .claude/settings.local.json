@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__plugin_context-mode_context-mode__ctx_batch_execute",
+      "mcp__plugin_context-mode_context-mode__ctx_search",
+      "mcp__plugin_context-mode_context-mode__ctx_execute_file",
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_close",
+      "mcp__playwright__browser_install",
+      "mcp__playwright__browser_click",
+      "mcp__playwright__browser_take_screenshot",
+      "mcp__playwright__browser_console_messages",
+      "mcp__playwright__browser_select_option",
+      "mcp__plugin_context-mode_context-mode__ctx_execute",
+      "mcp__playwright__browser_snapshot",
+      "mcp__plugin_context-mode_context-mode__ctx_fetch_and_index",
+      "Skill(opencli-usage)",
+      "Skill(opencli-adapter-author)",
+      "Skill(claudeception)",
+      "mcp__playwright__browser_resize"
+    ]
+  }
+}

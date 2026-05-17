@@ -10,6 +10,7 @@ import {
 import {
   fetchBangumiSubjectExtract,
   parseBangumiSubjectId,
+  type DetailCharacterRow,
   type DetailEpisodeRow
 } from "@/modules/detail/services/bangumi-detail-fetcher";
 
@@ -34,6 +35,7 @@ export class DetailService {
     let summary: string | null = null;
     let totalEpisodes: number | null = null;
     let episodes: DetailEpisodeRow[] = [];
+    let characters: DetailCharacterRow[] = [];
     if (item.source === "bangumi" && (item.module === "anime" || item.module === "comic" || item.module === "novel")) {
       const subjectId = parseBangumiSubjectId(item.sourceItemId);
       if (subjectId) {
@@ -43,6 +45,7 @@ export class DetailService {
             summary = extract.summary;
             totalEpisodes = extract.totalEpisodes;
             episodes = extract.episodes;
+            characters = extract.characters;
           }
         } catch {
           // Swallow: enrichment is opportunistic, not blocking.
@@ -65,6 +68,7 @@ export class DetailService {
       summary,
       totalEpisodes,
       episodes,
+      characters,
       moments: moments.map((moment: { id: string; contentText: string | null; anchorJson: unknown }) => ({
         id: moment.id,
         text: moment.contentText,

@@ -1,0 +1,10 @@
+[     135ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3000/api/v1/storage/uploads/manual-mcp/0.webp/thumbnail:0
+[     187ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[     212ms] [LOG] [HMR] connected @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[   11314ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3000/api/v1/storage/uploads/manual-mcp/0.webp/thumbnail:0
+[   23074ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3000/api/v1/storage/uploads/manual-mcp/0.webp/thumbnail:0
+[   33831ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[   34035ms] [LOG] [Fast Refresh] done in 304ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
+[   34387ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3000/api/v1/storage/uploads/demo-1778396943019.jpg/thumbnail:0
+[   34388ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3000/api/v1/storage/uploads/demo-1778410392003.jpg/thumbnail:0
+[   34421ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3000/api/v1/storage/uploads/manual-mcp/0.webp/thumbnail:0
