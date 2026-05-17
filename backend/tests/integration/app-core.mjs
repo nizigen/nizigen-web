@@ -159,9 +159,9 @@ export async function runAppCoreScenario({ req, prisma, importedItemId, suffix }
     throw new Error(`settings patch failed: ${settingsPatch.status} ${settingsPatch.text}`);
   }
 
-  const calendar = await req('/calendar?axis=future', { userId: 'alice' });
-  if (calendar.status !== 200 || !Array.isArray(calendar.json?.data)) {
-    throw new Error(`calendar query failed: ${calendar.status} ${calendar.text}`);
+  const calendar = await req('/calendar/week-grid?module=anime', { userId: 'alice' });
+  if (calendar.status !== 200 || !Array.isArray(calendar.json?.data?.days) || calendar.json.data.days.length !== 7) {
+    throw new Error(`calendar week-grid failed: ${calendar.status} ${calendar.text}`);
   }
 
   const outbox = await prisma.outboxEvent.create({
@@ -172,15 +172,15 @@ export async function runAppCoreScenario({ req, prisma, importedItemId, suffix }
       aggregateId: importedItemId,
       payloadJson: {
         itemId: importedItemId,
-        module: 'game',
+        module: 'anime',
         title: `Imported-${suffix}`,
         occurredAt: new Date().toISOString()
       }
     }
   });
-  const calendarAfterConsume = await req('/calendar?axis=future', { userId: 'alice' });
-  if (calendarAfterConsume.status !== 200) {
-    throw new Error(`calendar consume list failed: ${calendarAfterConsume.status} ${calendarAfterConsume.text}`);
+  const calendarAfterConsume = await req('/calendar/week-grid?module=anime', { userId: 'alice' });
+  if (calendarAfterConsume.status !== 200 || !Array.isArray(calendarAfterConsume.json?.data?.days)) {
+    throw new Error(`calendar week-grid (post-consume) failed: ${calendarAfterConsume.status} ${calendarAfterConsume.text}`);
   }
   const outboxDone = await prisma.outboxEvent.findUnique({ where: { id: outbox.id } });
   if (outboxDone?.status !== 'done') {
@@ -192,7 +192,7 @@ export async function runAppCoreScenario({ req, prisma, importedItemId, suffix }
     data: {
       ownerUserId: '6384e2b2-184b-4bf5-aecc-f10ca7a6563c',
       axis: 'future',
-      module: 'game',
+      module: 'anime',
       eventType: 'release',
       itemId: importedItemId,
       title: `Calendar-${suffix}`,
@@ -202,7 +202,7 @@ export async function runAppCoreScenario({ req, prisma, importedItemId, suffix }
     }
   });
 
-  const adjust = await req(`/calendar/future/${calendarEvent.id}/adjust`, {
+  const adjust = await req(`/calendar/events/${calendarEvent.id}/adjust`, {
     method: 'POST',
     userId: 'alice',
     body: { occurAt: new Date(Date.now() + 172800000).toISOString() }
@@ -211,7 +211,7 @@ export async function runAppCoreScenario({ req, prisma, importedItemId, suffix }
     throw new Error(`calendar adjust failed: ${adjust.status} ${adjust.text}`);
   }
 
-  const reset = await req(`/calendar/future/${calendarEvent.id}/reset`, {
+  const reset = await req(`/calendar/events/${calendarEvent.id}/reset`, {
     method: 'POST',
     userId: 'alice'
   });

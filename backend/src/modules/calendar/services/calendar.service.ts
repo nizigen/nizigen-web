@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { AxisType, ModuleType, Prisma } from "@prisma/client";
+import { ModuleType, Prisma } from "@prisma/client";
 import { getDayOfWeekKey, getCurrentIsoWeek, getWeekRange, parseIsoWeek } from "@/common/date/iso-week";
 import { WeekGridDay, WeekGridItem, WeekGridResponse } from "@/modules/calendar/dto/week-grid.dto";
 import { CalendarRepository } from "@/modules/calendar/repositories/calendar.repository";
@@ -9,21 +9,6 @@ type CalendarEventRow = Awaited<ReturnType<CalendarRepository["findEventsInWeekR
 @Injectable()
 export class CalendarService {
   constructor(private readonly repo: CalendarRepository) {}
-
-  async list(ownerUserId: string, axis: AxisType, date?: string) {
-    await this.consumeOutbox(ownerUserId);
-    const rows = await this.repo.listEvents(ownerUserId, axis, date);
-    return rows.map((row) => ({
-      id: row.id,
-      axis: row.axis,
-      module: row.module,
-      title: row.title,
-      occurAt: row.occurAt,
-      occurDate: row.occurDate,
-      source: row.source,
-      isUserAdjusted: row.isUserAdjusted
-    }));
-  }
 
   async aggregateWeekGrid(params: {
     ownerUserId: string;
