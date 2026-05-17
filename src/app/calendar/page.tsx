@@ -1,71 +1,98 @@
-import Link from "next/link";
+import { redirect } from "next/navigation";
+import { EmptyWeekState } from "@/components/calendar/EmptyWeekState";
+import { MobileWeekStack } from "@/components/calendar/MobileWeekStack";
+import { ModuleTab } from "@/components/calendar/ModuleTab";
+import { WeekGrid } from "@/components/calendar/WeekGrid";
+import { WeekNav } from "@/components/calendar/WeekNav";
+import { WriteActionsKebab } from "@/components/calendar/WriteActionsKebab";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { CalendarAxisList } from "@/components/calendar/CalendarAxisList";
-import { CalendarAxis, getCalendarEvents, runCalendarWriteAction } from "@/modules/calendar/services/calendar-service";
+import { getCurrentIsoWeek } from "@/lib/date/iso-week";
+import { getCalendarWeekGrid } from "@/modules/calendar/services/calendar-service";
+import type { CalendarModule, WeekGridItem } from "@/modules/calendar/types/week-grid";
 
-type SearchParams = Promise<{ axis?: string; date?: string; view?: string; adjust?: string; reset?: string }>;
+type SearchParams = Promise<{
+  module?: string;
+  week?: string;
+  axis?: string;
+  adjust?: string;
+  reset?: string;
+  date?: string;
+  view?: string;
+}>;
 
-function parseAxis(value?: string): CalendarAxis {
-  return value === "future" ? "future" : "past";
+function parseModule(m?: string): CalendarModule {
+  return m === "comic" ? "comic" : "anime";
+}
+
+function shiftWeek(weekKey: string, delta: number): string {
+  const match = /^(\d{4})-W(\d{2})$/.exec(weekKey);
+  if (!match) {
+    return weekKey;
+  }
+  const year = Number(match[1]);
+  const wk = Number(match[2]);
+  const next = wk + delta;
+  if (next >= 1 && next <= 52) {
+    return `${year}-W${String(next).padStart(2, "0")}`;
+  }
+  if (next < 1) {
+    return `${year - 1}-W52`;
+  }
+  return `${year + 1}-W01`;
+}
+
+function todayIsoDate(): string {
+  const d = new Date();
+  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
-  const axis = parseAxis(query.axis);
-  const view = query.view === "agenda" ? "agenda" : "month";
-  const date = query.date;
-  const actionMessage = await runCalendarWriteAction(query.adjust ? "adjust" : query.reset ? "reset" : undefined, query.adjust ?? query.reset);
 
-  const events = await getCalendarEvents(axis, date);
+  if (query.axis || query.adjust || query.reset || query.date || query.view) {
+    const m = parseModule(query.module);
+    redirect(`/calendar?module=${m}`);
+  }
+
+  const moduleName = parseModule(query.module);
+  const weekKey = query.week ?? getCurrentIsoWeek();
+  const payload = await getCalendarWeekGrid(moduleName, weekKey);
+  const { weekMeta, days } = payload.data;
+  const today = todayIsoDate();
+  const isCurrentWeek = weekMeta.weekKey === getCurrentIsoWeek();
+  const isWholeWeekEmpty = days.every((d) => d.items.length === 0);
+  const prevWeekKey = shiftWeek(weekMeta.weekKey, -1);
+  const nextWeekKey = shiftWeek(weekMeta.weekKey, 1);
+
+  const renderKebab = (item: WeekGridItem) => (
+    <WriteActionsKebab eventId={item.eventId} isUserAdjusted={item.isUserAdjusted} />
+  );
 
   return (
-    <div className="space-y-5">
-      <PageHeader title="日历" subtitle="一边看已经发生过的记录，一边看接下来要追的更新时间。" />
+    <div className="space-y-4">
+      <PageHeader title="日历" subtitle="本周追更:这几天你追的番/漫画会更新" />
 
-      <section className="surface-base rounded-card p-4">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Link
-            href={`/calendar?axis=past${date ? `&date=${date}` : ""}&view=${view}`}
-            className={`focus-ring px-3 py-1 ${axis === "past" ? "chip-active" : "chip"}`}
-          >
-            已经发生
-          </Link>
-          <Link
-            href={`/calendar?axis=future${date ? `&date=${date}` : ""}&view=${view}`}
-            className={`focus-ring px-3 py-1 ${axis === "future" ? "chip-active" : "chip"}`}
-          >
-            接下来要追
-          </Link>
-          <Link
-            href={`/calendar?axis=${axis}&view=month${date ? `&date=${date}` : ""}`}
-            className={`focus-ring px-3 py-1 ${view === "month" ? "chip-active" : "chip"}`}
-          >
-            月历看
-          </Link>
-          <Link
-            href={`/calendar?axis=${axis}&view=agenda${date ? `&date=${date}` : ""}`}
-            className={`focus-ring px-3 py-1 ${view === "agenda" ? "chip-active" : "chip"}`}
-          >
-            列表看
-          </Link>
-        </div>
-        <form className="mt-3 flex gap-2" action="/calendar" method="get">
-          <input type="hidden" name="axis" value={axis} />
-          <input type="hidden" name="view" value={view} />
-          <input type="date" name="date" defaultValue={date} className="focus-ring h-10 rounded-full border border-white/20 bg-white/8 px-3 text-sm text-slate-100" />
-          <button type="submit" className="focus-ring btn-primary h-10 px-4 text-sm">
-            跳转日期
-          </button>
-        </form>
-      </section>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ModuleTab current={moduleName} weekKey={query.week} />
+        <WeekNav
+          prevWeekKey={prevWeekKey}
+          nextWeekKey={nextWeekKey}
+          isCurrentWeek={isCurrentWeek}
+          startDate={weekMeta.startDate}
+          endDate={weekMeta.endDate}
+          module={moduleName}
+        />
+      </div>
 
-      <CalendarAxisList axis={axis} events={events} date={date} />
-
-      {(actionMessage || query.adjust || query.reset) && axis === "future" ? (
-        <section className="surface-base rounded-card border-amber-300/30 bg-amber-300/10 p-4 text-sm text-amber-200">
-          {`${query.adjust ? "你刚刚改了这条更新时间" : "你刚刚把时间改回来源时间"}${actionMessage ? `。执行结果：${actionMessage}` : "。"}`}
-        </section>
-      ) : null}
+      {isWholeWeekEmpty ? (
+        <EmptyWeekState module={moduleName} hasAnyTracked={true} prevWeekKey={prevWeekKey} />
+      ) : (
+        <>
+          <WeekGrid days={days} todayDate={today} renderKebab={renderKebab} />
+          <MobileWeekStack days={days} todayDate={today} renderKebab={renderKebab} />
+        </>
+      )}
     </div>
   );
 }
