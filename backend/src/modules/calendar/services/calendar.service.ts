@@ -1,6 +1,10 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { AxisType, ModuleType, Prisma } from "@prisma/client";
+import { getDayOfWeekKey, getCurrentIsoWeek, getWeekRange, parseIsoWeek } from "@/common/date/iso-week";
+import { WeekGridDay, WeekGridItem, WeekGridResponse } from "@/modules/calendar/dto/week-grid.dto";
 import { CalendarRepository } from "@/modules/calendar/repositories/calendar.repository";
+
+type CalendarEventRow = Awaited<ReturnType<CalendarRepository["findEventsInWeekRange"]>>[number];
 
 @Injectable()
 export class CalendarService {
@@ -21,6 +25,49 @@ export class CalendarService {
     }));
   }
 
+  async aggregateWeekGrid(params: {
+    ownerUserId: string;
+    module: "anime" | "comic";
+    weekKey?: string;
+    tz?: string;
+  }): Promise<WeekGridResponse> {
+    await this.consumeOutbox(params.ownerUserId);
+    const weekKey = params.weekKey ?? getCurrentIsoWeek();
+    const { startDate, endDate } = parseIsoWeek(weekKey);
+    const rows = await this.repo.findEventsInWeekRange(
+      params.ownerUserId,
+      params.module as ModuleType,
+      startDate,
+      endDate
+    );
+
+    const byDate = new Map<string, WeekGridItem[]>();
+    for (const row of rows) {
+      const list = byDate.get(row.occurDate) ?? [];
+      list.push(this.toWeekGridItem(row));
+      byDate.set(row.occurDate, list);
+    }
+
+    const days: WeekGridDay[] = getWeekRange(weekKey).map((date) => ({
+      dayOfWeek: getDayOfWeekKey(date),
+      date,
+      items: byDate.get(date) ?? []
+    }));
+
+    return {
+      data: {
+        weekMeta: {
+          weekKey,
+          startDate,
+          endDate,
+          module: params.module,
+          timezone: params.tz ?? "Asia/Shanghai"
+        },
+        days
+      }
+    };
+  }
+
   async adjust(ownerUserId: string, eventId: string, occurAt: string) {
     const result = await this.repo.markAdjusted(ownerUserId, eventId, new Date(occurAt));
     if (!result.count) {
@@ -35,6 +82,29 @@ export class CalendarService {
       throw new NotFoundException("NOT_FOUND");
     }
     return { eventId, reset: true };
+  }
+
+  private toWeekGridItem(row: CalendarEventRow): WeekGridItem {
+    const payload = (row.payloadJson ?? {}) as Record<string, unknown>;
+    const coverUrl = typeof payload.coverUrl === "string" ? payload.coverUrl : undefined;
+    const episodeNumber = typeof payload.episodeNumber === "number" ? payload.episodeNumber : undefined;
+    const episodeLabel = typeof payload.episodeLabel === "string" ? payload.episodeLabel : undefined;
+    const itemId = row.itemId ?? undefined;
+    const moduleName = row.module as "anime" | "comic";
+    return {
+      eventId: row.id,
+      module: moduleName,
+      itemId,
+      title: row.title,
+      coverUrl,
+      occurAt: row.occurAt.toISOString(),
+      occurDate: row.occurDate,
+      episodeNumber,
+      episodeLabel,
+      mappedDetailPath: itemId ? `/detail/${moduleName}/${itemId}` : undefined,
+      source: row.source,
+      isUserAdjusted: row.isUserAdjusted
+    };
   }
 
   private normalizeModule(input: Prisma.JsonValue): ModuleType | null {

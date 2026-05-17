@@ -18,6 +18,24 @@ export class CalendarRepository {
     });
   }
 
+  async findEventsInWeekRange(
+    ownerUserId: string,
+    module: ModuleType,
+    startDate: string,
+    endDate: string
+  ) {
+    return this.prisma.calendarEvent.findMany({
+      where: {
+        ownerUserId,
+        axis: "future",
+        module,
+        deletedAt: null,
+        occurDate: { gte: startDate, lte: endDate }
+      },
+      orderBy: [{ occurDate: "asc" }, { occurAt: "asc" }]
+    });
+  }
+
   async markAdjusted(ownerUserId: string, eventId: string, adjustedAt: Date) {
     return this.prisma.calendarEvent.updateMany({
       where: { id: eventId, ownerUserId, axis: "future", deletedAt: null },
