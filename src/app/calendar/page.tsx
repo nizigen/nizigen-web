@@ -4,7 +4,7 @@ import { MobileWeekStack } from "@/components/calendar/MobileWeekStack";
 import { ModuleTab } from "@/components/calendar/ModuleTab";
 import { WeekGrid } from "@/components/calendar/WeekGrid";
 import { WeekNav } from "@/components/calendar/WeekNav";
-import { WriteActionsKebab } from "@/components/calendar/WriteActionsKebab";
+import { WriteActionsKebabClient } from "@/components/calendar/WriteActionsKebabClient";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getCurrentIsoWeek } from "@/lib/date/iso-week";
 import { getCalendarWeekGrid } from "@/modules/calendar/services/calendar-service";
@@ -66,7 +66,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   const nextWeekKey = shiftWeek(weekMeta.weekKey, 1);
 
   const renderKebab = (item: WeekGridItem) => (
-    <WriteActionsKebab eventId={item.eventId} isUserAdjusted={item.isUserAdjusted} />
+    <WriteActionsKebabClient
+      eventId={item.eventId}
+      initialIsUserAdjusted={item.isUserAdjusted}
+    />
   );
 
   return (
