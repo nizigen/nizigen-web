@@ -1,8 +1,11 @@
 # Nizigen Calendar Week-Grid Redesign Spec
 
 Date: 2026-05-11  
-Status: Draft-Approved-in-Conversation  
+Status: Superseded (never implemented)
+Superseded by: docs/superpowers/specs/2026-05-17-calendar-redesign.md
 Scope: Calendar future-axis week-grid view + real backend aggregation + write-flow verification
+
+> **Note (2026-05-17):** 本 spec 未落地。后续 brainstorm 发现其保留的 `past/future` 双轴 IA 仍违背用户心智，且视觉系统已经经历 Bangumi 风重设计。新 spec 见 `2026-05-17-calendar-redesign.md`——单一 `/calendar` 路由、Kebab 写操作、绝对 ISO 周参数。本文件保留作历史参考。
 
 ---
 
