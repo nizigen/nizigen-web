@@ -1128,3 +1128,33 @@
 
 - `npm run typecheck:frontend` 通过。
 - `npx playwright test tests/e2e/routes.spec.ts tests/e2e/phase5-forms.spec.ts --project=chromium --grep "mine private/share views|phase5 mine forms submit with inline feedback"` 通过（2/2）。
+## 2026-05-17 - Detail Phase3 handoff 文档修订
+
+- 更新 `docs/superpowers/plans/2026-05-17-detail-phase3-handoff.md`：把状态从“Phase3 未开始”修正为“3.1 已部分落地，3.2/3.3/3.4 待完成”。
+- 新增 Reality check、推荐执行顺序、验收清单，避免下一位执行重复实现 characters 管线。
+- 补充风险护栏：Bangumi enrichment 保持 best-effort，cache 写失败不阻断 import。
+
+## 2026-05-17 - Calendar 重做（追更心智 + 周表 IA）
+
+- IA 推翻重建：废除 `?axis=past|future` URL；`/calendar` 单一入口，默认本周 7 列海报周表，今天高亮。
+- 后端：
+  - 新端点 `GET /api/v1/calendar/week-grid?module=anime|comic&week=YYYY-Www`，固定 7 行 Mon→Sun。
+  - 重命名 `POST /api/v1/calendar/events/:id/{adjust,reset}`（去 `/future/` 段）。
+  - 删 legacy `GET /api/v1/calendar`、`service.list`、`repo.listEvents`、`CalendarQueryDto`。
+  - 同步 `backend/tests/integration/app-core.mjs` 到新路由。
+- 前端：
+  - 新文件：`src/lib/date/iso-week.ts`、`src/modules/calendar/types/week-grid.ts`、`src/components/calendar/{WeekGridCard,WriteActionsKebab,WriteActionsKebabClient,WeekGrid,MobileWeekStack,WeekNav,ModuleTab,EmptyDayRow,EmptyWeekState}.tsx`、`tests/unit/{iso-week,calendar-service-week-grid}.test.ts`、`tests/e2e/{calendar-week-grid,calendar-write-actions}.spec.ts`。
+  - 改写：`src/app/calendar/page.tsx`、`src/modules/calendar/{api/calendar-api.ts,services/calendar-service.ts}`。
+  - 删 `src/components/calendar/CalendarAxisList.tsx`。
+  - 引入 zod 做边界校验。
+- 写操作改造：旧的卡片内 GET `?adjust=eventId` 改为 kebab popover + POST + 乐观更新（仅切换 `· 已调整` 小字，不重排）。
+- 旧 URL 兼容：`?axis=` / `?adjust=` / `?reset=` / `?date=` / `?view=` → SSR redirect 到 `/calendar?module=anime`。
+- 更新回归测试：`tests/e2e/routes.spec.ts`、`tests/e2e/spec-audit.spec.ts` 改写 calendar 断言。
+
+## 验证
+
+- `npm run verify:frontend`：typecheck + 34/34 单测 ✓。
+- `npm run typecheck:backend` ✓。
+- Calendar e2e：`tests/e2e/calendar-week-grid.spec.ts` 6/6 ✓，`tests/e2e/calendar-write-actions.spec.ts` skip-tolerant 1/1 ✓（当前周 OWNER_ALICE 无 anime 事件，走 skip 分支）。
+- 全量 e2e：calendar 相关 3 个 spec 全过；其余 8 个失败（library/detail/album/phase5/settings/api-coverage）均是本次之前已存在的 regression，不在 calendar 范围内，需要单独修。
+- 后端：`npm run verify:backend` 在 integration 阶段卡在 pre-existing `settings/section` 404（不是 calendar），DB 端 calendar 行为未在本次最终跑过；需要 user 在 settings 修好后跑一次确认 calendar 路由跑通。

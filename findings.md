@@ -228,3 +228,20 @@
 2. 在当前后端只接受字符串 `avatarUrl` 的情况下，前端最稳妥的过渡方案是：浏览器端先压缩图片，再以 data URL 写回现有字段；这样不需要额外引入新上传 API，也能把用户交互先做对。
 3. `/mine` 与 `/circle` 同属侧边栏后的主内容页，布局策略应一致；如果 `/mine` 仍被限制在中间窄列，会直接让页面退化成“表单页”而不是“主页”。
 4. `Mine` 更合理的版式是：主列承载身份/偏好主体内容，右侧承载公开预览与同步控制；这比把所有卡片串成一条长单列更符合用户理解顺序。
+## Detail Phase3 Handoff（2026-05-17）关键发现
+
+1. 交接文档状态可能过期，必须先以代码实况校验；本次发现 characters 管线已上线但文档仍写“未开始”。
+2. Phase3 最稳执行顺序是 3.2 -> 3.3 -> 3.4，再补 3.1 尾项，这样能最快给用户看到价值并降低迁移风险。
+3. Detail enrichment 的契约应继续保持 opportunistic：远端失败降级为空，而不是抛错阻断页面。
+4. 对这类多子任务 handoff，验收清单比任务描述更关键，否则容易做完功能但无法证明完成度。
+
+## Calendar 周表落地（2026-05-17）关键发现
+
+1. 5/11 那份 `calendar-week-grid` spec 状态写的是 "Draft-Approved-in-Conversation"，但代码侧实际从未落地——文档状态不等于实现状态，重启工作前必须以代码为准而不是文档为准。
+2. "心智模型" 比 "视觉重做" 更决定信息架构。本次最大的转向不是引入海报、而是废除 `past/future` 双轴；`past/future` 是开发视角，用户实际心智是 "本周追更"。
+3. 把写操作（改时间 / 恢复）藏进 kebab popover 而不是直接铺在卡上，能让以浏览为主的页面回到浏览姿态；用 GET query (`?adjust=id`) 触发写更是反 REST 的，迁到 POST 是顺手清理。
+4. 后端用的不是 Jest/Vitest，是 `node tests.{unit,integration,contract}.mjs` 自家 mjs runner——遇到 NestJS 项目不要默认假设它跟标准 NestJS 模板一样。
+5. ISO 周字符串 `YYYY-Www` 作为绝对周键比 `prev|current|next` 相对枚举更稳：浏览器后退能逐步退、可直接收藏一周链接、跨 timezone 无歧义。
+6. Episode 字段（`episodeNumber` / `episodeLabel`）暂时从 `payloadJson` JSON 列里取，避免 Prisma schema 迁移；这套路在字段刚出生、用法不稳的时候比加列更便宜。
+7. Phase A→B 之间存在 "broken window"：后端路由改了名、前端旧文件还在调旧路径，typecheck 不会报但运行会 404。这是有意的 — checkpoint 让用户看见的"中间态"，不要试图同时改前后端来消除它，反而会引入隐蔽的 race。
+8. e2e 改 IA 时 "selector 含义改变" 比 "selector 失效" 更危险：`getByRole("link", { name: "上周" })` 在多个组件都有相似 accessible name 时会匹配错对象；用 `data-testid` 是最稳的妥协。
