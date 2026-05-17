@@ -76,22 +76,26 @@ export default async function LibraryCategoryPage({
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <article className="surface-base rounded-card p-4">
-          <h2 className="text-sm font-semibold">这类里我最喜欢的 10 项</h2>
-          <ol className="mt-2 space-y-1 text-sm text-slate-700">
-            {ranking.top10.map((item) => (
-              <li key={item.id}>{item.title} · {item.score?.toFixed(1)}</li>
-            ))}
-          </ol>
-        </article>
-        <article className="surface-base rounded-card p-4">
-          <h2 className="text-sm font-semibold">这类里评分靠后的 10 项</h2>
-          <ol className="mt-2 space-y-1 text-sm text-slate-700">
-            {ranking.bottom10.map((item) => (
-              <li key={item.id}>{item.title} · {item.score?.toFixed(1)}</li>
-            ))}
-          </ol>
-        </article>
+        {ranking.top10.length > 0 ? (
+          <article className="surface-base rounded-card p-4">
+            <h2 className="text-sm font-semibold">这类里我最喜欢的 10 项</h2>
+            <ol className="mt-2 space-y-1 text-sm text-slate-700">
+              {ranking.top10.map((item) => (
+                <li key={item.id}>{item.title} · {item.score?.toFixed(1)}</li>
+              ))}
+            </ol>
+          </article>
+        ) : null}
+        {ranking.bottom10.length > 0 ? (
+          <article className="surface-base rounded-card p-4">
+            <h2 className="text-sm font-semibold">这类里评分靠后的 10 项</h2>
+            <ol className="mt-2 space-y-1 text-sm text-slate-700">
+              {ranking.bottom10.map((item) => (
+                <li key={item.id}>{item.title} · {item.score?.toFixed(1)}</li>
+              ))}
+            </ol>
+          </article>
+        ) : null}
       </section>
     </div>
   );

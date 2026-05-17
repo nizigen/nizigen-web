@@ -34,7 +34,7 @@ export function MineAvatarUploadField({ displayName, avatarUrl, state, errorMess
     };
   }, [previewUrl]);
 
-  const activePreview = previewUrl ?? avatarUrl ?? "/icon.svg";
+  const activePreview = previewUrl ?? avatarUrl ?? "/icon.png";
   const fallbackLabel = useMemo(() => {
     const base = displayName.trim() || "我";
     return base.charAt(0).toUpperCase() || "我";

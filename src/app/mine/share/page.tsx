@@ -26,7 +26,7 @@ export default async function MineSharePage() {
       {show("hero") && (
         <section className="surface-base rounded-[28px] p-5 md:p-6">
           <div className="flex items-start gap-4 md:gap-5">
-            <img src={vm.avatarUrl || "/icon.svg"} alt={`${vm.displayName} 的头像`} className="h-20 w-20 rounded-[24px] object-cover" />
+            <img src={vm.avatarUrl || "/icon.png"} alt={`${vm.displayName} 的头像`} className="h-20 w-20 rounded-[24px] object-cover" />
             <div>
               <h2 className="text-2xl font-semibold text-white">{vm.displayName}</h2>
               <p className="text-sm text-slate-300">{vm.headline}</p>

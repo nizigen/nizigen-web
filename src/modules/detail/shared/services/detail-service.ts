@@ -8,6 +8,7 @@ export type DetailVm = {
   module: ModuleType;
   title: string;
   subtitle?: string;
+  coverUrl?: string;
   status: string;
   progressSummary: string;
   score?: number;
@@ -31,6 +32,7 @@ function getDetailVmFromMock(ownerUserId: string, module: ModuleType, id: string
     module: item.module,
     title: item.title,
     subtitle: item.subtitle,
+    coverUrl: (item as { coverUrl?: string }).coverUrl,
     status: item.status,
     progressSummary: progress ? `${progress.current}${progress.total ? `/${progress.total}` : ""} ${progress.unit}` : "未开始",
     score: rating?.score,
@@ -65,6 +67,7 @@ async function getDetailVmFromApi(module: ModuleType, id: string): Promise<Detai
     module: remote.module,
     title: remote.title,
     subtitle: remote.subtitle ?? undefined,
+    coverUrl: (remote as { coverUrl?: string | null }).coverUrl ?? undefined,
     status: remote.status,
     progressSummary: remote.progressSummary,
     score: remote.score ?? undefined,
