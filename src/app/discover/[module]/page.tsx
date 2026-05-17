@@ -21,8 +21,7 @@ const bangumiSortOptions: Array<{ value: DiscoverBangumiSort; label: string }> =
   { value: "score", label: "按评分" }
 ];
 const bangumiFormOptions: Partial<Record<DiscoverModule, string[]>> = {
-  anime: ["TV", "OVA", "剧场版"],
-  comic: ["漫画", "小说"]
+  anime: ["TV", "OVA", "剧场版"]
 };
 const bangumiTagOptions: Partial<Record<DiscoverModule, string[]>> = {
   anime: ["搞笑", "原创", "轻小说改", "恋爱", "百合", "漫改", "校园", "战斗", "治愈", "奇幻", "日常", "青春", "悬疑", "科幻", "冒险", "热血", "异世界", "游戏改"],
@@ -192,28 +191,30 @@ export default async function DiscoverModulePage({
                 </Link>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm font-semibold text-slate-200">形式</span>
-              <Link
-                href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, form: undefined })}
-                className={`rounded-xl px-3 py-2 text-sm transition ${
-                  !filters.form ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
-                }`}
-              >
-                全部
-              </Link>
-              {currentFormOptions.map((form) => (
+            {currentFormOptions.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-sm font-semibold text-slate-200">形式</span>
                 <Link
-                  key={form}
-                  href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, form })}
+                  href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, form: undefined })}
                   className={`rounded-xl px-3 py-2 text-sm transition ${
-                    filters.form === form ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
+                    !filters.form ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
                   }`}
                 >
-                  {form}
+                  全部
                 </Link>
-              ))}
-            </div>
+                {currentFormOptions.map((form) => (
+                  <Link
+                    key={form}
+                    href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, form })}
+                    className={`rounded-xl px-3 py-2 text-sm transition ${
+                      filters.form === form ? "bg-rose-500 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
+                    }`}
+                  >
+                    {form}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-sm font-semibold text-slate-200">年份</span>
               <Link
