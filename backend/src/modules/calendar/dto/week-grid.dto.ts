@@ -1,0 +1,50 @@
+import { IsIn, IsOptional, IsString, Matches } from "class-validator";
+
+export class GetWeekGridQueryDto {
+  @IsIn(["anime", "comic"])
+  module!: "anime" | "comic";
+
+  @IsOptional()
+  @Matches(/^\d{4}-W\d{2}$/, { message: "week must be ISO format YYYY-Www" })
+  week?: string;
+
+  @IsOptional()
+  @IsString()
+  tz?: string;
+}
+
+export type WeekGridDayOfWeek = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+
+export type WeekGridItem = {
+  eventId: string;
+  module: "anime" | "comic";
+  itemId?: string;
+  title: string;
+  coverUrl?: string;
+  occurAt: string;
+  occurDate: string;
+  episodeNumber?: number;
+  episodeLabel?: string;
+  mappedDetailPath?: string;
+  source: string;
+  isUserAdjusted: boolean;
+};
+
+export type WeekGridDay = {
+  dayOfWeek: WeekGridDayOfWeek;
+  date: string;
+  items: WeekGridItem[];
+};
+
+export type WeekGridResponse = {
+  data: {
+    weekMeta: {
+      weekKey: string;
+      startDate: string;
+      endDate: string;
+      module: "anime" | "comic";
+      timezone: string;
+    };
+    days: WeekGridDay[];
+  };
+};
