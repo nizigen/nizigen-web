@@ -132,6 +132,7 @@ Scope: 重做 `/calendar`，落地 5/11 spec 的"追番周表"心智 + 修正 IA
   - `恢复来源时间` → `POST /api/v1/calendar/events/:eventId/reset`
 - 成功 toast：`已应用你的时间` / `已恢复来源`
 - 失败 toast：`操作失败 · 重试`，卡片状态回滚（乐观更新失败回退）
+- 乐观更新覆盖范围：仅切换卡片上 `· 已调整` 小字 + 时间字符显示；**不**改卡片在当日列内的排序位置（避免操作过程中重排导致点击错位）
 - 操作语义沿用 5/11 spec（"用户偏移" vs "来源时间"），不变
 
 ### 5.4 点击目标
@@ -169,7 +170,7 @@ Query：
 - `week=2026-W20`（ISO 周字符串；缺省 = 当前周）
 - `tz=Asia/Shanghai`（默认服务端时区）
 
-Response：
+Response（字段后 `?` = 可缺省，JSON 中可不返回或返回 `null`；无 `?` 必返）：
 ```
 data.weekMeta:
   weekKey       string  (ISO 周，如 "2026-W20")
@@ -245,7 +246,7 @@ data.days[7]:           // 永远 7 行，周一 → 周日
 ### 7.4 回归
 
 - `/mine`、`/library/*` 不受影响
-- 旧 `?axis=` URL 至少不报 `500`（可以 redirect 或 410）
+- **前端旧 URL** `/calendar?axis=...&adjust=...&reset=...` 仍能访问（建议 redirect 至 `/calendar`、或返回 410）；至少不报 `500`。注意这里指的是前端页面 query，不是后端 API（后端旧 `GET /api/v1/calendar`、`/future/week-grid` 已在 §6.2 删除）
 
 ---
 
