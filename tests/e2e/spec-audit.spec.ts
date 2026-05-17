@@ -51,11 +51,10 @@ test("spec compliance audit (key MVP requirements)", async ({ page }) => {
   await expect.soft(page).toHaveURL(/\/discover\/anime/);
 
   await page.goto("/calendar");
-  await expect.soft(page.getByRole("link", { name: "已经发生" })).toBeVisible();
-  await expect.soft(page.getByRole("link", { name: "接下来要追" })).toBeVisible();
-  await page.getByRole("link", { name: "接下来要追" }).click();
-  await expect.soft(page.getByRole("link", { name: "改成我的时间" }).first()).toBeVisible();
-  await expect.soft(page.getByRole("link", { name: "恢复来源时间" }).first()).toBeVisible();
+  await expect.soft(page.getByRole("tab", { name: "动画" })).toBeVisible();
+  await expect.soft(page.getByRole("tab", { name: "漫画" })).toBeVisible();
+  await expect.soft(page.getByTestId("week-nav-prev")).toBeVisible();
+  await expect.soft(page.getByTestId("week-nav-next")).toBeVisible();
 
   await page.goto("/mine/share");
   await expect.soft(page.getByText("角色:")).toBeVisible();

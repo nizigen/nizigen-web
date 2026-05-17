@@ -43,15 +43,17 @@ test("discover module/source/search flow", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /鬼人/ }).first()).toBeVisible();
 });
 
-test("calendar axis/view/date and future actions", async ({ page }) => {
+test("calendar week-grid landing renders module tab + week nav + legacy redirect", async ({ page }) => {
   await page.goto("/calendar");
   await expect(page.getByRole("heading", { name: "日历" })).toBeVisible();
-  await page.getByRole("link", { name: "接下来要追" }).click();
-  await expect(page).toHaveURL(/axis=future/);
-  await page.getByRole("link", { name: "列表看" }).click();
-  await expect(page).toHaveURL(/view=agenda/);
-  await page.getByRole("link", { name: "改成我的时间" }).first().click();
-  await expect(page.getByText("你刚刚改了这条更新时间")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "动画" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "漫画" })).toBeVisible();
+  await expect(page.getByTestId("week-nav-prev")).toBeVisible();
+  await expect(page.getByTestId("week-nav-next")).toBeVisible();
+
+  // Legacy ?axis= URL must redirect, not 500
+  await page.goto("/calendar?axis=future&date=2026-05-14");
+  await expect(page).toHaveURL(/\/calendar\?module=anime$/);
 });
 
 test("mine private/share views", async ({ page }) => {
