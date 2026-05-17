@@ -1,9 +1,15 @@
 # Nizigen Calendar Redesign Spec (2026-05-17)
 
 Date: 2026-05-17
-Status: Draft (post-brainstorm, pending review)
+Status: Implemented (2026-05-17)
 Supersedes: docs/superpowers/specs/2026-05-11-calendar-week-grid-design.md
 Scope: 重做 `/calendar`，落地 5/11 spec 的"追番周表"心智 + 修正 IA / 写操作 / 时间锚点三处用户心智断点
+
+**Implementation commits (main branch):**
+- Phase A backend: `5db5696` (iso-week util) → `9447d28` (DTO) → `b8bad3b` (service+repo) → `8722f4b` (GET week-grid) → `b4d34b6` (rename adjust/reset) → `631e63d` (remove legacy GET / + integration sync)
+- Phase B frontend: `bf7a5a8` (zod types) → `071179b` (API client) → `986dc78` (service) → `37e1f41` (cards+kebab) → `bb30f00` (grid/stack/nav/tab/empty) → `8a6e129` (page rewrite + legacy redirect) → `0d8f8d9` (delete CalendarAxisList)
+- Phase C write+verify: `2fa1819` (kebab wired + optimistic) → `f4848c8` (e2e landing) → `6a55f22` (e2e write actions) → `4b4ad18` (routes+spec-audit regression fix)
+- Bookkeeping: `<this commit>` (progress + findings + spec status)
 
 ---
 
