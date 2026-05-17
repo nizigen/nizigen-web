@@ -90,12 +90,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
       {isWholeWeekEmpty ? (
         <EmptyWeekState module={moduleName} hasAnyTracked={true} prevWeekKey={prevWeekKey} />
-      ) : (
-        <>
-          <WeekGrid days={days} todayDate={today} renderKebab={renderKebab} />
-          <MobileWeekStack days={days} todayDate={today} renderKebab={renderKebab} />
-        </>
-      )}
+      ) : null}
+      <WeekGrid days={days} todayDate={today} renderKebab={renderKebab} />
+      <MobileWeekStack days={days} todayDate={today} renderKebab={renderKebab} />
     </div>
   );
 }
