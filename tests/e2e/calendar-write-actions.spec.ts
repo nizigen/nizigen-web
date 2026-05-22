@@ -40,7 +40,7 @@ test.describe("/calendar write actions (kebab popover)", () => {
     }
 
     // Optimistic UI: badge appears immediately on the same card
-    await expect(firstCard.getByText("· 已调整").first()).toBeVisible();
+    await expect(firstCard.getByText("已调整").first()).toBeVisible();
 
     if (!adjustRes) {
       // Offline / mock branch — stop here, can't verify persistence
@@ -50,7 +50,7 @@ test.describe("/calendar write actions (kebab popover)", () => {
     // Reload — canonical state preserved
     await page.reload();
     const cardAfter = page.locator(`[data-event-id="${eventId}"]`).first();
-    await expect(cardAfter.getByText("· 已调整").first()).toBeVisible();
+    await expect(cardAfter.getByText("已调整").first()).toBeVisible();
 
     // Reset
     await cardAfter.getByRole("button", { name: "更多操作" }).click();
@@ -69,10 +69,10 @@ test.describe("/calendar write actions (kebab popover)", () => {
       expect(resetRes.status()).toBeLessThan(500);
     }
 
-    await expect(cardAfter.getByText("· 已调整")).toHaveCount(0);
+    await expect(cardAfter.getByText("已调整")).toHaveCount(0);
     await page.reload();
     await expect(
-      page.locator(`[data-event-id="${eventId}"]`).first().getByText("· 已调整")
+      page.locator(`[data-event-id="${eventId}"]`).first().getByText("已调整")
     ).toHaveCount(0);
   });
 });

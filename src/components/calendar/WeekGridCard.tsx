@@ -17,14 +17,15 @@ function formatTime(iso: string): string {
 
 export function WeekGridCard({ item, kebabSlot }: Props) {
   const href = item.mappedDetailPath ?? "#";
+  const provider = item.scheduleProvider ?? item.source;
   return (
     <article
       data-testid="week-grid-card"
       data-event-id={item.eventId}
-      className="surface-base rounded-card relative overflow-hidden"
+      className="group relative border-b border-white/10 pb-5 last:border-b-0 last:pb-0"
     >
-      <Link href={href} className="focus-ring block">
-        <div className="aspect-[2/3] w-full bg-slate-800/40">
+      <Link href={href} className="focus-ring grid min-h-[142px] grid-cols-[92px_minmax(0,1fr)] gap-4 rounded-[18px] p-2 transition hover:bg-white/[0.04] sm:grid-cols-[112px_minmax(0,1fr)]">
+        <div className="relative aspect-[2/3] w-full overflow-hidden rounded-[14px] bg-slate-800/50">
           {item.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -33,26 +34,29 @@ export function WeekGridCard({ item, kebabSlot }: Props) {
               className="h-full w-full object-cover"
               loading="lazy"
             />
-          ) : null}
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,rgba(91,111,255,0.22),rgba(33,197,255,0.10))] text-xs text-slate-400">
+              NO COVER
+            </div>
+          )}
         </div>
-        <div className="space-y-1 p-2">
-          <p className="line-clamp-1 text-sm font-semibold">{item.title}</p>
-          <p className="text-xs text-slate-400">
-            <span>{formatTime(item.occurAt)}</span>
+        <div className="min-w-0 py-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-mono text-2xl font-semibold leading-none text-cyan-100">{formatTime(item.occurAt)}</p>
             {item.isUserAdjusted ? (
-              <span className="ml-1 text-amber-300/80">· 已调整</span>
+              <span className="shrink-0 rounded-full bg-amber-300/14 px-2 py-1 text-xs text-amber-200">已调整</span>
             ) : null}
-          </p>
+          </div>
+          <p className="mt-3 line-clamp-2 text-xl font-semibold leading-7 text-white">{item.title}</p>
           {item.episodeLabel ? (
-            <p className="text-xs text-slate-500">{item.episodeLabel}</p>
+            <p className="mt-2 line-clamp-1 text-sm text-slate-300">{item.episodeLabel}</p>
           ) : null}
+          <p className="mt-3 line-clamp-1 text-xs uppercase tracking-[0.16em] text-slate-500">
+            {item.collectionState ? `${item.collectionState.label} · ` : ""}{provider}
+          </p>
         </div>
       </Link>
-      {kebabSlot ? (
-        <div className="absolute right-1 top-1" onClick={(e) => e.stopPropagation()}>
-          {kebabSlot}
-        </div>
-      ) : null}
+      {kebabSlot ? <div className="absolute right-1 top-1">{kebabSlot}</div> : null}
     </article>
   );
 }

@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
-import { createAlbumAsset, createAlbumFolder, createAlbumReference, fetchAlbumFolders, fetchAlbumReferences, purgeAlbumAsset, restoreAlbumAsset, trashAlbumAsset, verifyAlbumCleanup } from "@/modules/album/api/album-api";
+import { createAlbumAsset, createAlbumFolder, createAlbumReference, deleteAlbumFolder, fetchAlbumFolders, fetchAlbumReferences, purgeAlbumAsset, restoreAlbumAsset, trashAlbumAsset, verifyAlbumCleanup } from "@/modules/album/api/album-api";
 
 export type AlbumFormState = {
   ok: boolean;
@@ -26,6 +27,52 @@ function formatError(error: unknown): string {
 
 function getId(formData: FormData): string {
   return typeof formData.get("id") === "string" ? String(formData.get("id")) : "";
+}
+
+function getReturnPath(formData: FormData): string | null {
+  const value = formData.get("returnPath");
+  if (typeof value !== "string" || !value.startsWith("/album")) {
+    return null;
+  }
+  return value;
+}
+
+function parseIds(formData: FormData): string[] {
+  const raw = formData.get("ids");
+  if (typeof raw !== "string" || !raw.trim()) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.filter((entry): entry is string => typeof entry === "string" && entry.length > 0);
+  } catch {
+    return [];
+  }
+}
+
+async function finishAlbumMutation(returnPath: string | null) {
+  revalidatePath("/album");
+  revalidatePath("/album/trash");
+  if (returnPath) {
+    revalidatePath(returnPath);
+    redirect(returnPath);
+  }
+}
+
+export async function bulkDeleteAlbumFoldersAction(formData: FormData): Promise<void> {
+  if (!shouldUseBackendMainPath()) {
+    return;
+  }
+  const ids = parseIds(formData);
+  if (ids.length === 0) {
+    return;
+  }
+  await Promise.all(ids.map((id) => deleteAlbumFolder(id)));
+  const returnPath = getReturnPath(formData);
+  await finishAlbumMutation(returnPath);
 }
 
 export async function submitCreateAlbumAssetAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
@@ -82,6 +129,70 @@ export async function submitTrashAlbumAssetAction(_prev: AlbumFormState, formDat
   } catch (error) {
     return fail(`操作失败: ${formatError(error)}`);
   }
+}
+
+export async function bulkTrashAlbumAssetsAction(formData: FormData): Promise<void> {
+  if (!shouldUseBackendMainPath()) {
+    return;
+  }
+  const ids = parseIds(formData);
+  if (ids.length === 0) {
+    return;
+  }
+  await Promise.all(ids.map((id) => trashAlbumAsset(id)));
+  const returnPath = getReturnPath(formData);
+  await finishAlbumMutation(returnPath);
+}
+
+export async function bulkRestoreAlbumAssetsAction(formData: FormData): Promise<void> {
+  if (!shouldUseBackendMainPath()) {
+    return;
+  }
+  const ids = parseIds(formData);
+  if (ids.length === 0) {
+    return;
+  }
+  await Promise.all(ids.map((id) => restoreAlbumAsset(id)));
+  const returnPath = getReturnPath(formData);
+  await finishAlbumMutation(returnPath);
+}
+
+export async function bulkPurgeAlbumAssetsAction(formData: FormData): Promise<void> {
+  if (!shouldUseBackendMainPath()) {
+    return;
+  }
+  const ids = parseIds(formData);
+  if (ids.length === 0) {
+    return;
+  }
+  await Promise.all(ids.map((id) => purgeAlbumAsset(id)));
+  const returnPath = getReturnPath(formData);
+  await finishAlbumMutation(returnPath);
+}
+
+export async function bulkAddAlbumReferencesAction(formData: FormData): Promise<void> {
+  if (!shouldUseBackendMainPath()) {
+    return;
+  }
+  const ids = parseIds(formData);
+  const folderId = typeof formData.get("folderId") === "string" ? String(formData.get("folderId")) : "";
+  if (ids.length === 0 || !folderId) {
+    return;
+  }
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        await createAlbumReference(id, folderId);
+      } catch (error) {
+        if (error instanceof ApiClientError && error.status === 409) {
+          return;
+        }
+        throw error;
+      }
+    })
+  );
+  const returnPath = getReturnPath(formData);
+  await finishAlbumMutation(returnPath);
 }
 
 export async function submitRestoreAlbumAssetAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {

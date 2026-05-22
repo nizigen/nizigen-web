@@ -28,7 +28,7 @@ function DeleteSubmitButton({ variant = "inline" }: { variant?: "inline" | "menu
       <button
         type="submit"
         disabled={pending}
-        className="focus-ring flex min-h-11 w-full cursor-pointer items-center rounded-2xl px-3 py-2 text-left text-sm text-rose-200 transition-colors duration-200 hover:bg-rose-500/12 disabled:opacity-60"
+        className="focus-ring flex min-h-10 w-full cursor-pointer items-center rounded-[14px] px-3 py-2 text-left text-sm text-rose-200 transition-colors duration-200 hover:bg-rose-500/12 disabled:opacity-60"
       >
         {pending ? "删除中..." : "删除动态"}
       </button>

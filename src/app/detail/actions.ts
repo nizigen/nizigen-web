@@ -1,14 +1,34 @@
 "use server";
 
+import { createHash } from "node:crypto";
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { ModuleType } from "@/domain/entities/common";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
-import { createDetailMoment, patchDetailProgress, patchDetailRating } from "@/modules/detail/shared/api/detail-api";
+import { createAlbumAsset } from "@/modules/album/api/album-api";
+import { createDetailMoment, deleteDetailMoment, patchDetailMoment, patchDetailProgress, patchDetailRating } from "@/modules/detail/shared/api/detail-api";
 
 export type DetailFormState = {
   ok: boolean;
   message: string;
 };
+
+type MomentAttachmentDraft = {
+  assetId: string;
+  thumbnailUrl: string;
+  caption?: string;
+};
+
+type LocalUploadDraft = {
+  filename?: string;
+  mimeType?: string;
+  sizeBytes?: number;
+  dataUrl?: string;
+  caption?: string;
+};
+
+const LOCAL_PHOTOS_DIR = path.join(process.cwd(), ".local-photos");
 
 function ok(message: string): DetailFormState {
   return { ok: true, message };
@@ -39,6 +59,161 @@ function parseId(value: FormDataEntryValue | null): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+function parseOptionalNumber(value: FormDataEntryValue | null): number | undefined {
+  if (typeof value !== "string" || !value.trim()) {
+    return undefined;
+  }
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function parseJsonAttachments(value: FormDataEntryValue | null): MomentAttachmentDraft[] {
+  if (typeof value !== "string" || !value.trim()) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    const normalized: MomentAttachmentDraft[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object") {
+        continue;
+      }
+      const row = item as Record<string, unknown>;
+      if (typeof row.assetId !== "string" || typeof row.thumbnailUrl !== "string") {
+        continue;
+      }
+      normalized.push({
+        assetId: row.assetId,
+        thumbnailUrl: row.thumbnailUrl,
+        caption: typeof row.caption === "string" ? row.caption : undefined
+      });
+    }
+    return normalized;
+  } catch {
+    return [];
+  }
+}
+
+function parseAnchor(value: FormDataEntryValue | null): Record<string, unknown> | undefined {
+  if (typeof value !== "string" || !value.trim()) {
+    return undefined;
+  }
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return undefined;
+    }
+    return parsed as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
+
+function parseLocalUploadDrafts(value: FormDataEntryValue | null): LocalUploadDraft[] {
+  if (typeof value !== "string" || !value.trim()) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.map((item) => {
+      if (!item || typeof item !== "object") {
+        return {};
+      }
+      const row = item as Record<string, unknown>;
+      return {
+        filename: typeof row.filename === "string" ? row.filename : undefined,
+        mimeType: typeof row.mimeType === "string" ? row.mimeType : undefined,
+        sizeBytes: typeof row.sizeBytes === "number" ? row.sizeBytes : undefined,
+        dataUrl: typeof row.dataUrl === "string" ? row.dataUrl : undefined,
+        caption: typeof row.caption === "string" ? row.caption : undefined
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+function sanitizeFilename(name: string): string {
+  const safe = name.replace(/[^a-zA-Z0-9._-]/g, "-");
+  return safe || `upload-${Date.now()}.jpg`;
+}
+
+function guessExtension(filename?: string, mimeType?: string): string {
+  const original = filename ? path.extname(filename).toLowerCase() : "";
+  if (original) {
+    return original;
+  }
+  if (mimeType === "image/png") return ".png";
+  if (mimeType === "image/webp") return ".webp";
+  if (mimeType === "image/gif") return ".gif";
+  return ".jpg";
+}
+
+function decodeDataUrl(dataUrl: string): { mimeType: string; bytes: Buffer } | null {
+  const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!match) {
+    return null;
+  }
+  return {
+    mimeType: match[1],
+    bytes: Buffer.from(match[2], "base64")
+  };
+}
+
+async function uploadLocalMomentFiles(module: ModuleType, itemId: string, drafts: LocalUploadDraft[]): Promise<MomentAttachmentDraft[]> {
+  const validDrafts = drafts.filter((draft) => typeof draft.dataUrl === "string" && draft.dataUrl.trim());
+  if (validDrafts.length === 0) {
+    return [];
+  }
+
+  await fs.mkdir(path.join(LOCAL_PHOTOS_DIR, "uploads"), { recursive: true });
+
+  const created = await Promise.all(
+    validDrafts.map(async (draft, index) => {
+      const decoded = draft.dataUrl ? decodeDataUrl(draft.dataUrl) : null;
+      if (!decoded) {
+        throw new Error("INVALID_DATA_URL");
+      }
+      const bytes = decoded.bytes;
+      const hash = createHash("sha256").update(bytes).digest("hex");
+      const originalFilename = draft.filename || `upload-${Date.now()}-${index}.jpg`;
+      const ext = guessExtension(originalFilename, draft.mimeType || decoded.mimeType);
+      const basename = sanitizeFilename(path.basename(originalFilename, path.extname(originalFilename)));
+      const storedFilename = `${Date.now()}-${index}-${basename}${ext}`;
+      const storageKey = `uploads/${storedFilename}`;
+      const absolutePath = path.join(LOCAL_PHOTOS_DIR, storageKey);
+      await fs.mkdir(path.dirname(absolutePath), { recursive: true });
+      await fs.writeFile(absolutePath, bytes);
+
+      const result = await createAlbumAsset({
+        hash,
+        storageKey,
+        cloudProvider: "local",
+        originalFilename,
+        mimeType: draft.mimeType || decoded.mimeType || "image/jpeg",
+        sizeBytes: draft.sizeBytes || bytes.byteLength,
+        sourceType: "detail_capture",
+        module,
+        itemId
+      });
+
+      return {
+        assetId: result.id,
+        thumbnailUrl: `/api/v1/storage/${storageKey}/thumbnail`,
+        caption: draft.caption?.trim() || undefined
+      };
+    })
+  );
+
+  return created;
+}
+
 export async function submitDetailProgressAction(_prev: DetailFormState, formData: FormData): Promise<DetailFormState> {
   const module = parseModule(formData.get("module"));
   const id = parseId(formData.get("id"));
@@ -54,12 +229,17 @@ export async function submitDetailProgressAction(_prev: DetailFormState, formDat
     const unit = typeof formData.get("unit") === "string" ? String(formData.get("unit")) : "episode";
     const current = Number.parseInt(String(formData.get("current") ?? "0"), 10) || 0;
     const totalRaw = Number.parseInt(String(formData.get("total") ?? ""), 10);
+    const target = parseOptionalNumber(formData.get("target"));
+    const expectedUpdatedAt =
+      typeof formData.get("expectedUpdatedAt") === "string" && String(formData.get("expectedUpdatedAt")).trim()
+        ? String(formData.get("expectedUpdatedAt"))
+        : new Date().toISOString();
     await patchDetailProgress(module, id, {
-      current,
+      current: typeof target === "number" ? target : current,
       total: Number.isFinite(totalRaw) ? totalRaw : undefined,
       unit,
       status,
-      expectedUpdatedAt: new Date().toISOString()
+      expectedUpdatedAt
     });
     revalidatePath(`/detail/${module}/${id}`);
     return ok("Progress 已写入");
@@ -80,9 +260,13 @@ export async function submitDetailRatingAction(_prev: DetailFormState, formData:
 
   try {
     const score = Number.parseFloat(String(formData.get("score") ?? "7.5"));
+    const expectedUpdatedAt =
+      typeof formData.get("expectedUpdatedAt") === "string" && String(formData.get("expectedUpdatedAt")).trim()
+        ? String(formData.get("expectedUpdatedAt"))
+        : new Date().toISOString();
     await patchDetailRating(module, id, {
       score: Number.isFinite(score) ? score : 7.5,
-      expectedUpdatedAt: new Date().toISOString()
+      expectedUpdatedAt
     });
     revalidatePath(`/detail/${module}/${id}`);
     return ok("Rating 已写入");
@@ -103,13 +287,61 @@ export async function submitDetailMomentAction(_prev: DetailFormState, formData:
 
   try {
     const contentText = typeof formData.get("contentText") === "string" ? String(formData.get("contentText")) : "";
+    const attachments = parseJsonAttachments(formData.get("attachments"));
+    const localUploadDrafts = parseLocalUploadDrafts(formData.get("localUploadDrafts"));
+    const uploadedAttachments = await uploadLocalMomentFiles(module, id, localUploadDrafts);
+    const anchor = parseAnchor(formData.get("anchor"));
     await createDetailMoment(module, id, {
       contentText: contentText || `自动记录于 ${new Date().toLocaleString("zh-CN", { hour12: false })}`,
-      anchor: { type: "phase5-form" }
+      anchor,
+      attachments: [...attachments, ...uploadedAttachments]
     });
     revalidatePath(`/detail/${module}/${id}`);
-    return ok("Moment 已写入");
+    return ok("感想已保存");
   } catch (error) {
-    return fail(`Moment 写入失败: ${formatError(error)}`);
+    return fail(`感想保存失败: ${formatError(error)}`);
+  }
+}
+
+export async function updateDetailMomentAction(_prev: DetailFormState, formData: FormData): Promise<DetailFormState> {
+  const module = parseModule(formData.get("module"));
+  const id = parseId(formData.get("id"));
+  const momentId = parseId(formData.get("momentId"));
+  if (!module || !id || !momentId) {
+    return fail("参数无效");
+  }
+  if (!shouldUseBackendMainPath()) {
+    return ok("当前离线，这条感想修改还没有真正写进去。");
+  }
+
+  try {
+    const contentText = typeof formData.get("contentText") === "string" ? String(formData.get("contentText")).trim() : "";
+    await patchDetailMoment(module, id, momentId, {
+      contentText
+    });
+    revalidatePath(`/detail/${module}/${id}`);
+    return ok("感想已更新");
+  } catch (error) {
+    return fail(`感想更新失败: ${formatError(error)}`);
+  }
+}
+
+export async function deleteDetailMomentAction(_prev: DetailFormState, formData: FormData): Promise<DetailFormState> {
+  const module = parseModule(formData.get("module"));
+  const id = parseId(formData.get("id"));
+  const momentId = parseId(formData.get("momentId"));
+  if (!module || !id || !momentId) {
+    return fail("参数无效");
+  }
+  if (!shouldUseBackendMainPath()) {
+    return ok("当前离线，这条感想删除还没有真正写进去。");
+  }
+
+  try {
+    await deleteDetailMoment(module, id, momentId);
+    revalidatePath(`/detail/${module}/${id}`);
+    return ok("感想已删除");
+  } catch (error) {
+    return fail(`感想删除失败: ${formatError(error)}`);
   }
 }

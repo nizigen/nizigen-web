@@ -106,12 +106,12 @@ export async function runCircleWriteAction(action?: string, id?: string): Promis
 
     if (action === "share-post" && id) {
       const result = await createCircleShare(id, 7);
-      return `已生成分享: ${result.shareId}`;
+      return `公开分享链接已生成：${result.shareUrl}`;
     }
 
     if (action === "revoke-post-share" && id) {
       await revokeCircleShare(id);
-      return `已撤销帖子分享: ${id}`;
+      return "已撤销公开分享，旧链接现在打不开了。";
     }
   } catch (error) {
     return formatCircleWriteError(error);

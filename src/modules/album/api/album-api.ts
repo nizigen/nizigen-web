@@ -184,6 +184,15 @@ export async function createAlbumFolder(name: string): Promise<{ id: string }> {
   });
 }
 
+export async function deleteAlbumFolder(folderId: string): Promise<{ id: string; deleted: boolean }> {
+  return apiRequest<{ id: string; deleted: boolean }>(`/api/v1/album/assets/folders/${encodeURIComponent(folderId)}`, {
+    method: "DELETE",
+    body: {
+      cleanupReferences: true
+    }
+  });
+}
+
 export async function createAlbumReference(assetId: string, folderId: string): Promise<{ id: string }> {
   return apiRequest<{ id: string }>(`/api/v1/album/assets/${assetId}/references`, {
     method: "POST",

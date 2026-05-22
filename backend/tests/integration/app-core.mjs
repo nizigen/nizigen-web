@@ -164,59 +164,34 @@ export async function runAppCoreScenario({ req, prisma, importedItemId, suffix }
     throw new Error(`calendar week-grid failed: ${calendar.status} ${calendar.text}`);
   }
 
-  const outbox = await prisma.outboxEvent.create({
+  const animeItem = await prisma.contentItem.create({
     data: {
       ownerUserId: '6384e2b2-184b-4bf5-aecc-f10ca7a6563c',
-      eventType: 'discover_imported',
-      aggregateType: 'discover_import_record',
-      aggregateId: importedItemId,
-      payloadJson: {
-        itemId: importedItemId,
-        module: 'anime',
-        title: `Imported-${suffix}`,
-        occurredAt: new Date().toISOString()
+      createdByUserId: '6384e2b2-184b-4bf5-aecc-f10ca7a6563c',
+      updatedByUserId: '6384e2b2-184b-4bf5-aecc-f10ca7a6563c',
+      module: 'anime',
+      source: 'bangumi',
+      sourceItemId: `calendar-anime-${suffix}`,
+      title: `Calendar Anime-${suffix}`,
+      metadata: {
+        nextAiringEpisode: {
+          occurAt: '2026-05-22T14:30:00.000Z',
+          episodeLabel: '第 8 话',
+          provider: 'integration',
+          recurrence: 'R/2026-05-22T14:30:00.000Z/P7D'
+        }
       }
     }
   });
-  const calendarAfterConsume = await req('/calendar/week-grid?module=anime', { userId: 'alice' });
-  if (calendarAfterConsume.status !== 200 || !Array.isArray(calendarAfterConsume.json?.data?.days)) {
-    throw new Error(`calendar week-grid (post-consume) failed: ${calendarAfterConsume.status} ${calendarAfterConsume.text}`);
+  const calendarFromMetadata = await req('/calendar/week-grid?module=anime&week=2026-W21', { userId: 'alice' });
+  if (calendarFromMetadata.status !== 200 || !Array.isArray(calendarFromMetadata.json?.data?.days)) {
+    throw new Error(`calendar week-grid (metadata) failed: ${calendarFromMetadata.status} ${calendarFromMetadata.text}`);
   }
-  const outboxDone = await prisma.outboxEvent.findUnique({ where: { id: outbox.id } });
-  if (outboxDone?.status !== 'done') {
-    throw new Error('calendar outbox consumption did not mark event done');
-  }
-
-  const occurAt = new Date(Date.now() + 86400000);
-  const calendarEvent = await prisma.calendarEvent.create({
-    data: {
-      ownerUserId: '6384e2b2-184b-4bf5-aecc-f10ca7a6563c',
-      axis: 'future',
-      module: 'anime',
-      eventType: 'release',
-      itemId: importedItemId,
-      title: `Calendar-${suffix}`,
-      occurAt,
-      occurDate: occurAt.toISOString().slice(0, 10),
-      source: 'integration'
-    }
-  });
-
-  const adjust = await req(`/calendar/events/${calendarEvent.id}/adjust`, {
-    method: 'POST',
-    userId: 'alice',
-    body: { occurAt: new Date(Date.now() + 172800000).toISOString() }
-  });
-  if (!okStatus(adjust.status)) {
-    throw new Error(`calendar adjust failed: ${adjust.status} ${adjust.text}`);
-  }
-
-  const reset = await req(`/calendar/events/${calendarEvent.id}/reset`, {
-    method: 'POST',
-    userId: 'alice'
-  });
-  if (!okStatus(reset.status)) {
-    throw new Error(`calendar reset failed: ${reset.status} ${reset.text}`);
+  const calendarHasAnime = calendarFromMetadata.json.data.days
+    .flatMap((day) => day.items)
+    .some((item) => item.itemId === animeItem.id && item.title === animeItem.title);
+  if (!calendarHasAnime) {
+    throw new Error('calendar week-grid did not include metadata scheduled anime');
   }
 
   const metrics = await req('/health/metrics');

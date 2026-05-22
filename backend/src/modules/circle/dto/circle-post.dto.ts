@@ -62,3 +62,9 @@ export class CreateCircleShareDto {
   @Min(1)
   expiresInDays?: number;
 }
+
+export class PatchCirclePostDto {
+  @IsOptional()
+  @IsString()
+  contentText?: string;
+}

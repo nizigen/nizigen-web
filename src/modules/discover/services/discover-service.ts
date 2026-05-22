@@ -1,5 +1,6 @@
 import { ModuleType } from "@/domain/entities/common";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
+import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { DiscoverFilters, DiscoverItem, DiscoverState } from "@/modules/discover/core/types";
 import { ADAPTER_REGISTRY } from "@/modules/discover/adapters/mock-adapters";
 import { fetchDiscoverItems, importDiscoverItem, resolveDiscoverImportedItem } from "@/modules/discover/api/discover-api";
@@ -29,6 +30,17 @@ export type DiscoverPreviewVm = {
   favorite: boolean;
 };
 
+type DiscoverVmOptions = {
+  proxyImages?: boolean;
+};
+
+function toDisplayDiscoverItems(items: DiscoverItem[]): DiscoverItem[] {
+  return items.map((item) => ({
+    ...item,
+    coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl
+  }));
+}
+
 async function getDiscoverItemsFromMock(
   module: DiscoverModule,
   source: string,
@@ -47,7 +59,8 @@ export async function getDiscoverVm(
   module: DiscoverModule,
   source?: string,
   keyword?: string,
-  filters?: DiscoverFilters
+  filters?: DiscoverFilters,
+  options: DiscoverVmOptions = {}
 ): Promise<DiscoverVm> {
   const adapters = ADAPTER_REGISTRY[module];
   const configuredSources = getDiscoverAvailableSources(module);
@@ -100,7 +113,7 @@ export async function getDiscoverVm(
     availableSources: fallbackSources,
     keyword,
     filters,
-    items
+    items: options.proxyImages === false ? items : toDisplayDiscoverItems(items)
   };
 }
 
@@ -166,7 +179,7 @@ async function resolveDiscoverTarget(
   vm: DiscoverVm;
   item?: DiscoverItem;
 }> {
-  const vm = await getDiscoverVm(module, source, keyword, filters);
+  const vm = await getDiscoverVm(module, source, keyword, filters, { proxyImages: false });
   const item = sourceItemId ? vm.items.find((entry) => entry.sourceItemId === sourceItemId) : undefined;
   if (item || !keyword?.trim()) {
     return { vm, item };
@@ -301,19 +314,21 @@ export async function runDiscoverPreviewFavoriteAction(
     return "已在收藏中。";
   }
 
+  const rawVm = await getDiscoverVm(module, source, keyword, filters, { proxyImages: false });
+  const rawItem = rawVm.items.find((item) => item.sourceItemId === sourceItemId) ?? previewVm.item;
   let importedItemId: string | null = null;
   try {
     const result = await importDiscoverItem({
       module,
-      source: previewVm.item.source,
-      sourceItemId: previewVm.item.sourceItemId,
+      source: rawItem.source,
+      sourceItemId: rawItem.sourceItemId,
       payload: {
-        title: previewVm.item.title,
-        subtitle: previewVm.item.subtitle,
-        coverUrl: previewVm.item.coverUrl,
-        tags: previewVm.item.tags,
-        summary: previewVm.item.summary,
-        meta: previewVm.item.meta
+        title: rawItem.title,
+        subtitle: rawItem.subtitle,
+        coverUrl: rawItem.coverUrl,
+        tags: rawItem.tags,
+        summary: rawItem.summary,
+        meta: rawItem.meta
       }
     });
     importedItemId = result.importedItemId;

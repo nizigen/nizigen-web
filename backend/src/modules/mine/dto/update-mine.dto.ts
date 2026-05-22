@@ -47,3 +47,9 @@ export class UpdateMineScopeDto {
   @IsObject()
   scope?: Record<string, unknown>;
 }
+
+export class UpdateMineShowcaseDto {
+  @IsOptional()
+  @IsObject()
+  showcase?: Record<string, unknown>;
+}

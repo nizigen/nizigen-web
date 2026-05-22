@@ -4,7 +4,7 @@ import { ModuleType } from "@/domain/entities/common";
 import { getDetailVm, runDetailWriteAction } from "@/modules/detail/shared/services/detail-service";
 
 const modules: ModuleType[] = ["anime", "comic", "novel", "game", "goods"];
-type SearchParams = Promise<{ action?: string }>;
+type SearchParams = Promise<{ action?: string; target?: string; score?: string }>;
 
 export default async function DetailPage({
   params,
@@ -19,14 +19,17 @@ export default async function DetailPage({
     notFound();
   }
 
-  const actionMessage = await runDetailWriteAction("test_user_a", module as ModuleType, id, query.action);
+  const actionMessage = await runDetailWriteAction("test_user_a", module as ModuleType, id, query.action, {
+    target: typeof query.target === "string" ? query.target : undefined,
+    score: typeof query.score === "string" ? query.score : undefined
+  });
   const showConflictGuide = actionMessage?.includes("OPTIMISTIC_LOCK_CONFLICT") ?? false;
   const vm = await getDetailVm("test_user_a", module as ModuleType, id);
   if (!vm) {
     return (
       <div className="surface-base space-y-4 rounded-card p-5">
         <h1 className="text-xl font-semibold">这条内容暂时打不开</h1>
-        <p className="text-sm text-slate-600">它可能已经不存在，也可能还没成功收进你的内容库。先回上一层重新找一找。</p>
+        <p className="text-sm text-slate-300">它可能已经不存在，也可能还没成功收进你的内容库。先回上一层重新找一找。</p>
       </div>
     );
   }

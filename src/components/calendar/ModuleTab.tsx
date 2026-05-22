@@ -15,8 +15,8 @@ function buildHref(module: CalendarModule, weekKey?: string): string {
 }
 
 function tabClass(active: boolean): string {
-  return `focus-ring rounded-full px-3 py-1 text-sm ${
-    active ? "bg-white/15 text-white" : "text-slate-300 hover:bg-white/5"
+  return `focus-ring rounded-full px-4 py-2 text-sm transition ${
+    active ? "bg-cyan-200 text-slate-950 shadow-[0_10px_24px_rgba(34,211,238,0.18)]" : "text-slate-300 hover:bg-white/7"
   }`;
 }
 
@@ -24,7 +24,7 @@ export function ModuleTab({ current, weekKey }: Props) {
   return (
     <div
       role="tablist"
-      className="surface-base inline-flex gap-1 rounded-full border border-white/10 p-1"
+      className="inline-flex gap-1 rounded-full bg-white/[0.04] p-1"
     >
       <Link
         href={buildHref("anime", weekKey)}

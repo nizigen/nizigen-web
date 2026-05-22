@@ -6,7 +6,7 @@ import { useAutoSaveField } from "@/hooks/useAutoSaveField";
 import { patchMineProfile } from "@/modules/mine/api/mine-api";
 import { MineAvatarUploadField } from "@/components/mine/MineAvatarUploadField";
 import { InlineField } from "@/components/mine/InlineField";
-import { useMineSectionStateReporter } from "@/components/mine/MinePageShell";
+import { useMinePreviewUpdater, useMineSectionStateReporter } from "@/components/mine/MinePageShell";
 import { pickSectionState } from "@/components/mine/section-state";
 
 type Props = {
@@ -24,6 +24,7 @@ function toSaveError(error: unknown): string {
 }
 
 export function MineHeroSection({ displayName, avatarUrl, headline, bio }: Props) {
+  const setPreview = useMinePreviewUpdater();
   const nameField = useAutoSaveField({
     serverValue: displayName,
     onSave: async (value) => {
@@ -78,14 +79,16 @@ export function MineHeroSection({ displayName, avatarUrl, headline, bio }: Props
   async function handleAvatarSelect(file: File) {
     const dataUrl = await fileToAvatarDataUrl(file);
     avatarField.setValue(dataUrl);
+    setPreview?.((prev) => ({ ...prev, avatarUrl: dataUrl }));
     setTimeout(() => {
       avatarField.flush();
     }, 0);
   }
 
   return (
-    <section className="surface-base rounded-[30px] p-5 md:p-6">
-      <div className="grid gap-6 xl:grid-cols-[auto_minmax(0,1fr)]">
+    <section className="relative overflow-hidden rounded-[28px] border border-white/[0.055] bg-[linear-gradient(180deg,rgba(255,255,255,0.035),rgba(255,255,255,0.018))] px-5 py-10 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_24px_80px_rgba(0,0,0,0.34)] backdrop-blur-[18px] md:min-h-[500px] md:px-8 md:py-12">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(130,143,255,0.18),transparent_22%),radial-gradient(circle_at_32%_22%,rgba(113,112,255,0.10),transparent_18%),radial-gradient(circle_at_70%_20%,rgba(121,182,255,0.08),transparent_18%),linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01))]" />
+      <div className="relative mx-auto flex w-full max-w-[1280px] flex-col items-center gap-4 text-center">
         <MineAvatarUploadField
           displayName={nameField.value}
           avatarUrl={avatarField.value}
@@ -94,53 +97,47 @@ export function MineHeroSection({ displayName, avatarUrl, headline, bio }: Props
           onSelectFile={handleAvatarSelect}
         />
 
-        <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
-            <div className="space-y-1">
-              <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">昵称</p>
-              <InlineField
-                value={nameField.value}
-                onChange={nameField.setValue}
-                onBlur={nameField.flush}
-                state={nameField.state}
-                errorMessage={nameField.errorMessage}
-                className="text-[2rem] font-semibold tracking-tight text-white"
-                placeholder="显示名称"
-              />
-            </div>
-            <div className="space-y-1">
-              <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">一句话介绍</p>
-              <InlineField
-                value={headlineField.value}
-                onChange={headlineField.setValue}
-                onBlur={headlineField.flush}
-                state={headlineField.state}
-                errorMessage={headlineField.errorMessage}
-                className="text-base text-slate-200"
-                placeholder="一句话介绍"
-              />
-            </div>
-          </div>
+        <InlineField
+          value={nameField.value}
+          onChange={(value) => {
+            nameField.setValue(value);
+            setPreview?.((prev) => ({ ...prev, displayName: value }));
+          }}
+          onBlur={nameField.flush}
+          state={nameField.state}
+          errorMessage={nameField.errorMessage}
+          className="mx-auto max-w-[780px] text-center text-[2.8rem] font-semibold tracking-[-0.05em] text-[#f7f8ff] drop-shadow-[0_8px_26px_rgba(0,0,0,0.38)] md:text-[4.3rem]"
+          placeholder="显示名称"
+        />
 
-          <div className="space-y-1">
-            <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">简介</p>
-            <InlineField
-              value={bioField.value}
-              onChange={bioField.setValue}
-              onBlur={bioField.flush}
-              state={bioField.state}
-              errorMessage={bioField.errorMessage}
-              className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm leading-7 text-slate-300"
-              placeholder="写一句你想让别人记住的介绍"
-              multiline
-            />
-          </div>
+        <InlineField
+          value={headlineField.value}
+          onChange={(value) => {
+            headlineField.setValue(value);
+            setPreview?.((prev) => ({ ...prev, headline: value }));
+          }}
+          onBlur={headlineField.flush}
+          state={headlineField.state}
+          errorMessage={headlineField.errorMessage}
+          containerClassName="mx-auto w-full md:w-[80%]"
+          className="text-center text-[1.2rem] font-medium leading-[1.35] tracking-[-0.02em] text-[#d9deea] md:text-[1.75rem]"
+          placeholder="把爱和审美都投给会发光的角色，也认真记录每一次心动结果。"
+        />
 
-          <div className="flex flex-wrap gap-2 text-xs">
-            <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-slate-300">同步到朋友圈头像</span>
-            <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-slate-300">同步到公开资料</span>
-          </div>
-        </div>
+        <InlineField
+          value={bioField.value}
+          onChange={(value) => {
+            bioField.setValue(value);
+            setPreview?.((prev) => ({ ...prev, bio: value }));
+          }}
+          onBlur={bioField.flush}
+          state={bioField.state}
+          errorMessage={bioField.errorMessage}
+          containerClassName="mx-auto w-full md:w-[80%]"
+          className="min-h-[112px] px-2 py-2 text-center text-[15px] leading-[1.85] text-[#b8c0ce] md:px-4"
+          placeholder="主追角色关系感、成长型主角和有明确美术风格的作品。"
+          multiline
+        />
       </div>
     </section>
   );

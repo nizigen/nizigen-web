@@ -3,6 +3,7 @@ import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 
 const DEFAULT_PHOTOS_ROOT = "C:\\Users\\l1234\\Desktop\\Docs\\photos";
+const WORKSPACE_PHOTOS_ROOT = path.join(process.cwd(), ".local-photos");
 
 function contentTypeByExt(filename: string): string {
   const ext = path.extname(filename).toLowerCase();
@@ -14,21 +15,24 @@ function contentTypeByExt(filename: string): string {
 }
 
 async function readThumbnailFile(storageKey: string): Promise<{ bytes: Buffer; mime: string } | null> {
-  const root = process.env.LOCAL_PHOTOS_DIR?.trim() || DEFAULT_PHOTOS_ROOT;
+  const roots = [process.env.LOCAL_PHOTOS_DIR?.trim(), WORKSPACE_PHOTOS_ROOT, DEFAULT_PHOTOS_ROOT].filter(
+    (entry): entry is string => Boolean(entry)
+  );
   const normalizedKey = storageKey.replaceAll("\\", "/");
-  const candidateA = path.resolve(root, normalizedKey);
-  const candidateB = path.resolve(root, path.basename(normalizedKey));
-  const safeRoot = path.resolve(root);
-
-  const candidates = [candidateA, candidateB].filter((file) => file.startsWith(safeRoot));
-  for (const candidate of candidates) {
-    try {
-      const stat = await fs.stat(candidate);
-      if (!stat.isFile()) continue;
-      const bytes = await fs.readFile(candidate);
-      return { bytes, mime: contentTypeByExt(candidate) };
-    } catch {
-      continue;
+  for (const root of roots) {
+    const candidateA = path.resolve(root, normalizedKey);
+    const candidateB = path.resolve(root, path.basename(normalizedKey));
+    const safeRoot = path.resolve(root);
+    const candidates = [candidateA, candidateB].filter((file) => file.startsWith(safeRoot));
+    for (const candidate of candidates) {
+      try {
+        const stat = await fs.stat(candidate);
+        if (!stat.isFile()) continue;
+        const bytes = await fs.readFile(candidate);
+        return { bytes, mime: contentTypeByExt(candidate) };
+      } catch {
+        continue;
+      }
     }
   }
   return null;

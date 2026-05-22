@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type Dispatch, type ReactNode, type SetStateAction, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { AutoSaveState } from "@/hooks/useAutoSaveField";
+import type { MineVm } from "@/modules/mine/services/mine-service";
 
 type SectionState = AutoSaveState | "idle";
 
@@ -15,6 +16,7 @@ type MineStatusContextValue = {
 };
 
 const MineStatusContext = createContext<MineStatusContextValue | null>(null);
+const MinePreviewContext = createContext<{ preview: MineVm; setPreview: Dispatch<SetStateAction<MineVm>> } | null>(null);
 
 export function useMineSectionStateReporter(sectionId: string, state: SectionState) {
   const ctx = useContext(MineStatusContext);
@@ -26,18 +28,31 @@ export function useMineSectionStateReporter(sectionId: string, state: SectionSta
   }, [ctx, sectionId, state]);
 }
 
+export function useMinePreviewState() {
+  const ctx = useContext(MinePreviewContext);
+  return ctx?.preview ?? null;
+}
+
+export function useMinePreviewUpdater() {
+  const ctx = useContext(MinePreviewContext);
+  return ctx?.setPreview ?? null;
+}
+
 export function MinePageShell({
   sections,
   children,
-  aside
+  aside,
+  initialPreview
 }: {
   sections: SectionMeta[];
   children: ReactNode;
   aside?: ReactNode;
+  initialPreview: MineVm;
 }) {
   const [sectionStates, setSectionStates] = useState<Record<string, SectionState>>(() =>
     Object.fromEntries(sections.map((section) => [section.id, "idle"]))
   );
+  const [preview, setPreview] = useState<MineVm>(initialPreview);
 
   const reportSectionState = useCallback((sectionId: string, state: SectionState) => {
     setSectionStates((prev) => {
@@ -60,28 +75,18 @@ export function MinePageShell({
 
   return (
     <MineStatusContext.Provider value={{ reportSectionState }}>
-      <div className="space-y-6 pb-10">
-        <header className="surface-base overflow-hidden rounded-[32px]">
-          <div className="relative px-5 py-5 md:px-7">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(125,211,252,0.12),transparent_28%),radial-gradient(circle_at_top_right,rgba(129,140,248,0.14),transparent_32%),linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0))]" />
-            <div className="relative flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-              <div className="space-y-2">
-                <p className="text-[11px] uppercase tracking-[0.28em] text-slate-400">个人主页</p>
-                <h1 className="text-3xl font-semibold tracking-tight text-white">我的主页</h1>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                {status.savingCount > 0 && <span className="rounded-full border border-sky-300/30 bg-sky-500/10 px-3 py-1 text-sky-200">保存中 {status.savingCount} 项</span>}
-                {status.errorCount > 0 && <span className="rounded-full border border-rose-300/30 bg-rose-500/10 px-3 py-1 text-rose-200">{status.errorCount} 个分区保存失败</span>}
-                {status.savingCount === 0 && status.errorCount === 0 && <span className="rounded-full border border-emerald-300/30 bg-emerald-500/10 px-3 py-1 text-emerald-200">资料已同步</span>}
-              </div>
-            </div>
+      <MinePreviewContext.Provider value={{ preview, setPreview }}>
+        <div className="space-y-5 pb-10">
+          <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
+            {status.savingCount > 0 && <span className="rounded-full border border-sky-300/26 bg-sky-500/10 px-3 py-1 text-sky-200">保存中 {status.savingCount} 项</span>}
+            {status.errorCount > 0 && <span className="rounded-full border border-rose-300/26 bg-rose-500/10 px-3 py-1 text-rose-200">{status.errorCount} 个分区保存失败</span>}
           </div>
-        </header>
-        <div className={`grid gap-6 ${aside ? "xl:grid-cols-[minmax(0,1.3fr)_360px]" : ""}`}>
-          <div className="space-y-6">{children}</div>
-          {aside ? <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">{aside}</aside> : null}
+          <div className={`grid gap-6 ${aside ? "xl:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
+            <div className="space-y-6">{children}</div>
+            {aside ? <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">{aside}</aside> : null}
+          </div>
         </div>
-      </div>
+      </MinePreviewContext.Provider>
     </MineStatusContext.Provider>
   );
 }

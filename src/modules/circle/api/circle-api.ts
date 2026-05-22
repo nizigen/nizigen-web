@@ -52,6 +52,13 @@ export async function deleteCirclePost(id: string): Promise<{ id: string; delete
   });
 }
 
+export async function patchCirclePost(id: string, payload: { contentText?: string }): Promise<{ id: string; contentText?: string | null }> {
+  return apiRequest<{ id: string; contentText?: string | null }>(`/api/v1/circle/posts/${id}`, {
+    method: "PATCH",
+    body: payload
+  });
+}
+
 export async function createCircleShare(id: string, expiresInDays = 7): Promise<{ postId: string; shareId: string; shareUrl: string; expiresAt: string }> {
   return apiRequest<{ postId: string; shareId: string; shareUrl: string; expiresAt: string }>(`/api/v1/circle/posts/${id}/share`, {
     method: "POST",

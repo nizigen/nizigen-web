@@ -9,7 +9,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="今天看什么" subtitle="从最近在看、收藏快照和今天更新里继续往前走。" />
+      <PageHeader title="今天看什么" />
 
       <section className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
         <div className="surface-base rounded-card p-5 md:p-7">

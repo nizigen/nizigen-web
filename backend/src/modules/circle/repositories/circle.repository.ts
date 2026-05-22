@@ -98,6 +98,20 @@ export class CircleRepository {
     });
   }
 
+  async patchPost(ownerUserId: string, id: string, input: { contentText?: string }) {
+    const result = await this.prisma.circlePost.updateMany({
+      where: { id, ownerUserId, deletedAt: null },
+      data: {
+        contentText: input.contentText,
+        updatedByUserId: ownerUserId
+      }
+    });
+    if (!result.count) {
+      return null;
+    }
+    return this.getPost(ownerUserId, id);
+  }
+
   getPost(ownerUserId: string, id: string) {
     return this.prisma.circlePost.findFirst({
       where: { id, ownerUserId, deletedAt: null },

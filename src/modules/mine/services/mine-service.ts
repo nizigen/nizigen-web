@@ -1,7 +1,32 @@
 import { shouldUseBackendMainPath } from "@/lib/api/client";
+import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { fetchMineProfile, fetchMineSharePreview } from "@/modules/mine/api/mine-api";
 
 export type MineSection = "hero" | "persona" | "external" | "favorites" | "scope" | "share";
+
+export type MineShowcaseCard = {
+  id: string;
+  kind: "preference_grid" | "persona_test" | "challenge_score";
+  title: string;
+  subtitle: string;
+  href: string;
+  imageUrl: string;
+  badge: string;
+  note: string;
+  tags: string[];
+  uploadedResults: Array<{
+    assetId: string;
+    thumbnailUrl: string;
+    title: string;
+  }>;
+};
+
+export type MineFavoriteItem = {
+  id: string;
+  name: string;
+  subtitle?: string;
+  imageUrl?: string | null;
+};
 
 export type MineVm = {
   displayName: string;
@@ -9,10 +34,10 @@ export type MineVm = {
   headline: string;
   bio: string;
   identityTags: string[];
-  externalShowcase: { title: string; url: string; note: string };
+  showcaseCards: MineShowcaseCard[];
   favorites: {
-    characters: string[];
-    ips: string[];
+    characters: MineFavoriteItem[];
+    ips: MineFavoriteItem[];
     genres: string[];
   };
   scope: {
@@ -32,17 +57,56 @@ export function getMineVm(): MineVm {
   return {
     displayName: "云野琉璃",
     avatarUrl: "/icon.svg",
-    headline: "ACGN 记录者",
-    bio: "喜欢追番、收藏和创作记录，偏好剧情向与人物成长线。",
-    identityTags: ["anime", "comic", "collector"],
-    externalShowcase: {
-      title: "Oshi Grid 卡片",
-      url: "https://example.com/showcase",
-      note: "用于展示公开偏好摘要"
-    },
+    headline: "把测试结果、口味和二次元人格挂成一页的人",
+    bio: "比起填资料，我更想把真正能代表自己的测试结果、偏好截图和挑战成绩留在这里，慢慢长成一张公开身份主页。",
+    identityTags: ["结果党", "截图控", "角色厨"],
+    showcaseCards: [
+      {
+        id: "oshigrid",
+        kind: "preference_grid",
+        title: "OshiGrid",
+        subtitle: "角色喜好表",
+        href: "https://oshigrid.me/",
+        imageUrl: "/mine-share-card-bg.png",
+        badge: "偏好结果",
+        note: "把我推、角色审美和偏好密度直接变成一张能保存的图。",
+        tags: ["我推", "角色偏好", "结果图"],
+        uploadedResults: []
+      },
+      {
+        id: "acgti",
+        kind: "persona_test",
+        title: "ACGTI",
+        subtitle: "二次元角色原型测试",
+        href: "https://acgti.tianxingleo.top/",
+        imageUrl: "/mine-share-card-bg.png",
+        badge: "人格测试",
+        note: "更像一张原型卡，适合放“我是什么类型的二次元人”。",
+        tags: ["人格", "原型", "海报感"],
+        uploadedResults: []
+      },
+      {
+        id: "bangumi-master",
+        kind: "challenge_score",
+        title: "Bangumi Master",
+        subtitle: "番剧认知挑战",
+        href: "https://bangumi-master.logicry.cc/",
+        imageUrl: "/mine-share-card-bg.png",
+        badge: "挑战成绩",
+        note: "不是审美，而是成就感，适合展示分数、连击和懂番程度。",
+        tags: ["挑战", "成绩", "番剧记忆"],
+        uploadedResults: []
+      }
+    ],
     favorites: {
-      characters: ["空银子", "雷姆"],
-      ips: ["Fate", "鬼灭之刃"],
+      characters: [
+        { id: "seed-character-1", name: "空银子", subtitle: "龙王的工作！", imageUrl: null },
+        { id: "seed-character-2", name: "雷姆", subtitle: "Re:从零开始的异世界生活", imageUrl: null }
+      ],
+      ips: [
+        { id: "seed-work-1", name: "Fate", subtitle: "作品 IP", imageUrl: null },
+        { id: "seed-work-2", name: "鬼灭之刃", subtitle: "作品 IP", imageUrl: null }
+      ],
       genres: ["悬疑", "奇幻"]
     },
     scope: {
@@ -67,6 +131,34 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === "string");
 }
 
+function isFavoriteItem(value: unknown): value is MineFavoriteItem {
+  return Boolean(
+    value &&
+      typeof value === "object" &&
+      typeof (value as MineFavoriteItem).id === "string" &&
+      typeof (value as MineFavoriteItem).name === "string"
+  );
+}
+
+function isFavoriteItemArray(value: unknown): value is MineFavoriteItem[] {
+  return Array.isArray(value) && value.every(isFavoriteItem);
+}
+
+function toFavoriteItems(value: unknown, fallback: MineFavoriteItem[]): MineFavoriteItem[] {
+  if (isFavoriteItemArray(value)) {
+    return value;
+  }
+  if (isStringArray(value)) {
+    return value.map((name, index) => ({
+      id: `legacy-${index}-${name}`,
+      name,
+      subtitle: "已保存条目",
+      imageUrl: null
+    }));
+  }
+  return fallback;
+}
+
 function toMineSections(value: unknown, fallback: MineSection[]): MineSection[] {
   if (!isStringArray(value)) {
     return fallback;
@@ -86,6 +178,28 @@ function toMineSections(value: unknown, fallback: MineSection[]): MineSection[] 
   return allowed.length > 0 ? allowed : fallback;
 }
 
+function toShowcaseUploads(value: unknown): MineShowcaseCard["uploadedResults"] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value
+    .map((entry) => {
+      if (!entry || typeof entry !== "object") {
+        return null;
+      }
+      const row = entry as { assetId?: unknown; thumbnailUrl?: unknown; title?: unknown };
+      if (typeof row.assetId !== "string" || typeof row.thumbnailUrl !== "string" || typeof row.title !== "string") {
+        return null;
+      }
+      return {
+        assetId: row.assetId,
+        thumbnailUrl: row.thumbnailUrl,
+        title: row.title
+      };
+    })
+    .filter((entry): entry is MineShowcaseCard["uploadedResults"][number] => Boolean(entry));
+}
+
 export async function getMineVmForPage(): Promise<MineVm> {
   const seed = getMineVm();
   if (!shouldUseBackendMainPath()) {
@@ -102,13 +216,13 @@ export async function getMineVmForPage(): Promise<MineVm> {
     const next: MineVm = {
       ...seed,
       displayName: payload.profile?.displayName ?? seed.displayName,
-      avatarUrl: payload.profile?.avatarUrl ?? seed.avatarUrl,
+      avatarUrl: buildImageProxyUrl(payload.profile?.avatarUrl ?? seed.avatarUrl) ?? payload.profile?.avatarUrl ?? seed.avatarUrl,
       headline: payload.profile?.headline ?? seed.headline,
       bio: payload.profile?.bio ?? seed.bio,
       identityTags: isStringArray(payload.profile?.identityTags) ? payload.profile.identityTags : seed.identityTags,
       favorites: {
-        characters: isStringArray(payload.favorites?.characters) ? payload.favorites.characters : seed.favorites.characters,
-        ips: isStringArray(payload.favorites?.ips) ? payload.favorites.ips : seed.favorites.ips,
+        characters: toFavoriteItems(payload.favorites?.characters, seed.favorites.characters),
+        ips: toFavoriteItems(payload.favorites?.ips, seed.favorites.ips),
         genres: isStringArray(payload.favorites?.genres) ? payload.favorites.genres : seed.favorites.genres
       },
       scope: {
@@ -119,7 +233,11 @@ export async function getMineVmForPage(): Promise<MineVm> {
         enabled: payload.sharePolicy?.enabled ?? seed.share.enabled,
         publicSections: toMineSections(payload.sharePolicy?.publicSections, seed.share.publicSections),
         shareId: payload.sharePolicy?.shareId ?? seed.share.shareId
-      }
+      },
+      showcaseCards: seed.showcaseCards.map((card) => ({
+        ...card,
+        uploadedResults: toShowcaseUploads(payload.showcase?.[card.id])
+      }))
     };
 
     if (sharePreviewResult.status === "fulfilled" && sharePreviewResult.value.enabled) {

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlbumMasonry } from "@/components/album/AlbumGallery";
 import { EmptyState } from "@/components/album/EmptyState";
+import { SelectableAlbumMasonry } from "@/components/album/SelectableAlbumMasonry";
 import { ModuleType } from "@/domain/entities/common";
+import { fetchAlbumFolders } from "@/modules/album/api/album-api";
 import { getAlbumDetailVm } from "@/modules/album/services/album-service";
 
 const moduleLabels: Record<ModuleType, string> = {
@@ -33,6 +34,10 @@ export default async function AlbumSystemFolderPage({
     title: itemId === module ? moduleLabels[module as ModuleType] : itemId,
     page
   });
+  const folders = await fetchAlbumFolders().catch(() => []);
+  const customFolders = folders
+    .filter((entry) => entry.folderType === "custom")
+    .map((entry) => ({ id: entry.id, name: entry.name }));
 
   return (
     <div className="space-y-6 pb-8">
@@ -46,7 +51,16 @@ export default async function AlbumSystemFolderPage({
           <span className="rounded-full bg-white/[0.06] px-4 py-2 text-sm text-slate-300">{vm.meta.total} 项</span>
         </div>
       </div>
-      {vm.items.length === 0 ? <EmptyState message="暂无内容" /> : <AlbumMasonry items={vm.items} />}
+      {vm.items.length === 0 ? (
+        <EmptyState message="暂无内容" />
+      ) : (
+        <SelectableAlbumMasonry
+          items={vm.items}
+          returnPath={`/album/system/${module}/${itemId}?page=${page}`}
+          mode="active"
+          customFolders={customFolders}
+        />
+      )}
       {vm.meta.hasMore ? (
         <div className="flex justify-center">
           <Link

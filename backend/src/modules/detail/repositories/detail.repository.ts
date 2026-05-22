@@ -32,6 +32,17 @@ export class DetailRepository {
     });
   }
 
+  getMoment(ownerUserId: string, itemId: string, momentId: string) {
+    return this.prisma.itemMoment.findFirst({
+      where: {
+        id: momentId,
+        ownerUserId,
+        itemId,
+        deletedAt: null
+      }
+    });
+  }
+
   patchProgressWithLock(ownerUserId: string, itemId: string, input: {
     current: number;
     total?: number;
@@ -104,7 +115,15 @@ export class DetailRepository {
     });
   }
 
-  createMoment(ownerUserId: string, item: { id: string; module: ModuleType }, input: { contentText?: string; anchor?: unknown }) {
+  createMoment(ownerUserId: string, item: { id: string; module: ModuleType }, input: { contentText?: string; anchor?: unknown; attachments?: Array<{ assetId: string; thumbnailUrl: string; caption?: string }> }) {
+    const nextAnchor =
+      input.attachments && input.attachments.length > 0
+        ? {
+            ...(input.anchor && typeof input.anchor === "object" ? (input.anchor as Record<string, unknown>) : {}),
+            attachments: input.attachments
+          }
+        : (input.anchor ?? null);
+
     return this.prisma.itemMoment.create({
       data: {
         ownerUserId,
@@ -113,7 +132,41 @@ export class DetailRepository {
         itemId: item.id,
         module: item.module,
         contentText: input.contentText,
-        anchorJson: (input.anchor ?? null) as never
+        anchorJson: nextAnchor as never
+      }
+    });
+  }
+
+  async patchMoment(ownerUserId: string, itemId: string, momentId: string, input: { contentText?: string }) {
+    const result = await this.prisma.itemMoment.updateMany({
+      where: {
+        id: momentId,
+        ownerUserId,
+        itemId,
+        deletedAt: null
+      },
+      data: {
+        contentText: input.contentText,
+        updatedByUserId: ownerUserId
+      }
+    });
+    if (!result.count) {
+      return null;
+    }
+    return this.getMoment(ownerUserId, itemId, momentId);
+  }
+
+  deleteMoment(ownerUserId: string, itemId: string, momentId: string) {
+    return this.prisma.itemMoment.updateMany({
+      where: {
+        id: momentId,
+        ownerUserId,
+        itemId,
+        deletedAt: null
+      },
+      data: {
+        deletedAt: new Date(),
+        updatedByUserId: ownerUserId
       }
     });
   }

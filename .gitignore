@@ -8,3 +8,6 @@ playwright-report/
 .env
 .env.*
 .DS_Store
+.local-photos/
+.playwright-mcp/
+.codex/

@@ -8,6 +8,7 @@ import {
   CreateAlbumAssetDto,
   CreateAlbumFolderDto,
   CreateAlbumReferenceDto,
+  DeleteAlbumFolderDto,
   VerifyCleanupPolicyDto
 } from "@/modules/album/dto/album.dto";
 import { AlbumService } from "@/modules/album/services/album.service";
@@ -82,6 +83,15 @@ export class AlbumController {
   @Post("/folders")
   async createFolder(@CurrentUserCtx() user: CurrentUser, @Body() dto: CreateAlbumFolderDto) {
     return { data: await this.service.createFolder(user.userId, dto) };
+  }
+
+  @Delete("/folders/:folderId")
+  async deleteFolder(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("folderId") folderId: string,
+    @Body() dto: DeleteAlbumFolderDto
+  ) {
+    return { data: await this.service.deleteFolder(user.userId, folderId, dto) };
   }
 
   @Get(":id/references")

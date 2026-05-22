@@ -3,6 +3,7 @@ import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.de
 import {
   UpdateMineFavoritesDto,
   UpdateMineProfileDto,
+  UpdateMineShowcaseDto,
   UpdateMineScopeDto,
   UpdateMineSharePolicyDto
 } from "@/modules/mine/dto/update-mine.dto";
@@ -35,6 +36,11 @@ export class MineController {
   @Patch("scope")
   async patchScope(@CurrentUserCtx() user: CurrentUser, @Body() dto: UpdateMineScopeDto) {
     return { data: await this.service.patchScope(user.userId, dto) };
+  }
+
+  @Patch("showcase")
+  async patchShowcase(@CurrentUserCtx() user: CurrentUser, @Body() dto: UpdateMineShowcaseDto) {
+    return { data: await this.service.patchShowcase(user.userId, dto) };
   }
 
   @Get("share")

@@ -113,6 +113,7 @@ export function useAutoSaveField<T>({
         }
         pendingValueRef.current = null;
         serverValueRef.current = nextValue;
+        setValueState(nextValue);
         markSaved();
       } catch {
         if (requestId !== requestIdRef.current) {
@@ -180,7 +181,7 @@ export function useAutoSaveField<T>({
       return;
     }
     serverValueRef.current = serverValue;
-    if (state === "idle" || state === "saved") {
+    if (state === "idle") {
       setValueState((current) => (isEqual(current, serverValue) ? current : serverValue));
     }
   }, [isEqual, serverValue, state]);

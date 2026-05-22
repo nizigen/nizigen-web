@@ -18,19 +18,20 @@ test("dashboard renders module sections", async ({ page }) => {
 test("library overview and category page render", async ({ page }) => {
   await page.goto("/library");
   await expect(page.getByRole("heading", { name: "内容库" })).toBeVisible();
-  await page.getByRole("link", { name: /anime/i }).click();
+  await page.getByRole("link", { name: /动画/ }).click();
   await expect(page).toHaveURL(/\/library\/anime$/);
-  await expect(page.getByRole("heading", { name: "anime 内容库" })).toBeVisible();
-  await expect(page.getByText("这类里我最喜欢的 10 项")).toBeVisible();
-  await expect(page.getByText("这类里评分靠后的 10 项")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "动画书架" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "继续看" })).toBeVisible();
+  await expect(page.getByText(/高分回看|低分待整理/).first()).toBeVisible();
 });
 
 test("detail page renders shared frame and module semantics", async ({ page }) => {
   await page.goto("/detail/anime/11111111-1111-4111-8111-111111111111");
   await expect(page.getByRole("heading", { name: "地狱乐 第二季" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "我的进度和评分", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "状态", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "评分", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "这一刻的感想", exact: true })).toBeVisible();
-  await expect(page.getByText("Anime 语义")).toBeVisible();
+  await expect(page.getByRole("button", { name: "添加感想" })).toBeVisible();
 });
 
 test("discover module/source/search flow", async ({ page }) => {
@@ -84,17 +85,9 @@ test("circle page and share landing flow", async ({ page }) => {
   await page.goto("/circle");
   await expect(page.getByRole("heading", { name: "朋友圈" })).toBeVisible();
   await page.getByRole("button", { name: "更多操作" }).first().click();
-  await page.getByRole("link", { name: "分享此动态" }).first().click();
+  await page.getByRole("link", { name: "生成公开分享链接" }).first().click();
   await expect(page).toHaveURL(/\/circle\?action=share-post&id=/);
-  await expect(page.getByText(/已生成分享|操作失败|mock/).first()).toBeVisible();
-});
-
-test("share revoke invalidates public landing immediately", async ({ page }) => {
-  await page.goto("/circle");
-  await page.getByRole("button", { name: "更多操作" }).first().click();
-  await page.getByRole("link", { name: "撤销公开分享" }).first().click();
-  await expect(page).toHaveURL(/\/circle\?action=revoke-post-share&id=/);
-  await expect(page.getByText(/已撤销帖子分享|操作失败|mock/).first()).toBeVisible();
+  await expect(page.getByText(/公开分享链接已生成|操作失败|mock/).first()).toBeVisible();
 });
 
 test("share page handles revoked or missing token", async ({ page }) => {

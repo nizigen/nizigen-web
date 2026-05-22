@@ -14,7 +14,13 @@ function MoreIcon() {
   );
 }
 
-export function CirclePostActionsMenu({ postId }: { postId: string }) {
+export function CirclePostActionsMenu({
+  postId,
+  onEdit
+}: {
+  postId: string;
+  onEdit: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -44,7 +50,7 @@ export function CirclePostActionsMenu({ postId }: { postId: string }) {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="focus-ring flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 transition-colors duration-200 hover:border-white/20 hover:bg-white/10"
+        className="focus-ring flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/[0.03] text-slate-400 transition-colors duration-200 hover:bg-white/[0.08] hover:text-slate-200"
         aria-label="更多操作"
         aria-expanded={open}
       >
@@ -52,31 +58,25 @@ export function CirclePostActionsMenu({ postId }: { postId: string }) {
       </button>
 
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-3 backdrop-blur-sm sm:items-center">
-          <button type="button" className="absolute inset-0 cursor-default" aria-label="关闭更多操作" onClick={() => setOpen(false)} />
-          <div className="relative w-full max-w-sm rounded-[28px] border border-white/12 bg-[#161b26]/98 p-3 shadow-[0_24px_60px_rgba(0,0,0,0.52)]">
-            <p className="px-3 pb-2 pt-1 text-sm font-medium text-white">这条动态</p>
-            <Link
-              href={`/circle?action=share-post&id=${postId}`}
-              className="focus-ring flex min-h-12 cursor-pointer items-center rounded-2xl px-3 py-2 text-sm text-slate-200 transition-colors duration-200 hover:bg-white/8"
-            >
-              分享此动态
+        <div className="absolute right-0 top-10 z-20 w-[220px] rounded-[18px] bg-[#161b26]/88 p-1.5 shadow-[0_12px_30px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onEdit();
+            }}
+            className="focus-ring flex min-h-10 w-full items-center rounded-[14px] px-3 py-2 text-left text-sm text-slate-200 transition-colors duration-200 hover:bg-white/[0.07]"
+          >
+            编辑动态
+          </button>
+          <Link
+            href={`/circle?action=share-post&id=${postId}`}
+            onClick={() => setOpen(false)}
+            className="focus-ring flex min-h-10 cursor-pointer items-center rounded-[14px] px-3 py-2 text-sm text-slate-200 transition-colors duration-200 hover:bg-white/[0.07]"
+          >
+              生成公开分享链接
             </Link>
-            <Link
-              href={`/circle?action=revoke-post-share&id=${postId}`}
-              className="focus-ring flex min-h-12 cursor-pointer items-center rounded-2xl px-3 py-2 text-sm text-slate-200 transition-colors duration-200 hover:bg-white/8"
-            >
-              撤销公开分享
-            </Link>
-            <Link href="/album" className="focus-ring flex min-h-12 cursor-pointer items-center rounded-2xl px-3 py-2 text-sm text-slate-200 transition-colors duration-200 hover:bg-white/8">
-              去相册管理素材
-            </Link>
-            <div className="my-1 h-px bg-white/8" />
             <CircleDeleteForm id={postId} variant="menu" />
-            <button type="button" onClick={() => setOpen(false)} className="focus-ring btn-secondary mt-2 flex min-h-11 w-full items-center justify-center px-4 py-2 text-sm">
-              取消
-            </button>
-          </div>
         </div>
       ) : null}
     </div>

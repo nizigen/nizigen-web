@@ -41,11 +41,11 @@ test("spec compliance audit (key MVP requirements)", async ({ page }) => {
   await expect.soft(page.getByText("按年份看"), "library has year filter").toBeVisible();
 
   await page.goto("/detail/anime/11111111-1111-4111-8111-111111111111");
-  await expect.soft(page.getByRole("heading", { name: "我的进度和评分", exact: true })).toBeVisible();
+  await expect.soft(page.getByRole("heading", { name: "我的进度和状态", exact: true })).toBeVisible();
   await expect.soft(page.getByRole("heading", { name: "这一刻的感想", exact: true })).toBeVisible();
-  await expect.soft(page.getByRole("heading", { name: "接下来可以做什么", exact: true })).toBeVisible();
+  await expect.soft(page.getByRole("heading", { name: "评分", exact: true })).toBeVisible();
   await expect.soft(page.locator('input[type="range"]'), "detail has rating slider").toHaveCount(1);
-  await expect.soft(page.locator('input[type="number"]'), "detail has rating numeric input").toHaveCount(4);
+  await expect.soft(page.getByRole("button", { name: "添加感想" }), "detail has plus composer trigger").toBeVisible();
 
   await page.goto("/discover");
   await expect.soft(page).toHaveURL(/\/discover\/anime/);

@@ -10,6 +10,7 @@ type InlineFieldProps = {
   state: AutoSaveState;
   errorMessage: string | null;
   className?: string;
+  containerClassName?: string;
   placeholder?: string;
   multiline?: boolean;
 };
@@ -30,11 +31,24 @@ export function InlineField({
   state,
   errorMessage,
   className = "",
+  containerClassName = "",
   placeholder,
   multiline = false
 }: InlineFieldProps) {
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const indicator = STATE_INDICATORS[state];
+
+  useEffect(() => {
+    if (!multiline) {
+      return;
+    }
+    const textarea = inputRef.current as HTMLTextAreaElement | null;
+    if (!textarea) {
+      return;
+    }
+    textarea.style.height = "0px";
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }, [multiline, value]);
 
   useEffect(() => {
     if (state === "error") {
@@ -45,14 +59,14 @@ export function InlineField({
   const inputClass = `w-full bg-transparent outline-none transition ${state === "error" ? "rounded ring-2 ring-rose-500/40" : ""} ${className}`;
 
   return (
-    <div className="relative">
+    <div className={`relative ${containerClassName}`}>
       {multiline ? (
         <textarea
           ref={inputRef as RefObject<HTMLTextAreaElement>}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
-          className={inputClass}
+          className={`${inputClass} resize-none overflow-hidden`}
           placeholder={placeholder}
           rows={3}
         />

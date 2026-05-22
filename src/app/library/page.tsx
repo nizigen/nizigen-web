@@ -33,7 +33,7 @@ export default function LibraryPage() {
 
   return (
     <div>
-      <PageHeader title="内容库" subtitle="按类型查看已经收进来的作品,继续翻、继续看、继续整理。" />
+      <PageHeader title="内容库" />
       <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {CONTENT_MODULES.map((module) => {
           const count = preview[module] ?? 0;
@@ -49,7 +49,7 @@ export default function LibraryPage() {
               <div className="relative">
                 <div className="flex items-baseline justify-between">
                   <h2 className="text-xl font-semibold tracking-tight text-white">{moduleLabels[module] ?? module}</h2>
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white">{count}</span>
+                  <span className="chip chip-active">{count}</span>
                 </div>
                 <p className="mt-3 text-xs text-slate-300/85">{moduleHints[module]}</p>
               </div>

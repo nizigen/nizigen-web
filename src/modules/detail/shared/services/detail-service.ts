@@ -1,7 +1,14 @@
 import { mockItems, mockProgress, mockRatings } from "@/data/mock-content";
 import { ModuleType } from "@/domain/entities/common";
+import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
-import { createDetailMoment, fetchDetailVm, patchDetailFavorite, patchDetailProgress, patchDetailRating } from "@/modules/detail/shared/api/detail-api";
+import {
+  createDetailMoment,
+  fetchDetailVm,
+  patchDetailFavorite,
+  patchDetailProgress,
+  patchDetailRating
+} from "@/modules/detail/shared/api/detail-api";
 
 export type DetailEpisode = {
   id: number;
@@ -19,6 +26,59 @@ export type DetailCharacter = {
   avatarUrl: string | null;
 };
 
+export type DetailCollectionState = {
+  key: string;
+  label: string;
+};
+
+export type DetailAnimeLayers = {
+  subject: {
+    id: string;
+    module: ModuleType;
+    title: string;
+    subtitle?: string | null;
+    coverUrl?: string | null;
+    source?: string | null;
+    sourceItemId?: string | null;
+    summary?: string | null;
+    totalEpisodes?: number | null;
+  };
+  collection: {
+    favorite: boolean;
+    rawStatus: string;
+    state?: DetailCollectionState | null;
+  };
+  progressState: {
+    current: number;
+    total?: number | null;
+    unit: string;
+    rawStatus: string;
+    updatedAt?: string | null;
+    state?: DetailCollectionState | null;
+  };
+  airing: {
+    nextEpisode?: {
+      occurAt: string;
+      episodeNumber?: number;
+      episodeLabel?: string;
+      provider?: string;
+      recurrence?: string;
+    } | null;
+    recurrence?: string | null;
+    provider?: string | null;
+    hasFutureAiring: boolean;
+  };
+  episodeList: {
+    total?: number | null;
+    items: DetailEpisode[];
+  };
+  characters: DetailCharacter[];
+  relations?: Array<{
+    relation: string;
+    items: Array<{ id: number; title: string; subtitle: string | null; releaseDate: string | null; coverUrl: string | null }>;
+  }>;
+};
+
 export type DetailVm = {
   id: string;
   module: ModuleType;
@@ -26,6 +86,11 @@ export type DetailVm = {
   subtitle?: string;
   coverUrl?: string;
   status: string;
+  collectionState?: {
+    key: string;
+    label: string;
+  } | null;
+  animeDetail?: DetailAnimeLayers | null;
   progressSummary: string;
   score?: number;
   favorite: boolean;
@@ -35,7 +100,25 @@ export type DetailVm = {
   totalEpisodes?: number;
   episodes?: DetailEpisode[];
   characters?: DetailCharacter[];
-  moments: Array<{ id: string; text: string; anchor?: string }>;
+  relations?: Array<{
+    relation: string;
+    items: Array<{ id: number; title: string; subtitle: string | null; releaseDate: string | null; coverUrl: string | null }>;
+  }>;
+  progressUpdatedAt?: string | null;
+  ratingUpdatedAt?: string | null;
+  nextAiringEpisode?: {
+    occurAt: string;
+    episodeNumber?: number;
+    episodeLabel?: string;
+    provider?: string;
+    recurrence?: string;
+  } | null;
+  moments: Array<{
+    id: string;
+    text: string;
+    anchor?: string;
+    attachments?: Array<{ assetId: string; thumbnailUrl: string; caption?: string | null }>;
+  }>;
 };
 
 function getDetailVmFromMock(ownerUserId: string, module: ModuleType, id: string): DetailVm | null {
@@ -54,6 +137,8 @@ function getDetailVmFromMock(ownerUserId: string, module: ModuleType, id: string
     subtitle: item.subtitle,
     coverUrl: (item as { coverUrl?: string }).coverUrl,
     status: item.status,
+    collectionState: null,
+    animeDetail: null,
     progressSummary: progress ? `${progress.current}${progress.total ? `/${progress.total}` : ""} ${progress.unit}` : "未开始",
     score: rating?.score,
     favorite: Boolean(item.favorite),
@@ -67,6 +152,22 @@ function getDetailVmFromMock(ownerUserId: string, module: ModuleType, id: string
 }
 
 function toAnchorText(anchor: unknown): string | undefined {
+  if (anchor && typeof anchor === "object") {
+    const row = anchor as Record<string, unknown>;
+    if (typeof row.label === "string" && row.label.trim()) {
+      return row.label.trim();
+    }
+    if (typeof row.episode === "number" && Number.isFinite(row.episode)) {
+      return `第 ${row.episode} 话`;
+    }
+    if ("type" in row) {
+      const type = row.type;
+      if (typeof type === "string" && type !== "manual-note" && type !== "phase5-form") {
+        return type;
+      }
+    }
+    return undefined;
+  }
   if (typeof anchor === "string") {
     return anchor;
   }
@@ -80,6 +181,42 @@ function toAnchorText(anchor: unknown): string | undefined {
   }
 }
 
+function normalizeMomentAttachments(raw: unknown): Array<{ assetId: string; thumbnailUrl: string; caption?: string | null }> | undefined {
+  if (!Array.isArray(raw)) {
+    return undefined;
+  }
+  const normalized: Array<{ assetId: string; thumbnailUrl: string; caption?: string | null }> = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+    const row = item as Record<string, unknown>;
+    if (typeof row.assetId !== "string" || typeof row.thumbnailUrl !== "string") {
+      continue;
+    }
+    normalized.push({
+      assetId: row.assetId,
+      thumbnailUrl: row.thumbnailUrl,
+      caption: typeof row.caption === "string" ? row.caption : null
+    });
+  }
+  return normalized.length > 0 ? normalized : undefined;
+}
+
+function toMomentAttachments(
+  anchor: unknown,
+  attachments?: unknown
+): Array<{ assetId: string; thumbnailUrl: string; caption?: string | null }> | undefined {
+  const direct = normalizeMomentAttachments(attachments);
+  if (direct && direct.length > 0) {
+    return direct;
+  }
+  if (!anchor || typeof anchor !== "object") {
+    return undefined;
+  }
+  return normalizeMomentAttachments((anchor as { attachments?: unknown }).attachments);
+}
+
 async function getDetailVmFromApi(module: ModuleType, id: string): Promise<DetailVm | null> {
   const remote = await fetchDetailVm(module, id);
   return {
@@ -87,8 +224,10 @@ async function getDetailVmFromApi(module: ModuleType, id: string): Promise<Detai
     module: remote.module,
     title: remote.title,
     subtitle: remote.subtitle ?? undefined,
-    coverUrl: (remote as { coverUrl?: string | null }).coverUrl ?? undefined,
+    coverUrl: buildImageProxyUrl((remote as { coverUrl?: string | null }).coverUrl) ?? undefined,
     status: remote.status,
+    collectionState: remote.collectionState ?? undefined,
+    animeDetail: remote.animeDetail ?? undefined,
     progressSummary: remote.progressSummary,
     score: remote.score ?? undefined,
     favorite: remote.favorite,
@@ -98,10 +237,18 @@ async function getDetailVmFromApi(module: ModuleType, id: string): Promise<Detai
     totalEpisodes: remote.totalEpisodes ?? undefined,
     episodes: remote.episodes ?? undefined,
     characters: remote.characters ?? undefined,
+    relations: remote.relations ?? undefined,
+    progressUpdatedAt: remote.progressUpdatedAt ?? undefined,
+    ratingUpdatedAt: remote.ratingUpdatedAt ?? undefined,
+    nextAiringEpisode: remote.nextAiringEpisode ?? undefined,
     moments: remote.moments.map((moment) => ({
       id: moment.id,
       text: moment.text ?? "",
-      anchor: toAnchorText(moment.anchor)
+      anchor: toAnchorText(moment.anchor),
+      attachments: toMomentAttachments(moment.anchor, moment.attachments)?.map((attachment) => ({
+        ...attachment,
+        thumbnailUrl: buildImageProxyUrl(attachment.thumbnailUrl) ?? attachment.thumbnailUrl
+      }))
     }))
   };
 }
@@ -137,7 +284,8 @@ export async function runDetailWriteAction(
   ownerUserId: string,
   module: ModuleType,
   id: string,
-  action?: string
+  action?: string,
+  params?: { target?: string; score?: string }
 ): Promise<string | null> {
   if (!action) {
     return null;
@@ -172,14 +320,17 @@ export async function runDetailWriteAction(
       return "保存失败: NOT_FOUND";
     }
 
-    const expectedUpdatedAt = new Date().toISOString();
+    const expectedUpdatedAt = action === "update-progress" ? vm.progressUpdatedAt : vm.ratingUpdatedAt ?? vm.progressUpdatedAt;
+    if (!expectedUpdatedAt) {
+      return "保存失败: VERSION_MISSING";
+    }
 
     if (action === "update-progress") {
       const [currentRaw, totalRaw] = vm.progressSummary.split(" ")[0]?.split("/") ?? [];
-      const current = Number.parseInt(currentRaw ?? "0", 10) || 0;
+      const current = Number.parseInt(params?.target ?? currentRaw ?? "0", 10) || 0;
       const total = totalRaw ? Number.parseInt(totalRaw, 10) || undefined : undefined;
       await patchDetailProgress(module, id, {
-        current: current + 1,
+        current,
         total,
         unit: vm.progressSummary.includes("chapter") ? "chapter" : "episode",
         status: vm.status,
@@ -189,12 +340,17 @@ export async function runDetailWriteAction(
     }
 
     if (action === "update-rating") {
-      const nextScore = typeof vm.score === "number" ? Math.min(10, Number((vm.score + 0.1).toFixed(1))) : 7.5;
+      const nextScore = Number.parseFloat(params?.score ?? "");
+      const score = Number.isFinite(nextScore)
+        ? nextScore
+        : typeof vm.score === "number"
+          ? Math.min(10, Number((vm.score + 0.1).toFixed(1)))
+          : 7.5;
       await patchDetailRating(module, id, {
-        score: nextScore,
+        score,
         expectedUpdatedAt
       });
-      return `评分已提交到后端: ${nextScore.toFixed(1)}`;
+      return `评分已提交到后端: ${score.toFixed(1)}`;
     }
 
     if (action === "create-moment") {

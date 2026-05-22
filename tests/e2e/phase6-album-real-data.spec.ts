@@ -43,21 +43,18 @@ test.describe("Album Phase A/C - Real Data", () => {
     await page.goto("/album");
     await page.waitForLoadState("networkidle");
     await page.getByLabel("操作菜单").click();
-    await expect(page.getByRole("link", { name: /新建相册/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /新建目录/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /回收站/ })).toBeVisible();
   });
 
-  test("trash page purge requires secondary confirmation", async ({ page }) => {
+  test("trash page can enter selection mode for batch actions", async ({ page }) => {
     await page.goto("/album/trash");
     await page.waitForLoadState("networkidle");
 
-    const purgeButtons = page.getByRole("button", { name: "永久删除" });
-    const count = await purgeButtons.count();
-    if (count > 0) {
-      const purgeBtn = purgeButtons.first();
-      await purgeBtn.click();
-      await expect(page.getByRole("button", { name: "确认删除" }).first()).toBeVisible();
-      await expect(page.getByRole("button", { name: "取消" }).first()).toBeVisible();
+    const selectButton = page.getByRole("button", { name: "选择" });
+    if (await selectButton.isVisible().catch(() => false)) {
+      await selectButton.click();
+      await expect(page.getByRole("button", { name: "取消选择" })).toBeVisible();
     }
   });
 

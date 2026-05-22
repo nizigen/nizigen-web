@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, Param, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post } from "@nestjs/common";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
-import { CreateCirclePostDto, CreateCircleShareDto } from "@/modules/circle/dto/circle-post.dto";
+import { CreateCirclePostDto, CreateCircleShareDto, PatchCirclePostDto } from "@/modules/circle/dto/circle-post.dto";
 import { CircleService } from "@/modules/circle/services/circle.service";
 
 @Controller("circle/posts")
@@ -20,6 +20,11 @@ export class CircleController {
   @Delete(":id")
   async remove(@CurrentUserCtx() user: CurrentUser, @Param("id") id: string) {
     return { data: await this.service.remove(user.userId, id) };
+  }
+
+  @Patch(":id")
+  async patch(@CurrentUserCtx() user: CurrentUser, @Param("id") id: string, @Body() dto: PatchCirclePostDto) {
+    return { data: await this.service.patch(user.userId, id, dto) };
   }
 
   @Post(":id/share")

@@ -1,8 +1,22 @@
-# Detail Page Phase 3 — Handoff
+﻿# Detail Page Phase 3 — Handoff
 
 **Date:** 2026-05-17
-**Status:** Phase 1 + Phase 2 shipped on `main`. Phase 3 not started.
+**Status:** Phase 1 + Phase 2 shipped on `main`. Phase 3 is **partially shipped** (3.1 mostly done), 3.2/3.3/3.4 pending.
 **Goal of Phase 3:** Bring the detail page to feature parity with Bangumi's subject page (characters + related + image attachments on moments), then cache enrichment so each detail open stops costing 2× Bangumi roundtrips.
+
+## Reality check (as of 2026-05-17)
+
+- [x] 3.1 Characters basic pipeline already exists:
+  - `backend/src/modules/detail/services/bangumi-detail-fetcher.ts` has `fetchBangumiCharacters()` and `fetchBangumiSubjectExtract()` (already pulling characters).
+  - `backend/src/modules/detail/services/detail.service.ts` already returns `characters`.
+  - `src/modules/detail/shared/api/detail-api.ts` + `src/modules/detail/shared/services/detail-service.ts` already carry `characters`.
+  - `src/components/detail/DetailSharedFrame.tsx` already renders a `角色介绍` grid.
+- [ ] 3.1 is not fully closed:
+  - no “更多角色” outbound link to Bangumi subject page.
+  - current cap/selection logic exists, but no explicit test coverage for role-priority + cap behavior.
+- [ ] 3.2 Related subjects is still placeholder UI and no backend fetch.
+- [ ] 3.3 Metadata cache enrichment not implemented (`ContentItem.metadata` still unused for detail enrichment).
+- [ ] 3.4 Moment image attachments not implemented (schema/dto/repo/service/frontend all missing).
 
 ## What already shipped (don't redo)
 
@@ -14,22 +28,24 @@
 
 Audit & findings live in `docs/superpowers/findings/2026-05-17-library-detail-ui-audit.md` (P0/P1/P2 plan), `docs/superpowers/findings/2026-05-16-comic-origin-filter.md` (disproof).
 
-## Phase 3 task list
+## Phase 3 task list (updated)
 
-### 3.1 Characters (real data)
+### 3.1 Characters (real data) — finish remaining 20%
 
-- Backend: extend `backend/src/modules/detail/services/bangumi-detail-fetcher.ts` with
-  `fetchBangumiCharacters(subjectId)` calling `GET /v0/subjects/{id}/characters`.
-  Response shape: `[{ id, name, name_cn?, images?: {grid?, medium?}, relation, actors: [{ id, name, name_cn? }] }]`.
-- Extract `{ id, name, role, cv, avatarUrl }` rows. Cap to ~12 main characters (role = "主角") + show "更多角色" link to Bangumi.
-- Pipe `characters[]` through `DetailService.getDetail` response → `DetailApiVm.characters` → `DetailVm.characters` → render in the existing `角色介绍` placeholder section in `src/components/detail/DetailSharedFrame.tsx`.
+- Keep current extraction logic, but add the missing user-facing affordance:
+  - show “更多角色” link in `角色介绍` section to `https://bgm.tv/subject/<subjectId>/characters`.
+- Add targeted test(s) for:
+  - “主角优先，最多 12 个”
+  - fallback name / cv / avatar fields when missing.
+- Preserve current best-effort contract (Bangumi failure must not break detail render).
 
 ### 3.2 Related subjects (real data)
 
 - Backend: `fetchBangumiRelations(subjectId)` calling `GET /v0/subjects/{id}/subjects`.
-  Response is an array of related subjects with a `relation` Chinese label
+- Response is an array of related subjects with a `relation` Chinese label
   (`主题歌`, `角色出演`, `前传`, `续集`, etc.) + small subject preview.
 - Group by `relation`. Render as horizontal scrolling cards under `相关条目` placeholder.
+- Frontend should degrade to hidden/empty section when no relations available (no fake rows).
 
 ### 3.3 Cache enrichment to `ContentItem.metadata`
 
@@ -43,6 +59,10 @@ rate-limit). Once 3.1/3.2 land that's 4 calls.
 - On `getDetail`: prefer cached payload when fetchedAt < 7 days. Fall through
   to live fetch only when stale or absent. Don't refresh inline — that
   re-introduces the slow path. Refresh policy can be a follow-up.
+- Suggested shape (single key, forward compatible):
+  - `metadata.bangumi = { fetchedAt, summary, totalEpisodes, episodes, characters, relations }`
+- Guardrail:
+  - cache write failure should not fail import; detail should still work with live fetch fallback.
 
 ### 3.4 Image attachments on moments
 
@@ -77,14 +97,32 @@ Missing: a way to attach assets to a specific `ItemMoment` with caption + order.
 - Frontend moment editor (next step): a `<AlbumAssetPicker>` reusing
   existing `src/components/circle/CircleAlbumPicker.tsx` patterns.
 
+## Recommended execution order
+
+1. 3.2 relations first (smallest isolated delta, fastest value).
+2. 3.3 cache second (largest perf/rate-limit gain, no schema migration).
+3. 3.4 attachments last (migration + multi-layer writes).
+4. 3.1 tail work (more-link + tests) can be batched with 3.2 UI pass.
+
+## Acceptance checklist (must all pass)
+
+- [ ] `角色介绍` shows real rows for Bangumi items and keeps working when Bangumi is down.
+- [ ] `相关条目` shows grouped relation cards from `/v0/subjects/{id}/subjects`.
+- [ ] Re-open the same detail page and verify enrichment reads cache first (no repeated full live roundtrips when cache fresh).
+- [ ] Moment creation supports `attachments[]` and persists `caption + order`.
+- [ ] Detail moments render thumbnail grid with captions.
+- [ ] Existing detail writes (`progress/rating/moment/favorite`) remain green.
+
 ## File map for the next agent
 
 | Phase 3 step | Files to touch |
 |---|---|
-| 3.1 characters | `backend/src/modules/detail/services/bangumi-detail-fetcher.ts` (add fn), `backend/src/modules/detail/services/detail.service.ts` (call + response field), `src/modules/detail/shared/api/detail-api.ts` (type), `src/modules/detail/shared/services/detail-service.ts` (pipe through), `src/components/detail/DetailSharedFrame.tsx` (render) |
-| 3.2 relations | Same five files + grouping helper |
+| 3.1 characters | `backend/src/modules/detail/services/bangumi-detail-fetcher.ts` (tail polish/tests), `backend/src/modules/detail/services/detail.service.ts` (subject id passthrough if needed), `src/modules/detail/shared/api/detail-api.ts` (optional link field), `src/modules/detail/shared/services/detail-service.ts` (pipe through), `src/components/detail/DetailSharedFrame.tsx` (more-link render) |
+| 3.2 relations | `backend/src/modules/detail/services/bangumi-detail-fetcher.ts`, `backend/src/modules/detail/services/detail.service.ts`, `src/modules/detail/shared/api/detail-api.ts`, `src/modules/detail/shared/services/detail-service.ts`, `src/components/detail/DetailSharedFrame.tsx` |
 | 3.3 cache | `backend/src/modules/discover/services/discover.service.ts` (write on import), `backend/src/modules/detail/services/detail.service.ts` (read-with-staleness) |
 | 3.4 attachments | `backend/prisma/schema.prisma` (model + relations), new migration, `backend/src/modules/detail/dto/detail-write.dto.ts`, `backend/src/modules/detail/repositories/detail.repository.ts`, `backend/src/modules/detail/services/detail.service.ts`, `src/components/detail/DetailSharedFrame.tsx`, new picker component |
+
+> Note: This handoff previously said “Phase 3 not started”; that is outdated. Characters pipeline is already live, so avoid re-implementing it.
 
 ## How to bring the stack up fresh
 

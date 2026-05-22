@@ -25,8 +25,14 @@ export type WeekGridItem = {
   occurDate: string;
   episodeNumber?: number;
   episodeLabel?: string;
+  recurrence?: string;
   mappedDetailPath?: string;
   source: string;
+  scheduleProvider?: string;
+  collectionState?: {
+    key: string;
+    label: string;
+  };
   isUserAdjusted: boolean;
 };
 

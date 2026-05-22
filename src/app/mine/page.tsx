@@ -3,9 +3,8 @@ import { MineFavoritesBoard } from "@/components/mine/MineFavoritesBoard";
 import { MineHeroSection } from "@/components/mine/MineHeroSection";
 import { MinePageShell } from "@/components/mine/MinePageShell";
 import { MinePersonaSection } from "@/components/mine/MinePersonaSection";
+import { MineRightRail } from "@/components/mine/MineRightRail";
 import { MineScopeRadarSection } from "@/components/mine/MineScopeRadarSection";
-import { MineSharePolicyPanel } from "@/components/mine/MineSharePolicyPanel";
-import { MineSharePreviewCard } from "@/components/mine/MineSharePreviewCard";
 import { getMineVmForPage } from "@/modules/mine/services/mine-service";
 
 export default async function MinePage() {
@@ -13,33 +12,37 @@ export default async function MinePage() {
 
   return (
     <MinePageShell
+      initialPreview={vm}
       sections={[
         { id: "hero", label: "身份资料" },
         { id: "persona", label: "身份标签" },
+        { id: "external", label: "外部展示" },
         { id: "favorites", label: "收藏偏好" },
         { id: "scope", label: "内容范围" },
         { id: "share", label: "对外展示" }
       ]}
       aside={
-        <>
-          <MineSharePreviewCard />
-          <MineSharePolicyPanel enabled={vm.share.enabled} publicSections={vm.share.publicSections} />
-          <MineExternalShowcaseCard
-            title={vm.externalShowcase.title}
-            url={vm.externalShowcase.url}
-            note={vm.externalShowcase.note}
+        <MineRightRail
+            displayName={vm.displayName}
+            avatarUrl={vm.avatarUrl}
+            headline={vm.headline}
+            bio={vm.bio}
+            identityTags={vm.identityTags}
+            showcaseCards={vm.showcaseCards}
+            favorites={vm.favorites}
+            scope={vm.scope}
+            share={vm.share}
           />
-        </>
       }
     >
       <MineHeroSection displayName={vm.displayName} avatarUrl={vm.avatarUrl} headline={vm.headline} bio={vm.bio} />
-      <MinePersonaSection tags={vm.identityTags} />
+      <MineExternalShowcaseCard cards={vm.showcaseCards} />
       <MineFavoritesBoard
         characters={vm.favorites.characters}
         ips={vm.favorites.ips}
-        genres={vm.favorites.genres}
       />
       <MineScopeRadarSection radarScores={vm.scope.radarScores} scopeTags={vm.scope.scopeTags} />
+      <MinePersonaSection tags={vm.identityTags} />
     </MinePageShell>
   );
 }

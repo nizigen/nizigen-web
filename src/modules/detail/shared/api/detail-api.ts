@@ -17,6 +17,77 @@ export type DetailApiCharacter = {
   avatarUrl: string | null;
 };
 
+export type DetailApiRelationItem = {
+  id: number;
+  title: string;
+  subtitle: string | null;
+  releaseDate: string | null;
+  coverUrl: string | null;
+};
+
+export type DetailApiRelationGroup = {
+  relation: string;
+  items: DetailApiRelationItem[];
+};
+
+export type DetailApiMomentAttachment = {
+  assetId: string;
+  thumbnailUrl: string;
+  caption?: string | null;
+};
+
+export type DetailApiCollectionState = {
+  key: string;
+  label: string;
+};
+
+export type DetailApiAiringInfo = {
+  nextEpisode?: {
+    occurAt: string;
+    episodeNumber?: number;
+    episodeLabel?: string;
+    provider?: string;
+    recurrence?: string;
+  } | null;
+  recurrence?: string | null;
+  provider?: string | null;
+  hasFutureAiring: boolean;
+};
+
+export type DetailApiAnimeDetail = {
+  subject: {
+    id: string;
+    module: ModuleType;
+    title: string;
+    subtitle?: string | null;
+    coverUrl?: string | null;
+    source?: string | null;
+    sourceItemId?: string | null;
+    summary?: string | null;
+    totalEpisodes?: number | null;
+  };
+  collection: {
+    favorite: boolean;
+    rawStatus: string;
+    state?: DetailApiCollectionState | null;
+  };
+  progressState: {
+    current: number;
+    total?: number | null;
+    unit: string;
+    rawStatus: string;
+    updatedAt?: string | null;
+    state?: DetailApiCollectionState | null;
+  };
+  airing: DetailApiAiringInfo;
+  episodeList: {
+    total?: number | null;
+    items: DetailApiEpisode[];
+  };
+  characters: DetailApiCharacter[];
+  relations: DetailApiRelationGroup[];
+};
+
 export type DetailApiVm = {
   id: string;
   module: ModuleType;
@@ -24,6 +95,11 @@ export type DetailApiVm = {
   subtitle?: string | null;
   coverUrl?: string | null;
   status: string;
+  collectionState?: {
+    key: string;
+    label: string;
+  } | null;
+  animeDetail?: DetailApiAnimeDetail | null;
   progressSummary: string;
   score?: number | null;
   favorite: boolean;
@@ -33,7 +109,17 @@ export type DetailApiVm = {
   totalEpisodes?: number | null;
   episodes?: DetailApiEpisode[];
   characters?: DetailApiCharacter[];
-  moments: Array<{ id: string; text?: string | null; anchor?: unknown }>;
+  relations?: DetailApiRelationGroup[];
+  progressUpdatedAt?: string | null;
+  ratingUpdatedAt?: string | null;
+  nextAiringEpisode?: {
+    occurAt: string;
+    episodeNumber?: number;
+    episodeLabel?: string;
+    provider?: string;
+    recurrence?: string;
+  } | null;
+  moments: Array<{ id: string; text?: string | null; anchor?: unknown; attachments?: DetailApiMomentAttachment[] }>;
 };
 
 export async function fetchDetailVm(module: ModuleType, id: string): Promise<DetailApiVm> {
@@ -56,6 +142,11 @@ export type PatchDetailRatingPayload = {
 export type CreateDetailMomentPayload = {
   contentText?: string;
   anchor?: Record<string, unknown>;
+  attachments?: Array<{
+    assetId: string;
+    thumbnailUrl: string;
+    caption?: string;
+  }>;
 };
 
 export async function patchDetailProgress(module: ModuleType, id: string, payload: PatchDetailProgressPayload): Promise<{ id?: string; updatedAt?: string }> {
@@ -76,6 +167,24 @@ export async function createDetailMoment(module: ModuleType, id: string, payload
   return apiRequest<{ id: string; text?: string; anchor?: unknown }>(`/api/v1/detail/${module}/${id}/moments`, {
     method: "POST",
     body: payload
+  });
+}
+
+export async function patchDetailMoment(
+  module: ModuleType,
+  id: string,
+  momentId: string,
+  payload: { contentText?: string }
+): Promise<{ id: string; text?: string; anchor?: unknown }> {
+  return apiRequest<{ id: string; text?: string; anchor?: unknown }>(`/api/v1/detail/${module}/${id}/moments/${momentId}`, {
+    method: "PATCH",
+    body: payload
+  });
+}
+
+export async function deleteDetailMoment(module: ModuleType, id: string, momentId: string): Promise<{ id: string; deleted: boolean }> {
+  return apiRequest<{ id: string; deleted: boolean }>(`/api/v1/detail/${module}/${id}/moments/${momentId}`, {
+    method: "DELETE"
   });
 }
 

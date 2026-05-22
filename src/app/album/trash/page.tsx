@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/album/EmptyState";
+import { SelectableAlbumMasonry } from "@/components/album/SelectableAlbumMasonry";
 import { getAlbumTrashAssetsForPage } from "@/modules/album/services/album-service";
-import { purgeAction, restoreAction } from "@/app/album/trash/actions";
-import { PurgeButton } from "@/app/album/trash/PurgeButton";
 
 export default async function AlbumTrashPage({
   searchParams
@@ -24,39 +23,12 @@ export default async function AlbumTrashPage({
           <Link href="/album" className="focus-ring rounded-full border border-white/12 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/[0.06]">返回相册</Link>
           <span className="rounded-full bg-white/[0.06] px-4 py-2 text-sm text-slate-300">待恢复 {meta.total} 项</span>
         </div>
-        <p className="text-sm text-slate-400">想找回误删的素材，就先从这里恢复；确定不要了，再永久删除。</p>
+        <p className="text-sm text-slate-400">这里和手机相册一样，先长按进入多选，再决定恢复还是彻底删掉。</p>
       </div>
       {items.length === 0 ? (
         <EmptyState message="回收站为空" />
       ) : (
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {items.map((item) => (
-            <article key={item.id} className="overflow-hidden rounded-2xl border border-white/8 bg-white/[0.03]">
-              <div className="aspect-[4/5] bg-[#111318]">
-                {item.url ? (
-                  <img src={item.url} alt={item.title} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="h-full w-full bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.12),_transparent_55%),linear-gradient(180deg,#1b2130,#10141d)]" />
-                )}
-              </div>
-              <div className="space-y-2 p-3">
-                <p className="truncate text-sm text-slate-100">{item.title}</p>
-                <div className="flex flex-wrap gap-2">
-                  <form action={restoreAction}>
-                    <input type="hidden" name="id" value={item.id} />
-                    <button
-                      type="submit"
-                      className="rounded-full border border-emerald-300/40 px-3 py-1.5 text-xs text-emerald-300 transition hover:bg-emerald-500/10"
-                    >
-                      恢复
-                    </button>
-                  </form>
-                  <PurgeButton assetId={item.id} onPurge={purgeAction} />
-                </div>
-              </div>
-            </article>
-          ))}
-        </section>
+        <SelectableAlbumMasonry items={items} returnPath={`/album/trash?page=${page}`} mode="trash" />
       )}
       {meta.hasMore ? (
         <div className="flex justify-center">

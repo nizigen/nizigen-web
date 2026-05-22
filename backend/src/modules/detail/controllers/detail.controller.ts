@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
 import { ParseContentModulePipe } from "@/common/pipes/parse-content-module.pipe";
 import {
   CreateDetailMomentDto,
   PatchDetailFavoriteDto,
+  PatchDetailMomentDto,
   PatchDetailProgressDto,
   PatchDetailRatingDto
 } from "@/modules/detail/dto/detail-write.dto";
@@ -51,6 +52,27 @@ export class DetailController {
     @Body() dto: CreateDetailMomentDto
   ) {
     return { data: await this.service.createMoment(user.userId, module, id, dto) };
+  }
+
+  @Patch(":module/:id/moments/:momentId")
+  async patchMoment(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Param("id") id: string,
+    @Param("momentId") momentId: string,
+    @Body() dto: PatchDetailMomentDto
+  ) {
+    return { data: await this.service.patchMoment(user.userId, module, id, momentId, dto) };
+  }
+
+  @Delete(":module/:id/moments/:momentId")
+  async deleteMoment(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Param("id") id: string,
+    @Param("momentId") momentId: string
+  ) {
+    return { data: await this.service.deleteMoment(user.userId, module, id, momentId) };
   }
 
   @Patch(":module/:id/favorite")

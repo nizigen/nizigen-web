@@ -15,29 +15,5 @@ export async function fetchCalendarWeekGrid(
       ...(weekKey ? { week: weekKey } : {})
     }
   });
-  return WeekGridResponseSchema.parse(raw);
-}
-
-export async function adjustCalendarEvent(
-  eventId: string,
-  occurAt: string
-): Promise<{ eventId: string; adjusted: boolean }> {
-  return apiRequest<{ eventId: string; adjusted: boolean }>(
-    `/api/v1/calendar/events/${eventId}/adjust`,
-    {
-      method: "POST",
-      body: { occurAt }
-    }
-  );
-}
-
-export async function resetCalendarEvent(
-  eventId: string
-): Promise<{ eventId: string; reset: boolean }> {
-  return apiRequest<{ eventId: string; reset: boolean }>(
-    `/api/v1/calendar/events/${eventId}/reset`,
-    {
-      method: "POST"
-    }
-  );
+  return WeekGridResponseSchema.parse({ data: raw });
 }

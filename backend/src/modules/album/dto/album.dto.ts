@@ -139,3 +139,9 @@ export class AlbumSystemQueryDto {
   @IsString()
   sort?: string;
 }
+
+export class DeleteAlbumFolderDto {
+  @IsOptional()
+  @IsBoolean()
+  cleanupReferences?: boolean;
+}

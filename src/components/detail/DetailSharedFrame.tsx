@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { DetailMomentComposer } from "@/components/detail/DetailMomentComposer";
+import { DetailMomentCard } from "@/components/detail/DetailMomentCard";
+import { DetailProgressEditor } from "@/components/detail/DetailProgressEditor";
+import { DetailRatingEditor } from "@/components/detail/DetailRatingEditor";
+import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { DetailVm } from "@/modules/detail/shared/services/detail-service";
 
 const moduleLabels: Record<string, string> = {
@@ -9,6 +14,24 @@ const moduleLabels: Record<string, string> = {
   goods: "周边"
 };
 
+const statusLabels: Record<string, string> = {
+  planned: "想看",
+  in_progress: "在看",
+  completed: "看完了",
+  paused: "暂停",
+  dropped: "弃了"
+};
+
+const collectionStateLabels: Record<string, string> = {
+  not_on_air: "未开播",
+  continue: "继续看",
+  waiting: "已看待更新",
+  completed: "完结",
+  paused: "暂停",
+  dropped: "弃追",
+  planned: "想看"
+};
+
 const moduleProgressUnit: Record<string, string> = {
   anime: "话",
   comic: "话",
@@ -17,7 +40,30 @@ const moduleProgressUnit: Record<string, string> = {
   goods: "件"
 };
 
-// Parse "6/12 episode" → { current: 6, total: 12 } so the episode grid can pre-mark watched eps.
+function formatNextAiring(nextAiringEpisode?: {
+  occurAt: string;
+  episodeNumber?: number;
+  episodeLabel?: string;
+  provider?: string;
+} | null): string | null {
+  if (!nextAiringEpisode?.occurAt) {
+    return null;
+  }
+  const date = new Date(nextAiringEpisode.occurAt);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const when = new Intl.DateTimeFormat("zh-CN", {
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).format(date);
+  const label = nextAiringEpisode.episodeLabel ?? (typeof nextAiringEpisode.episodeNumber === "number" ? `第 ${nextAiringEpisode.episodeNumber} 话` : "下一集");
+  return `${when} · ${label}${nextAiringEpisode.provider ? ` · ${nextAiringEpisode.provider}` : ""}`;
+}
+
 function parseProgress(progressSummary: string): { current: number; total: number } {
   const head = progressSummary.split(" ")[0] ?? "";
   const [c, t] = head.split("/");
@@ -30,179 +76,210 @@ function parseProgress(progressSummary: string): { current: number; total: numbe
 }
 
 export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
+  const animeDetail = vm.animeDetail ?? null;
+  const subjectInfo = animeDetail?.subject;
+  const progressInfo = animeDetail?.progressState;
+  const airingInfo = animeDetail?.airing;
+  const episodeList = animeDetail?.episodeList.items ?? vm.episodes ?? [];
+  const characterList = animeDetail?.characters ?? vm.characters ?? [];
+  const relationList = animeDetail?.relations ?? vm.relations ?? [];
   const moduleLabel = moduleLabels[vm.module] ?? vm.module;
   const progressUnit = moduleProgressUnit[vm.module] ?? "项";
   const scoreText = typeof vm.score === "number" ? vm.score.toFixed(1) : "--";
+  const statusText = statusLabels[vm.status] ?? vm.status;
+  const collectionStateText = progressInfo?.state?.label ?? (vm.collectionState ? collectionStateLabels[vm.collectionState.key] ?? vm.collectionState.label : null);
+  const airingText = formatNextAiring(airingInfo?.nextEpisode ?? vm.nextAiringEpisode);
   const { current: watched, total } = parseProgress(vm.progressSummary);
-  // Bangumi episodes count usually 12/24; if we don't know yet, render a 12-slot
-  // skeleton so the user sees the affordance instead of an empty section.
-  const episodeCount = total > 0 ? total : 12;
-  const episodes = Array.from({ length: episodeCount }, (_, i) => i + 1);
+  const totalCount = total > 0 ? total : animeDetail?.episodeList.total ?? vm.totalEpisodes ?? 12;
+  const suggestedEpisodes =
+    episodeList.length > 0
+      ? episodeList.map((row) => ({
+          value: String(row.sort),
+          label: `第 ${row.sort} ${progressUnit}${row.title ? ` · ${row.title}` : ""}`
+        }))
+      : Array.from({ length: totalCount || 12 }, (_, index) => ({
+          value: String(index + 1),
+          label: `第 ${index + 1} ${progressUnit}`
+        }));
 
   return (
     <div className="space-y-5">
-      {/* TOP: cover (left) + meta column (right) */}
-      <section className="surface-base rounded-card p-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:gap-5">
-          {/* Cover — small/medium, NOT a hero */}
-          <div className="mx-auto w-32 shrink-0 overflow-hidden rounded-2xl bg-slate-800 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)] sm:mx-0 sm:w-40">
-            <div className="aspect-[2/3] w-full">
-              {vm.coverUrl ? (
-                <img src={vm.coverUrl} alt={vm.title} className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-rose-500/30 via-violet-500/20 to-sky-500/20 text-4xl font-bold text-white/40">
-                  {vm.title.charAt(0)}
+      <section className="overflow-hidden rounded-[34px] bg-[#09101d]/96 shadow-[0_24px_90px_-48px_rgba(15,23,42,0.95)]">
+        <div className="grid gap-0 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <div className="relative min-h-full overflow-hidden bg-[#0e1728]">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.22),_transparent_58%),linear-gradient(180deg,rgba(15,23,42,0.12),rgba(15,23,42,0.88))]" />
+            <div className="relative flex h-full flex-col p-5">
+              <div className="overflow-hidden rounded-[28px] bg-slate-900 shadow-[0_18px_44px_-24px_rgba(15,23,42,0.95)]">
+                <div className="aspect-[2/3] w-full">
+                  {vm.coverUrl ? (
+                    <img src={vm.coverUrl} alt={vm.title} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-rose-500/35 via-sky-500/25 to-violet-500/30 text-5xl font-bold text-white/55">
+                      {vm.title.charAt(0)}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
+
+              <div className="mt-5 space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-sky-400 px-3 py-1 text-sm font-semibold text-slate-950">{moduleLabel}</span>
+                  {vm.favorite ? <span className="rounded-full bg-white/10 px-3 py-1 text-sm text-white">已收藏</span> : null}
+                  {subjectInfo?.source ?? vm.source ? <span className="rounded-full bg-white/6 px-3 py-1 text-sm text-slate-300">{subjectInfo?.source ?? vm.source}</span> : null}
+                </div>
+
+                <div className="grid grid-cols-2 gap-x-5 gap-y-3 text-sm">
+                  <MetaRow label="当前状态" value={statusText} />
+                  <MetaRow label="收藏语义" value={collectionStateText ?? statusText} />
+                  <MetaRow label={`看到第几${progressUnit}`} value={watched > 0 ? `第 ${watched} ${progressUnit}` : "还没开始"} />
+                  <MetaRow label="我的评分" value={typeof vm.score === "number" ? `${scoreText} / 10` : "还没打分"} />
+                  <MetaRow label="总进度" value={progressInfo?.total ? `${progressInfo.current}/${progressInfo.total}` : total > 0 ? `${watched}/${total}` : "总数未知"} />
+                </div>
+
+                <Link
+                  href={`/detail/${vm.module}/${vm.id}?action=${vm.favorite ? "set-favorite-false" : "set-favorite-true"}`}
+                  className={`focus-ring inline-flex w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold transition ${
+                    vm.favorite ? "bg-white/[0.06] text-slate-200 hover:bg-white/[0.1]" : "bg-sky-400 text-slate-950 hover:bg-sky-300"
+                  }`}
+                >
+                  {vm.favorite ? "取消收藏" : "加入收藏"}
+                </Link>
+
+                {airingText ? (
+                  <div className="rounded-2xl border border-sky-400/20 bg-sky-400/10 px-4 py-3 text-sm text-sky-100">
+                    <p className="text-xs uppercase tracking-[0.14em] text-sky-200/75">下一次更新</p>
+                    <p className="mt-1 font-medium">{airingText}</p>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
 
-          {/* Meta column */}
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.22em] text-rose-300">{moduleLabel}</p>
-              <h1 className="mt-1 text-xl font-bold tracking-tight text-white sm:text-2xl">{vm.title}</h1>
-              {vm.subtitle ? <p className="mt-1 text-sm text-slate-300/80">{vm.subtitle}</p> : null}
-            </div>
+          <div className="space-y-5 p-5 sm:p-6">
+            <div className="space-y-3">
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">{vm.title}</h1>
+                {vm.subtitle ? <p className="mt-2 text-base text-slate-300/85">{vm.subtitle}</p> : null}
+              </div>
 
-            {/* Bangumi-style key-value list */}
-            <dl className="grid grid-cols-1 gap-1 text-xs text-slate-300/90 sm:text-[13px]">
-              {total > 0 ? (
-                <Row label="话数">{total}</Row>
-              ) : null}
-              <Row label="当前状态">{vm.status}</Row>
-              <Row label="看到这里">{vm.progressSummary}</Row>
-              <Row label="我的评分">
-                <span className={typeof vm.score === "number" && vm.score >= 9 ? "text-yellow-300 font-semibold" : ""}>
-                  ★ {scoreText}
-                </span>
-              </Row>
-              {vm.source ? <Row label="来源">{vm.source}</Row> : null}
               {vm.tags.length > 0 ? (
-                <Row label="标签">
-                  <span className="flex flex-wrap gap-1">
-                    {vm.tags.map((tag) => (
-                      <span key={tag} className="rounded-full bg-white/8 px-2 py-0.5 text-[11px]">{tag}</span>
-                    ))}
-                  </span>
-                </Row>
+                <div className="flex flex-wrap gap-2">
+                  {vm.tags.map((tag) => (
+                    <span key={tag} className="rounded-full bg-white/[0.04] px-3 py-1 text-xs text-slate-300">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
               ) : null}
-            </dl>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Link
-                href={`/detail/${vm.module}/${vm.id}?action=${vm.favorite ? "set-favorite-false" : "set-favorite-true"}`}
-                className={`focus-ring rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  vm.favorite ? "bg-rose-500 text-white" : "bg-white/10 text-white hover:bg-white/20"
-                }`}
-              >
-                {vm.favorite ? "♥ 已收藏" : "♡ 加入收藏"}
-              </Link>
-              <Link
-                href={`/library/${vm.module}`}
-                className="focus-ring rounded-full bg-white/10 px-3 py-1.5 text-xs text-white hover:bg-white/20"
-              >
-                返回内容库
-              </Link>
+              {(subjectInfo?.summary ?? vm.summary) ? (
+                <div className="rounded-[28px] border border-white/8 bg-[#07111f] p-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">简介</p>
+                  <p className="mt-3 text-base leading-8 text-slate-100">{subjectInfo?.summary ?? vm.summary}</p>
+                </div>
+              ) : null}
             </div>
+
+            <section className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
+              <article className="space-y-3 rounded-[30px] bg-[#0d1526]/58 p-5">
+                <div>
+                  <h2 className="text-lg font-semibold text-white">状态</h2>
+                  <p className="mt-2 text-sm leading-7 text-slate-400">状态和进度分开看，继续看、看完、弃追会影响页面里下一步提示。</p>
+                </div>
+                <DetailProgressEditor
+                  module={vm.module}
+                  id={vm.id}
+                  status={vm.status}
+                  progressSummary={vm.progressSummary}
+                  totalEpisodes={progressInfo?.total ?? animeDetail?.episodeList.total ?? vm.totalEpisodes}
+                  expectedUpdatedAt={vm.progressUpdatedAt}
+                />
+              </article>
+
+              <article className="space-y-3 rounded-[30px] bg-[#0d1526]/58 p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold text-white">评分</h2>
+                    <p className="mt-2 text-sm leading-7 text-slate-400">评分继续可调，但按钮收小，和输入待在同一行附近。</p>
+                  </div>
+                  <span className="text-4xl font-semibold text-amber-300">{scoreText}</span>
+                </div>
+                <DetailRatingEditor module={vm.module} id={vm.id} score={vm.score} expectedUpdatedAt={vm.ratingUpdatedAt} />
+              </article>
+            </section>
           </div>
         </div>
       </section>
 
-      {/* MY RECORD: progress + rating editors */}
-      <section className="surface-base rounded-card p-4">
-        <h2 className="text-sm font-semibold">我的进度和评分</h2>
-        <p className="mt-1 text-xs text-slate-400">看完一{progressUnit}、补完一段,或者改个分数,这里改。</p>
-        <div className="mt-3 grid gap-3 sm:max-w-md">
-          <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500" htmlFor="detail-rating-range">
-            评分 0–10(0.1 步进)
-          </label>
-          <input
-            id="detail-rating-range"
-            type="range"
-            min={0}
-            max={10}
-            step={0.1}
-            defaultValue={typeof vm.score === "number" ? vm.score : 7.5}
-            className="w-full accent-rose-500"
-          />
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/detail/${vm.module}/${vm.id}?action=update-progress`} className="focus-ring btn-secondary px-3 py-1 text-xs">
-              进度 +1
-            </Link>
-            <Link href={`/detail/${vm.module}/${vm.id}?action=update-rating`} className="focus-ring btn-secondary px-3 py-1 text-xs">
-              评分 +0.1
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* SUMMARY — Bangumi 简介。仅在拿到 summary 时渲染。 */}
-      {vm.summary ? (
-        <section className="surface-base rounded-card p-4">
-          <h2 className="text-sm font-semibold">简介</h2>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-300/90">{vm.summary}</p>
-        </section>
-      ) : null}
-
-      {/* EPISODES — real data when Bangumi enrichment succeeded; otherwise skeleton. */}
       {(vm.module === "anime" || vm.module === "comic" || vm.module === "novel") ? (
-        <section className="surface-base rounded-card p-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold">章节</h2>
-            <span className="text-[11px] text-slate-400">
-              {vm.episodes && vm.episodes.length > 0
-                ? `已看 ${watched}/${vm.totalEpisodes ?? vm.episodes.length}`
-                : total > 0
-                  ? `已看 ${watched}/${total}`
-                  : "等接入 Bangumi"}
-            </span>
+        <section className="rounded-[30px] bg-[#0b1120]/92 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-white">集数导航</h2>
+              <p className="mt-2 text-sm text-slate-400">就保持直接点对应集数，不再重复做进度输入。</p>
+            </div>
+            <span className="text-sm text-slate-400">{animeDetail?.episodeList.total ?? vm.totalEpisodes ? `共 ${animeDetail?.episodeList.total ?? vm.totalEpisodes} ${progressUnit}` : "暂无总数"}</span>
           </div>
-          <div className="mt-3 grid grid-cols-6 gap-1.5 sm:grid-cols-10">
-            {(vm.episodes && vm.episodes.length > 0
-              ? vm.episodes.map((e) => ({ key: e.id, sort: e.sort, title: e.title, airdate: e.airdate }))
-              : episodes.map((ep) => ({ key: ep, sort: ep, title: `第 ${ep} ${progressUnit}`, airdate: null }))
+          <div className="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-10 xl:grid-cols-12">
+            {(episodeList.length > 0
+              ? episodeList
+              : Array.from({ length: totalCount }, (_, index) => ({
+                  id: index + 1,
+                  sort: index + 1,
+                  title: `第 ${index + 1} ${progressUnit}`,
+                  airdate: null
+                }))
             ).map((row) => {
               const seen = row.sort <= watched;
               return (
-                <span
-                  key={row.key}
-                  className={`grid aspect-square place-items-center rounded-md text-[11px] font-semibold transition ${
-                    seen ? "bg-rose-500/85 text-white" : "bg-white/6 text-slate-300 hover:bg-white/10"
+                <Link
+                  key={row.id}
+                  href={`/detail/${vm.module}/${vm.id}?action=update-progress&target=${row.sort}`}
+                  className={`focus-ring grid aspect-square min-h-14 place-items-center rounded-2xl text-sm font-semibold transition ${
+                    seen ? "bg-sky-400 text-slate-950" : "bg-white/[0.03] text-slate-200 hover:bg-white/[0.08]"
                   }`}
-                  title={`第 ${row.sort} ${progressUnit} · ${row.title}${row.airdate ? ` · ${row.airdate}` : ""}${seen ? " · 已看" : ""}`}
+                  title={`第 ${row.sort} ${progressUnit}${row.airdate ? ` · ${row.airdate}` : ""}`}
                 >
                   {row.sort}
-                </span>
+                </Link>
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">
-            笔记关联章节 → 在 anchor 里写 episodeNumber,会显示在下面的感想里。
-          </p>
         </section>
       ) : null}
 
-      {/* CHARACTERS — Bangumi 主要角色 + CV */}
       {(vm.module === "anime" || vm.module === "comic" || vm.module === "novel" || vm.module === "game") ? (
-        <section className="surface-base rounded-card p-4">
-          <h2 className="text-sm font-semibold">角色介绍</h2>
-          {vm.characters && vm.characters.length > 0 ? (
-            <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {vm.characters.map((ch) => (
-                <li key={ch.id} className="surface-soft flex items-center gap-2 rounded-lg p-2">
-                  <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-slate-800">
-                    {ch.avatarUrl ? (
-                      <img src={ch.avatarUrl} alt={ch.name} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-xs text-slate-500">
-                        {ch.name.charAt(0)}
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-semibold text-slate-100">{ch.name}</p>
-                    <p className="truncate text-[10px] text-slate-400">
+        <section className="rounded-[30px] bg-[#0b1120]/92 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-white">角色介绍</h2>
+              <p className="mt-2 text-sm text-slate-400">保留大图卡片，不切成小圆头，人物辨识度会高很多。</p>
+            </div>
+            {vm.module === "anime" || vm.module === "comic" || vm.module === "novel" ? (
+              <a
+                href={`https://bgm.tv/subject/${vm.id}/characters`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-rose-300 hover:text-rose-200"
+              >
+                更多角色
+              </a>
+            ) : null}
+          </div>
+          {characterList.length > 0 ? (
+            <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {characterList.map((ch) => (
+                <li key={ch.id} className="overflow-hidden rounded-[26px] bg-white/[0.03]">
+                  {ch.avatarUrl ? (
+                    <div className="aspect-[16/9] w-full overflow-hidden bg-slate-900">
+                      <img src={buildImageProxyUrl(ch.avatarUrl) ?? ch.avatarUrl} alt={ch.name} className="h-full w-full object-cover object-top" />
+                    </div>
+                  ) : (
+                    <div className="aspect-[16/9] w-full bg-gradient-to-br from-white/10 to-white/4" />
+                  )}
+                  <div className="space-y-1 p-3">
+                    <p className="text-base font-semibold text-slate-100">{ch.name}</p>
+                    <p className="text-sm text-slate-400">
                       {ch.role}
                       {ch.cv ? ` · CV ${ch.cv}` : ""}
                     </p>
@@ -211,51 +288,77 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-xs text-slate-400">主要角色 + CV 列表会在 Bangumi 拉到数据后出现在这里。</p>
+            <p className="mt-3 text-sm text-slate-400">主要角色会在 Bangumi 拉到数据后出现在这里。</p>
           )}
         </section>
       ) : null}
 
-      {/* RELATIONS — placeholder */}
-      <section className="surface-base rounded-card p-4">
-        <h2 className="text-sm font-semibold">相关条目</h2>
-        <p className="mt-2 text-xs text-slate-400">同 IP 的续作、外传、改编小说会在这里。待接入 Bangumi `/v0/subjects/{`{id}`}/subjects`。</p>
-      </section>
+      {relationList.length > 0 ? (
+        <section className="rounded-[30px] bg-[#0b1120]/92 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-white">相关条目</h2>
+              <p className="mt-2 text-sm text-slate-400">续作、外传、改编都收在这里，继续点下去不会丢上下文。</p>
+            </div>
+          </div>
+          <div className="mt-4 space-y-4">
+            {relationList.map((group) => (
+              <div key={group.relation} className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">{group.relation}</p>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+                  {group.items.map((item) => (
+                    <div key={item.id} className="overflow-hidden rounded-[24px] bg-white/[0.03]">
+                      <div className="aspect-[3/4] bg-slate-900">
+                        {item.coverUrl ? <img src={buildImageProxyUrl(item.coverUrl) ?? item.coverUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
+                      </div>
+                      <div className="space-y-1 p-3">
+                        <p className="line-clamp-2 text-sm font-semibold text-slate-100">{item.title}</p>
+                        {item.subtitle ? <p className="line-clamp-1 text-[11px] text-slate-400">{item.subtitle}</p> : null}
+                        {item.releaseDate ? <p className="text-[11px] text-slate-500">{item.releaseDate}</p> : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
-      {/* MOMENTS — Bangumi-like 吐槽箱 */}
-      <section className="surface-base rounded-card p-4">
-        <h2 className="text-sm font-semibold">这一刻的感想</h2>
+      <section className="rounded-[30px] bg-[#0b1120]/92 p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-white">这一刻的感想</h2>
+            <p className="mt-2 text-sm text-slate-400">列表保持现在这种安静的阅读感，输入动作收进右上的加号按钮。</p>
+          </div>
+        </div>
+
         {vm.moments.length === 0 ? (
-          <p className="mt-2 text-xs text-slate-500">还没记下任何感想。看完想到什么就先记一句。</p>
+          <p className="mt-4 text-sm text-slate-400">还没记下任何感想。看完想到什么就先记一句。</p>
         ) : (
-          <ul className="mt-2 space-y-2 text-sm text-slate-200/95">
+          <ul className="mt-4 space-y-3 text-base text-slate-200/95">
             {vm.moments.map((moment) => (
-              <li key={moment.id} className="surface-soft rounded-xl p-2.5">
-                <p className="whitespace-pre-wrap">{moment.text}</p>
-                {moment.anchor ? (
-                  <p className="mt-1 text-[11px] text-rose-300/80">关联 {moment.anchor}</p>
-                ) : null}
-              </li>
+              <DetailMomentCard key={moment.id} module={vm.module} itemId={vm.id} moment={moment} />
             ))}
           </ul>
         )}
-        <Link
-          href={`/detail/${vm.module}/${vm.id}?action=create-moment`}
-          className="focus-ring btn-secondary mt-3 inline-block px-3 py-1 text-xs"
-        >
-          + 记下一句
-        </Link>
-        <p className="mt-1 text-[11px] text-slate-500">图片附件 / 章节锚定 在 Phase 2 接入(`ItemMomentAttachment` 表 + `AlbumAsset` 引用)。</p>
+
+        <DetailMomentComposer
+          module={vm.module}
+          id={vm.id}
+          defaultEpisode={watched > 0 ? watched : null}
+          episodeOptions={suggestedEpisodes}
+        />
       </section>
     </div>
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function MetaRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex gap-2">
-      <dt className="w-16 shrink-0 text-slate-500">{label}</dt>
-      <dd className="min-w-0 flex-1">{children}</dd>
+    <div className="space-y-1">
+      <p className="text-xs uppercase tracking-[0.14em] text-slate-500">{label}</p>
+      <p className="text-sm font-medium text-slate-100">{value}</p>
     </div>
   );
 }

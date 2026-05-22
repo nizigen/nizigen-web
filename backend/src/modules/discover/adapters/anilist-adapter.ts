@@ -43,6 +43,11 @@ type AniListMedia = {
     month?: number | null;
     day?: number | null;
   } | null;
+  nextAiringEpisode?: {
+    airingAt?: number | null;
+    episode?: number | null;
+    timeUntilAiring?: number | null;
+  } | null;
   siteUrl?: string | null;
 };
 
@@ -80,6 +85,11 @@ const ANILIST_QUERY = `
           year
           month
           day
+        }
+        nextAiringEpisode {
+          airingAt
+          episode
+          timeUntilAiring
         }
         siteUrl
       }
@@ -126,6 +136,22 @@ function stripHtml(input?: string | null): string | null {
   return input.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() || null;
 }
 
+function buildNextAiringMeta(media: AniListMedia): Record<string, unknown> | null {
+  const airingAt = media.nextAiringEpisode?.airingAt;
+  const episode = media.nextAiringEpisode?.episode;
+  if (typeof airingAt !== "number" || airingAt <= 0) {
+    return null;
+  }
+
+  const occurAt = new Date(airingAt * 1000).toISOString();
+  return {
+    occurAt,
+    episodeNumber: typeof episode === "number" ? episode : null,
+    episodeLabel: typeof episode === "number" ? `第 ${episode} 话` : null,
+    provider: "anilist"
+  };
+}
+
 function toDiscoverHit(module: ModuleType, media: AniListMedia): DiscoverHit {
   const title =
     media.title?.english?.trim() ||
@@ -154,6 +180,7 @@ function toDiscoverHit(module: ModuleType, media: AniListMedia): DiscoverHit {
       trending: media.trending ?? null,
       status: media.status ?? null,
       format: media.format ?? null,
+      nextAiringEpisode: buildNextAiringMeta(media),
       siteUrl: media.siteUrl ?? null
     }
   };

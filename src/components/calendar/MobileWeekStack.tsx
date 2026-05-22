@@ -20,7 +20,7 @@ const DOW_LABEL: Record<WeekGridDay["dayOfWeek"], string> = {
 
 export function MobileWeekStack({ days, todayDate, renderKebab }: Props) {
   return (
-    <section className="space-y-2 md:hidden">
+    <section className="overflow-hidden rounded-[24px] border border-white/10 bg-white/10 lg:hidden">
       {days.map((day) => {
         const isToday = day.date === todayDate;
         return (
@@ -29,18 +29,20 @@ export function MobileWeekStack({ days, todayDate, renderKebab }: Props) {
             open={isToday}
             data-testid={`day-section-${day.dayOfWeek}`}
             data-is-today={isToday ? "true" : "false"}
-            className="surface-base rounded-card border border-white/10"
+            className={`border-b border-white/10 last:border-b-0 ${isToday ? "bg-cyan-200/[0.06]" : "bg-[#070d18]/88"}`}
           >
-            <summary className="cursor-pointer list-none px-3 py-2 text-sm">
-              周{DOW_LABEL[day.dayOfWeek]} · {day.date.slice(5).replace("-", "/")} ·{" "}
-              {day.items.length} 部更新
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-3 text-sm">
+              <span>
+                周{DOW_LABEL[day.dayOfWeek]} · {day.date.slice(5).replace("-", "/")} ·{" "}
+                {day.items.length} 部更新
+              </span>
               {isToday ? (
-                <span className="ml-2 rounded-full bg-amber-300/20 px-1.5 py-0.5 text-[10px] text-amber-200">
+                <span className="rounded-full bg-cyan-300/18 px-1.5 py-0.5 text-[10px] text-cyan-100">
                   今天
                 </span>
               ) : null}
             </summary>
-            <div className="space-y-2 p-2">
+            <div className="space-y-3 px-3 pb-3">
               {day.items.length === 0 ? (
                 <EmptyDayRow />
               ) : (

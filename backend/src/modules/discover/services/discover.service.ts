@@ -13,6 +13,8 @@ import {
 import { DiscoverImportDto } from "@/modules/discover/dto/discover-import.dto";
 import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
 import { ObservabilityService } from "@/common/observability/observability.service";
+import { buildBangumiDetailCache, fetchBangumiSubjectExtract, parseBangumiSubjectId } from "@/modules/detail/services/bangumi-detail-fetcher";
+import { fetchBgmListScheduleByBangumiSubject } from "@/modules/discover/services/bgmlist-schedule-fetcher";
 
 @Injectable()
 export class DiscoverService {
@@ -135,20 +137,106 @@ export class DiscoverService {
     }
     const conflict = await this.repo.findImportConflict(ownerUserId, dto.module as ModuleType, dto.source, dto.sourceItemId);
     if (conflict) {
+      if (dto.source === "bangumi" && dto.module === "anime" && conflict.importedItemId) {
+        const scheduleMeta = await this.buildBangumiScheduleMetadata(dto.sourceItemId);
+        if (scheduleMeta) {
+          await this.repo.enqueueCalendarScheduleForImportedItem(ownerUserId, {
+            module: dto.module as ModuleType,
+            source: dto.source,
+            sourceItemId: dto.sourceItemId,
+            importedItemId: conflict.importedItemId,
+            title: dto.payload.title,
+            coverUrl: dto.payload.coverUrl,
+            meta: {
+              ...(dto.payload.meta ?? {}),
+              ...scheduleMeta
+            }
+          });
+        }
+      }
       throw new ConflictException("DISCOVER_IMPORT_DUPLICATE");
     }
+
+    const bangumiCache =
+      dto.source === "bangumi"
+        ? await this.buildBangumiMetadataCache(dto.module as ModuleType, dto.sourceItemId)
+        : null;
+    const bangumiSchedule =
+      dto.source === "bangumi" && dto.module === "anime"
+        ? await this.buildBangumiScheduleMetadata(dto.sourceItemId)
+        : null;
+    const payload = bangumiSchedule
+      ? {
+          ...dto.payload,
+          meta: {
+            ...(dto.payload.meta ?? {}),
+            ...bangumiSchedule
+          }
+        }
+      : dto.payload;
 
     const result = await this.repo.importWithOutbox(ownerUserId, {
       module: dto.module as ModuleType,
       source: dto.source,
       sourceItemId: dto.sourceItemId,
-      payload: dto.payload
+      payload
     });
+
+    if (bangumiCache) {
+      await this.repo.updateImportedMetadata(ownerUserId, result.created.id, bangumiCache);
+    }
 
     return {
       importedItemId: result.created.id,
       importRecordId: result.record.id
     };
+  }
+
+  private async buildBangumiScheduleMetadata(sourceItemId: string) {
+    const subjectId = parseBangumiSubjectId(sourceItemId);
+    if (!subjectId) {
+      return null;
+    }
+
+    try {
+      const schedule = await fetchBgmListScheduleByBangumiSubject(subjectId);
+      if (!schedule) {
+        return null;
+      }
+      return {
+        nextAiringEpisode: {
+          occurAt: schedule.occurAt,
+          episodeLabel: schedule.episodeLabel,
+          provider: schedule.provider,
+          recurrence: schedule.recurrence ?? `R/${schedule.occurAt}/P7D`
+        }
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  private async buildBangumiMetadataCache(module: ModuleType, sourceItemId: string) {
+    if (module !== "anime" && module !== "comic" && module !== "novel") {
+      return null;
+    }
+
+    const subjectId = parseBangumiSubjectId(sourceItemId);
+    if (!subjectId) {
+      return null;
+    }
+
+    try {
+      const extract = await fetchBangumiSubjectExtract(subjectId);
+      if (!extract) {
+        return null;
+      }
+      return {
+        bangumi: buildBangumiDetailCache(extract)
+      };
+    } catch {
+      return null;
+    }
   }
 
   async resolveImportedItem(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {

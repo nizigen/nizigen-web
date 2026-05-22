@@ -1,10 +1,7 @@
 import { shouldUseBackendMainPath } from "@/lib/api/client";
 import { formatIsoWeek, getDayOfWeekKey, getWeekRange } from "@/lib/date/iso-week";
-import {
-  adjustCalendarEvent as adjustApi,
-  fetchCalendarWeekGrid,
-  resetCalendarEvent as resetApi
-} from "@/modules/calendar/api/calendar-api";
+import { buildImageProxyUrl } from "@/lib/image/proxy";
+import { fetchCalendarWeekGrid } from "@/modules/calendar/api/calendar-api";
 import type { CalendarModule, WeekGridResponse } from "@/modules/calendar/types/week-grid";
 
 function buildSeed(module: CalendarModule, weekKey?: string): WeekGridResponse {
@@ -36,22 +33,21 @@ export async function getCalendarWeekGrid(
     return buildSeed(module, weekKey);
   }
   try {
-    return await fetchCalendarWeekGrid(module, weekKey);
+    const remote = await fetchCalendarWeekGrid(module, weekKey);
+    return {
+      ...remote,
+      data: {
+        ...remote.data,
+        days: remote.data.days.map((day) => ({
+          ...day,
+          items: day.items.map((item) => ({
+            ...item,
+            coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl
+          }))
+        }))
+      }
+    };
   } catch {
     return buildSeed(module, weekKey);
   }
-}
-
-export async function adjustCalendarEvent(eventId: string, occurAt: string): Promise<void> {
-  if (!shouldUseBackendMainPath()) {
-    return;
-  }
-  await adjustApi(eventId, occurAt);
-}
-
-export async function resetCalendarEvent(eventId: string): Promise<void> {
-  if (!shouldUseBackendMainPath()) {
-    return;
-  }
-  await resetApi(eventId);
 }

@@ -6,6 +6,7 @@ import {
   CreateAlbumAssetDto,
   CreateAlbumFolderDto,
   CreateAlbumReferenceDto,
+  DeleteAlbumFolderDto,
   VerifyCleanupPolicyDto
 } from "@/modules/album/dto/album.dto";
 import { AlbumRepository } from "@/modules/album/repositories/album.repository";
@@ -263,6 +264,17 @@ export class AlbumService {
   async createFolder(ownerUserId: string, dto: CreateAlbumFolderDto) {
     const created = await this.repo.createFolder(ownerUserId, dto);
     return { id: created.id };
+  }
+
+  async deleteFolder(ownerUserId: string, folderId: string, dto: DeleteAlbumFolderDto) {
+    const result = await this.repo.deleteCustomFolder(ownerUserId, folderId, dto.cleanupReferences ?? true);
+    if (!result.found) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+    if (!result.deleted) {
+      throw new ConflictException("SYSTEM_FOLDER_DELETE_FORBIDDEN");
+    }
+    return { id: folderId, deleted: true };
   }
 
   async listReferences(ownerUserId: string, assetId: string) {

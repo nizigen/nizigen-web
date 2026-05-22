@@ -38,6 +38,20 @@ export class CreateDetailMomentDto {
   @IsOptional()
   @IsObject()
   anchor?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsObject({ each: true })
+  attachments?: Array<{
+    assetId: string;
+    thumbnailUrl: string;
+    caption?: string;
+  }>;
+}
+
+export class PatchDetailMomentDto {
+  @IsOptional()
+  @IsString()
+  contentText?: string;
 }
 
 export class PatchDetailFavoriteDto {

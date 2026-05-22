@@ -292,6 +292,41 @@ export class AlbumRepository {
     });
   }
 
+  async deleteCustomFolder(ownerUserId: string, folderId: string, cleanupReferences = true) {
+    return this.prisma.$transaction(async (tx) => {
+      const folder = await tx.albumFolder.findFirst({
+        where: { id: folderId, ownerUserId, deletedAt: null }
+      });
+      if (!folder) {
+        return { found: false, deleted: false };
+      }
+      if (folder.folderType !== "custom") {
+        return { found: true, deleted: false };
+      }
+
+      const deletedAt = new Date();
+
+      if (cleanupReferences) {
+        await tx.albumReference.updateMany({
+          where: {
+            ownerUserId,
+            folderId,
+            refType: "custom",
+            deletedAt: null
+          },
+          data: { deletedAt }
+        });
+      }
+
+      await tx.albumFolder.update({
+        where: { id: folderId },
+        data: { deletedAt }
+      });
+
+      return { found: true, deleted: true };
+    });
+  }
+
   listReferences(ownerUserId: string, assetId: string) {
     return this.prisma.albumReference.findMany({
       where: { ownerUserId, assetId, deletedAt: null },

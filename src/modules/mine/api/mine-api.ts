@@ -22,6 +22,14 @@ export type MineProfileApi = {
     radarScores?: Record<"anime" | "comic" | "novel" | "game" | "goods", number>;
     scopeTags?: string[];
   } | null;
+  showcase?: Record<
+    string,
+    Array<{
+      assetId?: string;
+      thumbnailUrl?: string;
+      title?: string;
+    }>
+  > | null;
 };
 
 export type MineSharePreviewApi = {
@@ -92,6 +100,15 @@ export async function patchMineScope(payload: {
   scope?: Record<string, unknown>;
 }): Promise<Record<string, unknown>> {
   return apiRequest<Record<string, unknown>>("/api/v1/mine/scope", {
+    method: "PATCH",
+    body: payload
+  });
+}
+
+export async function patchMineShowcase(payload: {
+  showcase?: Record<string, unknown>;
+}): Promise<Record<string, unknown>> {
+  return apiRequest<Record<string, unknown>>("/api/v1/mine/showcase", {
     method: "PATCH",
     body: payload
   });

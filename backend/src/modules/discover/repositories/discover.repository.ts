@@ -1,6 +1,19 @@
 import { Injectable } from "@nestjs/common";
 import { ModuleType, Prisma } from "@prisma/client";
 import { PrismaService } from "@/infra/prisma/prisma.service";
+import { readCalendarScheduleMeta } from "@/modules/discover/services/calendar-schedule-meta";
+
+function readRecurrence(meta: Record<string, unknown> | undefined): string | undefined {
+  if (!meta) {
+    return undefined;
+  }
+  const raw = meta.nextAiringEpisode;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return undefined;
+  }
+  const row = raw as Record<string, unknown>;
+  return typeof row.recurrence === "string" ? row.recurrence : undefined;
+}
 
 @Injectable()
 export class DiscoverRepository {
@@ -40,6 +53,13 @@ export class DiscoverRepository {
     return record?.importedItemId ?? null;
   }
 
+  async findImportedItem(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {
+    return this.prisma.discoverImportRecord.findFirst({
+      where: { ownerUserId, module, source, sourceItemId, deletedAt: null },
+      select: { id: true, importedItemId: true }
+    });
+  }
+
   async importWithOutbox(ownerUserId: string, dto: {
     module: ModuleType;
     source: string;
@@ -76,6 +96,8 @@ export class DiscoverRepository {
         }
       });
 
+      const schedule = readCalendarScheduleMeta(dto.payload.meta);
+      const recurrence = readRecurrence(dto.payload.meta);
       await tx.outboxEvent.create({
         data: {
           ownerUserId,
@@ -86,13 +108,87 @@ export class DiscoverRepository {
             itemId: created.id,
             module: dto.module,
             title: created.title,
-            occurredAt: new Date().toISOString()
+            coverUrl: dto.payload.coverUrl,
+            occurredAt: schedule?.occurAt ?? new Date().toISOString(),
+            episodeNumber: schedule?.episodeNumber,
+            episodeLabel: schedule?.episodeLabel,
+            scheduleProvider: schedule?.provider ?? dto.source,
+            recurrence
           },
           status: "pending"
         }
       });
 
       return { created, record };
+    });
+  }
+
+  async enqueueCalendarScheduleForImportedItem(ownerUserId: string, dto: {
+    module: ModuleType;
+    source: string;
+    sourceItemId: string;
+    importedItemId: string;
+    title: string;
+    coverUrl?: string;
+    meta?: Record<string, unknown>;
+  }) {
+    const record = await this.findImportedItem(ownerUserId, dto.module, dto.source, dto.sourceItemId);
+    const aggregateId = record?.id;
+    if (!aggregateId) {
+      return;
+    }
+
+    const schedule = readCalendarScheduleMeta(dto.meta);
+    const recurrence = readRecurrence(dto.meta);
+    await this.prisma.outboxEvent.create({
+      data: {
+        ownerUserId,
+        eventType: "discover_imported",
+        aggregateType: "discover_import_record",
+        aggregateId,
+        payloadJson: {
+          itemId: dto.importedItemId,
+          module: dto.module,
+          title: dto.title,
+          coverUrl: dto.coverUrl,
+          occurredAt: schedule?.occurAt ?? new Date().toISOString(),
+          episodeNumber: schedule?.episodeNumber,
+          episodeLabel: schedule?.episodeLabel,
+          scheduleProvider: schedule?.provider ?? dto.source,
+          recurrence
+        },
+        status: "pending"
+      }
+    });
+  }
+
+  async updateImportedMetadata(ownerUserId: string, itemId: string, metadataPatch: Record<string, unknown>) {
+    const item = await this.prisma.contentItem.findFirst({
+      where: {
+        id: itemId,
+        ownerUserId,
+        deletedAt: null
+      },
+      select: {
+        metadata: true
+      }
+    });
+
+    const current = item?.metadata && typeof item.metadata === "object" ? (item.metadata as Record<string, unknown>) : {};
+    const next = {
+      ...current,
+      ...metadataPatch
+    } as Prisma.InputJsonValue;
+
+    await this.prisma.contentItem.updateMany({
+      where: {
+        id: itemId,
+        ownerUserId,
+        deletedAt: null
+      },
+      data: {
+        metadata: next
+      }
     });
   }
 

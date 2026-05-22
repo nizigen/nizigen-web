@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "@/infra/prisma/prisma.service";
-import { CreateCirclePostDto, CreateCircleShareDto } from "@/modules/circle/dto/circle-post.dto";
+import { CreateCirclePostDto, CreateCircleShareDto, PatchCirclePostDto } from "@/modules/circle/dto/circle-post.dto";
 import { CircleRepository } from "@/modules/circle/repositories/circle.repository";
 import { ObservabilityService } from "@/common/observability/observability.service";
 
@@ -104,6 +104,19 @@ export class CircleService {
       throw new NotFoundException("NOT_FOUND");
     }
     return { id, deleted: true };
+  }
+
+  async patch(ownerUserId: string, id: string, dto: PatchCirclePostDto) {
+    const updated = await this.repo.patchPost(ownerUserId, id, {
+      contentText: dto.contentText
+    });
+    if (!updated) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+    return {
+      id: updated.id,
+      contentText: updated.contentText
+    };
   }
 
   async createShare(ownerUserId: string, postId: string, dto: CreateCircleShareDto) {

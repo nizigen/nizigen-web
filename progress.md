@@ -1,5 +1,518 @@
 # Progress Log
 
+## 2026-05-23 - Library/anime 对齐 detail/anime 状态语义与筛选 IA
+
+- `/library/anime` 从多行筛选芯片改成“书架 Hero + 状态带 + 排序/评分辅助筛选”，避免筛选栏占满首屏且语义混乱。
+- 动画书架状态对齐 detail/calendar 的番剧收藏语义：`未开播 / 继续看 / 已看待更新 / 完结 / 暂停 / 弃追 / 想看`。
+- `backend/src/modules/library/services/library.service.ts` 现在从 `content_items.metadata.bangumi` 与 `metadata.nextAiringEpisode` 读取总集数和下一次更新，并返回 `collectionState* / progressTotal / nextAiringEpisode / updatedAt`。
+- `src/components/library/LibraryCard.tsx` 改成封面优先卡片：封面压状态胶囊，下方展示进度、评分和下一次更新时间。
+- 修复 library tag 筛选逻辑：不再在 `filters.tag` 存在时直接放过所有条目。
+- `detail/anime` 状态信息区下方新增“加入收藏 / 取消收藏”入口，复用既有 detail favorite 写接口。
+- 更新 `tests/e2e/routes.spec.ts` 的 library 断言，匹配新 IA 文案。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm run build:frontend` 通过。
+- API 证据：`GET /api/v1/library/anime` 返回真实 anime 条目的 `collectionStateLabel=未开播`、`totalEpisodes`、`nextAiringEpisode`。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library"` 未通过，原因是当前 `127.0.0.1:3000` 被非本项目登录页占用，Playwright 复用了错误服务；代码构建与 API 侧均已验证。
+
+## 2026-05-22 - Animeko 番剧域深度调研
+
+- 调研对象：[`open-ani/animeko`](https://github.com/open-ani/animeko)
+- 重点范围：
+  - 番剧条目 / 收藏 / 单集 / 排期
+  - Bangumi 详情 enrich
+  - 日历与追番进度
+  - 不包含播放、弹幕、缓存、媒体源选择
+- 关键结论：
+  - Animeko 的番剧域是分层的，不是一个扁平内容表。
+  - `SubjectCollectionInfo` / `SubjectProgressInfo` / `SubjectAiringInfo` / `AnimeScheduleInfo` / `EpisodeInfo` 各自承担不同职责。
+  - 它把 recurrence 和 episode airdate 组合成 schedule，再喂给日历页，而不是让日历自己猜。
+  - Bangumi enrich 是 best-effort，失败不阻断详情页。
+- 对我们项目的可落地建议：
+  - 把 `ContentItem.metadata` 里的番剧语义拆出来，至少补 subject / episode / airing / recurrence / collection 的中间层。
+  - `ProgressRecord` 现在太粗，建议向 `Continue / Watched / Done / NotOnAir` 的状态机收敛。
+  - `CalendarEvent.payloadJson` 适合放 display cache，不适合继续承担真实 schedule 主语义。
+
+## 2026-05-22 - Calendar 追番日历调研与最小链路打通
+
+- 调研结论：
+  - B 站 / 巴哈姆特这类页面主路径都是“按星期分组 + 今日高亮 + 更新作品卡片”，不把写操作放在卡片主视觉上。
+  - AniList GraphQL 有 `nextAiringEpisode`，适合做动画下一集更新时间来源。
+  - Bangumi 当前项目已有 subject/episodes enrichment，更适合详情页集数缓存；本轮不伪造成实时更新源。
+- 数据链路：
+  - `backend/src/modules/discover/adapters/anilist-adapter.ts` 查询并映射 `nextAiringEpisode`。
+  - 新增 `backend/src/modules/discover/services/calendar-schedule-meta.ts`，从 discover metadata 中读取可用的日历更新时间。
+  - `backend/src/modules/discover/repositories/discover.repository.ts` 导入时把下一集时间、集数、封面和来源写入 outbox。
+  - `backend/src/modules/calendar/services/calendar.service.ts` / `repositories/calendar.repository.ts` 消费 outbox 时保留这些字段到 `calendar_events.payload_json`，周表响应返回 `scheduleProvider`。
+- UI：
+  - `/calendar` 顶部从普通页头改成追番摘要：本周更新数、今天更新数、下一部时间。
+  - 周表卡片重做为更明确的追番卡：海报、标题压图层、时间、集数、来源。
+  - 桌面保持 7 列；移动端改成折叠日期段 + 2/3 列卡片网格。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm run build:backend` 通过。
+- `npx vitest run tests/unit/calendar-service-week-grid.test.ts` 通过（11/11）。
+- `npm run test:backend:unit` 通过（13/13）。
+- Playwright 实页查看 `http://127.0.0.1:3000/calendar`，生成截图 `calendar-redesign-pass.png`。
+- `npx playwright test tests/e2e/calendar-week-grid.spec.ts --project=chromium` 通过（6/6）。
+- `npx playwright test tests/e2e/calendar-write-actions.spec.ts --project=chromium` 通过（1/1）。
+
+## 2026-05-22 - Calendar 改成 Bangumi/bgmlist 优先并验证真实收藏可见
+
+- 按用户反馈修正数据源优先级：中文用户以 Bangumi 生态为主，动画排期优先接 `bgmlist.com`。
+- 新增 `backend/src/modules/discover/services/bgmlist-schedule-fetcher.ts`：
+  - 拉取 `https://bgmlist.com/api/v1/bangumi/onair`。
+  - 用 `sites[].site === "bangumi"` + subject id 匹配 Bangumi 条目。
+  - 从 `broadcast=R/<ISO>/P7D` 计算下一次更新时间。
+  - 优先使用 `bilibili/gamer/muse/...` 这类中文用户常用平台站点的 broadcast，缺失时回退 item 级 broadcast。
+- `backend/src/modules/discover/services/discover.service.ts`：
+  - Bangumi anime 导入时合并 bgmlist schedule metadata。
+  - 重复导入时也会为已有 imported item 重新 enqueue calendar schedule，方便真实链路重试验证。
+- `backend/src/modules/discover/repositories/discover.repository.ts`：
+  - 新增已导入条目的 schedule outbox enqueue。
+- `tests/e2e/calendar-week-grid.spec.ts`：
+  - 新增真实链路用例：导入 Bangumi `602059` 后，Calendar week-grid 能找到该 imported item，且 `scheduleProvider` 为 `bgmlist...`。
+- 手工 API 证据：
+  - `POST /api/v1/discover/import` 导入 `bangumi-602059` 返回 `201`。
+  - `GET /api/v1/calendar/week-grid?module=anime&week=2026-W21` 返回《航海王 埃鲁巴夫篇》，`occurAt=2026-05-24T14:15:00.000Z`，`scheduleProvider=bgmlist`。
+
+## 验证
+
+- `npm run typecheck:backend` 通过。
+- `npm run typecheck:frontend` 通过。
+- `npm run build:backend` 通过。
+- `npx vitest run tests/unit/calendar-service-week-grid.test.ts` 通过（11/11）。
+- `npm run test:backend:unit` 通过（14/14，含真实 bgmlist subject schedule 测试）。
+- `npx playwright test tests/e2e/calendar-week-grid.spec.ts --project=chromium` 通过（7/7）。
+- `npx playwright test tests/e2e/calendar-write-actions.spec.ts --project=chromium` 通过（1/1）。
+
+## 2026-05-22 - Calendar 可见性修复：前端解包 + 4 月新番实测
+
+- 用户在 `/calendar?module=anime&week=2026-W21` 看不到条目后，定位到两个问题：
+  - 后端 `week-grid` 已有数据，但前端 `apiRequest` 自动解包 `{ data }` 后，`calendar-api` 仍按完整 envelope schema 解析，失败后 `calendar-service` 静默回空 seed。
+  - 周表有真实卡片后，Server Component 向 Client 组件路径传了带 `onClick` 的 wrapper，Next 在运行时报错。
+- 修复：
+  - `src/modules/calendar/api/calendar-api.ts`：改为 `WeekGridResponseSchema.parse({ data: raw })`，适配 `apiRequest` 自动解包。
+  - `src/components/calendar/WeekGridCard.tsx`：移除 server wrapper 的 `onClick`。
+  - `src/components/calendar/WriteActionsKebab.tsx`：在 client 组件内部处理 `preventDefault/stopPropagation`。
+  - `src/components/calendar/WriteActionsKebabClient.tsx`：客户端乐观状态自己渲染 `已调整` chip，避免依赖 server 父组件状态。
+- 按用户要求实际新增一部 4 月新番：
+  - Bangumi subject：`458684`
+  - 标题：`关于邻家的天使大人不知不觉把我惯成了废人这档子事 第二季`
+  - Calendar 可见位置：`2026-W21` / `2026-05-22`
+  - 时间：`2026-05-22T14:30:00.000Z`
+  - 来源：`bgmlist:gamer`
+- 浏览器实测：
+  - `http://localhost:3000/calendar?module=anime&week=2026-W21`
+  - 页面顶部显示本周更新 `6`、今天 `5`。
+  - 周五列可见《邻家的天使大人 第二季》，周日列可见《航海王 埃鲁巴夫篇》。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npx vitest run tests/unit/calendar-service-week-grid.test.ts` 通过（11/11）。
+- `npx playwright test tests/e2e/calendar-week-grid.spec.ts --project=chromium` 通过（8/8）。
+- `npx playwright test tests/e2e/calendar-write-actions.spec.ts --project=chromium` 通过（1/1）。
+
+## 2026-05-21 - /mine/share 首屏重排：简介上移、彩色标签、右侧人物
+
+- 按用户反馈调整 `src/app/mine/share/page.tsx`：
+  - 首屏头像、昵称、headline、bio 改为上方偏左的主信息块。
+  - 取消词云，改成贴在简介下方的普通彩色标签。
+  - 删除右上角 `ID / public index / peek` 等装饰字样。
+  - 上方 Hero 高度收紧，让兴趣坐标更快进入首屏。
+  - 右侧新增从边缘探出的可爱人物视觉位，当前复用用户给定且已存在于 `public/icon.png` 的 icon 图。
+- 后续按用户提供的成品透明 PNG 替换右侧人物：
+  - 新增 `public/mine-share-peek-character.png`。
+  - 右侧人物不再裁剪、不加遮罩，直接以透明 PNG 绝对定位到 Hero 右侧。
+  - 进一步把人物贴近分享卡右边线，让它更像从卡片边缘探出来。
+  - 再次右移，压到 Hero 右边界附近，避免人物和卡片边缘之间留空。
+
+## 2026-05-21 - /mine/share 兴趣坐标改成展示网格 + 测试结果放大排布
+
+- 按用户反馈继续调整 `src/app/mine/share/page.tsx`：
+  - `兴趣坐标` 区域的角色 / IP 由横向滚动带改成展示网格，给足纵向高度，避免出现竖直方向的滑动条。
+  - 每张角色 / IP 卡片加高，图片展示面更完整。
+  - 底部 `测试结果` 图片放大，三列排布重做成更像结果展示墙的样式。
+- 后续按用户要求，只回退 `测试结果` 这一块到上一版紧凑卡片样式，其他区域保持不变。
+- 验证：
+  - `npm run typecheck:frontend` 通过。
+  - `http://127.0.0.1:3000/mine/share` 已实页查看并截图核对。
+- 限制说明：
+  - 当前会话没有可调用的内置 `image_gen` 工具。
+  - 本地环境未设置 `OPENAI_API_KEY`，因此本轮无法真实调用 GPT 图像生成；没有伪造“已生成”资产，只先把右侧图像位和替换入口接好。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `http://127.0.0.1:3000/mine/share` 探活返回 `200`。
+- Playwright 截图核对：
+  - `mine-share-peek-layout-pass.png`
+  - `mine-share-tags-compact-pass.png`
+  - `mine-share-transparent-peek-pass.png`
+  - `mine-share-right-edge-pass.png`
+  - `mine-share-right-edge-closer-pass.png`
+
+## 2026-05-21 - /mine/share 再收口：删主图、词云标签、放大兴趣坐标
+
+- 按用户新反馈继续重排 `/mine/share`：
+  - 去掉 Hero 里的主图中心视觉，不再让单张大图占据右半屏主焦点。
+  - 删除“公开身份”字样，首屏只保留昵称、headline、bio 与氛围字。
+  - 身份标签改成词云，放大字号层级并调整字色，尽量更有质感。
+  - 兴趣坐标区域抬高、放大卡片尺寸，角色和 IP 更清晰，减少文字压图。
+  - 测试结果卡片改成完整 contain 展示，避免只露出图的一部分。
+- 继续沿用真实数据和现有公开模块，不新增伪能力。
+
+## 验证
+
+- 待补：`npm run typecheck:frontend`
+- 待补：`opencli browser` 视觉核对
+
+## 2026-05-21 - /mine 结果橱窗 + 口味摘要 + 公开分享卡 + /mine/share 海报收口
+
+- 按用户反馈继续收紧 `/mine` 与 `/mine/share` 的展示心智：
+  - `/mine` Hero 的简介宽度扩到约 80%，headline 也同步放宽，避免局促表单感。
+  - 测试结果橱窗改为更像橱窗本身的图片位，取消文件名覆盖，补了单张删除入口。
+  - 口味摘要的搜索结果放开到最多 24 条，并把结果区改成内部滚动容器，方便继续下滑找更多条目。
+  - 公开分享卡只同步最下方的身份标签，不再混入兴趣坐标标签。
+  - `/mine/share` 切到更暗的海报风格，减少顶部空白，重新排了主视觉、右上 ID、测试结果、兴趣坐标和两行角色/IP 带。
+- 这轮保留了真实数据链路，不伪造新能力；只是把已有内容重新排版成更接近参考图的成品画布。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `http://127.0.0.1:3000/mine` 探活返回 `200`。
+- `http://127.0.0.1:3000/mine/share` 探活返回 `200`。
+- `opencli browser` 截图核对：
+  - `C:\tmp\nizigen-mine-pass.png`
+  - `C:\tmp\nizigen-mine-share-pass2.png`
+
+## 2026-05-21 - /mine/share 混合参考重构（编辑杂志 + 选择界面）
+
+- 重新思考并重写 `src/app/mine/share/page.tsx`，不再沿用上一版“商品情报海报”结构：
+  - 只保留用户本人一个 profile 核心：头像、昵称、headline、bio。
+  - 用户头像只使用 `vm.avatarUrl || /icon.png`，角色图不再冒充 profile。
+  - 混合参考图语言：
+    - 借第一张的大留白、巨型标题、错落竖图阵列。
+    - 借第二张的斜向选择卡、网格底纹和动态兴趣轨道。
+  - 角色、作品、测试结果全部降为视觉证据层，不再抢页面主语。
+  - 删除上一版过强的单一海报痕迹和无关部件，包括价格/展会/商品语义，也移除了近似 `Vol.01` 的编号结构。
+  - 页面下半区改成 `Taste Select` 斜向兴趣轨道、`Result Proof` 测试结果和 `Scope Meter` 兴趣浓度。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `http://127.0.0.1:3000/mine/share` 返回 `200`。
+- `rg` 检查无 `C104 / PARCO / Vol. / HELLO / GIRLS / Back / OK / CHARACTER SELECT / ¥ / GOODS / ACRYLIC / POSTCARD / share card` 等参考图/无关语义残留。
+- `opencli browser` 独立 session 实页核对：
+  - 桌面截图：`mine-share-mixed-poster-pass3.png`
+  - 移动截图：`mine-share-mixed-mobile-pass.png`
+  - DOM 首屏读取为 `PUBLIC IDENTITY / NIZIGEN / TASTE ARCHIVE`、用户昵称、真实 headline/bio、测试结果、兴趣坐标和兴趣浓度。
+
+## 2026-05-21 - /mine/share 参考图语义校正（身份海报而非售卖情报单）
+
+- 根据用户反馈继续修正 `src/app/mine/share/page.tsx`：
+  - 保留参考图里的海报语言：白底、深蓝粗标题、虚线分区、编号物料位、黄色信息票、结果图陈列。
+  - 移除不属于本项目心智的展会号、价格、单品、goods set、acrylic stand、postcard 等售卖/摊位语义。
+  - 首屏重新回到“公开身份海报”：头像、昵称、headline、公开状态和分享码优先出现。
+  - 身份详情区标题改回用户昵称，角色图只作为主视觉素材和收藏内容，不再让角色名抢走页面主语。
+  - 测试结果、我推角色、喜欢作品、兴趣浓度按公开模块分区展示，保持真实 Mine 数据来源。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `http://127.0.0.1:3000/mine/share` 返回 `200`。
+- `rg` 检查无 `C104 / ¥ / 単品 / GOODS SET / ACRYLIC / POSTCARD / GOODS POSTER` 等残留售卖语义。
+- `opencli browser` 实页核对并截图：
+  - `mine-share-identity-poster-pass2.png`
+  - DOM 可读到头像、简介、公开模块数、测试结果、角色/IP 和兴趣浓度。
+
+## 2026-05-21 - /mine 与 /mine/share 分组收口（去掉 genre / 放宽简介 / 公开页分组海报化）
+
+- 按用户反馈继续收口 `/mine` 编辑页与真实公开页 `/mine/share`：
+  - `src/components/mine/InlineField.tsx`
+  - `src/components/mine/MineHeroSection.tsx`
+  - `src/components/mine/MineFavoritesBoard.tsx`
+  - `src/components/mine/MineRightRail.tsx`
+  - `src/app/mine/page.tsx`
+  - `src/app/mine/share/page.tsx`
+- 具体调整：
+  - 简介输入区改成更宽的自动增高正文输入，不再出现窄文本框 + 纵向滚动条。
+  - 删除 `/mine` 里的 `Genres / 喜欢的类型 / 风格` 编辑块，并在保存 favorites 时把 `genres` 清空为 `[]`。
+  - 角色与作品 IP 保留，但改成更适合横向浏览的单行卡带，减少“表单列表感”。
+  - 右侧“完整公开预览页”不再把三种测试的上传图混放在一起，改成 `OshiGrid / ACGTI / Bangumi Master` 各自一块、各自横向展示自己的结果图。
+  - `/mine/share` 真实公开页同步采用同样的分组结构：测试结果分组、角色分组、IP 分组独立展示，更接近海报式成果页，而不是资料导出页。
+  - 公开页与分享卡摘要不再消费 `genres`，只保留身份标签与内容范围标签，避免“genre 残影”继续出现在公开心智里。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Playwright 实页核对：
+  - `http://127.0.0.1:3000/mine`
+  - `http://127.0.0.1:3000/mine/share`
+- 已生成本轮截图：
+  - `mine-edit-after-layout-pass.png`
+  - `mine-after-layout-pass.png`
+
+## 2026-05-21 - /mine 简介加宽 + /mine/share 重做海报画布
+
+- 根据新一轮反馈继续收口：
+  - `src/components/mine/MineHeroSection.tsx`
+  - `src/app/mine/share/page.tsx`
+- 具体调整：
+  - `/mine` 简介输入改成接近 `80%` 宽度、无边框、无卡片包裹感，只保留大段正文输入的海报式排版。
+  - `/mine/share` 不再沿用之前的“信息页 + 侧栏”思路，重构成单张纵向海报画布：
+    - 顶部大标题 + 头像
+    - 标签区
+    - 测试结果海报带
+    - 角色 / IP 双轨收藏带
+    - 右侧浓度信息层与识别标签
+  - 海报页继续使用当前真实 `/mine` 数据填充，不再把它做成普通公开资料页。
+- 本轮限制说明：
+  - 当前会话没有可直接调用的 `image_gen` 工具。
+  - 本机环境也缺少 `OPENAI_API_KEY`，无法走 skill 里的 CLI fallback 去实际调用 `gpt-image-2` 生成新模板图。
+  - 因此本轮先用代码重建“海报式模板画布”，没有伪造已生成的新位图资产。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Playwright 实页核对：
+  - `http://127.0.0.1:3000/mine`
+  - `http://127.0.0.1:3000/mine/share`
+- 已生成本轮截图：
+  - `mine-hero-80pct-pass.png`
+  - `mine-share-poster-pass.png`
+
+## 2026-05-21 - /mine/share 改成参考图式粉蓝贴纸海报
+
+- 根据用户新增的参考图，继续重构 `src/app/mine/share/page.tsx`。
+- 这轮不是微调上一版海报，而是直接把公开页视觉语言切成：
+  - 粉蓝糖感底色
+  - Y2K / 二次元贴纸式浮层
+  - 大描边标题
+  - 中央主视觉位
+  - 左侧导航贴片 / 右侧 profile 小卡 / 底部大字装饰
+- 保留真实数据来源不变，但重新映射展示方式：
+  - `displayName/headline/bio` -> 海报标题与状态贴片
+  - `showcaseCards` -> 右上检查结果缩略区 + 右侧 Sticker Pack
+  - `favorites.characters / favorites.ips` -> 底部双轨收藏带
+  - `scope.radarScores` -> 右侧色条浓度卡
+  - `identityTags / scopeTags` -> 海报贴纸 chip
+- 验证：
+  - `npm run typecheck:frontend` 通过
+  - Playwright 实页核对 `http://127.0.0.1:3000/mine/share`
+  - 新截图：`mine-share-cute-poster-pass.png`
+
+## 2026-05-21 - /mine Profile 区域降噪
+
+- 按用户给的 profile 截图继续收口 `/mine`：
+  - `src/components/mine/MineAvatarUploadField.tsx`
+  - `src/components/mine/MineHeroSection.tsx`
+  - `src/components/mine/MineExternalShowcaseCard.tsx`
+  - `src/components/mine/MineFavoritesBoard.tsx`
+  - `src/components/mine/MineScopeRadarSection.tsx`
+  - `src/components/mine/MinePersonaSection.tsx`
+  - `src/components/mine/MineRightRail.tsx`
+- 具体调整：
+  - 头像上传入口改为头像右下角小相机按钮，保留文件上传与预览能力。
+  - 删除 profile 区域的“会同步到朋友圈/公开资料”、格式提示、额外头像按钮和头像保存常驻状态文案。
+  - 主内容区块标题改为更亮的中文标题，去掉英文/解释性副标题与多余提示胶囊。
+  - 右侧分享卡与公开设置删掉默认说明文案，仅保留标题、卡片预览和真实开关/模块按钮。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `http://127.0.0.1:3000/mine` 探活返回 `200`。
+- Playwright 快照核对：
+  - profile 区域只剩头像、昵称、headline、bio。
+  - 头像右下角存在小相机入口。
+  - 默认界面无“会同步 / 从设备选择 / JPG PNG / 点击更换头像”等多余说明文案。
+
+## 2026-05-21 - /mine 第一轮对齐参考 HTML（身份 Hero + 右侧分享卡）
+
+- 按用户提供的 `mine-anime-identity-card-v4.html` 对 `/mine` 做了第一轮结构对齐，目标是把页面从“功能块拼接感”拉回到“身份成果页”的主视觉节奏：
+  - `src/components/mine/MinePageShell.tsx`
+  - `src/components/mine/MineHeroSection.tsx`
+  - `src/components/mine/MineAvatarUploadField.tsx`
+  - `src/components/mine/MineRightRail.tsx`
+- 具体收口：
+  - 去掉 `/mine` 顶部额外的大页头壳，避免和参考稿的 Hero 主舞台重复抢层级
+  - Hero 改成更接近参考稿的全页身份卡：大头像、超大昵称、一句话介绍、简介、同步提示收进同一视觉舞台
+  - 头像交互继续保持“上传照片文件 + 预览”，没有退回成手填 `avatarUrl`
+  - 右侧 `Share Card` 改成更接近参考稿的海报式分享名片，不再像普通信息卡
+  - 右侧 `Share Settings` 增强为“公开模块切换 + 当前公开内容摘要”，更贴近参考稿的开关/标签交互
+- 本轮没有改后端契约，仍沿用现有 `PATCH /mine/profile`、`PATCH /mine/share-policy`、`PATCH /mine/favorites`、`PATCH /mine/scope` 自动保存链路
+
+## 验证
+
+- 已拉起两个独立 PowerShell 窗口：
+  - 前端：`npm run dev -- --port 3000`
+  - 后端：`npm run dev:backend`
+- 探活通过：
+  - `http://127.0.0.1:3000/` -> `200`
+  - `http://127.0.0.1:4000/api/v1/health` -> `200`
+- `opencli browser` 已打开 `http://127.0.0.1:3000/mine`
+- `npm run typecheck:frontend` 通过
+- 已生成当前页面截图：
+  - `mine-current-after-pass1.png`
+
+## 2026-05-21 - /mine 真交互补全（搜索添加 + 结果图上传落库）
+
+- 修复 `/mine` 自动保存回弹问题：
+  - `src/hooks/useAutoSaveField.ts`
+  - 保存成功后本地值不再被旧 `serverValue` 覆盖，`persona tags` / 雷达调整不会再“改了又弹回去”。
+- 将 Mine favorites 从纯字符串升级为可兼容真实 Bangumi 结果对象：
+  - `src/modules/mine/services/mine-service.ts`
+  - `src/components/mine/MineFavoritesBoard.tsx`
+  - `src/components/mine/MineRightRail.tsx`
+  - `src/app/mine/share/page.tsx`
+  - 角色 / 作品搜索结果现在可以带 `id / title / subtitle / imageUrl` 保存与回显。
+- 为搜索结果补上明确添加入口：
+  - `src/components/mine/MineFavoritesBoard.tsx`
+  - 每张搜索结果卡新增 `添加到摘要` 按钮；添加后当前页立即显示真实图与真实标题。
+- 为测试结果橱窗补上真实上传链路并落库：
+  - `src/app/api/mine/showcase-upload/route.ts`
+  - `src/modules/mine/api/mine-api.ts`
+  - `backend/src/modules/mine/dto/update-mine.dto.ts`
+  - `backend/src/modules/mine/controllers/mine.controller.ts`
+  - `backend/src/modules/mine/services/mine.service.ts`
+  - `src/components/mine/MineExternalShowcaseCard.tsx`
+  - 上传结果图时会：
+    - 先创建真实 `AlbumAsset`
+    - 再把 `assetId / thumbnailUrl / title` 写入 Mine `showcase`
+    - 刷新后仍可从后端恢复显示
+- 右侧 `Share Card` 预览缩回更小尺寸，恢复更接近用户偏好的卡片尺度：
+  - `src/components/mine/MineRightRail.tsx`
+
+## 验证
+
+- `npm run typecheck:frontend` 通过
+- 后端接口直接验证：
+  - `PATCH /api/v1/mine/profile` 可持久化 `identityTags`
+  - `PATCH /api/v1/mine/scope` 可持久化 `radarScores / scopeTags`
+- 本轮代码已接入真实上传与真实添加链路，浏览器侧完整人工验证待继续执行
+
+## 2026-05-19 - Detail / Circle 三点菜单弱化 + 原地编辑
+
+- 修正内容库 detail 页简介区可读性：把“简介”标题和正文拉开对比，不再和背景糊成一片。
+- 将 detail 感想三点菜单从重弹层改为弱边界贴边菜单，并把“编辑感想”改成卡片内原地编辑：
+  - `src/components/detail/DetailSharedFrame.tsx`
+  - `src/components/detail/DetailMomentCard.tsx`
+  - `src/app/detail/actions.ts`
+  - `src/modules/detail/shared/api/detail-api.ts`
+  - `backend/src/modules/detail/controllers/detail.controller.ts`
+  - `backend/src/modules/detail/services/detail.service.ts`
+  - `backend/src/modules/detail/repositories/detail.repository.ts`
+  - `backend/src/modules/detail/dto/detail-write.dto.ts`
+- 将朋友圈动态三点菜单从强边界弹层改为弱边界贴边菜单，并补上“编辑动态”真实能力，改成帖子卡片内原地编辑：
+  - `src/components/circle/CirclePostActionsMenu.tsx`
+  - `src/components/circle/CirclePostCard.tsx`
+  - `src/app/circle/actions.ts`
+  - `src/modules/circle/api/circle-api.ts`
+  - `backend/src/modules/circle/controllers/circle.controller.ts`
+  - `backend/src/modules/circle/services/circle.service.ts`
+  - `backend/src/modules/circle/repositories/circle.repository.ts`
+  - `backend/src/modules/circle/dto/circle-post.dto.ts`
+- 同步收口朋友圈三点菜单动作：
+  - 移除 `撤销公开分享`
+  - 移除无上下文的 `去相册管理素材`
+  - 保留 `生成公开分享链接` 与 `删除动态`
+- 更新相关回归：
+  - `tests/e2e/routes.spec.ts`
+  - `tests/e2e/phase5-detail-circle-forms.spec.ts`
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium` 通过。
+- `tests/e2e/phase5-detail-circle-forms.spec.ts` 曾因旧断言仍查找 `发布感想` 按钮名超时；已改为匹配当前真实文案 `发布`，本轮最后一次完整复跑尚未再次执行。
+
+## 2026-05-19 - 内容库上传自动同步覆盖 + 相册删除入口
+
+- 为系统相册/自定义相册详情页补上更接近 Google Photos 的单图删除入口：
+  - `src/components/album/AlbumAssetQuickTrashButton.tsx`
+  - `src/components/album/AlbumGallery.tsx`
+  - `src/app/album/system/[module]/[itemId]/page.tsx`
+  - `src/app/album/custom/[folderId]/page.tsx`
+  - `src/app/album/actions.ts`
+- 新增内容库模块上传自动同步回归，覆盖 `anime/comic/novel/game` 四个板块从 detail 本地上传到系统相册落点的真实链路：
+  - `tests/e2e/album-auto-sync-and-trash.spec.ts`
+
+## 2026-05-19 - 相册交互改成手机相册式选择流
+
+- 撤回“每张图直接露删除按钮”的方案，改成更符合手机相册习惯的交互：
+  - 长按进入选择态
+  - 轻点继续多选
+  - 底部统一操作栏再给“加入相册 / 移到回收站 / 恢复 / 永久删除”
+- 回收站页面取消白框卡片和逐张显式按钮，改回纯图片流：
+  - `src/components/album/SelectableAlbumMasonry.tsx`
+  - `src/app/album/system/[module]/[itemId]/page.tsx`
+  - `src/app/album/custom/[folderId]/page.tsx`
+  - `src/app/album/trash/page.tsx`
+  - `src/app/album/actions.ts`
+- 删除上一版悬浮删除按钮和回收站确认按钮组件：
+  - `src/components/album/AlbumAssetQuickTrashButton.tsx`
+  - `src/app/album/trash/PurgeButton.tsx`
+
+## 验证
+
+- 使用 `opencli browser` 对 `/library/anime`、`/detail/anime/...`、`/album`、`/album/system/...` 做了页面结构与入口核对。
+- `opencli browser upload` 在本机触发了 bridge 侧 `Identifier 'markerAttr' has already been declared`，因此实际文件上传闭环改由 Playwright E2E 补证据。
+- `npm run typecheck:frontend` 通过。
+- `tests/e2e/album-auto-sync-and-trash.spec.ts` 已验证：
+  - `anime/comic/novel/game` 内容库 detail 上传会自动同步到对应系统相册
+  - 进入选择态后可将系统相册中的选中图片移入回收站
+
+## 2026-05-19 - 选择态补全全选 + 自定义相册删除
+
+- 图片选择态增加 `全选 / 取消全选`，回收站可直接全选后清空，不需要逐张点。
+- `我的相册` 区域改成可进入“选择相册”模式，可批量删除不需要的自定义相册。
+- 新增后端删除自定义相册能力，并在删除时同步清理该相册下的自定义引用：
+  - `backend/src/modules/album/dto/album.dto.ts`
+  - `backend/src/modules/album/repositories/album.repository.ts`
+  - `backend/src/modules/album/services/album.service.ts`
+  - `backend/src/modules/album/controllers/album.controller.ts`
+  - `src/modules/album/api/album-api.ts`
+  - `src/app/album/actions.ts`
+  - `src/components/album/SelectableAlbumCollectionGrid.tsx`
+
+## 2026-05-17 - Detail 页重设计与感想交互修复
+
+- 重排 detail 主页面结构，去掉封面下方的纯色残块，把“状态/进度/评分”重新拉回头部主操作区：
+  - `src/components/detail/DetailSharedFrame.tsx`
+  - `src/components/detail/DetailProgressEditor.tsx`
+  - `src/components/detail/DetailRatingEditor.tsx`
+- 修复 detail 写入链路中 `expectedUpdatedAt` 传错导致的“当前状态无法更改”：
+  - `src/app/detail/actions.ts`
+- 将感想输入器改为右上角 `+` 按钮触发的弹层，提交成功后关闭弹层、刷新页面并显示新记录：
+  - `src/components/detail/DetailMomentComposer.tsx`
+- 补齐感想关联集数入口，并把锚点文案收口为用户可读文本（优先显示“第 N 话”）：
+  - `src/modules/detail/shared/services/detail-service.ts`
+- 同步更新 detail 相关前端回归：
+  - `tests/e2e/routes.spec.ts`
+  - `tests/e2e/spec-audit.spec.ts`
+  - `tests/e2e/phase5-detail-circle-forms.spec.ts`
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts tests/e2e/spec-audit.spec.ts tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium`
+  - detail 相关用例通过。
+  - 仍有 2 个既有 `library` 断言失败，与本次 detail 改动无关：
+    - `routes.spec.ts` 里通过 `/library` 点击 `anime` 链接超时
+    - `spec-audit.spec.ts` 里多条 `library/anime` 文案断言失配
+- 本地浏览器复看 `http://127.0.0.1:3000/detail/anime/11111111-1111-4111-8111-111111111111`：
+  - 头部纯色残块已移除
+  - `添加感想` 弹层可正常打开
+  - 状态/进度/评分已回到主操作区
+
 ## 2026-05-13 - 前端用户心智收口（第一轮）
 
 - 新增设计/spec 与实施计划：
@@ -949,6 +1462,77 @@
   - 已通过启动兼容修复，场景可执行到业务断言；
   - 最终因本地缺失 `DATABASE_URL` 报错中断（非本次代码逻辑错误）。
 
+## 2026-05-19 - Mine 结果物主页重构（Open Design 参考）
+
+- 按用户新方向，把 `/mine` 从“资料设置页”继续收敛为“测试结果主页”：
+  - 参考 `C:\\GitHub\\open-design` 的 showcase / xhs-card / bento 组织方式做页面层级。
+  - 页面主线调整为：
+    - Hero
+    - Result Showcase
+    - Taste Summary
+    - Interest Heatmap
+    - Persona Tags
+    - Share Settings（侧栏）
+- 数据模型调整：
+  - `src/modules/mine/services/mine-service.ts`
+  - 新增 `MineShowcaseCard`
+  - 用前端 seed 先接入三类结果卡：
+    - `OshiGrid`
+    - `ACGTI`
+    - `Bangumi Master`
+- 主页面重构：
+  - `src/components/mine/MineExternalShowcaseCard.tsx` 不再是单外链卡，改为结果橱窗卡组。
+  - `src/components/mine/MineFavoritesBoard.tsx` 改为“我的口味摘要 + 最小编辑能力”。
+  - `src/components/mine/MineScopeRadarSection.tsx` 改为口味补充视图文案。
+  - `src/app/mine/page.tsx` 重新排序分区，降低重复表达。
+- 公开页重构：
+  - `src/app/mine/share/page.tsx` 改为公开版结果主页，不再沿用旧的分段资料导出心智。
+  - 公开页同步使用结果橱窗、口味摘要、关注浓度和分享卡。
+- 公开范围补丁：
+  - `src/components/mine/MineSharePolicyPanel.tsx`
+  - 将 `external` 纳入可公开分区选项，文案为“测试结果橱窗”。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Playwright 浏览器检查：
+  - `http://127.0.0.1:3000/mine`
+  - `http://127.0.0.1:3000/mine/share`
+- 截图产物：
+  - `mine-page-results-home.png`
+  - `mine-share-results-home.png`
+
+## 2026-05-19 - Mine 页面二次重构（主页化 / 去边界化 / 分享卡升级）
+
+- 根据最新反馈继续重构 `/mine` 与 `/mine/share`：
+  - 顶部身份区改为“头像居中 + 名字居中 + 简介居中”的主页式 hero，不再像窄表单卡片。
+  - `src/components/mine/MinePageShell.tsx`：弱化强边界标题卡，改成更轻的页面级 identity header。
+  - `src/components/mine/MineHeroSection.tsx`：头像上传交互保留，但布局改为居中名片式；明确同步文案保留。
+  - `src/components/mine/MinePersonaSection.tsx`：标签改成更接近内容社区的 chip 展示，不再像设置项列表。
+  - `src/components/mine/MineFavoritesBoard.tsx`：新增“角色 / 作品 / 风格”三块即时展示，弱化主页内评分心智。
+  - `src/components/mine/MineScopeRadarSection.tsx`：把范围数据改成兴趣热区表达，而不是 dashboard 感进度条列表。
+  - `src/components/mine/MineSharePolicyPanel.tsx`：公开设置文案重写为“公开名片展示哪些内容”。
+- 补回 spec 里缺失的 `External Showcase` 主内容区：
+  - `src/components/mine/MineExternalShowcaseCard.tsx`：从弱化侧栏外链卡升级为“测试小游戏网页 / 外部展示入口”模块。
+  - 当前后端没有独立保存 API，因此本轮只做真实外链展示入口，不伪造会保存的输入表单。
+- 分享卡重做：
+  - `src/components/mine/MineSharePreviewCard.tsx`：从普通按钮卡改成“人物 + 背景 + 标签”的分享卡预览。
+  - 分享卡人物固定使用项目 asset：`/public/icon.png`。
+  - 新增 GPT Image 2 生成背景图：`public/mine-share-card-bg.png`。
+  - `/mine/share` 同步改造成同一套公开名片视觉：`src/app/mine/share/page.tsx`。
+- 页面结构调整：
+  - `src/app/mine/page.tsx`：`external` 分区放回主内容流；侧栏保留分享卡预览 + 公开设置。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- 本地运行页浏览器核对：
+  - `http://127.0.0.1:3000/mine`
+  - `http://127.0.0.1:3000/mine/share`
+- Playwright 截图产物：
+  - `mine-page-after-refactor.png`
+  - `mine-share-after-refactor.png`
+
 ## 2026-05-11 - Album 图片可见性与自定义相册过滤修复
 
 - 修复图片 404 根因：前端缺失 `/api/v1/storage/.../thumbnail` 路由。
@@ -1158,3 +1742,149 @@
 - Calendar e2e：`tests/e2e/calendar-week-grid.spec.ts` 6/6 ✓，`tests/e2e/calendar-write-actions.spec.ts` skip-tolerant 1/1 ✓（当前周 OWNER_ALICE 无 anime 事件，走 skip 分支）。
 - 全量 e2e：calendar 相关 3 个 spec 全过；其余 8 个失败（library/detail/album/phase5/settings/api-coverage）均是本次之前已存在的 regression，不在 calendar 范围内，需要单独修。
 - 后端：`npm run verify:backend` 在 integration 阶段卡在 pre-existing `settings/section` 404（不是 calendar），DB 端 calendar 行为未在本次最终跑过；需要 user 在 settings 修好后跑一次确认 calendar 路由跑通。
+
+## 2026-05-21 - Mine 分享同步与真实图片展示收口
+
+- 完成 `/mine` 右侧“完整预览弹层”与 `/mine/share` 的真实数据展示收口：
+  - `src/components/mine/MineRightRail.tsx`
+    - 新增 `collectShowcaseUploads`，把 `showcaseCards[].uploadedResults` 聚合为真实结果图列表。
+    - 完整预览弹层 `external` 区块从“固定占位格子”改为“真实缩略图 + 真实标题”渲染。
+    - 无上传结果时展示空状态提示，而非假图片占位。
+  - `src/app/mine/share/page.tsx`
+    - `Taste Summary` 新增角色/IP 图片卡（使用 Bangumi 返回的真实 `imageUrl`）。
+    - 图片卡使用 `object-top`，减少人物脸部被裁切问题。
+    - 右侧 `Share Card` 头像由固定 `/icon.png` 改为 `vm.avatarUrl || /icon.png`，与 Mine 主页面保持同步。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `opencli` 实测（会话 `mineqa3`）：
+  - `/mine` → 点击“打开完整预览”后，弹层内可读到最新 `headline/bio`。
+  - 弹层中可读到已选角色/IP：`フリーレン`、`新世紀福音戰士...`。
+  - 弹层中 `external` 区块已出现真实结果图 URL：`/api/v1/storage/.../thumbnail`（不再是纯占位）。
+  - `/mine/share` 页面已显示角色/IP 的真实 Bangumi 图片（检测到 `lain.bgm.tv` 图片源）。
+## 2026-05-22 - Detail next airing UI + Bangumi schedule evidence
+
+- `backend/src/modules/detail/services/detail.service.ts` now reads `nextAiringEpisode` from content item metadata and returns it on the detail VM.
+- `src/modules/detail/shared/api/detail-api.ts` and `src/modules/detail/shared/services/detail-service.ts` now carry `nextAiringEpisode` through to the UI layer.
+- `src/components/detail/DetailSharedFrame.tsx` now renders a visible "下一次更新" card when the item has schedule metadata.
+- Added backend unit coverage in `backend/tests/unit/detail-next-airing-meta.mjs` and wired it into `backend/tests.unit.mjs`.
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm run test:backend:unit` 通过（15/15）。
+- DB evidence: owner `11111111-1111-4111-8111-111111111111` has Bangumi anime items with `metadata.nextAiringEpisode`, including:
+  - `bangumi-458684` / `关于邻家的天使大人不知不觉把我惯成了废人这档子事 第二季` → `2026-05-22T14:30:00.000Z`, provider `bgmlist:gamer`
+  - `bangumi-602059` / `航海王 埃鲁巴夫篇` → `2026-05-24T14:15:00.000Z`, provider `bgmlist`
+- UI evidence: `/detail/anime/3189e679-482c-484d-8ed4-3c78cf7011be` now shows "下一次更新" with `5/22 22:30 · 下一集 · bgmlist:gamer`.
+## 2026-05-22 - Animeko-style detail + recurrence chain partial completion
+
+- Added `backend/src/modules/detail/services/anime-collection-state.ts` to derive anime collection semantics from status + progress + airing, so detail and calendar can speak a shared state language.
+- `backend/src/modules/detail/services/detail.service.ts` now returns `collectionState` alongside `nextAiringEpisode`.
+- `src/components/detail/DetailSharedFrame.tsx` now displays `收藏语义` separately from raw status.
+- `backend/src/modules/discover/services/bgmlist-schedule-fetcher.ts` now exposes weekly recurrence helpers and includes recurrence when present.
+- `backend/src/modules/discover/repositories/discover.repository.ts` and `backend/src/modules/calendar/services/calendar.service.ts` now carry recurrence through outbox/calendar payloads.
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm run test:backend:unit` 通过（18/18）。
+- DB evidence still shows real Bangumi anime schedule metadata on owned items, including `bangumi-602059` with `nextAiringEpisode.occurAt = 2026-05-24T14:15:00.000Z`.
+- UI evidence on detail still shows the next airing card on the real owned Bangumi item page.
+## 2026-05-22 - Animeko-style detail state refactor continued
+
+- Reworked `backend/src/modules/detail/services/anime-collection-state.ts` into a smaller state derivation helper that evaluates anime collection status from progress + total episodes + future airing.
+- `backend/src/modules/detail/services/detail.service.ts` now derives `collectionState` after Bangumi enrich, so total episode counts are available before state calculation.
+- Detail UI still renders `收藏语义` cleanly and now reflects the refined state derivation.
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm run test:backend:unit` 通过（18/18）。
+- Playwright DOM check on `/detail/anime/3189e679-482c-484d-8ed4-3c78cf7011be` shows both `收藏语义` and `下一次更新`.
+## 2026-05-22 - Calendar recurrence projection step
+
+- Added `backend/src/modules/calendar/services/calendar-schedule-projection.ts` so week-grid rows can project from recurrence semantics instead of always trusting stored occurAt.
+- `backend/src/modules/calendar/services/calendar.service.ts` now applies recurrence projection for non-user-adjusted events before returning week-grid rows.
+- `backend/src/modules/discover/services/discover.service.ts` now emits a weekly recurrence string for Bangumi anime schedule metadata when importing.
+- Added unit coverage for recurrence projection in `backend/tests/unit/calendar-schedule-projection.mjs`.
+
+## 验证
+
+- `npm run typecheck:backend` 通过。
+- `npm run test:backend:unit` 通过（20/20）。
+- Current owned DB rows still need a recurrence backfill; the new projection path is ready, but older rows do not yet show recurrence in payloadJson.
+## 2026-05-22 - Calendar old event path removed, metadata becomes week-grid source of truth
+
+- Dropped the legacy calendar event/outbox main path from week-grid generation.
+- `backend/src/modules/calendar/services/calendar.service.ts` now builds week grids directly from `content_items.metadata.nextAiringEpisode` via range-aware recurrence projection.
+- Removed the old manual adjust/reset UI and backend endpoints from the calendar feature surface.
+- Added range-aware recurrence projection so the requested ISO week is projected correctly instead of only using the next occurrence from "now".
+- Kept calendar read-only for now; the main path is now a derived schedule view for owned anime/comic items.
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm run test:backend:unit` 通过（24/24）。
+- `npm run build:backend` 通过。
+- `npm run test:backend:integration` 运行到 settings 404 处中断，日历链路本身已在单独验证中通过。
+- DB evidence: owner `11111111-1111-4111-8111-111111111111` has anime content items with `metadata.nextAiringEpisode`, including `bangumi-458684` and `bangumi-602059`.
+- API evidence: `GET /api/v1/calendar/week-grid?module=anime&week=2026-W21` returns both items on `2026-05-22` and `2026-05-24`.
+- UI evidence: `/calendar?module=anime&week=2026-W21` shows the same two updates in the week grid.
+## 2026-05-22 - Animeko-style anime detail layers completed
+
+- Added `backend/src/modules/detail/services/anime-detail-view-model.ts` to group anime detail into clearer Animeko-like layers:
+  - `subject`
+  - `collection`
+  - `progressState`
+  - `airing`
+  - `episodeList`
+  - `characters`
+  - `relations`
+- `DetailService` now returns `animeDetail` while preserving legacy flat fields for compatibility.
+- `airing` now falls back to weekly recurrence `R/<occurAt>/P7D` when old metadata lacks recurrence, and enriches the next episode label from the Bangumi episode list.
+- Calendar week-grid items now include the same anime collection state semantics used by detail (`未开播 / 继续看 / 已看待更新 / 完结 / 暂停 / 弃追`).
+- Detail UI now reads episodes, characters, relations, summary, progress, and airing from the new `animeDetail` layers first, falling back to legacy flat fields.
+- Calendar cards now show the shared collection state label.
+
+## 验证
+
+- `npm run typecheck:backend` 通过。
+- `npm run typecheck:frontend` 通过。
+- `npm --prefix backend run build` 通过。
+- `npm run test:backend:unit` 通过（25/25）。
+- `npm test -- --run tests/unit/calendar-service-week-grid.test.ts` 通过（8/8）。
+- Detail API evidence for `3189e679-482c-484d-8ed4-3c78cf7011be`:
+  - `animeDetail.episodeList.items.length = 12`
+  - `characters.length = 2`
+  - `relations.length = 6`
+  - `airing.recurrence = R/2026-05-22T14:30:00.000Z/P7D`
+  - `airing.nextEpisode.episodeLabel = 第 8 话 · 文化祭、開幕`
+- Calendar API evidence for `2026-W21`: both visible anime rows include `collectionState.label = 未开播`.
+- Browser evidence:
+  - Detail page shows `下一次更新`, 12-episode navigation, characters, and relation groups.
+  - Calendar page cards show `未开播` with bgmlist provider and update time.
+## 2026-05-22 - Calendar debordered visual refactor
+
+- User clarified the debordered redesign request was for `/calendar`, not detail. Reverted the accidental detail UI changes before continuing.
+- Reworked `/calendar` away from nested cards:
+  - Removed the heavy hero card shell.
+  - Converted stats into a compact segmented strip.
+  - Converted the week grid into a single continuous surface with thin day dividers.
+  - Converted schedule items from poster cards into lightweight update rows with small covers, time, title, collection state, and provider.
+  - Lightened module tabs and week navigation to reduce border density.
+  - Mobile week stack now uses the same continuous/list rhythm.
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm test -- --run tests/unit/calendar-service-week-grid.test.ts` 通过（8/8）。
+- Browser evidence: `/calendar?module=anime&week=2026-W21` renders the debordered week grid and still shows:
+  - `22:30 关于邻家的天使大人不知不觉把我惯成了废人这档子事 第二季 · 未开播 · bgmlist:gamer`
+  - `22:15 航海王 埃鲁巴夫篇 · 未开播 · bgmlist`
+- Screenshot: `calendar-debordered-final.png`.

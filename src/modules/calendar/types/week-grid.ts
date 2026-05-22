@@ -13,8 +13,14 @@ export const WeekGridItemSchema = z.object({
   occurDate: z.string(),
   episodeNumber: z.number().int().optional(),
   episodeLabel: z.string().optional(),
+  recurrence: z.string().optional(),
   mappedDetailPath: z.string().optional(),
   source: z.string(),
+  scheduleProvider: z.string().optional(),
+  collectionState: z.object({
+    key: z.string(),
+    label: z.string()
+  }).optional(),
   isUserAdjusted: z.boolean()
 });
 

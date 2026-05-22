@@ -32,7 +32,8 @@ export class MineService {
         shareId: null
       },
       favorites: settings?.appearanceJson ?? {},
-      scope: settings?.notificationsJson ?? {}
+      scope: settings?.notificationsJson ?? {},
+      showcase: ((settings?.generalJson as Record<string, unknown> | null)?.showcase as Record<string, unknown> | undefined) ?? {}
     };
   }
 
@@ -134,5 +135,26 @@ export class MineService {
     });
 
     return scope;
+  }
+
+  async patchShowcase(ownerUserId: string, dto: { showcase?: Record<string, unknown> }) {
+    const settings = await this.repo.getSettings(ownerUserId);
+    const general = (settings?.generalJson as Record<string, unknown> | null) ?? {};
+    const merged = {
+      ...general,
+      showcase: dto.showcase ?? {}
+    };
+
+    await this.repo.upsertSettings(ownerUserId, {
+      generalJson: merged as never,
+      appearanceJson: settings?.appearanceJson ?? {},
+      notificationsJson: settings?.notificationsJson ?? {},
+      dataBackupJson: settings?.dataBackupJson ?? {},
+      discoverSourcesJson: settings?.discoverSourcesJson ?? {},
+      accountSecurityJson: settings?.accountSecurityJson ?? {},
+      cloudStorageJson: settings?.cloudStorageJson ?? {}
+    });
+
+    return merged.showcase;
   }
 }

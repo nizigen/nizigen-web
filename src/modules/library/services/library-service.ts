@@ -1,15 +1,26 @@
 import { mockItems, mockProgress, mockRatings } from "@/data/mock-content";
 import { ModuleType, StatusState } from "@/domain/entities/common";
 import { shouldUseBackendMainPath } from "@/lib/api/client";
+import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { fetchLibraryCards } from "@/modules/library/api/library-api";
 
 export type LibrarySort = "recent_updated" | "title" | "rating_desc";
+export type LibraryCollectionState = "all" | "not_on_air" | "continue" | "waiting" | "completed" | "paused" | "dropped" | "planned";
 
 export type LibraryFilters = {
   status?: StatusState;
+  collectionState?: LibraryCollectionState;
   tag?: string;
   minScore?: number;
   maxScore?: number;
+};
+
+export type LibraryNextAiring = {
+  occurAt: string;
+  episodeNumber?: number;
+  episodeLabel?: string;
+  provider?: string;
+  recurrence?: string;
 };
 
 export type LibraryCardVm = {
@@ -18,9 +29,34 @@ export type LibraryCardVm = {
   title: string;
   coverUrl?: string;
   status: StatusState;
+  statusLabel: string;
   progressLabel: string;
+  progressCurrent?: number;
+  progressTotal?: number;
   score?: number;
   updatedAt: string;
+  tags?: string[];
+  collectionStateKey?: string;
+  collectionStateLabel?: string;
+  nextAiringEpisode?: LibraryNextAiring | null;
+};
+
+const statusLabels: Record<string, string> = {
+  planned: "想看",
+  in_progress: "在看",
+  completed: "看完了",
+  paused: "暂停",
+  dropped: "弃了"
+};
+
+const collectionStateLabels: Record<string, string> = {
+  not_on_air: "未开播",
+  continue: "继续看",
+  waiting: "已看待更新",
+  completed: "完结",
+  paused: "暂停",
+  dropped: "弃追",
+  planned: "想看"
 };
 
 export function getCategoryPreviewCounts(ownerUserId: string): Record<ModuleType, number> {
@@ -35,17 +71,31 @@ export function getCategoryPreviewCounts(ownerUserId: string): Record<ModuleType
   };
 }
 
-function filterAndSortCards(
-  cards: LibraryCardVm[],
-  sort: LibrarySort,
-  filters: LibraryFilters
-): LibraryCardVm[] {
+function parseProgress(progressLabel: string): { current?: number; total?: number } {
+  const head = progressLabel.split(" ")[0] ?? "";
+  const [currentRaw, totalRaw] = head.split("/");
+  const current = Number.parseInt(currentRaw ?? "", 10);
+  const total = Number.parseInt(totalRaw ?? "", 10);
+  return {
+    current: Number.isFinite(current) ? current : undefined,
+    total: Number.isFinite(total) ? total : undefined
+  };
+}
+
+function readCollectionState(card: LibraryCardVm): string {
+  return card.collectionStateKey ?? card.status;
+}
+
+function filterAndSortCards(cards: LibraryCardVm[], sort: LibrarySort, filters: LibraryFilters): LibraryCardVm[] {
   const filtered = cards.filter((row) => {
+    if (filters.collectionState && filters.collectionState !== "all" && readCollectionState(row) !== filters.collectionState) {
+      return false;
+    }
     if (filters.status && row.status !== filters.status) {
       return false;
     }
-    if (filters.tag) {
-      return true;
+    if (filters.tag && !(row.tags ?? []).includes(filters.tag)) {
+      return false;
     }
     if (typeof filters.minScore === "number" && (row.score ?? 0) < filters.minScore) {
       return false;
@@ -67,51 +117,78 @@ function filterAndSortCards(
   return sorted;
 }
 
-function getCategoryCardsFromMock(
-  ownerUserId: string,
-  module: ModuleType,
-  sort: LibrarySort,
-  filters: LibraryFilters
-): LibraryCardVm[] {
+function deriveMockCollectionState(card: { module: ModuleType; status: StatusState; progressCurrent?: number; progressTotal?: number }) {
+  if (card.module !== "anime") {
+    return null;
+  }
+  const current = card.progressCurrent ?? 0;
+  const total = card.progressTotal ?? null;
+  if (card.status === "dropped") return { key: "dropped", label: collectionStateLabels.dropped };
+  if (card.status === "paused") return { key: "paused", label: collectionStateLabels.paused };
+  if (card.status === "completed" || (total && current >= total)) return { key: "completed", label: collectionStateLabels.completed };
+  if (card.status === "planned") return { key: "planned", label: collectionStateLabels.planned };
+  return { key: current > 0 ? "continue" : "planned", label: current > 0 ? collectionStateLabels.continue : collectionStateLabels.planned };
+}
+
+function getCategoryCardsFromMock(ownerUserId: string, module: ModuleType, sort: LibrarySort, filters: LibraryFilters): LibraryCardVm[] {
   const ratingMap = new Map(mockRatings.map((rating) => [rating.itemId, rating.score]));
-  const progressMap = new Map(
-    mockProgress.map((progress) => [progress.itemId, `${progress.current}${progress.total ? `/${progress.total}` : ""} ${progress.unit}`])
-  );
+  const progressMap = new Map(mockProgress.map((progress) => [progress.itemId, progress]));
 
-  const baseCards = mockItems
+  const baseCards: LibraryCardVm[] = mockItems
     .filter((item) => item.ownerUserId === ownerUserId && item.module === module)
-    .map((item) => ({
-      id: item.id,
-      module: item.module,
-      title: item.title,
-      coverUrl: item.coverUrl,
-      status: item.status,
-      progressLabel: progressMap.get(item.id) ?? "未开始",
-      score: ratingMap.get(item.id),
-      updatedAt: item.updatedAt,
-      tags: item.tags
-    }));
+    .map((item) => {
+      const progress = progressMap.get(item.id);
+      const progressLabel = progress ? `${progress.current}${progress.total ? `/${progress.total}` : ""} ${progress.unit}` : "未开始";
+      const progressParts = parseProgress(progressLabel);
+      const state = deriveMockCollectionState({
+        module: item.module,
+        status: item.status,
+        progressCurrent: progressParts.current,
+        progressTotal: progressParts.total
+      });
+      return {
+        id: item.id,
+        module: item.module,
+        title: item.title,
+        coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl,
+        status: item.status,
+        statusLabel: statusLabels[item.status] ?? item.status,
+        progressLabel,
+        progressCurrent: progressParts.current,
+        progressTotal: progressParts.total,
+        score: ratingMap.get(item.id),
+        updatedAt: item.updatedAt,
+        tags: item.tags,
+        collectionStateKey: state?.key,
+        collectionStateLabel: state?.label
+      };
+    });
 
-  const filtered = baseCards.filter((row) => !filters.tag || row.tags.includes(filters.tag));
-  return filterAndSortCards(
-    filtered.map(({ tags: _tags, ...row }) => row),
-    sort,
-    filters
-  );
+  return filterAndSortCards(baseCards, sort, filters);
 }
 
 async function getCategoryCardsFromApi(module: ModuleType, sort: LibrarySort, filters: LibraryFilters): Promise<LibraryCardVm[]> {
   const remote = await fetchLibraryCards(module);
-  const mapped: LibraryCardVm[] = remote.map((item) => ({
-    id: item.id,
-    module: item.module,
-    title: item.title,
-    coverUrl: item.coverUrl ?? undefined,
-    status: item.status as StatusState,
-    progressLabel: item.progress ?? "未开始",
-    score: item.score ?? undefined,
-    updatedAt: new Date().toISOString()
-  }));
+  const mapped: LibraryCardVm[] = remote.map((item) => {
+    const progressLabel = item.progress ?? "未开始";
+    const progressParts = parseProgress(progressLabel);
+    return {
+      id: item.id,
+      module: item.module,
+      title: item.title,
+      coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl ?? undefined,
+      status: item.status as StatusState,
+      statusLabel: statusLabels[item.status] ?? item.status,
+      progressLabel,
+      progressCurrent: item.progressCurrent ?? progressParts.current,
+      progressTotal: item.progressTotal ?? item.totalEpisodes ?? progressParts.total,
+      score: item.score ?? undefined,
+      updatedAt: item.updatedAt ?? new Date(0).toISOString(),
+      collectionStateKey: item.collectionStateKey ?? undefined,
+      collectionStateLabel: item.collectionStateLabel ?? (item.collectionStateKey ? collectionStateLabels[item.collectionStateKey] : undefined),
+      nextAiringEpisode: item.nextAiringEpisode ?? null
+    };
+  });
   return filterAndSortCards(mapped, sort, filters);
 }
 

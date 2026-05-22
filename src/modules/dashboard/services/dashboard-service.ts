@@ -1,6 +1,7 @@
 import { mockItems, mockProgress } from "@/data/mock-content";
 import { ModuleType } from "@/domain/entities/common";
 import { shouldUseBackendMainPath } from "@/lib/api/client";
+import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { fetchDashboardVm } from "@/modules/dashboard/api/dashboard-api";
 
 export type DashboardVm = {
@@ -54,7 +55,7 @@ function getDashboardVmFromMock(ownerUserId: string): DashboardVm {
   const hero = ensureHeroItems(animeItems.slice(0, 3).map((item) => ({
     id: item.id,
     title: item.title,
-    coverUrl: item.coverUrl
+    coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl
   })));
 
   const snapshots: DashboardVm["snapshots"] = {
@@ -74,7 +75,7 @@ function getDashboardVmFromMock(ownerUserId: string): DashboardVm {
     id: item.id,
     title: item.title,
     progress: progressByItem.get(item.id) ?? "未开始",
-    coverUrl: item.coverUrl
+    coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl
   }));
 
   return {
@@ -104,7 +105,10 @@ export async function getDashboardVm(ownerUserId: string): Promise<DashboardVm> 
     const remote = await fetchDashboardVm();
     return {
       ...remote,
-      hero: ensureHeroItems(remote.hero ?? []),
+      hero: ensureHeroItems((remote.hero ?? []).map((item) => ({
+        ...item,
+        coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl
+      }))),
       todayTimeline: remote.todayTimeline ?? []
     };
   } catch {

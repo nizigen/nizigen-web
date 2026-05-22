@@ -23,10 +23,10 @@ export function WeekNav({
 }: Props) {
   const label = `${shortDate(startDate)}–${shortDate(endDate)}`;
   return (
-    <nav className="flex items-center gap-2 text-sm">
+    <nav className="flex flex-wrap items-center gap-2 text-sm">
       <Link
         href={`/calendar?module=${module}&week=${prevWeekKey}`}
-        className="focus-ring btn-secondary px-2 py-1"
+        className="focus-ring rounded-full px-3 py-2 text-slate-300 transition hover:bg-white/[0.07]"
         aria-label="上周"
         data-testid="week-nav-prev"
       >
@@ -34,7 +34,7 @@ export function WeekNav({
       </Link>
       <Link
         href={`/calendar?module=${module}`}
-        className="focus-ring rounded-md px-3 py-1 hover:bg-white/5"
+        className="focus-ring rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-slate-100 transition hover:bg-white/[0.08]"
         aria-label="回到本周"
         data-testid="week-nav-today"
       >
@@ -43,7 +43,7 @@ export function WeekNav({
       </Link>
       <Link
         href={`/calendar?module=${module}&week=${nextWeekKey}`}
-        className="focus-ring btn-secondary px-2 py-1"
+        className="focus-ring rounded-full px-3 py-2 text-slate-300 transition hover:bg-white/[0.07]"
         aria-label="下周"
         data-testid="week-nav-next"
       >

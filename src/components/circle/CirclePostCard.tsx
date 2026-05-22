@@ -1,7 +1,17 @@
+"use client";
+
 import Link from "next/link";
+import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { submitUpdateCirclePostAction, type CircleFormState } from "@/app/circle/actions";
 import { CircleIdentityAvatar } from "@/components/circle/CircleIdentityAvatar";
 import { CirclePostActionsMenu } from "@/components/circle/CirclePostActionsMenu";
 import type { CirclePostVm } from "@/modules/circle/services/circle-service";
+
+const initialFormState: CircleFormState = {
+  ok: false,
+  message: ""
+};
 
 function formatCreatedAt(createdAt: string): string {
   const parsed = new Date(createdAt);
@@ -41,7 +51,23 @@ export function CirclePostCard({
     avatarUrl?: string | null;
   };
 }) {
+  const router = useRouter();
   const media = post.media.filter((item) => Boolean(item.url));
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(post.contentText ?? "");
+  const [state, action] = useActionState(submitUpdateCirclePostAction, initialFormState);
+
+  useEffect(() => {
+    setDraft(post.contentText ?? "");
+  }, [post.contentText]);
+
+  useEffect(() => {
+    if (!state.ok) {
+      return;
+    }
+    setEditing(false);
+    router.refresh();
+  }, [router, state.ok]);
 
   return (
     <article className="surface-base relative rounded-[28px] p-4 md:p-5">
@@ -57,10 +83,38 @@ export function CirclePostCard({
               <p className="mt-1 text-xs text-slate-500">{formatCreatedAt(post.createdAt)}</p>
             </div>
 
-            <CirclePostActionsMenu postId={post.id} />
+            <CirclePostActionsMenu
+              postId={post.id}
+              onEdit={() => {
+                setDraft(post.contentText ?? "");
+                setEditing(true);
+              }}
+            />
           </div>
 
-          {post.contentText ? <p className="mt-3 whitespace-pre-wrap text-[15px] leading-7 text-slate-100">{post.contentText}</p> : null}
+          {editing ? (
+            <form action={action} className="mt-3 space-y-3">
+              <input type="hidden" name="id" value={post.id} />
+              <textarea
+                name="contentText"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                rows={4}
+                className="focus-ring w-full rounded-[20px] bg-white/[0.04] px-4 py-3 text-[15px] leading-7 text-slate-100 outline-none"
+              />
+              {state.message ? <p className={`text-sm ${state.ok ? "text-emerald-300" : "text-rose-300"}`}>{state.message}</p> : null}
+              <div className="flex items-center justify-end gap-2">
+                <button type="button" onClick={() => setEditing(false)} className="focus-ring rounded-full bg-white/[0.05] px-4 py-2 text-sm text-slate-300 transition hover:bg-white/[0.08]">
+                  取消
+                </button>
+                <button type="submit" className="focus-ring rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950">
+                  保存修改
+                </button>
+              </div>
+            </form>
+          ) : post.contentText ? (
+            <p className="mt-3 whitespace-pre-wrap text-[15px] leading-7 text-slate-100">{post.contentText}</p>
+          ) : null}
 
           {post.tags.length > 0 ? (
             <div className="mt-2 flex flex-wrap gap-1.5">

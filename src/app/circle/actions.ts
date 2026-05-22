@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
-import { createCirclePost, deleteCirclePost } from "@/modules/circle/api/circle-api";
+import { createCirclePost, deleteCirclePost, patchCirclePost } from "@/modules/circle/api/circle-api";
 
 export type CircleFormState = {
   ok: boolean;
@@ -68,5 +68,26 @@ export async function submitDeleteCirclePostAction(_prev: CircleFormState, formD
     return ok(`帖子已删除: ${id}`);
   } catch (error) {
     return fail(`删除失败: ${formatError(error)}`);
+  }
+}
+
+export async function submitUpdateCirclePostAction(_prev: CircleFormState, formData: FormData): Promise<CircleFormState> {
+  if (!shouldUseBackendMainPath()) {
+    return ok("当前离线，这条动态修改还没有真正写进去。");
+  }
+
+  try {
+    const id = typeof formData.get("id") === "string" ? String(formData.get("id")) : "";
+    const contentText = typeof formData.get("contentText") === "string" ? String(formData.get("contentText")).trim() : "";
+    if (!id) {
+      return fail("参数无效");
+    }
+    await patchCirclePost(id, {
+      contentText
+    });
+    revalidatePath("/circle");
+    return ok("动态已更新");
+  } catch (error) {
+    return fail(`更新失败: ${formatError(error)}`);
   }
 }
