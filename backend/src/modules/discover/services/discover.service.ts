@@ -90,25 +90,43 @@ export class DiscoverService {
       }
     }
 
-    const rows = await this.repo.searchByModule(ownerUserId, module, keyword);
-    if (rows.length > 0) {
-      return rows.map((row) => ({
-        module: row.module,
-        source: row.source,
-        sourceItemId: row.sourceItemId,
-        title: row.title,
-        subtitle: row.subtitle,
-        coverUrl: row.coverUrl,
-        summary: row.notes,
-        tags: [],
-        score: null,
-        releaseDate: null,
-        meta: row.metadata
-      }));
-    }
-    // Policy A: empty-query gets a consistent trending baseline across modules
-    // so the Discover UI never opens a tab on an empty list.
+    // Discover must stay source-led. Falling back to content_items mixes
+    // "already imported library inventory" into "discover source results",
+    // which breaks preview routing because preview only understands source items.
     return this.fallbackTrending(module, keyword);
+  }
+
+  async getPreviewItem(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {
+    const adapter = this.adaptersBySource[source];
+    if (adapter?.getBySourceItemId) {
+      const hit = await adapter.getBySourceItemId({ ownerUserId, module, sourceItemId });
+      if (hit) {
+        return hit;
+      }
+    }
+
+    const importedItemId = await this.repo.findImportedItemId(ownerUserId, module, source, sourceItemId);
+    if (!importedItemId) {
+      return null;
+    }
+    const rows = await this.repo.searchByModule(ownerUserId, module);
+    const row = rows.find((entry) => entry.source === source && entry.sourceItemId === sourceItemId);
+    if (!row) {
+      return null;
+    }
+    return {
+      module: row.module,
+      source: row.source,
+      sourceItemId: row.sourceItemId,
+      title: row.title,
+      subtitle: row.subtitle,
+      coverUrl: row.coverUrl,
+      summary: row.notes,
+      tags: [],
+      score: null,
+      releaseDate: null,
+      meta: row.metadata
+    };
   }
 
   private async fallbackTrending(module: ModuleType, keyword?: string) {

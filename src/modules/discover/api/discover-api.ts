@@ -51,3 +51,16 @@ export async function resolveDiscoverImportedItem(payload: {
     }
   });
 }
+
+export async function fetchDiscoverPreviewItem(payload: {
+  module: ModuleType;
+  source: string;
+  sourceItemId: string;
+}): Promise<DiscoverItem | null> {
+  return apiRequest<DiscoverItem | null>(`/api/v1/discover/${payload.module}/preview-item`, {
+    query: {
+      source: payload.source,
+      sourceItemId: payload.sourceItemId
+    }
+  });
+}

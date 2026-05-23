@@ -1,3 +1,0 @@
-[     142ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:3000/api/v1/storage/uploads/demo-1778410392003.jpg/thumbnail:0
-[     217ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
-[     243ms] [LOG] [HMR] connected @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294

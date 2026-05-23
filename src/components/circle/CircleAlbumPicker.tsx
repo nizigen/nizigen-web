@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { fetchAlbumAssetsPaginated } from "@/modules/album/api/album-api";
 
 export type CircleSelectedAsset = {
@@ -12,6 +12,7 @@ export type CircleSelectedAsset = {
 type CircleAlbumPickerProps = {
   selectedAssets: CircleSelectedAsset[];
   onChange: (assets: CircleSelectedAsset[]) => void;
+  autoOpenSignal?: number;
 };
 
 function PlusIcon() {
@@ -30,7 +31,7 @@ function CheckIcon() {
   );
 }
 
-export function CircleAlbumPicker({ selectedAssets, onChange }: CircleAlbumPickerProps) {
+export function CircleAlbumPicker({ selectedAssets, onChange, autoOpenSignal = 0 }: CircleAlbumPickerProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,9 +43,11 @@ export function CircleAlbumPicker({ selectedAssets, onChange }: CircleAlbumPicke
   async function openPicker() {
     setDraftIds(selectedAssets.map((asset) => asset.id));
     setOpen(true);
+
     if (libraryAssets.length > 0 || loading) {
       return;
     }
+
     setLoading(true);
     setError(null);
     try {
@@ -84,12 +87,19 @@ export function CircleAlbumPicker({ selectedAssets, onChange }: CircleAlbumPicke
     onChange(selectedAssets.filter((asset) => asset.id !== id));
   }
 
+  useEffect(() => {
+    if (autoOpenSignal <= 0) {
+      return;
+    }
+    void openPicker();
+  }, [autoOpenSignal]);
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-3">
         {selectedAssets.map((asset) => (
           <div key={asset.id} className="relative">
-            <img src={asset.thumbnailUrl} alt={asset.title} className="h-24 w-24 rounded-[18px] object-cover" />
+            <img src={asset.thumbnailUrl} alt={asset.title} className="h-24 w-24 rounded-[10px] object-cover" />
             <button
               type="button"
               onClick={() => removeAsset(asset.id)}
@@ -115,12 +125,12 @@ export function CircleAlbumPicker({ selectedAssets, onChange }: CircleAlbumPicke
       {selectedAssets.length > 0 ? <p className="text-xs text-slate-500">已选择 {selectedAssets.length} 张图片</p> : null}
 
       {open ? (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/65 p-3 sm:items-center sm:p-6">
-          <div className="flex max-h-[80vh] w-full max-w-4xl flex-col rounded-[28px] bg-[#0b1120] p-4 shadow-[0_24px_80px_-36px_rgba(15,23,42,0.95)] sm:p-5">
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/65 p-0 sm:items-center sm:p-6">
+          <div className="flex max-h-[80vh] w-full max-w-4xl flex-col bg-[#0b1120] p-4 shadow-[0_24px_80px_-36px_rgba(15,23,42,0.95)] sm:rounded-[18px] sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-medium text-white">从相册选择图片</p>
-                <p className="mt-1 text-xs text-slate-500">这里单独挑图，不再把主弹窗撑满。</p>
+                <p className="mt-1 text-xs text-slate-500">这里单独挑图，不把主编辑层撑得太厚。</p>
               </div>
               <button type="button" onClick={() => setOpen(false)} className="focus-ring rounded-full bg-white/[0.06] px-3 py-2 text-sm text-slate-300">
                 关闭
@@ -141,7 +151,7 @@ export function CircleAlbumPicker({ selectedAssets, onChange }: CircleAlbumPicke
                         key={asset.id}
                         type="button"
                         onClick={() => toggleDraftAsset(asset.id)}
-                        className={`focus-ring relative overflow-hidden rounded-[18px] transition ${
+                        className={`focus-ring relative overflow-hidden rounded-[10px] transition ${
                           checked ? "shadow-[0_0_0_1px_rgba(125,211,252,0.45)]" : ""
                         }`}
                         aria-pressed={checked}

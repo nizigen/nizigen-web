@@ -1,0 +1,8 @@
+{"t":0,"agent":"a713105","agent_type":"general-purpose","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"a713105","agent_type":"general-purpose","event":"agent_stop","success":true,"duration_ms":55131}
+{"t":0,"agent":"system","event":"skill_invoked","skill_name":"superpowers:writing-plans"}
+{"t":0,"agent":"a6f1140","agent_type":"general-purpose","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"a6f1140","agent_type":"general-purpose","event":"agent_stop","success":true,"duration_ms":62677}
+{"t":0,"agent":"system","event":"skill_invoked","skill_name":"superpowers:executing-plans"}
+{"t":0,"agent":"system","event":"skill_invoked","skill_name":"opencli-usage"}
+{"t":0,"agent":"aa666b7","agent_type":"unknown","event":"agent_stop","success":true}

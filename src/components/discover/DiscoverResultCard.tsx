@@ -3,16 +3,25 @@ import { DiscoverItem } from "@/modules/discover/core/types";
 
 export function DiscoverResultCard({ item, href }: { item: DiscoverItem; href: string }) {
   return (
-    <Link href={href} className="group block rounded-2xl bg-transparent p-0.5">
+    <Link
+      href={href}
+      className="group focus-ring block overflow-hidden rounded-[28px] bg-[#09101d] shadow-[0_18px_48px_-34px_rgba(14,165,233,0.45)] transition hover:-translate-y-1"
+    >
       <article>
-        <div className="aspect-[3/4] overflow-hidden rounded-lg bg-slate-900/40 shadow-[0_8px_20px_rgba(0,0,0,0.3)] transition duration-200 group-hover:scale-[1.01] group-hover:shadow-[0_14px_30px_rgba(0,0,0,0.38)]">
+        <div className="aspect-[3/4] overflow-hidden rounded-t-[28px] bg-slate-900/40 transition duration-300 group-hover:scale-[1.015]">
           {item.coverUrl ? <img src={item.coverUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
         </div>
-        <h3 className="mt-2 line-clamp-1 text-sm font-semibold tracking-tight text-slate-100 md:text-base">{item.title}</h3>
-        <p className="mt-1 text-[11px] text-slate-400">
-          {item.releaseDate ?? "时间待补充"} · {item.source}
-        </p>
-        {item.summary ? <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">{item.summary}</p> : <p className="mt-1 text-[11px] text-slate-500">点进去看看这部是不是你接下来想收的。</p>}
+        <div className="space-y-2 p-3.5">
+          <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-white md:text-base">{item.title}</h3>
+          <p className="text-[11px] text-slate-400">
+            {item.releaseDate ?? "时间待补充"} · {item.source}
+          </p>
+          {item.summary ? (
+            <p className="line-clamp-2 text-[11px] leading-5 text-slate-500">{item.summary}</p>
+          ) : (
+            <p className="text-[11px] text-slate-500">点进去看看这部是不是你接下来想收的。</p>
+          )}
+        </div>
       </article>
     </Link>
   );

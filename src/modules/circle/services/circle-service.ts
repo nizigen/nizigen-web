@@ -36,14 +36,11 @@ export function getCirclePosts(): CirclePostVm[] {
 
 export async function getCirclePostsForPage(): Promise<CirclePostVm[]> {
   if (!shouldUseBackendMainPath()) {
-    return getCirclePosts();
+    return [];
   }
 
   try {
     const remote = await fetchCirclePosts();
-    if (remote.length === 0) {
-      return getCirclePosts();
-    }
     return remote.map((post) => ({
       id: post.id,
       contentText: post.contentText,
@@ -61,7 +58,7 @@ export async function getCirclePostsForPage(): Promise<CirclePostVm[]> {
       createdAt: post.createdAt
     }));
   } catch {
-    return getCirclePosts();
+    return [];
   }
 }
 

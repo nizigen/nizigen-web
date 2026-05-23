@@ -260,4 +260,37 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
       clearTimeout(timeout);
     }
   }
+
+  async getBySourceItemId(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null> {
+    const subjectIdRaw = input.sourceItemId.startsWith("bangumi-") ? input.sourceItemId.slice("bangumi-".length) : input.sourceItemId;
+    if (!/^\d+$/.test(subjectIdRaw)) {
+      return null;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), getBangumiTimeoutMs());
+    try {
+      const response = await fetch(`${getBangumiBaseUrl()}/v0/subjects/${subjectIdRaw}`, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          "user-agent": process.env.BANGUMI_USER_AGENT?.trim() || "nizigen-web/1.0"
+        },
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        return null;
+      }
+
+      const subject = (await response.json()) as NonNullable<BangumiSearchResponse["data"]>[number];
+      if (!matchesBangumiFilters(subject, { ownerUserId: input.ownerUserId, module: input.module })) {
+        return null;
+      }
+      return toDiscoverHit(input.module, subject);
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
 }

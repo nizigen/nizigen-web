@@ -3,7 +3,7 @@ import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
 import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { DiscoverFilters, DiscoverItem, DiscoverState } from "@/modules/discover/core/types";
 import { ADAPTER_REGISTRY } from "@/modules/discover/adapters/mock-adapters";
-import { fetchDiscoverItems, importDiscoverItem, resolveDiscoverImportedItem } from "@/modules/discover/api/discover-api";
+import { fetchDiscoverItems, fetchDiscoverPreviewItem, importDiscoverItem, resolveDiscoverImportedItem } from "@/modules/discover/api/discover-api";
 import { fetchDetailVm, patchDetailFavorite } from "@/modules/detail/shared/api/detail-api";
 import { getDiscoverAvailableSources, getDiscoverPreferredSource } from "@/modules/settings/services/settings-service";
 
@@ -28,6 +28,7 @@ export type DiscoverPreviewVm = {
   relatedItems: DiscoverItem[];
   backHref: string;
   favorite: boolean;
+  importedItemId?: string | null;
 };
 
 type DiscoverVmOptions = {
@@ -39,6 +40,10 @@ function toDisplayDiscoverItems(items: DiscoverItem[]): DiscoverItem[] {
     ...item,
     coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl
   }));
+}
+
+function isSourceConsistent(items: DiscoverItem[], source: string): boolean {
+  return items.every((item) => item.source === source);
 }
 
 async function getDiscoverItemsFromMock(
@@ -79,15 +84,16 @@ export async function getDiscoverVm(
   try {
     if (shouldUseBackendMainPath()) {
       const remoteItems = await fetchDiscoverItems(module, activeSource, keyword, filters);
+      const hasConsistentSource = isSourceConsistent(remoteItems, activeSource);
       if (shouldForceRemoteResults) {
-        items = remoteItems;
+        items = hasConsistentSource ? remoteItems : [];
       } else {
         const normalizedKeyword = keyword?.trim().toLowerCase();
         const hasKeywordMatch = normalizedKeyword
           ? remoteItems.some((item) => item.title.toLowerCase().includes(normalizedKeyword))
           : remoteItems.length > 0;
 
-        if (remoteItems.length === 0 || (normalizedKeyword && !hasKeywordMatch)) {
+        if (remoteItems.length === 0 || !hasConsistentSource || (normalizedKeyword && !hasKeywordMatch)) {
           items = await getDiscoverItemsFromMock(module, activeSource, keyword, filters);
         } else {
           items = remoteItems;
@@ -180,7 +186,13 @@ async function resolveDiscoverTarget(
   item?: DiscoverItem;
 }> {
   const vm = await getDiscoverVm(module, source, keyword, filters, { proxyImages: false });
-  const item = sourceItemId ? vm.items.find((entry) => entry.sourceItemId === sourceItemId) : undefined;
+  let item = sourceItemId ? vm.items.find((entry) => entry.sourceItemId === sourceItemId) : undefined;
+  if (!item && sourceItemId && shouldUseBackendMainPath() && source) {
+    const previewItem = await fetchDiscoverPreviewItem({ module, source, sourceItemId });
+    if (previewItem) {
+      item = previewItem;
+    }
+  }
   if (item || !keyword?.trim()) {
     return { vm, item };
   }
@@ -214,6 +226,7 @@ export async function getDiscoverPreviewVm(
   );
 
   let favorite = false;
+  let importedItemId: string | null = null;
   if (shouldUseBackendMainPath()) {
     try {
       const existing = await resolveDiscoverImportedItem({
@@ -221,8 +234,9 @@ export async function getDiscoverPreviewVm(
         source: item.source,
         sourceItemId: item.sourceItemId
       });
-      if (existing.importedItemId) {
-        const detail = await fetchDetailVm(module, existing.importedItemId);
+      importedItemId = existing.importedItemId;
+      if (importedItemId) {
+        const detail = await fetchDetailVm(module, importedItemId);
         favorite = detail.favorite;
       }
     } catch {
@@ -238,7 +252,8 @@ export async function getDiscoverPreviewVm(
     item,
     relatedItems,
     backHref: buildDiscoverListHref(module, vm.source, keyword, filters),
-    favorite
+    favorite,
+    importedItemId
   };
 }
 
@@ -296,22 +311,22 @@ export async function runDiscoverPreviewFavoriteAction(
   source?: string,
   keyword?: string,
   filters?: DiscoverFilters
-): Promise<string | null> {
+): Promise<{ message: string | null; importedItemId: string | null }> {
   if (!sourceItemId) {
-    return null;
+    return { message: null, importedItemId: null };
   }
 
   const previewVm = await getDiscoverPreviewVm(module, sourceItemId, source, keyword, filters);
   if (!previewVm) {
-    return "收藏失败: ITEM_NOT_FOUND";
+    return { message: "收藏失败: ITEM_NOT_FOUND", importedItemId: null };
   }
 
   if (!shouldUseBackendMainPath()) {
-    return "当前离线，暂时不能把这部作品真正加入收藏。";
+    return { message: "当前离线，暂时不能把这部作品真正加入收藏。", importedItemId: null };
   }
 
-  if (previewVm.favorite) {
-    return "已在收藏中。";
+  if (previewVm.favorite && previewVm.importedItemId) {
+    return { message: "已在收藏中。", importedItemId: previewVm.importedItemId };
   }
 
   const rawVm = await getDiscoverVm(module, source, keyword, filters, { proxyImages: false });
@@ -333,7 +348,7 @@ export async function runDiscoverPreviewFavoriteAction(
     });
     importedItemId = result.importedItemId;
   } catch (error) {
-    if (error instanceof ApiClientError && error.code === "DISCOVER_IMPORT_DUPLICATE") {
+    if (error instanceof ApiClientError && (error.code === "DISCOVER_IMPORT_DUPLICATE" || error.code === "P2002")) {
       const existing = await resolveDiscoverImportedItem({
         module,
         source: previewVm.item.source,
@@ -341,21 +356,21 @@ export async function runDiscoverPreviewFavoriteAction(
       });
       importedItemId = existing.importedItemId;
     } else {
-      return formatDiscoverImportError(error).replace("导入失败", "收藏失败");
+      return { message: formatDiscoverImportError(error).replace("导入失败", "收藏失败"), importedItemId: null };
     }
   }
 
   if (!importedItemId) {
-    return "收藏失败: IMPORTED_ITEM_NOT_FOUND";
+    return { message: "收藏失败: IMPORTED_ITEM_NOT_FOUND", importedItemId: null };
   }
 
   try {
     await patchDetailFavorite(module, importedItemId, true);
-    return "已加入收藏。";
+    return { message: "已加入收藏。", importedItemId };
   } catch (error) {
     if (error instanceof ApiClientError) {
-      return `收藏失败: ${error.code ?? error.message}`;
+      return { message: `收藏失败: ${error.code ?? error.message}`, importedItemId: null };
     }
-    return "收藏失败: UNKNOWN_ERROR";
+    return { message: "收藏失败: UNKNOWN_ERROR", importedItemId: null };
   }
 }

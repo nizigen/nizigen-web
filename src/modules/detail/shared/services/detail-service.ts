@@ -4,6 +4,7 @@ import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
 import {
   createDetailMoment,
+  deleteDetailItem,
   fetchDetailVm,
   patchDetailFavorite,
   patchDetailProgress,
@@ -311,8 +312,8 @@ export async function runDetailWriteAction(
     }
 
     if (action === "set-favorite-false") {
-      await patchDetailFavorite(module, id, false);
-      return "已取消收藏。";
+      await deleteDetailItem(module, id);
+      return "已从内容库移除。";
     }
 
     const vm = await getDetailVm(ownerUserId, module, id);
@@ -320,12 +321,8 @@ export async function runDetailWriteAction(
       return "保存失败: NOT_FOUND";
     }
 
-    const expectedUpdatedAt = action === "update-progress" ? vm.progressUpdatedAt : vm.ratingUpdatedAt ?? vm.progressUpdatedAt;
-    if (!expectedUpdatedAt) {
-      return "保存失败: VERSION_MISSING";
-    }
-
     if (action === "update-progress") {
+      const expectedUpdatedAt = vm.progressUpdatedAt ?? new Date().toISOString();
       const [currentRaw, totalRaw] = vm.progressSummary.split(" ")[0]?.split("/") ?? [];
       const current = Number.parseInt(params?.target ?? currentRaw ?? "0", 10) || 0;
       const total = totalRaw ? Number.parseInt(totalRaw, 10) || undefined : undefined;
@@ -340,6 +337,7 @@ export async function runDetailWriteAction(
     }
 
     if (action === "update-rating") {
+      const expectedUpdatedAt = vm.ratingUpdatedAt ?? vm.progressUpdatedAt ?? new Date().toISOString();
       const nextScore = Number.parseFloat(params?.score ?? "");
       const score = Number.isFinite(nextScore)
         ? nextScore
@@ -363,6 +361,7 @@ export async function runDetailWriteAction(
 
     if (action === "force-rating-conflict") {
       const baselineScore = typeof vm.score === "number" ? vm.score : 7.5;
+      const expectedUpdatedAt = vm.ratingUpdatedAt ?? vm.progressUpdatedAt ?? new Date().toISOString();
       try {
         await patchDetailRating(module, id, {
           score: baselineScore,

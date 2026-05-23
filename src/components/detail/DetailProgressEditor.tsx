@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useState } from "react";
 import { submitDetailProgressAction, type DetailFormState } from "@/app/detail/actions";
 import { ModuleType } from "@/domain/entities/common";
 
@@ -17,23 +17,19 @@ const statusOptions: Array<{ value: string; label: string }> = [
   { value: "dropped", label: "弃了" }
 ];
 
-function parseProgress(progressSummary: string): { current: number; total?: number; unit: string } {
-  const [head = "", unit = "episode"] = progressSummary.split(" ");
-  const [currentRaw, totalRaw] = head.split("/");
-  const current = Number.parseInt(currentRaw ?? "0", 10);
-  const total = Number.parseInt(totalRaw ?? "", 10);
-  return {
-    current: Number.isFinite(current) ? current : 0,
-    total: Number.isFinite(total) ? total : undefined,
-    unit
-  };
-}
-
-function unitLabel(module: ModuleType) {
-  if (module === "novel") return "章";
-  if (module === "game") return "小时";
-  if (module === "goods") return "件";
-  return "话";
+function SaveIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
+      <path
+        d="M5 5.75A1.75 1.75 0 0 1 6.75 4h8.88c.46 0 .9.18 1.23.51l2.63 2.63c.33.33.51.77.51 1.23v8.88A1.75 1.75 0 0 1 18.25 19H6.75A1.75 1.75 0 0 1 5 17.25V5.75Zm3.5 0v4h7v-4"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
 }
 
 export function DetailProgressEditor({
@@ -51,19 +47,24 @@ export function DetailProgressEditor({
   totalEpisodes?: number;
   expectedUpdatedAt?: string | null;
 }) {
-  const parsed = useMemo(() => parseProgress(progressSummary), [progressSummary]);
   const [selectedStatus, setSelectedStatus] = useState(status);
   const [state, action] = useActionState(submitDetailProgressAction, initialState);
-  const itemUnitLabel = unitLabel(module);
+  const [head = "", unit = "episode"] = progressSummary.split(" ");
+  const [currentRaw, totalRaw] = head.split("/");
+  const current = Number.parseInt(currentRaw ?? "0", 10);
+  const total = Number.parseInt(totalRaw ?? "", 10);
+  const parsedCurrent = Number.isFinite(current) ? current : 0;
+  const parsedTotal = Number.isFinite(total) ? total : undefined;
 
   return (
     <form action={action} className="space-y-2">
       <input type="hidden" name="module" value={module} />
       <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="unit" value={parsed.unit || "episode"} />
+      <input type="hidden" name="unit" value={unit || "episode"} />
       <input type="hidden" name="expectedUpdatedAt" value={expectedUpdatedAt ?? ""} />
-      <input type="hidden" name="current" value={String(parsed.current)} />
-      <input type="hidden" name="total" value={parsed.total ?? totalEpisodes ?? ""} />
+      <input type="hidden" name="current" value={String(parsedCurrent)} />
+      <input type="hidden" name="total" value={parsedTotal ?? totalEpisodes ?? ""} />
+      <input type="hidden" name="status" value={selectedStatus} />
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex min-w-0 items-center gap-3 text-sm text-slate-300">
@@ -71,7 +72,7 @@ export function DetailProgressEditor({
           <select
             value={selectedStatus}
             onChange={(event) => setSelectedStatus(event.target.value)}
-            className="focus-ring h-10 rounded-full bg-white/[0.06] px-4 text-sm text-slate-100 outline-none"
+            className="focus-ring h-11 rounded-full border border-white/10 bg-[#111827] px-4 text-sm text-slate-100 outline-none transition hover:border-white/18"
           >
             {statusOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -80,15 +81,11 @@ export function DetailProgressEditor({
             ))}
           </select>
         </label>
-        <button type="submit" className="focus-ring rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950">
+        <button type="submit" className="focus-ring inline-flex items-center gap-2 rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950">
+          <SaveIcon />
           保存
         </button>
-        <span className="text-sm text-slate-500">
-          当前进度保持在第 {parsed.current} {itemUnitLabel}
-        </span>
       </div>
-
-      <input type="hidden" name="status" value={selectedStatus} />
 
       {state.message ? <p className={`text-sm ${state.ok ? "text-emerald-300" : "text-rose-300"}`}>{state.message}</p> : null}
     </form>

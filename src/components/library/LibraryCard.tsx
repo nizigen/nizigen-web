@@ -1,26 +1,8 @@
 import Link from "next/link";
 import { LibraryCardVm } from "@/modules/library/services/library-service";
 
-function formatAiringTime(occurAt?: string): string | null {
-  if (!occurAt) {
-    return null;
-  }
-  const date = new Date(occurAt);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  return new Intl.DateTimeFormat("zh-CN", {
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).format(date);
-}
-
 export function LibraryCard({ card }: { card: LibraryCardVm }) {
   const stateLabel = card.collectionStateLabel ?? card.statusLabel;
-  const airingTime = formatAiringTime(card.nextAiringEpisode?.occurAt);
   const progressText =
     typeof card.progressCurrent === "number" && typeof card.progressTotal === "number" && card.progressTotal > 0
       ? `${card.progressCurrent}/${card.progressTotal}`
@@ -50,11 +32,6 @@ export function LibraryCard({ card }: { card: LibraryCardVm }) {
           <span className="rounded-full bg-white/[0.06] px-2.5 py-1">{progressText}</span>
           <span className="rounded-full bg-amber-300/12 px-2.5 py-1 text-amber-200">{typeof card.score === "number" ? card.score.toFixed(1) : "未评分"}</span>
         </div>
-        {airingTime ? (
-          <p className="line-clamp-1 text-[11px] text-sky-200">下一次更新 {airingTime}</p>
-        ) : (
-          <p className="line-clamp-1 text-[11px] text-slate-500">{card.statusLabel}</p>
-        )}
       </div>
     </Link>
   );

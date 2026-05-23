@@ -11,3 +11,4 @@ playwright-report/
 .local-photos/
 .playwright-mcp/
 .codex/
+.temp/

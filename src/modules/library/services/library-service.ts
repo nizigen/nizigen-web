@@ -5,7 +5,7 @@ import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { fetchLibraryCards } from "@/modules/library/api/library-api";
 
 export type LibrarySort = "recent_updated" | "title" | "rating_desc";
-export type LibraryCollectionState = "all" | "not_on_air" | "continue" | "waiting" | "completed" | "paused" | "dropped" | "planned";
+export type LibraryCollectionState = "all" | "active" | "completed" | "not_on_air" | "continue" | "waiting" | "paused" | "dropped" | "planned";
 
 export type LibraryFilters = {
   status?: StatusState;
@@ -50,10 +50,11 @@ const statusLabels: Record<string, string> = {
 };
 
 const collectionStateLabels: Record<string, string> = {
+  active: "追番中",
   not_on_air: "未开播",
   continue: "继续看",
   waiting: "已看待更新",
-  completed: "完结",
+  completed: "已看完",
   paused: "暂停",
   dropped: "弃追",
   planned: "想看"
@@ -82,8 +83,29 @@ function parseProgress(progressLabel: string): { current?: number; total?: numbe
   };
 }
 
+function deriveAnimeShelfState(card: Pick<LibraryCardVm, "module" | "collectionStateKey" | "collectionStateLabel" | "status">) {
+  if (card.module !== "anime") {
+    return {
+      key: card.collectionStateKey,
+      label: card.collectionStateLabel
+    };
+  }
+
+  if (card.collectionStateKey === "completed" || card.status === "completed") {
+    return {
+      key: "completed",
+      label: collectionStateLabels.completed
+    };
+  }
+
+  return {
+    key: "active",
+    label: collectionStateLabels.active
+  };
+}
+
 function readCollectionState(card: LibraryCardVm): string {
-  return card.collectionStateKey ?? card.status;
+  return deriveAnimeShelfState(card).key ?? card.collectionStateKey ?? card.status;
 }
 
 function filterAndSortCards(cards: LibraryCardVm[], sort: LibrarySort, filters: LibraryFilters): LibraryCardVm[] {
@@ -146,6 +168,12 @@ function getCategoryCardsFromMock(ownerUserId: string, module: ModuleType, sort:
         progressCurrent: progressParts.current,
         progressTotal: progressParts.total
       });
+      const shelfState = deriveAnimeShelfState({
+        module: item.module,
+        status: item.status,
+        collectionStateKey: state?.key,
+        collectionStateLabel: state?.label
+      });
       return {
         id: item.id,
         module: item.module,
@@ -159,8 +187,8 @@ function getCategoryCardsFromMock(ownerUserId: string, module: ModuleType, sort:
         score: ratingMap.get(item.id),
         updatedAt: item.updatedAt,
         tags: item.tags,
-        collectionStateKey: state?.key,
-        collectionStateLabel: state?.label
+        collectionStateKey: shelfState.key,
+        collectionStateLabel: shelfState.label
       };
     });
 
@@ -172,6 +200,12 @@ async function getCategoryCardsFromApi(module: ModuleType, sort: LibrarySort, fi
   const mapped: LibraryCardVm[] = remote.map((item) => {
     const progressLabel = item.progress ?? "未开始";
     const progressParts = parseProgress(progressLabel);
+    const shelfState = deriveAnimeShelfState({
+      module: item.module,
+      status: item.status as StatusState,
+      collectionStateKey: item.collectionStateKey ?? undefined,
+      collectionStateLabel: item.collectionStateLabel ?? (item.collectionStateKey ? collectionStateLabels[item.collectionStateKey] : undefined)
+    });
     return {
       id: item.id,
       module: item.module,
@@ -184,8 +218,8 @@ async function getCategoryCardsFromApi(module: ModuleType, sort: LibrarySort, fi
       progressTotal: item.progressTotal ?? item.totalEpisodes ?? progressParts.total,
       score: item.score ?? undefined,
       updatedAt: item.updatedAt ?? new Date(0).toISOString(),
-      collectionStateKey: item.collectionStateKey ?? undefined,
-      collectionStateLabel: item.collectionStateLabel ?? (item.collectionStateKey ? collectionStateLabels[item.collectionStateKey] : undefined),
+      collectionStateKey: shelfState.key ?? undefined,
+      collectionStateLabel: shelfState.label ?? undefined,
       nextAiringEpisode: item.nextAiringEpisode ?? null
     };
   });

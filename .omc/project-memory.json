@@ -252,6 +252,24 @@
   },
   "hotPaths": [
     {
+      "path": "src\\app\\calendar\\page.tsx",
+      "accessCount": 10,
+      "lastAccessed": 1779028919434,
+      "type": "file"
+    },
+    {
+      "path": "docs\\superpowers\\plans\\2026-05-17-calendar-redesign.md",
+      "accessCount": 7,
+      "lastAccessed": 1779019787056,
+      "type": "file"
+    },
+    {
+      "path": "docs\\superpowers\\specs\\2026-05-17-calendar-redesign.md",
+      "accessCount": 7,
+      "lastAccessed": 1779028082338,
+      "type": "file"
+    },
+    {
       "path": "src\\modules\\detail\\shared\\services\\detail-service.ts",
       "accessCount": 5,
       "lastAccessed": 1779010581663,
@@ -270,9 +288,45 @@
       "type": "file"
     },
     {
+      "path": "backend\\src\\modules\\calendar\\controllers\\calendar.controller.ts",
+      "accessCount": 4,
+      "lastAccessed": 1779021953014,
+      "type": "file"
+    },
+    {
+      "path": "src\\modules\\calendar\\services\\calendar-service.ts",
+      "accessCount": 4,
+      "lastAccessed": 1779023646087,
+      "type": "file"
+    },
+    {
       "path": "backend\\src\\modules\\detail\\services\\detail.service.ts",
       "accessCount": 3,
       "lastAccessed": 1779010482712,
+      "type": "file"
+    },
+    {
+      "path": "backend\\src\\modules\\calendar\\services\\calendar.service.ts",
+      "accessCount": 3,
+      "lastAccessed": 1779022231204,
+      "type": "file"
+    },
+    {
+      "path": "backend\\src\\modules\\calendar\\repositories\\calendar.repository.ts",
+      "accessCount": 3,
+      "lastAccessed": 1779022231945,
+      "type": "file"
+    },
+    {
+      "path": "backend\\tests\\integration\\app-core.mjs",
+      "accessCount": 3,
+      "lastAccessed": 1779022232829,
+      "type": "file"
+    },
+    {
+      "path": "tests\\unit\\calendar-service-week-grid.test.ts",
+      "accessCount": 3,
+      "lastAccessed": 1779023368922,
       "type": "file"
     },
     {
@@ -282,9 +336,147 @@
       "type": "file"
     },
     {
+      "path": "docs\\superpowers\\specs\\2026-05-11-calendar-week-grid-design.md",
+      "accessCount": 2,
+      "lastAccessed": 1779018503084,
+      "type": "file"
+    },
+    {
+      "path": "src\\modules\\calendar\\api\\calendar-api.ts",
+      "accessCount": 2,
+      "lastAccessed": 1779023120460,
+      "type": "file"
+    },
+    {
+      "path": "src\\components\\calendar\\WriteActionsKebab.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1779023986277,
+      "type": "file"
+    },
+    {
+      "path": "src\\components\\calendar\\WeekNav.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1779026064007,
+      "type": "file"
+    },
+    {
+      "path": "tests\\e2e\\calendar-week-grid.spec.ts",
+      "accessCount": 2,
+      "lastAccessed": 1779026160146,
+      "type": "file"
+    },
+    {
+      "path": "tests\\e2e\\routes.spec.ts",
+      "accessCount": 2,
+      "lastAccessed": 1779026743480,
+      "type": "file"
+    },
+    {
+      "path": "tests\\e2e\\spec-audit.spec.ts",
+      "accessCount": 2,
+      "lastAccessed": 1779027279436,
+      "type": "file"
+    },
+    {
       "path": "docs\\superpowers\\plans\\2026-05-17-detail-phase3-handoff.md",
       "accessCount": 1,
       "lastAccessed": 1779010228824,
+      "type": "file"
+    },
+    {
+      "path": "tests\\unit\\iso-week.test.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779020975159,
+      "type": "file"
+    },
+    {
+      "path": "src\\lib\\date\\iso-week.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779021033732,
+      "type": "file"
+    },
+    {
+      "path": "backend\\src\\modules\\calendar\\dto\\week-grid.dto.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779021418242,
+      "type": "file"
+    },
+    {
+      "path": "backend\\src\\common\\date\\iso-week.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779021419154,
+      "type": "file"
+    },
+    {
+      "path": "src\\modules\\calendar\\types\\week-grid.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779022853404,
+      "type": "file"
+    },
+    {
+      "path": "src\\components\\calendar\\WeekGridCard.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779023890442,
+      "type": "file"
+    },
+    {
+      "path": "src\\components\\calendar\\EmptyDayRow.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779024090644,
+      "type": "file"
+    },
+    {
+      "path": "src\\components\\calendar\\WeekGrid.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779024091942,
+      "type": "file"
+    },
+    {
+      "path": "src\\components\\calendar\\MobileWeekStack.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779024093208,
+      "type": "file"
+    },
+    {
+      "path": "src\\components\\calendar\\ModuleTab.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779024095833,
+      "type": "file"
+    },
+    {
+      "path": "src\\components\\calendar\\EmptyWeekState.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779024097032,
+      "type": "file"
+    },
+    {
+      "path": "src\\components\\calendar\\WriteActionsKebabClient.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1779025561724,
+      "type": "file"
+    },
+    {
+      "path": "tests\\e2e\\calendar-write-actions.spec.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779026355759,
+      "type": "file"
+    },
+    {
+      "path": "findings.md",
+      "accessCount": 1,
+      "lastAccessed": 1779027859098,
+      "type": "file"
+    },
+    {
+      "path": "progress.md",
+      "accessCount": 1,
+      "lastAccessed": 1779027859165,
+      "type": "file"
+    },
+    {
+      "path": "src\\lib\\api\\client.ts",
+      "accessCount": 1,
+      "lastAccessed": 1779031830057,
       "type": "file"
     }
   ],

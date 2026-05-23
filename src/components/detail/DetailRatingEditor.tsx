@@ -9,6 +9,21 @@ const initialState: DetailFormState = {
   message: ""
 };
 
+function SaveIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
+      <path
+        d="M5 5.75A1.75 1.75 0 0 1 6.75 4h8.88c.46 0 .9.18 1.23.51l2.63 2.63c.33.33.51.77.51 1.23v8.88A1.75 1.75 0 0 1 18.25 19H6.75A1.75 1.75 0 0 1 5 17.25V5.75Zm3.5 0v4h7v-4"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
 export function DetailRatingEditor({
   module,
   id,
@@ -32,37 +47,36 @@ export function DetailRatingEditor({
       <input type="hidden" name="module" value={module} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="expectedUpdatedAt" value={expectedUpdatedAt ?? ""} />
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-sm text-slate-300">
-          <span>我的评分</span>
-          <span className="text-base font-semibold text-amber-300">{sliderValue.toFixed(1)}</span>
-        </div>
-        <input
-          type="range"
-          min="0"
-          max="10"
-          step="0.1"
-          value={sliderValue}
-          onChange={(event) => setValue(event.target.value)}
-          className="w-full accent-sky-400"
-        />
+
+      <div className="flex items-center justify-between text-sm text-slate-300">
+        <span>我的评分</span>
+        <span className="text-base font-semibold text-amber-300">{sliderValue.toFixed(1)}</span>
       </div>
-      <label className="block">
-        <span className="text-sm text-slate-300">精确分数</span>
+      <input
+        type="range"
+        min="0"
+        max="10"
+        step="0.1"
+        value={sliderValue}
+        onChange={(event) => setValue(event.target.value)}
+        className="w-full accent-sky-400"
+      />
+
+      <div className="flex flex-wrap items-center gap-3">
         <input
           aria-label="score"
           name="score"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="focus-ring mt-2 h-11 w-full rounded-full bg-white/[0.06] px-4 text-base text-slate-100 outline-none"
+          className="focus-ring h-11 min-w-[160px] flex-1 rounded-full border border-white/10 bg-[#111827] px-4 text-base text-slate-100 outline-none transition hover:border-white/18"
         />
-      </label>
-      <div className="flex items-center gap-3">
-        <button type="submit" className="focus-ring rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950">
+        <button type="submit" className="focus-ring inline-flex items-center gap-2 rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950">
+          <SaveIcon />
           保存评分
         </button>
-        {state.message ? <p className={`text-sm ${state.ok ? "text-emerald-300" : "text-rose-300"}`}>{state.message}</p> : null}
       </div>
+
+      {state.message ? <p className={`text-sm ${state.ok ? "text-emerald-300" : "text-rose-300"}`}>{state.message}</p> : null}
     </form>
   );
 }

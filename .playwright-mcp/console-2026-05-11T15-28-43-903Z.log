@@ -1,6 +1,0 @@
-[     249ms] [ERROR] Access to fetch at 'http://127.0.0.1:4000/api/v1/settings' from origin 'http://localhost:3000' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://localhost:3000/settings:0
-[     249ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://127.0.0.1:4000/api/v1/settings:0
-[  160611ms] [ERROR] Access to fetch at 'http://127.0.0.1:4000/api/v1/settings' from origin 'http://localhost:3000' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://localhost:3000/settings:0
-[  160611ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://127.0.0.1:4000/api/v1/settings:0
-[  160612ms] [ERROR] Access to fetch at 'http://127.0.0.1:4000/api/v1/settings' from origin 'http://localhost:3000' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://localhost:3000/settings:0
-[  160612ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://127.0.0.1:4000/api/v1/settings:0

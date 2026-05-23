@@ -32,14 +32,8 @@ const sortOptions: Array<{ value: LibrarySort; label: string }> = [
 ];
 
 const animeStateOptions: Array<{ value: LibraryCollectionState; label: string }> = [
-  { value: "all", label: "全部" },
-  { value: "continue", label: "继续看" },
-  { value: "waiting", label: "待更新" },
-  { value: "not_on_air", label: "未开播" },
-  { value: "completed", label: "完结" },
-  { value: "planned", label: "想看" },
-  { value: "paused", label: "暂停" },
-  { value: "dropped", label: "弃追" }
+  { value: "active", label: "追番中" },
+  { value: "completed", label: "已看完" }
 ];
 
 const genericStateOptions: Array<{ value: LibraryCollectionState; label: string }> = [
@@ -58,12 +52,16 @@ function parseSort(sort?: string): LibrarySort {
   return "recent_updated";
 }
 
-function parseCollectionState(state?: string): LibraryCollectionState {
-  const allowed = new Set(["all", "not_on_air", "continue", "waiting", "completed", "paused", "dropped", "planned"]);
+function parseCollectionState(module: ModuleType, state?: string): LibraryCollectionState {
+  if (module === "anime") {
+    return state === "completed" ? "completed" : "active";
+  }
+  const allowed = new Set(["all", "continue", "completed", "paused", "dropped", "planned"]);
   return allowed.has(state ?? "") ? (state as LibraryCollectionState) : "all";
 }
 
 function buildLibraryHref(input: {
+  module: ModuleType;
   sort: LibrarySort;
   state?: LibraryCollectionState;
   tag?: string;
@@ -72,25 +70,13 @@ function buildLibraryHref(input: {
 }): string {
   const params = new URLSearchParams();
   if (input.sort !== "recent_updated") params.set("sort", input.sort);
-  if (input.state && input.state !== "all") params.set("state", input.state);
+  const defaultState = input.module === "anime" ? "active" : "all";
+  if (input.state && input.state !== defaultState) params.set("state", input.state);
   if (input.tag) params.set("tag", input.tag);
   if (input.minScore) params.set("minScore", input.minScore);
   if (input.maxScore) params.set("maxScore", input.maxScore);
   const query = params.toString();
   return query ? `?${query}` : "?";
-}
-
-function formatAiringTime(occurAt?: string): string | null {
-  if (!occurAt) return null;
-  const date = new Date(occurAt);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("zh-CN", {
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).format(date);
 }
 
 export default async function LibraryCategoryPage({
@@ -108,7 +94,7 @@ export default async function LibraryCategoryPage({
   const module = category as ModuleType;
   const query = await searchParams;
   const sort = parseSort(query.sort);
-  const state = parseCollectionState(query.state ?? query.status);
+  const state = parseCollectionState(module, query.state ?? query.status);
   const categoryLabel = moduleLabels[module] ?? category;
   const stateOptions = module === "anime" ? animeStateOptions : genericStateOptions;
 
@@ -121,9 +107,9 @@ export default async function LibraryCategoryPage({
 
   const allCards = await getCategoryCards("test_user_a", module, "recent_updated", {});
   const ranking = await getRanking("test_user_a", module);
-  const hasFilters = state !== "all" || Boolean(query.tag || query.minScore || query.maxScore);
+  const defaultState = module === "anime" ? "active" : "all";
+  const hasFilters = state !== defaultState || Boolean(query.tag || query.minScore || query.maxScore);
   const topCard = cards[0] ?? allCards[0];
-  const nextAiring = topCard?.nextAiringEpisode ? formatAiringTime(topCard.nextAiringEpisode.occurAt) : null;
 
   return (
     <div className="space-y-6">
@@ -148,7 +134,7 @@ export default async function LibraryCategoryPage({
               {stateOptions.map((option) => (
                 <Link
                   key={option.value}
-                  href={buildLibraryHref({ sort, state: option.value, tag: query.tag, minScore: query.minScore, maxScore: query.maxScore })}
+                  href={buildLibraryHref({ module, sort, state: option.value, tag: query.tag, minScore: query.minScore, maxScore: query.maxScore })}
                   className={`focus-ring rounded-full px-3 py-1.5 text-sm transition ${
                     state === option.value ? "bg-sky-400 text-slate-950" : "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"
                   }`}
@@ -163,7 +149,7 @@ export default async function LibraryCategoryPage({
               {sortOptions.map((option) => (
                 <Link
                   key={option.value}
-                  href={buildLibraryHref({ sort: option.value, state, tag: query.tag, minScore: query.minScore, maxScore: query.maxScore })}
+                  href={buildLibraryHref({ module, sort: option.value, state, tag: query.tag, minScore: query.minScore, maxScore: query.maxScore })}
                   className={`focus-ring rounded-full px-3 py-1 text-xs transition ${
                     sort === option.value ? "bg-white text-slate-950" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
                   }`}
@@ -173,13 +159,13 @@ export default async function LibraryCategoryPage({
               ))}
               <span className="h-4 w-px bg-white/10" />
               <Link
-                href={buildLibraryHref({ sort, state, minScore: query.minScore === "8" ? undefined : "8" })}
+                href={buildLibraryHref({ module, sort, state, minScore: query.minScore === "8" ? undefined : "8" })}
                 className={`focus-ring rounded-full px-3 py-1 text-xs transition ${query.minScore === "8" ? "bg-amber-300 text-slate-950" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"}`}
               >
                 8 分以上
               </Link>
               {hasFilters ? (
-                <Link href={buildLibraryHref({ sort })} className="focus-ring rounded-full px-3 py-1 text-xs text-slate-400 hover:bg-white/[0.06]">
+                <Link href={buildLibraryHref({ module, sort })} className="focus-ring rounded-full px-3 py-1 text-xs text-slate-400 hover:bg-white/[0.06]">
                   清空筛选
                 </Link>
               ) : null}
@@ -194,7 +180,6 @@ export default async function LibraryCategoryPage({
             <div className="relative flex h-full flex-col justify-end p-5">
               <p className="text-xs uppercase tracking-[0.16em] text-sky-200/80">Shelf Focus</p>
               <p className="mt-2 line-clamp-2 text-lg font-semibold text-white">{topCard?.title ?? "还没有内容"}</p>
-              {nextAiring ? <p className="mt-2 text-xs text-sky-100">下一次更新 {nextAiring}</p> : null}
             </div>
           </div>
         </div>

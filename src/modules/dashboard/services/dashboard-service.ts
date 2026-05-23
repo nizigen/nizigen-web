@@ -3,9 +3,18 @@ import { ModuleType } from "@/domain/entities/common";
 import { shouldUseBackendMainPath } from "@/lib/api/client";
 import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { fetchDashboardVm } from "@/modules/dashboard/api/dashboard-api";
+import { fetchMineProfile } from "@/modules/mine/api/mine-api";
 
 export type DashboardVm = {
   hero: Array<{ id: string; title: string; coverUrl?: string }>;
+  heroShowcase: Record<
+    string,
+    Array<{
+      assetId?: string;
+      thumbnailUrl?: string;
+      title?: string;
+    }>
+  >;
   stats: {
     weeklyWatchDuration: number;
     monthlyWatchDuration: number;
@@ -80,6 +89,7 @@ function getDashboardVmFromMock(ownerUserId: string): DashboardVm {
 
   return {
     hero,
+    heroShowcase: {},
     stats: {
       weeklyWatchDuration: 340,
       monthlyWatchDuration: 1260,
@@ -102,13 +112,14 @@ export async function getDashboardVm(ownerUserId: string): Promise<DashboardVm> 
   }
 
   try {
-    const remote = await fetchDashboardVm();
+    const [remote, mine] = await Promise.all([fetchDashboardVm(), fetchMineProfile().catch(() => null)]);
     return {
       ...remote,
       hero: ensureHeroItems((remote.hero ?? []).map((item) => ({
         ...item,
         coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl
       }))),
+      heroShowcase: mine?.showcase ?? {},
       todayTimeline: remote.todayTimeline ?? []
     };
   } catch {

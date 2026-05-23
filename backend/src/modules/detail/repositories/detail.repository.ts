@@ -184,4 +184,65 @@ export class DetailRepository {
       }
     });
   }
+
+  async removeItem(ownerUserId: string, itemId: string) {
+    const deletedAt = new Date();
+    await this.prisma.$transaction([
+      this.prisma.contentItem.updateMany({
+        where: {
+          id: itemId,
+          ownerUserId,
+          deletedAt: null
+        },
+        data: {
+          deletedAt,
+          updatedByUserId: ownerUserId,
+          favorite: false
+        }
+      }),
+      this.prisma.discoverImportRecord.updateMany({
+        where: {
+          ownerUserId,
+          importedItemId: itemId,
+          deletedAt: null
+        },
+        data: {
+          deletedAt
+        }
+      }),
+      this.prisma.progressRecord.updateMany({
+        where: {
+          ownerUserId,
+          itemId,
+          deletedAt: null
+        },
+        data: {
+          deletedAt,
+          updatedByUserId: ownerUserId
+        }
+      }),
+      this.prisma.itemRating.updateMany({
+        where: {
+          ownerUserId,
+          itemId,
+          deletedAt: null
+        },
+        data: {
+          deletedAt,
+          updatedByUserId: ownerUserId
+        }
+      }),
+      this.prisma.itemMoment.updateMany({
+        where: {
+          ownerUserId,
+          itemId,
+          deletedAt: null
+        },
+        data: {
+          deletedAt,
+          updatedByUserId: ownerUserId
+        }
+      })
+    ]);
+  }
 }

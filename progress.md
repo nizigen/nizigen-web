@@ -1,5 +1,136 @@
 # Progress Log
 
+## 2026-05-23 - /circle 按 SNS feed 逻辑重做入口层级与卡片表达
+
+- 先调研了 `朋友圈 / Facebook / X / Threads / Instagram / 小红书` 这几类相似页面，提炼出统一逻辑：
+  - 主路径是“先浏览动态流，再决定发布”；
+  - 主操作只保留一个明显入口；
+  - 次级动作收进 `more menu`；
+  - 图标比说明文字更适合做入口层表达。
+- `src/components/circle/CircleComposer.tsx` 重做为更像真实社交流的顶部区域：
+  - Hero 改成“动态流概览 + Mine 身份同步提示 + 轻量工具条”；
+  - 保留现有真实入口，但改成图标优先的 `发动态 / 相册` 工具按钮；
+  - 公开分享不再占顶部操作位，只保留文案提示它继续在帖子菜单里。
+- `src/components/circle/CirclePostCard.tsx` 改成更明确的 feed card：
+  - 心情标签加色调区分；
+  - 绑定内容入口改成更轻的关联卡；
+  - 配图容器强化成更像信息流媒体卡片的展示方式。
+- `src/components/circle/CirclePostActionsMenu.tsx` 与 `src/app/circle/CircleWriteForms.tsx` 的菜单项补了图标，让 `编辑 / 分享 / 删除` 更贴近 SNS 的次级操作表达。
+- `src/components/circle/CircleEmptyState.tsx` 改成“第一条动态”的社交流空状态，不再像功能说明卡。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+
+## 2026-05-23 - /circle 二次收口：改成接近朋友圈的无边界信息流
+
+- 根据用户反馈，把上一版过度设计的 Hero / 多说明文案 / 多层圆角卡片整体撤掉。
+- `src/components/circle/CircleComposer.tsx` 现在改成：
+  - 页面顶部不再有大块说明区；
+  - 只保留右下角一个浮动 `+` 按钮；
+  - 点击后展开两个图标入口：`图片动态` 与 `文字动态`。
+- `src/app/circle/CircleWriteForms.tsx` 和 `src/components/circle/CircleAlbumPicker.tsx` 现在支持两种发布模式：
+  - 文字模式：直接输入并发布；
+  - 图片模式：打开发布弹层后自动拉起相册选择器，再补配文。
+- `src/components/circle/CirclePostCard.tsx` 继续做减法：
+  - 卡片外壳改成更像朋友圈的列表分隔，而不是大块容器；
+  - mood、tag、关联条目都去掉明显胶囊/卡片边框感；
+  - 配图圆角继续收小，整体更接近“贴在流里的内容”。
+- `src/components/circle/CircleEmptyState.tsx` 改成非常轻的空状态提示，只提醒用户右下角 `+` 的入口。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+
+## 2026-05-23 - /circle 三次修正：补回 Hero、修通图片动态、接上关联入口
+
+- 根据用户继续反馈，修正了上一版“太空”和“只有入口没有能力”的问题。
+- `src/components/circle/CircleComposer.tsx`
+  - 补回了 `hero 图 + 头像 + 昵称` 的顶部结构；
+  - 保持右下角单一 `+` 浮动按钮；
+  - 顶部只留一条很轻的分享提示，不再堆多段解释文案。
+- `src/app/circle/CircleWriteForms.tsx`
+  - 现在会把选中的图片资产写成隐藏 `assetIds` 提交；
+  - 新增“关联作品”选择条，发布时可把动态挂到最近的 anime/comic 条目。
+- `src/components/circle/CircleAlbumPicker.tsx`
+  - 重写为干净版，修掉乱码文案；
+  - 选择图片后能稳定回填到发布表单。
+- `src/app/circle/actions.ts`
+  - 发布接口现在会把 `boundModule / boundItemId / boundTitle` 一起提交，关联条目不再丢失。
+- `src/app/circle/page.tsx`
+  - 从内容库抓最近的 anime/comic 条目，作为发帖时的关联候选。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- 浏览器实看 `http://127.0.0.1:3000/circle?refresh=3`：
+  - Hero 与头像已恢复；
+  - 页面已切到新的无边界信息流骨架；
+  - 右下角 `+` 浮动入口仍在。
+
+## 2026-05-23 - 空态去假兜底 + 首页 Hero 改成单张可编辑图
+
+- `src/modules/circle/services/circle-service.ts`
+  - 移除了 `/circle` 在无数据时回退到本地假帖子列表的逻辑；
+  - 现在没动态就是真空态，不再伪造一条示例动态。
+- `src/components/circle/CircleEmptyState.tsx`
+  - 空状态改成用户要求的极简文案：`当前还没有动态哦`。
+- `src/components/circle/CirclePostCard.tsx`
+  - 把关联作品展示改成更明确的 `关联作品` 行，不再只是一段轻链接。
+- `src/app/dashboard/page.tsx`
+  - 首页顶部去掉“左边文字块 + 右边轮播”的旧结构，改成单张 Hero。
+- `src/components/dashboard/DashboardHero.tsx`
+  - Hero 图支持两种真实入口：
+    - 本地上传：复用 `/api/mine/showcase-upload`
+    - 从相册选：复用 `fetchAlbumAssetsPaginated`
+  - 选中的 Hero 图写入 `showcase.dashboard-hero`，通过 `patchMineShowcase` 持久化。
+- `src/modules/dashboard/services/dashboard-service.ts`
+  - 页面数据现在会一并读取 `mine.showcase`，优先使用 `dashboard-hero` 作为首页主视觉来源。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+
+## 2026-05-23 - 关联作品交互补全：动漫 / 漫画分组可选
+
+- 用户反馈“我想关联某一部动漫，漫画怎么办”后，补全了发帖前的关联选择交互。
+- `src/app/circle/CircleWriteForms.tsx`
+  - 关联候选不再混成一排；
+  - 改成两组明确入口：`关联动漫`、`关联漫画`；
+  - 当前选中的关联对象会在表单底部显示确认文案。
+- `src/app/circle/page.tsx`
+  - 把关联候选范围从少量条目扩大到当前内容库里更多最近动漫/漫画条目。
+- `src/components/circle/CirclePostCard.tsx`
+  - 帖子展示时不再只写“关联作品”，而是明确显示 `关联动漫` 或 `关联漫画`。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+
+## 2026-05-23 - 清空旧内容库导入数据，消除软删残留带来的收藏冲突
+
+- 用户确认“现在内容库应该没有任何数据”，因此对当前开发用户做了一次定向数据清理。
+- 根因确认：
+  - 之前的内容条目和 `discover_import_records` 大多只是软删；
+  - 唯一约束仍然命中，所以重复收藏时会继续报 `P2002`。
+- 已清理当前用户 `11111111-1111-4111-8111-111111111111` 的：
+  - `content_items`
+  - `discover_import_records`
+  - `progress_records`
+  - `item_ratings`
+  - `item_moments`
+  - `calendar_events`
+
+## 验证
+
+- 清理后数据库计数确认：
+  - `items = 0`
+  - `imports = 0`
+  - `progress = 0`
+  - `ratings = 0`
+  - `moments = 0`
+  - `calendar = 0`
+
 ## 2026-05-23 - Library/anime 对齐 detail/anime 状态语义与筛选 IA
 
 - `/library/anime` 从多行筛选芯片改成“书架 Hero + 状态带 + 排序/评分辅助筛选”，避免筛选栏占满首屏且语义混乱。
@@ -1888,3 +2019,43 @@
   - `22:30 关于邻家的天使大人不知不觉把我惯成了废人这档子事 第二季 · 未开播 · bgmlist:gamer`
   - `22:15 航海王 埃鲁巴夫篇 · 未开播 · bgmlist`
 - Screenshot: `calendar-debordered-final.png`.
+
+## 2026-05-23 - /library 首页收口为五个模块入口
+
+- 根据用户二次收口，撤掉了最初参考图导向的顶部个人展示区，不再在 `/library` 首页显示任何“内容库”主标题或额外头部文案。
+- `src/app/library/page.tsx` 现在只保留五个模块入口：
+  - 动画
+  - 漫画
+  - 小说
+  - 游戏
+  - 周边
+- 视觉风格从偏粉色参考稿收回到项目现有的冷色深底体系，和 `/calendar`、`/album`、`/dashboard` 当前页面语气保持一致。
+- 每个模块入口改成横向长卡：
+  - 左侧是模块名、简述、条目数量
+  - 右侧先用真实封面或稳定 fallback 图做氛围图
+  - 后续可直接替换成用户将上传的右侧配图，而不需要再改整体结构
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Browser evidence: `http://127.0.0.1:3000/library` 当前只显示五个模块入口卡，无顶部额外文案。
+- Browser console errors: 当前页 0 条新增错误。
+- Screenshot: `library-five-modules.png`.
+
+## 2026-05-23 - Dashboard Hero 收成纯图片
+
+- `src/components/dashboard/DashboardHero.tsx` 去掉了所有 Hero 覆盖层内容：
+  - 本地上传按钮
+  - 从相册选按钮
+  - `DASHBOARD HERO` 标题
+  - 大字文案与说明文案
+  - 右下角跳转入口
+- 首页顶部现在只保留一张 Hero 图，默认读取现有 `showcase["dashboard-hero"]`，否则回退到 `/hero.png`。
+- 图片定位调整为 `objectPosition: center 62%`，目的是把人物手部下压到更接近卡片下边线的位置。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Browser evidence: `http://127.0.0.1:3000/dashboard` 顶部 Hero 已无按钮和文字，只剩图片。
+- Browser console errors: 当前页 0 条新增错误。
+- Screenshot: `dashboard-hero-static.png`.

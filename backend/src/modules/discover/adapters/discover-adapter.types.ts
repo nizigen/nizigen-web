@@ -37,5 +37,6 @@ export type DiscoverAdapterResult = {
 export interface DiscoverSourceAdapter {
   readonly source: string;
   search(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
+  getBySourceItemId?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null>;
 }
 

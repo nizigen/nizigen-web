@@ -1,8 +1,0 @@
-[     136ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
-[     174ms] [LOG] [HMR] connected @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
-[  102092ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
-[  102274ms] [LOG] [Fast Refresh] done in 213ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
-[  102306ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
-[  102333ms] [LOG] [Fast Refresh] done in 33ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
-[  145158ms] [LOG] [Fast Refresh] rebuilding @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294
-[  145210ms] [LOG] [Fast Refresh] done in 161ms @ http://127.0.0.1:3000/_next/static/chunks/node_modules_next_dist_4b2403f5._.js:2294

@@ -84,4 +84,13 @@ export class DetailController {
   ) {
     return { data: await this.service.patchFavorite(user.userId, module, id, dto) };
   }
+
+  @Delete(":module/:id")
+  async removeItem(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Param("id") id: string
+  ) {
+    return { data: await this.service.removeItem(user.userId, module, id) };
+  }
 }

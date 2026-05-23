@@ -230,4 +230,14 @@ export class DetailService {
     await this.repo.patchFavorite(ownerUserId, id, dto.favorite);
     return { id, favorite: dto.favorite };
   }
+
+  async removeItem(ownerUserId: string, module: ModuleType, id: string) {
+    const item = await this.repo.getItem(ownerUserId, module, id);
+    if (!item) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+
+    await this.repo.removeItem(ownerUserId, id);
+    return { id, removed: true };
+  }
 }

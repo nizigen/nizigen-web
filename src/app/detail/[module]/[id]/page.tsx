@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { DetailSharedFrame } from "@/components/detail/DetailSharedFrame";
 import { ModuleType } from "@/domain/entities/common";
 import { getDetailVm, runDetailWriteAction } from "@/modules/detail/shared/services/detail-service";
@@ -23,6 +23,9 @@ export default async function DetailPage({
     target: typeof query.target === "string" ? query.target : undefined,
     score: typeof query.score === "string" ? query.score : undefined
   });
+  if (query.action === "set-favorite-false" && actionMessage === "已从内容库移除。") {
+    redirect(`/library/${module}`);
+  }
   const showConflictGuide = actionMessage?.includes("OPTIMISTIC_LOCK_CONFLICT") ?? false;
   const vm = await getDetailVm("test_user_a", module as ModuleType, id);
   if (!vm) {

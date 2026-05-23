@@ -194,3 +194,9 @@ export async function patchDetailFavorite(module: ModuleType, id: string, favori
     body: { favorite }
   });
 }
+
+export async function deleteDetailItem(module: ModuleType, id: string): Promise<{ id: string; removed: boolean }> {
+  return apiRequest<{ id: string; removed: boolean }>(`/api/v1/detail/${module}/${id}`, {
+    method: "DELETE"
+  });
+}

@@ -41,6 +41,45 @@ function moodLabel(mood?: CirclePostVm["mood"]) {
   return map[mood];
 }
 
+function moodTone(mood?: CirclePostVm["mood"]) {
+  const map: Record<NonNullable<CirclePostVm["mood"]>, string> = {
+    happy: "text-amber-100/85",
+    calm: "text-sky-100/80",
+    sad: "text-slate-300/80",
+    excited: "text-fuchsia-100/85",
+    tired: "text-emerald-100/80"
+  };
+  if (!mood) {
+    return "text-slate-400";
+  }
+  return map[mood];
+}
+
+function PhotoStackIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5">
+      <path
+        d="M7.5 6.5h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Zm-3 3v-2a2 2 0 0 1 2-2h8"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+    </svg>
+  );
+}
+
+function moduleLabel(module: string) {
+  if (module === "anime") {
+    return "动漫";
+  }
+  if (module === "comic") {
+    return "漫画";
+  }
+  return module;
+}
+
 export function CirclePostCard({
   post,
   identity
@@ -70,7 +109,7 @@ export function CirclePostCard({
   }, [router, state.ok]);
 
   return (
-    <article className="surface-base relative rounded-[28px] p-4 md:p-5">
+    <article className="border-b border-white/[0.06] px-4 py-4 md:px-6">
       <div className="flex items-start gap-3">
         <CircleIdentityAvatar displayName={identity.displayName} avatarUrl={identity.avatarUrl} size="md" />
         <div className="min-w-0 flex-1">
@@ -78,7 +117,7 @@ export function CirclePostCard({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <p className="text-sm font-semibold text-slate-100">{identity.displayName}</p>
-                <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-slate-300">{moodLabel(post.mood)}</span>
+                <span className={`text-[11px] ${moodTone(post.mood)}`}>{moodLabel(post.mood)}</span>
               </div>
               <p className="mt-1 text-xs text-slate-500">{formatCreatedAt(post.createdAt)}</p>
             </div>
@@ -100,7 +139,7 @@ export function CirclePostCard({
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 rows={4}
-                className="focus-ring w-full rounded-[20px] bg-white/[0.04] px-4 py-3 text-[15px] leading-7 text-slate-100 outline-none"
+                className="focus-ring w-full rounded-none border-b border-white/10 bg-transparent px-0 py-2 text-[15px] leading-7 text-slate-100 outline-none"
               />
               {state.message ? <p className={`text-sm ${state.ok ? "text-emerald-300" : "text-rose-300"}`}>{state.message}</p> : null}
               <div className="flex items-center justify-end gap-2">
@@ -113,13 +152,13 @@ export function CirclePostCard({
               </div>
             </form>
           ) : post.contentText ? (
-            <p className="mt-3 whitespace-pre-wrap text-[15px] leading-7 text-slate-100">{post.contentText}</p>
+            <p className="mt-3 whitespace-pre-wrap text-[15px] leading-7 text-slate-100 md:text-[15.5px]">{post.contentText}</p>
           ) : null}
 
           {post.tags.length > 0 ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
               {post.tags.map((tag) => (
-                <span key={`${post.id}-${tag}`} className="rounded-full border border-sky-300/30 bg-sky-500/10 px-2 py-0.5 text-xs text-sky-200">
+                <span key={`${post.id}-${tag}`} className="text-xs text-sky-200/85">
                   #{tag}
                 </span>
               ))}
@@ -127,24 +166,32 @@ export function CirclePostCard({
           ) : null}
 
           {post.boundItem ? (
-            <Link
-              href={`/detail/${post.boundItem.module}/${post.boundItem.itemId}`}
-              className="focus-ring mt-4 inline-flex min-h-11 max-w-full cursor-pointer items-center rounded-[20px] border border-white/10 bg-white/5 px-3 py-2 text-left text-xs text-slate-200 transition-colors duration-200 hover:bg-white/10"
-            >
-              {post.boundItem.title}
-            </Link>
+            <div className="mt-3 flex items-center gap-2 text-xs text-slate-400">
+              <span>{`关联${moduleLabel(post.boundItem.module)}`}</span>
+              <Link
+                href={`/detail/${post.boundItem.module}/${post.boundItem.itemId}`}
+                className="focus-ring inline-flex min-h-9 max-w-full cursor-pointer items-center gap-2 text-left text-xs text-slate-200 transition-colors duration-200 hover:text-white"
+              >
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.04] text-slate-400">
+                  <PhotoStackIcon />
+                </span>
+                {post.boundItem.title}
+              </Link>
+            </div>
           ) : null}
 
           {media.length > 0 ? (
-            <div className={`mt-4 grid gap-2 ${media.length === 1 ? "grid-cols-1 max-w-sm" : "grid-cols-2 md:max-w-lg"}`}>
+            <div className={`mt-4 grid gap-2.5 ${media.length === 1 ? "grid-cols-1 max-w-md" : "grid-cols-2 md:max-w-xl"}`}>
               {media.map((entry, index) => (
-                <img
-                  key={`${post.id}-media-${index}`}
-                  src={entry.thumbnailUrl || entry.url}
-                  alt={`动态配图 ${index + 1}`}
-                  className="aspect-[4/3] w-full rounded-[22px] object-cover"
-                  loading="lazy"
-                />
+                <figure key={`${post.id}-media-${index}`} className="group relative overflow-hidden rounded-[4px] bg-[#0b1018]">
+                  <img
+                    src={entry.thumbnailUrl || entry.url}
+                    alt={`动态配图 ${index + 1}`}
+                    className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                    loading="lazy"
+                  />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/55 to-transparent" />
+                </figure>
               ))}
             </div>
           ) : null}

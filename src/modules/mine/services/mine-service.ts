@@ -34,6 +34,14 @@ export type MineVm = {
   headline: string;
   bio: string;
   identityTags: string[];
+  showcase: Record<
+    string,
+    Array<{
+      assetId: string;
+      thumbnailUrl: string;
+      title: string;
+    }>
+  >;
   showcaseCards: MineShowcaseCard[];
   favorites: {
     characters: MineFavoriteItem[];
@@ -60,6 +68,7 @@ export function getMineVm(): MineVm {
     headline: "把测试结果、口味和二次元人格挂成一页的人",
     bio: "比起填资料，我更想把真正能代表自己的测试结果、偏好截图和挑战成绩留在这里，慢慢长成一张公开身份主页。",
     identityTags: ["结果党", "截图控", "角色厨"],
+    showcase: {},
     showcaseCards: [
       {
         id: "oshigrid",
@@ -234,6 +243,9 @@ export async function getMineVmForPage(): Promise<MineVm> {
         publicSections: toMineSections(payload.sharePolicy?.publicSections, seed.share.publicSections),
         shareId: payload.sharePolicy?.shareId ?? seed.share.shareId
       },
+      showcase: Object.fromEntries(
+        Object.entries(payload.showcase ?? {}).map(([key, value]) => [key, toShowcaseUploads(value)])
+      ),
       showcaseCards: seed.showcaseCards.map((card) => ({
         ...card,
         uploadedResults: toShowcaseUploads(payload.showcase?.[card.id])

@@ -136,14 +136,14 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
                   <MetaRow label="总进度" value={progressInfo?.total ? `${progressInfo.current}/${progressInfo.total}` : total > 0 ? `${watched}/${total}` : "总数未知"} />
                 </div>
 
-                <Link
-                  href={`/detail/${vm.module}/${vm.id}?action=${vm.favorite ? "set-favorite-false" : "set-favorite-true"}`}
-                  className={`focus-ring inline-flex w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold transition ${
-                    vm.favorite ? "bg-white/[0.06] text-slate-200 hover:bg-white/[0.1]" : "bg-sky-400 text-slate-950 hover:bg-sky-300"
-                  }`}
-                >
-                  {vm.favorite ? "取消收藏" : "加入收藏"}
-                </Link>
+                {vm.favorite ? (
+                  <Link
+                    href={`/detail/${vm.module}/${vm.id}?action=set-favorite-false`}
+                    className="focus-ring inline-flex w-full items-center justify-center rounded-full bg-white/[0.06] px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.1]"
+                  >
+                    取消收藏
+                  </Link>
+                ) : null}
 
                 {airingText ? (
                   <div className="rounded-2xl border border-sky-400/20 bg-sky-400/10 px-4 py-3 text-sm text-sky-100">
@@ -184,7 +184,6 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
               <article className="space-y-3 rounded-[30px] bg-[#0d1526]/58 p-5">
                 <div>
                   <h2 className="text-lg font-semibold text-white">状态</h2>
-                  <p className="mt-2 text-sm leading-7 text-slate-400">状态和进度分开看，继续看、看完、弃追会影响页面里下一步提示。</p>
                 </div>
                 <DetailProgressEditor
                   module={vm.module}
@@ -200,7 +199,6 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold text-white">评分</h2>
-                    <p className="mt-2 text-sm leading-7 text-slate-400">评分继续可调，但按钮收小，和输入待在同一行附近。</p>
                   </div>
                   <span className="text-4xl font-semibold text-amber-300">{scoreText}</span>
                 </div>
@@ -216,7 +214,6 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-white">集数导航</h2>
-              <p className="mt-2 text-sm text-slate-400">就保持直接点对应集数，不再重复做进度输入。</p>
             </div>
             <span className="text-sm text-slate-400">{animeDetail?.episodeList.total ?? vm.totalEpisodes ? `共 ${animeDetail?.episodeList.total ?? vm.totalEpisodes} ${progressUnit}` : "暂无总数"}</span>
           </div>
@@ -253,7 +250,6 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-white">角色介绍</h2>
-              <p className="mt-2 text-sm text-slate-400">保留大图卡片，不切成小圆头，人物辨识度会高很多。</p>
             </div>
             {vm.module === "anime" || vm.module === "comic" || vm.module === "novel" ? (
               <a
@@ -298,7 +294,6 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-white">相关条目</h2>
-              <p className="mt-2 text-sm text-slate-400">续作、外传、改编都收在这里，继续点下去不会丢上下文。</p>
             </div>
           </div>
           <div className="mt-4 space-y-4">
@@ -329,19 +324,16 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-white">这一刻的感想</h2>
-            <p className="mt-2 text-sm text-slate-400">列表保持现在这种安静的阅读感，输入动作收进右上的加号按钮。</p>
           </div>
         </div>
 
-        {vm.moments.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-400">还没记下任何感想。看完想到什么就先记一句。</p>
-        ) : (
+        {vm.moments.length > 0 ? (
           <ul className="mt-4 space-y-3 text-base text-slate-200/95">
             {vm.moments.map((moment) => (
               <DetailMomentCard key={moment.id} module={vm.module} itemId={vm.id} moment={moment} />
             ))}
           </ul>
-        )}
+        ) : null}
 
         <DetailMomentComposer
           module={vm.module}

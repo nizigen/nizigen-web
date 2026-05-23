@@ -21,7 +21,7 @@ test("library overview and category page render", async ({ page }) => {
   await page.getByRole("link", { name: /动画/ }).click();
   await expect(page).toHaveURL(/\/library\/anime$/);
   await expect(page.getByRole("heading", { name: "动画书架" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "继续看" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "追番中" })).toBeVisible();
   await expect(page.getByText(/高分回看|低分待整理/).first()).toBeVisible();
 });
 
@@ -32,6 +32,8 @@ test("detail page renders shared frame and module semantics", async ({ page }) =
   await expect(page.getByRole("heading", { name: "评分", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "这一刻的感想", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "添加感想" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "取消收藏" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "加入收藏" })).toHaveCount(0);
 });
 
 test("discover module/source/search flow", async ({ page }) => {

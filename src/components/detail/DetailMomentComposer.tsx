@@ -156,7 +156,6 @@ export function DetailMomentComposer({
   return (
     <div className="mt-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-slate-400">感想区保持现在的阅读感，把输入动作收进加号里就够了。</p>
         <button
           type="button"
           onClick={() => setOpen(true)}

@@ -22,6 +22,18 @@ export class DiscoverController {
     };
   }
 
+  @Get(":module/preview-item")
+  async getPreviewItem(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Query("source") source: string,
+    @Query("sourceItemId") sourceItemId: string
+  ) {
+    return {
+      data: await this.service.getPreviewItem(user.userId, module, source, sourceItemId)
+    };
+  }
+
   @Get(":module")
   async search(
     @CurrentUserCtx() user: CurrentUser,

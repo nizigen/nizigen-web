@@ -35,6 +35,9 @@ export async function submitCreateCirclePostAction(_prev: CircleFormState, formD
       .getAll("assetIds")
       .map((value) => (typeof value === "string" ? value : ""))
       .filter(Boolean);
+    const boundModule = typeof formData.get("boundModule") === "string" ? String(formData.get("boundModule")).trim() : "";
+    const boundItemId = typeof formData.get("boundItemId") === "string" ? String(formData.get("boundItemId")).trim() : "";
+    const boundTitle = typeof formData.get("boundTitle") === "string" ? String(formData.get("boundTitle")).trim() : "";
     if (!contentText && assetIds.length === 0) {
       return fail("请先输入内容或选择至少一张图片");
     }
@@ -44,7 +47,14 @@ export async function submitCreateCirclePostAction(_prev: CircleFormState, formD
       media: assetIds.map((assetId) => ({
         mode: "album_ref" as const,
         assetId
-      }))
+      })),
+      boundItem: boundModule && boundItemId && boundTitle
+        ? {
+            module: boundModule as "anime" | "comic" | "novel" | "game" | "goods" | "circle",
+            itemId: boundItemId,
+            title: boundTitle
+          }
+        : undefined
     });
     revalidatePath("/circle");
     return ok("帖子已创建");
