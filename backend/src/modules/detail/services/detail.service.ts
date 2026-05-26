@@ -117,7 +117,7 @@ export class DetailService {
 
     // Enrich anime / comic / novel from Bangumi when we have a subject id. Best-effort:
     // network failures and rate-limits degrade silently to "no episodes / no summary".
-    let summary: string | null = null;
+    let summary: string | null = typeof item.notes === "string" ? item.notes : null;
     let totalEpisodes: number | null = null;
     let episodes: DetailEpisodeRow[] = [];
     let characters: DetailCharacterRow[] = [];

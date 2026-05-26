@@ -135,6 +135,57 @@ export class DiscoverRepository {
     });
   }
 
+  async refreshImportedItem(ownerUserId: string, dto: {
+    itemId: string;
+    recordId: string;
+    module: ModuleType;
+    payload: { title: string; subtitle?: string; coverUrl?: string; summary?: string; meta?: Record<string, unknown> };
+  }) {
+    return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      const item = await tx.contentItem.findFirst({
+        where: {
+          id: dto.itemId,
+          ownerUserId,
+          module: dto.module,
+          deletedAt: null
+        },
+        select: {
+          metadata: true
+        }
+      });
+      const currentMeta = item?.metadata && typeof item.metadata === "object" ? (item.metadata as Record<string, unknown>) : {};
+      await tx.contentItem.updateMany({
+        where: {
+          id: dto.itemId,
+          ownerUserId,
+          module: dto.module,
+          deletedAt: null
+        },
+        data: {
+          title: dto.payload.title,
+          subtitle: dto.payload.subtitle,
+          coverUrl: dto.payload.coverUrl,
+          notes: dto.payload.summary,
+          metadata: {
+            ...currentMeta,
+            ...(dto.payload.meta ?? {})
+          } as Prisma.InputJsonValue,
+          updatedByUserId: ownerUserId
+        }
+      });
+      await tx.discoverImportRecord.updateMany({
+        where: {
+          id: dto.recordId,
+          ownerUserId,
+          deletedAt: null
+        },
+        data: {
+          payloadJson: dto.payload as unknown as Prisma.InputJsonValue
+        }
+      });
+    });
+  }
+
   async enqueueCalendarScheduleForImportedItem(ownerUserId: string, dto: {
     module: ModuleType;
     source: string;

@@ -21,9 +21,11 @@ type SearchParams = Promise<{
   maxScore?: string;
   tab?: string;
   source?: string;
+  page?: string;
 }>;
 
 const modules: ModuleType[] = ["anime", "comic", "novel", "game", "goods"];
+const CLOUD_PAGE_SIZE = 30;
 
 const moduleLabels: Record<ModuleType, string> = {
   anime: "动画",
@@ -98,6 +100,11 @@ function parseLibraryTab(module: ModuleType, tab?: string): LibraryTab {
   return "local";
 }
 
+function parsePage(page?: string): number {
+  const value = Number(page);
+  return Number.isInteger(value) && value > 0 ? value : 1;
+}
+
 function buildLibraryHref(input: {
   module: ModuleType;
   sort: LibrarySort;
@@ -107,10 +114,12 @@ function buildLibraryHref(input: {
   maxScore?: string;
   tab?: LibraryTab;
   source?: string;
+  page?: number;
 }): string {
   const params = new URLSearchParams();
   if (input.tab === "cloud") params.set("tab", "cloud");
   if (input.source) params.set("source", input.source);
+  if (input.page && input.page > 1) params.set("page", String(input.page));
   if (input.sort !== "recent_updated") params.set("sort", input.sort);
   const defaultState = input.module === "anime" ? "active" : "all";
   if (input.state && input.state !== defaultState) params.set("state", input.state);
@@ -215,36 +224,24 @@ function CloudFavoriteGrid({ module, source, favorites }: { module: ModuleType; 
 function CloudFavoritesPanel({
   module,
   sources,
-  localCount,
   selectedSource,
-  favorites
+  favorites,
+  page,
+  sort
 }: {
   module: ModuleType;
   sources: CloudFavoriteSource[];
-  localCount: number;
   selectedSource?: string;
   favorites: CloudFavoritesState;
+  page: number;
+  sort: LibrarySort;
 }) {
-  const moduleLabel = moduleLabels[module] ?? module;
   const activeSource = sources.find((source) => source.source === selectedSource) ?? sources[0];
+  const hasPreviousPage = page > 1;
+  const hasNextPage = favorites.items.length >= CLOUD_PAGE_SIZE;
 
   return (
-    <section className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-      <aside className="rounded-[28px] bg-[#0b1120]/92 p-4">
-        <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Local</p>
-        <h2 className="mt-2 text-lg font-semibold text-white">本地</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-400">
-          已经写进内容库的 {moduleLabel} 留在本地 Tab，进度、评分和筛选都走本地书架。
-        </p>
-        <Link
-          href={`/library/${module}`}
-          className="mt-4 inline-flex rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-xs text-slate-200 hover:bg-white/[0.09]"
-        >
-          查看本地 {localCount} 条
-        </Link>
-      </aside>
-
-      <div className="rounded-[28px] bg-[#0b1120]/92 p-4">
+    <section className="rounded-[28px] bg-[#0b1120]/92 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Cloud</p>
@@ -319,7 +316,30 @@ function CloudFavoritesPanel({
         ) : null}
 
         <CloudFavoriteGrid module={module} source={activeSource} favorites={favorites} />
-      </div>
+
+        {activeSource && !favorites.error && favorites.items.length > 0 ? (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/8 pt-4">
+            <p className="text-sm text-slate-400">第 {page} 页，每页 {CLOUD_PAGE_SIZE} 条</p>
+            <div className="flex items-center gap-2">
+              {hasPreviousPage ? (
+                <Link
+                  href={buildLibraryHref({ module, sort, tab: "cloud", source: activeSource.source, page: page - 1 })}
+                  className="focus-ring rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-xs text-slate-200 hover:bg-white/[0.09]"
+                >
+                  上一页
+                </Link>
+              ) : null}
+              {hasNextPage ? (
+                <Link
+                  href={buildLibraryHref({ module, sort, tab: "cloud", source: activeSource.source, page: page + 1 })}
+                  className="focus-ring rounded-full border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-xs text-sky-100 hover:bg-sky-300/15"
+                >
+                  下一页
+                </Link>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
     </section>
   );
 }
@@ -341,6 +361,7 @@ export default async function LibraryCategoryPage({
   const sort = parseSort(query.sort);
   const state = parseCollectionState(module, query.state ?? query.status);
   const activeTab = parseLibraryTab(module, query.tab);
+  const cloudPage = parsePage(query.page);
   const categoryLabel = moduleLabels[module] ?? category;
   const stateOptions = module === "anime" ? animeStateOptions : genericStateOptions;
   const sourceSettings = await getDiscoverSourceSettingsVm();
@@ -352,7 +373,8 @@ export default async function LibraryCategoryPage({
           module,
           source: activeCloudSource.source,
           sort: query.sort,
-          pageSize: 30
+          page: cloudPage,
+          pageSize: CLOUD_PAGE_SIZE
         })
           .then((items) => ({ items }))
           .catch((error) => ({
@@ -468,7 +490,7 @@ export default async function LibraryCategoryPage({
       </section>
 
       {activeTab === "cloud" ? (
-        <CloudFavoritesPanel module={module} sources={cloudSources} localCount={allCards.length} selectedSource={query.source} favorites={favorites} />
+        <CloudFavoritesPanel module={module} sources={cloudSources} selectedSource={query.source} favorites={favorites} page={cloudPage} sort={sort} />
       ) : cards.length > 0 ? (
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
           {cards.map((card) => (

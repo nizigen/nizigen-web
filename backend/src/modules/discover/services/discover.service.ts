@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { AniListAdapter } from "@/modules/discover/adapters/anilist-adapter";
 import { DmhyAdapter, MikanAdapter } from "@/modules/discover/adapters/anime-rss-adapters";
@@ -331,9 +331,21 @@ export class DiscoverService {
     }
     const conflict = await this.repo.findImportConflict(ownerUserId, dto.module as ModuleType, dto.source, dto.sourceItemId);
     if (conflict) {
+      const bangumiSchedule =
+        dto.source === "bangumi" && dto.module === "anime"
+          ? await this.buildBangumiScheduleMetadata(dto.sourceItemId)
+          : null;
+      const payload = bangumiSchedule
+        ? {
+            ...dto.payload,
+            meta: {
+              ...(dto.payload.meta ?? {}),
+              ...bangumiSchedule
+            }
+          }
+        : dto.payload;
       if (dto.source === "bangumi" && dto.module === "anime" && conflict.importedItemId) {
-        const scheduleMeta = await this.buildBangumiScheduleMetadata(dto.sourceItemId);
-        if (scheduleMeta) {
+        if (bangumiSchedule) {
           await this.repo.enqueueCalendarScheduleForImportedItem(ownerUserId, {
             module: dto.module as ModuleType,
             source: dto.source,
@@ -341,14 +353,24 @@ export class DiscoverService {
             importedItemId: conflict.importedItemId,
             title: dto.payload.title,
             coverUrl: dto.payload.coverUrl,
-            meta: {
-              ...(dto.payload.meta ?? {}),
-              ...scheduleMeta
-            }
+            meta: payload.meta
           });
         }
       }
-      throw new ConflictException("DISCOVER_IMPORT_DUPLICATE");
+      if (conflict.importedItemId) {
+        await this.repo.refreshImportedItem(ownerUserId, {
+          itemId: conflict.importedItemId,
+          recordId: conflict.id,
+          module: dto.module as ModuleType,
+          payload
+        });
+        return {
+          importedItemId: conflict.importedItemId,
+          importRecordId: conflict.id,
+          updatedExisting: true
+        };
+      }
+      throw new BadRequestException("DISCOVER_IMPORT_RECORD_INCOMPLETE");
     }
 
     const bangumiCache =

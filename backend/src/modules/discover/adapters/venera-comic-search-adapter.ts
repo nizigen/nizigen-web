@@ -148,6 +148,38 @@ function parseCopyChapterGroups(input: Record<string, unknown>): Array<{ key: st
     .filter((group): group is { key: string; name: string; pathWord: string } => Boolean(group));
 }
 
+function parseCopySourceItemId(sourceItemId: string): string {
+  return sourceItemId.startsWith("copy-manga-")
+    ? sourceItemId.slice("copy-manga-".length)
+    : sourceItemId;
+}
+
+function parseCopyMangaDetail(comic: Record<string, unknown>, fallbackPathWord: string): DiscoverHit | null {
+  const authors = list(comic.author).map((entry) => text(object(entry).name)).filter(Boolean);
+  const themes = list(comic.theme).map((entry) => text(object(entry).name)).filter(Boolean);
+  const status = object(comic.status);
+  const statusLabel = text(status.display) ?? text(status.name);
+  return makeHit("copy-manga", {
+    id: comic.path_word ?? fallbackPathWord,
+    title: comic.name,
+    subtitle: authors[0] ?? null,
+    cover: comic.cover,
+    summary: comic.brief,
+    tags: uniqueText([...themes, statusLabel]),
+    releaseDate: comic.datetime_updated,
+    meta: {
+      uuid: comic.uuid ?? null,
+      pathWord: comic.path_word ?? fallbackPathWord,
+      authors,
+      status: statusLabel,
+      popular: comic.popular ?? null,
+      region: comic.region ?? null,
+      datetimeUpdated: comic.datetime_updated ?? null,
+      lastChapter: object(comic.last_chapter).name ?? null
+    }
+  });
+}
+
 const COPY_MANGA_SEARCH_TYPES = new Set(["name", "author", "local"]);
 const COPY_MANGA_CATEGORY_TOPS = new Set(["", "japan", "korea", "west", "finish"]);
 const COPY_MANGA_CATEGORY_ORDERING = new Set(["-datetime_updated", "datetime_updated", "-popular", "popular"]);
@@ -874,6 +906,25 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
     }
   }
 
+  async getBySourceItemId(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null> {
+    if (this.source !== "copy-manga" || input.module !== "comic") {
+      return null;
+    }
+    const pathWord = parseCopySourceItemId(input.sourceItemId);
+    if (!pathWord) {
+      return null;
+    }
+
+    const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+    const apiBase = normalizeBaseUrl(accountString(account, "baseUrl"), "https://api.copy2000.online");
+    const token = accountToken(account);
+    const detail = await this.fetchJson<Record<string, unknown>>(
+      `${apiBase}/api/v3/comic2/${encodeURIComponent(pathWord)}?in_mainland=true&platform=3`,
+      { headers: buildCopyMangaHeaders(token) }
+    );
+    return parseCopyMangaDetail(object(object(detail.results).comic), pathWord);
+  }
+
   private async fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     const response = await this.fetchWithTimeout(url, init);
     if (!response.ok) throw new Error(`HTTP_${response.status}`);
@@ -890,16 +941,14 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
     if (this.source !== "copy-manga" || input.module !== "comic") {
       return [];
     }
-    const pathWord = input.sourceItemId.startsWith("copy-manga-")
-      ? input.sourceItemId.slice("copy-manga-".length)
-      : input.sourceItemId;
+    const pathWord = parseCopySourceItemId(input.sourceItemId);
     if (!pathWord) {
       return [];
     }
 
     const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
     const apiBase = normalizeBaseUrl(accountString(account, "baseUrl"), "https://api.copy2000.online");
-    const headers = buildCopyMangaHeaders();
+    const headers = buildCopyMangaHeaders(accountToken(account));
     const detail = await this.fetchJson<Record<string, unknown>>(
       `${apiBase}/api/v3/comic2/${encodeURIComponent(pathWord)}?in_mainland=true&platform=3`,
       { headers }

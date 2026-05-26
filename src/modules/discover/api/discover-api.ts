@@ -34,8 +34,8 @@ export async function importDiscoverItem(payload: {
     summary?: string;
     meta?: Record<string, unknown>;
   };
-}): Promise<{ importedItemId: string; importRecordId: string }> {
-  return apiRequest<{ importedItemId: string; importRecordId: string }>("/api/v1/discover/import", {
+}): Promise<{ importedItemId: string; importRecordId: string; updatedExisting?: boolean }> {
+  return apiRequest<{ importedItemId: string; importRecordId: string; updatedExisting?: boolean }>("/api/v1/discover/import", {
     method: "POST",
     body: payload
   });
