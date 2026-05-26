@@ -4,10 +4,11 @@ import { ProviderAccountController } from "@/modules/cloud-provider/controllers/
 import { ProviderAccountService } from "@/modules/cloud-provider/services/provider-account.service";
 import { ProviderAccountRepository } from "@/modules/cloud-provider/repositories/provider-account.repository";
 import { BaiduOAuthService } from "@/modules/cloud-provider/providers/baidu/baidu-oauth.service";
+import { GoogleDriveOAuthService } from "@/modules/cloud-provider/providers/google/google-drive-oauth.service";
 
 @Module({
   controllers: [ProviderAccountController],
-  providers: [ProviderAccountService, ProviderAccountRepository, BaiduOAuthService, PrismaService],
-  exports: [ProviderAccountService, BaiduOAuthService]
+  providers: [ProviderAccountService, ProviderAccountRepository, BaiduOAuthService, GoogleDriveOAuthService, PrismaService],
+  exports: [ProviderAccountService, BaiduOAuthService, GoogleDriveOAuthService]
 })
 export class CloudProviderModule {}

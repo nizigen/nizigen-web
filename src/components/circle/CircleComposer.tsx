@@ -220,7 +220,7 @@ export function CircleComposer({
     }
   }
 
-  const currentHeroUrl = heroImage?.thumbnailUrl || identity.heroImage || "/hero.png";
+  const currentHeroUrl = heroImage?.thumbnailUrl || identity.heroImage || "/hero.jpg";
   const heroTiles = useMemo(() => heroAssets.slice(0, 18), [heroAssets]);
 
   return (

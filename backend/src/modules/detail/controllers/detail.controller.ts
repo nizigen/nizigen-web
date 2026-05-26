@@ -34,6 +34,15 @@ export class DetailController {
     return { data: await this.service.patchProgress(user.userId, module, id, dto) };
   }
 
+  @Post(":module/:id/chapters/sync")
+  async syncChapters(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Param("id") id: string
+  ) {
+    return { data: await this.service.syncChapters(user.userId, module, id) };
+  }
+
   @Patch(":module/:id/rating")
   async patchRating(
     @CurrentUserCtx() user: CurrentUser,

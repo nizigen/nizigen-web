@@ -8,7 +8,8 @@ import {
   fetchDetailVm,
   patchDetailFavorite,
   patchDetailProgress,
-  patchDetailRating
+  patchDetailRating,
+  syncDetailChapters
 } from "@/modules/detail/shared/api/detail-api";
 
 export type DetailEpisode = {
@@ -218,8 +219,8 @@ function toMomentAttachments(
   return normalizeMomentAttachments((anchor as { attachments?: unknown }).attachments);
 }
 
-async function getDetailVmFromApi(module: ModuleType, id: string): Promise<DetailVm | null> {
-  const remote = await fetchDetailVm(module, id);
+async function getDetailVmFromApi(module: ModuleType, id: string, nonce?: string): Promise<DetailVm | null> {
+  const remote = await fetchDetailVm(module, id, nonce);
   return {
     id: remote.id,
     module: remote.module,
@@ -266,13 +267,25 @@ export async function getDetailVm(ownerUserId: string, module: ModuleType, id: s
   }
 }
 
+async function getDetailVmForWrite(ownerUserId: string, module: ModuleType, id: string): Promise<DetailVm | null> {
+  if (!shouldUseBackendMainPath()) {
+    return getDetailVmFromMock(ownerUserId, module, id);
+  }
+  try {
+    return await getDetailVmFromApi(module, id, `write-${Date.now()}`);
+  } catch {
+    return getDetailVmFromMock(ownerUserId, module, id);
+  }
+}
+
 export type DetailWriteAction =
   | "update-progress"
   | "update-rating"
   | "create-moment"
   | "force-rating-conflict"
   | "set-favorite-true"
-  | "set-favorite-false";
+  | "set-favorite-false"
+  | "sync-chapters";
 
 function formatDetailWriteError(error: unknown): string {
   if (error instanceof ApiClientError) {
@@ -298,7 +311,8 @@ export async function runDetailWriteAction(
       action === "update-rating" ||
       action === "create-moment" ||
       action === "set-favorite-true" ||
-      action === "set-favorite-false"
+      action === "set-favorite-false" ||
+      action === "sync-chapters"
     ) {
       return "当前离线，这次修改还没有真正写进去。";
     }
@@ -316,7 +330,12 @@ export async function runDetailWriteAction(
       return "已从内容库移除。";
     }
 
-    const vm = await getDetailVm(ownerUserId, module, id);
+    if (action === "sync-chapters") {
+      const result = await syncDetailChapters(module, id);
+      return `章节已同步：${result.total} 话`;
+    }
+
+    const vm = await getDetailVmForWrite(ownerUserId, module, id);
     if (!vm) {
       return "保存失败: NOT_FOUND";
     }
@@ -325,12 +344,12 @@ export async function runDetailWriteAction(
       const expectedUpdatedAt = vm.progressUpdatedAt ?? new Date().toISOString();
       const [currentRaw, totalRaw] = vm.progressSummary.split(" ")[0]?.split("/") ?? [];
       const current = Number.parseInt(params?.target ?? currentRaw ?? "0", 10) || 0;
-      const total = totalRaw ? Number.parseInt(totalRaw, 10) || undefined : undefined;
+      const total = totalRaw ? Number.parseInt(totalRaw, 10) || undefined : vm.animeDetail?.episodeList.total ?? vm.totalEpisodes;
       await patchDetailProgress(module, id, {
         current,
         total,
-        unit: vm.progressSummary.includes("chapter") ? "chapter" : "episode",
-        status: vm.status,
+        unit: module === "comic" ? "chapter" : vm.progressSummary.includes("chapter") ? "chapter" : "episode",
+        status: module === "comic" && current > 0 && vm.status === "planned" ? "in_progress" : vm.status,
         expectedUpdatedAt
       });
       return "进度已提交到后端。";

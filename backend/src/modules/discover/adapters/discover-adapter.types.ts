@@ -14,6 +14,18 @@ export type DiscoverHit = {
   meta?: Record<string, unknown>;
 };
 
+export type SourceChapter = {
+  id: string;
+  sort: number;
+  title: string;
+  number?: string | null;
+  group?: string | null;
+  volume?: string | null;
+  language?: string | null;
+  updatedAt?: string | null;
+  externalUrl?: string | null;
+};
+
 export type DiscoverAdapterQuery = {
   ownerUserId: string;
   module: ModuleType;
@@ -38,5 +50,6 @@ export interface DiscoverSourceAdapter {
   readonly source: string;
   search(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
   getBySourceItemId?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null>;
+  listChapters?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<SourceChapter[]>;
 }
 

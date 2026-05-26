@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiClientError } from "@/lib/api/client";
-import { fetchSettingsPayload, patchSettingsSection } from "@/modules/settings/api/settings-api";
+import { fetchSettingsPayload, loginComicSource, patchSettingsSection } from "@/modules/settings/api/settings-api";
 import type { SettingsApiPayload } from "@/modules/settings/api/settings-api";
 
 // ── Helpers ──
@@ -142,6 +142,131 @@ export async function submitDiscoverSourceAction(_prev: SettingsFormState, formD
   }
 }
 
+export async function loginComicSourceAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  try {
+    const sourceRaw = formData.get("source");
+    const loginModeRaw = formData.get("loginMode");
+    const usernameRaw = formData.get("username");
+    const secretRaw = formData.get("secret");
+    const baseUrlRaw = formData.get("baseUrl");
+    if (typeof sourceRaw !== "string" || !sourceRaw.trim()) {
+      return fail("Invalid source");
+    }
+    const loginMode =
+      loginModeRaw === "account-password" || loginModeRaw === "webview" || loginModeRaw === "cookies" ? loginModeRaw : "none";
+    const source = sourceRaw.trim();
+    const username = typeof usernameRaw === "string" && usernameRaw.trim() ? usernameRaw.trim() : undefined;
+    const secret = typeof secretRaw === "string" && secretRaw.trim() ? secretRaw.trim() : undefined;
+    const baseUrl = typeof baseUrlRaw === "string" && baseUrlRaw.trim() ? baseUrlRaw.trim() : undefined;
+    const result = await loginComicSource({ source, loginMode, username, secret, baseUrl });
+    revalidatePath("/settings");
+    return ok(`${source} 已登录${result.displayName ? `：${result.displayName}` : ""}`);
+  } catch (error) {
+    return fail(`登录失败: ${formatError(error)}`);
+  }
+}
+
+export const saveComicSourceAccountAction = loginComicSourceAction;
+export async function importComicSourceConfigAction(configJson: string): Promise<SettingsFormState> {
+  try {
+    const parsed = JSON.parse(configJson) as Record<string, unknown>;
+    const rawSources = Array.isArray(parsed.sources)
+      ? parsed.sources
+      : Array.isArray(parsed.comicSources)
+        ? parsed.comicSources
+        : Array.isArray(parsed)
+          ? parsed
+          : [];
+    if (rawSources.length === 0) {
+      return fail("没有找到可导入的漫画源配置");
+    }
+
+    const raw = await fetchSettingsPayload();
+    const current = (raw.discoverSources ?? {}) as Record<string, Record<string, unknown>>;
+    const comic = (current.comic ?? { priority: [], enabled: {} }) as Record<string, unknown>;
+    const priority = Array.isArray(comic.priority) ? comic.priority.filter((item): item is string => typeof item === "string") : [];
+    const enabled = ((comic.enabled ?? {}) as Record<string, boolean>);
+    const sourceConfigs = ((comic.sourceConfigs ?? {}) as Record<string, Record<string, unknown>>);
+    const accounts = ((comic.accounts ?? {}) as Record<string, Record<string, unknown>>);
+
+    const imported = rawSources
+      .map((entry) => (entry && typeof entry === "object" ? (entry as Record<string, unknown>) : null))
+      .filter((entry): entry is Record<string, unknown> => Boolean(entry))
+      .map((entry) => {
+        const id = String(entry.id ?? entry.source ?? entry.key ?? entry.name ?? "").trim();
+        if (!id) return null;
+        return {
+          id,
+          label: typeof entry.label === "string" ? entry.label : typeof entry.name === "string" ? entry.name : id,
+          raw: entry
+        };
+      })
+      .filter((entry): entry is { id: string; label: string; raw: Record<string, unknown> } => Boolean(entry));
+
+    if (imported.length === 0) {
+      return fail("配置里没有有效 source id");
+    }
+
+    const nextPriority = Array.from(new Set([...priority, ...imported.map((entry) => entry.id)]));
+    const nextEnabled = {
+      ...enabled,
+      ...Object.fromEntries(imported.map((entry) => [entry.id, enabled[entry.id] ?? false]))
+    };
+    const nextSourceConfigs = {
+      ...sourceConfigs,
+      ...Object.fromEntries(
+        imported.map((entry) => [
+          entry.id,
+          {
+            importedFrom: "venera",
+            uploadedAt: new Date().toISOString(),
+            rawConfig: entry.raw
+          }
+        ])
+      )
+    };
+    const nextAccounts = {
+      ...accounts,
+      ...Object.fromEntries(imported.map((entry) => [entry.id, accounts[entry.id] ?? { loginMode: "none", secretSet: false }]))
+    };
+
+    const next = {
+      ...current,
+      comic: {
+        ...comic,
+        priority: nextPriority,
+        enabled: nextEnabled,
+        sourceConfigs: nextSourceConfigs,
+        accounts: nextAccounts
+      }
+    };
+    await patchSettingsSection({ section: "discoverSources", payload: next as Record<string, unknown> });
+    revalidatePath("/settings");
+    return ok(`已导入 ${imported.length} 个漫画源配置`);
+  } catch (error) {
+    return fail(`导入失败: ${formatError(error)}`);
+  }
+}
+
+export async function exportComicSourceConfigAction(): Promise<SettingsFormState> {
+  try {
+    const raw = await fetchSettingsPayload();
+    const discoverSources = (raw.discoverSources ?? {}) as Record<string, Record<string, unknown>>;
+    const comic = (discoverSources.comic ?? {}) as Record<string, unknown>;
+    const payload = {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      sources: Array.isArray(comic.priority) ? comic.priority : [],
+      enabled: comic.enabled ?? {},
+      sourceConfigs: comic.sourceConfigs ?? {},
+      accounts: comic.accounts ?? {}
+    };
+    return ok(JSON.stringify(payload, null, 2));
+  } catch (error) {
+    return fail(`导出漫画源配置失败：${formatError(error)}`);
+  }
+}
+
 // ── Account & Security ──
 
 export async function saveAccountSecurityAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
@@ -198,6 +323,111 @@ export async function importSettingsAction(backupJson: string): Promise<Settings
     return ok(`导入完成：恢复了 ${sections.filter((s) => data[s]).length} 个分区`);
   } catch (error) {
     return fail(`导入失败：${formatError(error)}`);
+  }
+}
+
+export async function exportLibraryAction(): Promise<SettingsFormState> {
+  try {
+    const { exportLibraryBackup } = await import("@/modules/settings/api/settings-api");
+    const payload = await exportLibraryBackup();
+    return ok(JSON.stringify(payload, null, 2));
+  } catch (error) {
+    return fail(`导出内容库失败：${formatError(error)}`);
+  }
+}
+
+export async function importLibraryAction(backupJson: string): Promise<SettingsFormState> {
+  try {
+    const { importLibraryBackup } = await import("@/modules/settings/api/settings-api");
+    const parsed = JSON.parse(backupJson);
+    const result = await importLibraryBackup(parsed);
+    revalidatePath("/library");
+    revalidatePath("/settings");
+    return ok(`内容库导入完成：${result.itemCount} 个条目，${result.progressCount} 条进度，${result.ratingCount} 条评分`);
+  } catch (error) {
+    return fail(`导入内容库失败：${formatError(error)}`);
+  }
+}
+
+const LIBRARY_SYNC_PATH = "/apps/nizigen/library-backup.json";
+type CloudProviderType = "baidu" | "google-drive";
+
+function readCloudProviderType(input?: unknown): CloudProviderType {
+  return input === "google-drive" ? "google-drive" : "baidu";
+}
+
+function cloudProviderLabel(providerType: CloudProviderType) {
+  return providerType === "google-drive" ? "Google Drive" : "Baidu Netdisk";
+}
+
+export async function pushLibraryCloudBackupAction(providerInput?: CloudProviderType): Promise<SettingsFormState> {
+  try {
+    const { exportLibraryBackup, uploadCloudText } = await import("@/modules/settings/api/settings-api");
+    const providerType = readCloudProviderType(providerInput);
+    const payload = await exportLibraryBackup();
+    const uploaded = await uploadCloudText(providerType, LIBRARY_SYNC_PATH, JSON.stringify(payload, null, 2));
+    return ok(`已同步到 ${cloudProviderLabel(providerType)}：${uploaded.path}`);
+  } catch (error) {
+    return fail(`同步到网盘失败：${formatError(error)}`);
+  }
+}
+
+export async function pullLibraryCloudBackupAction(providerInput?: CloudProviderType): Promise<SettingsFormState> {
+  try {
+    const { downloadCloudText, importLibraryBackup } = await import("@/modules/settings/api/settings-api");
+    const providerType = readCloudProviderType(providerInput);
+    const downloaded = await downloadCloudText(providerType, LIBRARY_SYNC_PATH);
+    const parsed = JSON.parse(downloaded.content);
+    const result = await importLibraryBackup(parsed);
+    revalidatePath("/library");
+    revalidatePath("/settings");
+    return ok(`已从 ${cloudProviderLabel(providerType)} 恢复：${result.itemCount} 个条目，${result.progressCount} 条进度，${result.ratingCount} 条评分`);
+  } catch (error) {
+    return fail(`从网盘恢复失败：${formatError(error)}`);
+  }
+}
+
+export async function pushLibraryWebDavBackupAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  try {
+    const endpoint = String(formData.get("endpoint") ?? "").trim();
+    const username = String(formData.get("username") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+    const path = String(formData.get("path") ?? "nizigen/library-backup.json").trim();
+    if (!endpoint || !username || !password || !path) {
+      return fail("WebDAV 信息不完整");
+    }
+    const { exportLibraryBackup, uploadWebDavText } = await import("@/modules/settings/api/settings-api");
+    const payload = await exportLibraryBackup();
+    const uploaded = await uploadWebDavText({
+      endpoint,
+      username,
+      password,
+      path,
+      content: JSON.stringify(payload, null, 2)
+    });
+    return ok(`已同步到 WebDAV：${uploaded.path}`);
+  } catch (error) {
+    return fail(`WebDAV 同步失败：${formatError(error)}`);
+  }
+}
+
+export async function pullLibraryWebDavBackupAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  try {
+    const endpoint = String(formData.get("endpoint") ?? "").trim();
+    const username = String(formData.get("username") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+    const path = String(formData.get("path") ?? "nizigen/library-backup.json").trim();
+    if (!endpoint || !username || !password || !path) {
+      return fail("WebDAV 信息不完整");
+    }
+    const { downloadWebDavText, importLibraryBackup } = await import("@/modules/settings/api/settings-api");
+    const downloaded = await downloadWebDavText({ endpoint, username, password, path });
+    const result = await importLibraryBackup(JSON.parse(downloaded.content));
+    revalidatePath("/library");
+    revalidatePath("/settings");
+    return ok(`已从 WebDAV 恢复：${result.itemCount} 个条目，${result.progressCount} 条进度，${result.ratingCount} 条评分`);
+  } catch (error) {
+    return fail(`WebDAV 恢复失败：${formatError(error)}`);
   }
 }
 
@@ -289,10 +519,11 @@ export async function fetchProviderAccountsAction(): Promise<{ ok: true; data: P
   }
 }
 
-export async function startProviderAuthAction(): Promise<{ ok: true; data: { deviceCode: string; userCode: string; qrcodeUrl: string; verificationUrl: string; expiresIn: number } } | { ok: false; message: string }> {
+export async function startProviderAuthAction(providerInput?: CloudProviderType): Promise<{ ok: true; data: { providerType?: string; deviceCode?: string; userCode?: string; qrcodeUrl?: string; verificationUrl?: string; authorizationUrl?: string; expiresIn: number } } | { ok: false; message: string }> {
   try {
     const { apiRequest } = await import("@/lib/api/client");
-    const data = await apiRequest<{ deviceCode: string; userCode: string; qrcodeUrl: string; verificationUrl: string; expiresIn: number }>("/api/v1/providers/auth/start", { method: "POST", body: { providerType: "baidu" } });
+    const providerType = readCloudProviderType(providerInput);
+    const data = await apiRequest<{ providerType?: string; deviceCode?: string; userCode?: string; qrcodeUrl?: string; verificationUrl?: string; authorizationUrl?: string; expiresIn: number }>("/api/v1/providers/auth/start", { method: "POST", body: { providerType } });
     return { ok: true, data };
   } catch (e) {
     return { ok: false, message: String(e) };
@@ -309,20 +540,22 @@ export async function pollProviderTokenAction(deviceCode: string): Promise<{ ok:
   }
 }
 
-export async function unlinkProviderAction(): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function unlinkProviderAction(providerInput?: CloudProviderType): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     const { apiRequest } = await import("@/lib/api/client");
-    await apiRequest("/api/v1/providers/accounts/baidu", { method: "DELETE" });
+    const providerType = readCloudProviderType(providerInput);
+    await apiRequest(`/api/v1/providers/accounts/${providerType}`, { method: "DELETE" });
     return { ok: true };
   } catch (e) {
     return { ok: false, message: String(e) };
   }
 }
 
-export async function testProviderConnectionAction(): Promise<{ ok: true; data: { connected: boolean; userName: string | null } } | { ok: false; message: string }> {
+export async function testProviderConnectionAction(providerInput?: CloudProviderType): Promise<{ ok: true; data: { connected: boolean; userName: string | null } } | { ok: false; message: string }> {
   try {
     const { apiRequest } = await import("@/lib/api/client");
-    const data = await apiRequest<{ connected: boolean; userName: string | null }>("/api/v1/providers/accounts/baidu/test", { method: "POST" });
+    const providerType = readCloudProviderType(providerInput);
+    const data = await apiRequest<{ connected: boolean; userName: string | null }>(`/api/v1/providers/accounts/${providerType}/test`, { method: "POST" });
     return { ok: true, data };
   } catch (e) {
     return { ok: false, message: String(e) };

@@ -53,6 +53,18 @@ export class DiscoverRepository {
     return record?.importedItemId ?? null;
   }
 
+  async getComicSourceAccount(ownerUserId: string, source: string) {
+    const settings = await this.prisma.settingsProfile.findUnique({
+      where: { ownerUserId },
+      select: { discoverSourcesJson: true }
+    });
+    const discover = (settings?.discoverSourcesJson as Record<string, unknown> | null) ?? {};
+    const comic = discover.comic && typeof discover.comic === "object" ? discover.comic as Record<string, unknown> : {};
+    const accounts = comic.accounts && typeof comic.accounts === "object" ? comic.accounts as Record<string, unknown> : {};
+    const account = accounts[source];
+    return account && typeof account === "object" ? account as Record<string, unknown> : null;
+  }
+
   async findImportedItem(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {
     return this.prisma.discoverImportRecord.findFirst({
       where: { ownerUserId, module, source, sourceItemId, deletedAt: null },

@@ -1,11 +1,17 @@
 import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { AniListAdapter } from "@/modules/discover/adapters/anilist-adapter";
+import { DmhyAdapter, MikanAdapter } from "@/modules/discover/adapters/anime-rss-adapters";
 import { BangumiAdapter } from "@/modules/discover/adapters/bangumi-adapter";
+import { ComickAdapter } from "@/modules/discover/adapters/comick-adapter";
 import { DiscoverSourceAdapter } from "@/modules/discover/adapters/discover-adapter.types";
 import { IgdbAdapter } from "@/modules/discover/adapters/igdb-adapter";
+import { LightNovelPubAdapter } from "@/modules/discover/adapters/lightnovelpub-adapter";
+import { MangaDexAdapter } from "@/modules/discover/adapters/mangadex-adapter";
+import { ComicWalkerAdapter, ShonenJumpPlusAdapter } from "@/modules/discover/adapters/public-comic-adapters";
 import { SteamAdapter } from "@/modules/discover/adapters/steam-adapter";
 import { VndbAdapter } from "@/modules/discover/adapters/vndb-adapter";
+import { createVeneraComicSearchAdapters } from "@/modules/discover/adapters/venera-comic-search-adapter";
 import {
   defaultSourceForModule,
   ImageSearchAdapter
@@ -19,25 +25,51 @@ import { fetchBgmListScheduleByBangumiSubject } from "@/modules/discover/service
 @Injectable()
 export class DiscoverService {
   private readonly adaptersBySource: Record<string, DiscoverSourceAdapter>;
+  private readonly comicAggregateSources: string[];
 
   constructor(
     private readonly repo: DiscoverRepository,
     private readonly observability: ObservabilityService,
     bangumi: BangumiAdapter,
     anilist: AniListAdapter,
+    mikan: MikanAdapter,
+    dmhy: DmhyAdapter,
+    mangadex: MangaDexAdapter,
+    comick: ComickAdapter,
+    comicWalker: ComicWalkerAdapter,
+    shonenJumpPlus: ShonenJumpPlusAdapter,
     steam: SteamAdapter,
     igdb: IgdbAdapter,
     vndb: VndbAdapter,
+    lightNovelPub: LightNovelPubAdapter,
     imageSearch: ImageSearchAdapter
   ) {
+    const veneraComicAdapters = createVeneraComicSearchAdapters(repo);
     this.adaptersBySource = {
       [bangumi.source]: bangumi,
       [anilist.source]: anilist,
+      [mikan.source]: mikan,
+      [dmhy.source]: dmhy,
+      [mangadex.source]: mangadex,
+      [comick.source]: comick,
+      [comicWalker.source]: comicWalker,
+      [shonenJumpPlus.source]: shonenJumpPlus,
       [steam.source]: steam,
       [igdb.source]: igdb,
       [vndb.source]: vndb,
-      [imageSearch.source]: imageSearch
+      [lightNovelPub.source]: lightNovelPub,
+      [imageSearch.source]: imageSearch,
+      ...Object.fromEntries(veneraComicAdapters.map((adapter) => [adapter.source, adapter]))
     };
+    this.comicAggregateSources = [
+      "bangumi",
+      "anilist",
+      "mangadex",
+      "comick",
+      "comic-walker",
+      "shonen-jump-plus",
+      ...veneraComicAdapters.map((adapter) => adapter.source)
+    ];
   }
 
   async search(
@@ -45,12 +77,23 @@ export class DiscoverService {
     module: ModuleType,
     keyword?: string,
     source?: string,
-    filters?: { tag?: string; year?: string; form?: string; sort?: string }
+    filters?: { tag?: string; year?: string; form?: string; sort?: string; page?: number; pageSize?: number }
   ) {
     this.observability.increment("discover_requests");
     const sourceKey = source ?? defaultSourceForModule(module);
+    if (module === "comic" && sourceKey === "all") {
+      return this.searchAllComicSources(ownerUserId, module, keyword, filters);
+    }
+    const hasSourceScopedQuery = Boolean(
+      source || keyword?.trim() || filters?.tag || filters?.year || filters?.form || filters?.sort
+    );
+    const comicRemoteSources = new Set(this.comicAggregateSources);
     const shouldForceSourceResults =
+      (sourceKey === "bangumi" && hasSourceScopedQuery) ||
       (sourceKey === "anilist" && (module === "anime" || module === "comic")) ||
+      ((sourceKey === "mikan" || sourceKey === "dmhy") && module === "anime") ||
+      (module === "comic" && comicRemoteSources.has(sourceKey)) ||
+      (sourceKey === "lightnovelpub" && module === "novel") ||
       ((sourceKey === "steam" || sourceKey === "igdb" || sourceKey === "vndb") && module === "game");
     const adapter = this.adaptersBySource[sourceKey];
     if (adapter) {
@@ -59,8 +102,8 @@ export class DiscoverService {
           ownerUserId,
           module,
           q: keyword,
-          page: 1,
-          pageSize: 20,
+          page: filters?.page ?? 1,
+          pageSize: filters?.pageSize ?? 24,
           tag: filters?.tag,
           year: filters?.year,
           form: filters?.form,
@@ -77,7 +120,7 @@ export class DiscoverService {
           this.observability.increment("discover_failures");
         }
         if (shouldForceSourceResults) {
-          return r.hits.length > 0 ? r.hits : this.fallbackTrending(module, keyword);
+          return r.hits;
         }
         if (r.healthy && r.hits.length > 0) {
           return r.hits;
@@ -85,15 +128,66 @@ export class DiscoverService {
       } catch {
         this.observability.increment("discover_failures");
         if (shouldForceSourceResults) {
-          return this.fallbackTrending(module, keyword);
+          return [];
         }
       }
+    }
+
+    if (source) {
+      return [];
     }
 
     // Discover must stay source-led. Falling back to content_items mixes
     // "already imported library inventory" into "discover source results",
     // which breaks preview routing because preview only understands source items.
     return this.fallbackTrending(module, keyword);
+  }
+
+  private async searchAllComicSources(
+    ownerUserId: string,
+    module: ModuleType,
+    keyword?: string,
+    filters?: { tag?: string; year?: string; form?: string; sort?: string; page?: number; pageSize?: number }
+  ) {
+    const page = filters?.page ?? 1;
+    const perSourcePageSize = Math.max(1, Math.min(12, filters?.pageSize ?? 8));
+    const results = await Promise.allSettled(
+      this.comicAggregateSources.map(async (sourceKey) => {
+        const adapter = this.adaptersBySource[sourceKey];
+        if (!adapter) return [];
+        const r = await adapter.search({
+          ownerUserId,
+          module,
+          q: keyword,
+          page,
+          pageSize: perSourcePageSize,
+          tag: filters?.tag,
+          year: filters?.year,
+          form: filters?.form,
+          sort: filters?.sort
+        });
+        await this.repo.saveSourceHealthSnapshot(ownerUserId, sourceKey, {
+          healthy: r.healthy,
+          latencyMs: r.latencyMs,
+          errorCode: r.errorCode,
+          at: new Date().toISOString()
+        });
+        if (!r.healthy) {
+          this.observability.increment("discover_failures");
+        }
+        return r.hits;
+      })
+    );
+
+    const seen = new Set<string>();
+    return results
+      .flatMap((result) => (result.status === "fulfilled" ? result.value : []))
+      .filter((hit) => {
+        const key = `${hit.source}:${hit.sourceItemId}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
   }
 
   async getPreviewItem(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {

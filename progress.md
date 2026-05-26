@@ -1,5 +1,121 @@
 # Progress Log
 
+## 2026-05-24 - Discover Bangumi 排序与占位图修正
+
+- 按用户反馈，恢复 `/discover/anime` Bangumi 的三个真实排序入口：`按排名`、`按热度`、`按评分`，不再把热度/评分标成暂未开放。
+- `backend/src/modules/discover/adapters/bangumi-adapter.ts`
+  - `rank` 继续走 Bangumi 浏览接口。
+  - `heat` / `score` 改走 Bangumi `/v0/search/subjects`，并用 `air_date` 范围表达年份筛选。
+- `backend/src/modules/discover/services/discover.service.ts`
+  - 有明确 Bangumi 来源、关键词或筛选时不再回退到 `image-search` stub。
+- `src/modules/discover/services/discover-service.ts` 与 `src/components/discover/DiscoverResultCard.tsx`
+  - 过滤 `placehold.co` 占位封面。
+  - 没有真实封面时显示轻量“暂时还未开放哦”，不再渲染 320x460 灰图。
+- 新增 `src/app/discover/[module]/loading.tsx`，页面加载时显示轻量 loading 动画。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm --prefix backend run build` 通过。
+- 重启 4000 后端后 API 验证：
+  - `sort=rank&year=2026` 返回 Bangumi 30 条。
+  - `sort=heat&year=2026` 返回 Bangumi 10 条。
+  - `sort=score&year=2026` 返回 Bangumi 10 条。
+- Browser evidence: `http://localhost:3001/discover/anime?source=bangumi&year=2026&sort=score` 显示三个排序链接、`共 10 条`、无 `placehold.co` 图片。
+
+## 2026-05-24 - Calendar/Dashboard 图标语义与对齐修正
+
+- 按用户反馈，参考 Font Awesome 的 `calendar-week` / `calendar-day` 语义，替换 `/calendar` 顶部“本周 / 今天”状态图标。
+- `src/app/calendar/page.tsx`
+  - 本周图标改为周历网格。
+  - 今天图标改为日历中高亮当天块。
+  - 状态项改为固定 3 列 inline grid，锁定图标、标签、数字的水平中线。
+- `src/components/dashboard/DashboardHome.tsx`
+  - 同步替换本月观看时长图标为同一套周历网格风格，避免跨页面图标语言不一致。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Browser evidence: `http://localhost:3001/calendar` 实页截图 `C:\tmp\calendar-icons-aligned.png`，控制台 0 error。
+
+## 2026-05-24 - Circle 发图动态同步到动态相册
+
+- 定位到 `/circle` 图文动态使用 `album_ref` 图片时，只创建了动态和 outbox 事件，没有立即写入 `album_references` 的 `module=circle / itemId=<postId>` 系统引用。
+- `backend/src/modules/circle/services/circle.service.ts`
+  - 新增 `syncCircleAlbumReferences`。
+  - 创建动态后立即把 `album_ref` 媒体补到动态系统相册引用。
+  - 保留原有 `circle_album_sync_requested` outbox，不破坏后续异步链路。
+- `backend/src/modules/circle/circle.module.ts`
+  - 注入 `AlbumRepository`，让 Circle 创建链路可以复用相册现有 `ensureSystemReference`。
+- 新增 `backend/tests/unit/circle-album-sync.mjs`，覆盖：
+  - `album_ref` 会写入 `circle/postId` 系统相册引用。
+  - 普通 `upload` 或无 assetId 媒体不会乱写引用。
+- 对已有漏同步数据做了一次安全回填：为当前已有 `album_ref` 动态补齐 1 条 `circle` 系统引用。
+
+## 验证
+
+- `npm run typecheck:backend` 通过。
+- `npm --prefix backend run build` 通过。
+- `npm run test:backend:unit` 通过（32/32）。
+- 重启 4000 后端后，真实 API 验证：
+  - 新发 `album_ref` 动态后，数据库 `album_references` 立即出现 `module=circle / itemId=<postId>` 引用。
+  - `GET /api/v1/album/assets/system/circle/<postId>` 返回该动态图片，`total=1`。
+  - `GET /api/v1/album/assets/system/circle` 返回动态相册总图，`total=2`。
+
+## 2026-05-24 - Calendar 顶部状态项修正
+
+- 按用户反馈，移除了 `/calendar` 顶部看不懂的“下一部 / --:--”状态项和箭头图标。
+- 顶部只保留两个轻量状态：`本周 N` 与 `今天 N`，避免像按钮或故障占位。
+- 继续保留图标辅助，但补回极短标签，确保含义可读。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Browser evidence: `http://localhost:3001/calendar?module=anime&week=2026-W21` 实页截图 `C:\tmp\calendar-metrics-readable.png`，控制台 0 error。
+
+## 2026-05-24 - Calendar 顶部去文字说明 + 去边界化
+
+- 按用户对 `/calendar` 的反馈，删掉顶部 `WATCH CALENDAR`、`本周追更` 和解释句。
+- `src/app/calendar/page.tsx` 的统计区改成图标 + 数值/时间，文字说明只保留在 `aria-label/title`，避免 UI 上重复解释。
+- 顶部统计从整块分段卡片改为轻量 inline 信息组，保留动画/漫画切换和周导航。
+- `src/components/calendar/WeekGrid.tsx` 进一步去边界化：
+  - 删除日期条底部分隔线。
+  - 删除当天排期面板外框和大标题。
+  - 保留日期、更新数和空状态，降低容器感。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Browser evidence: `http://localhost:3001/calendar` 实页截图 `C:\tmp\calendar-icon-only-debordered.png`，控制台 0 error。
+
+## 2026-05-24 - Dashboard 分区入口图标替换
+
+- 按用户对 `/dashboard` 分区入口的反馈，替换了 `番 / 漫 / 文 / 游 / 物` 文字缩写图标。
+- `src/components/dashboard/DashboardHome.tsx` 新增模块语义 SVG：
+  - 动画：播放框
+  - 漫画：分镜页
+  - 小说：书页
+  - 游戏：手柄
+  - 周边：盒子
+- 保持原本五列入口、卡片尺寸和数据统计不变，只替换视觉符号。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Browser evidence: `http://localhost:3001/dashboard` 实页截图 `C:\tmp\dashboard-module-icons-bottom.png`，控制台 0 error。
+
+## 2026-05-24 - Dashboard 指标卡视觉收敛
+
+- 按用户对 `/dashboard` 本月观看时长卡片的反馈，去掉了左侧指标卡的 `FOCUS` 标识、强蓝色渐变背景和额外高亮边框。
+- `src/components/dashboard/DashboardHome.tsx` 中本月观看时长与总观看时长现在使用同一套卡片背景、边框和阴影层级。
+- 本月观看时长图标改为“月历 + 脉搏线”，总观看时长继续使用时钟图标，保留语义区分但不再花哨。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- Browser evidence: `http://localhost:3001/dashboard` 实页截图 `C:\tmp\dashboard-metric-cards.png`，控制台 0 error。
+
 ## 2026-05-23 - /circle 按 SNS feed 逻辑重做入口层级与卡片表达
 
 - 先调研了 `朋友圈 / Facebook / X / Threads / Instagram / 小红书` 这几类相似页面，提炼出统一逻辑：
@@ -2059,3 +2175,218 @@
 - Browser evidence: `http://127.0.0.1:3000/dashboard` 顶部 Hero 已无按钮和文字，只剩图片。
 - Browser console errors: 当前页 0 条新增错误。
 - Screenshot: `dashboard-hero-static.png`.
+
+## 2026-05-23 - Dashboard Hero 文字层收口 + gpt-image-2 生成受阻
+
+- 根据用户参考图反馈，先尝试用本地 `config.toml` / `auth.json` 走 imagegen CLI 调 `gpt-image-2` 生成新的 Dashboard Hero 位图：
+  - 自定义网关 `https://cx.allincoding.cc` 连续返回 `502 upstream service temporarily unavailable`。
+  - 直连官方 OpenAI API 确认当前 `auth.json` key 不是官方平台 key，返回 `401 invalid_api_key`。
+  - 因此本轮未伪造生成结果，也没有替换 `public/hero.png`。
+- `src/components/dashboard/DashboardHero.tsx` 临时收口为更接近用户要求的前端版：
+  - 背景改为 `#1F2937` 黑色系；
+  - 删除 `archive / also known as / module list / logo-like icons` 等多余文字；
+  - 只保留 `NIZIGEN` 大标题和 `记录属于你的二次元生活`；
+  - 保持现有人物图前景与手垂到框下的构图。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+
+## 2026-05-24 - Dashboard Hero 改为直接使用成品图
+
+- 根据用户提供的 `public/hero.jpg`，`src/components/dashboard/DashboardHero.tsx` 已改为只渲染这一张 Hero 图。
+- 删除前端叠加的标题、标语、渐变背景、装饰线和额外人物层，不再和成品图内置排版重复。
+- Hero 容器只保留圆角、轻边框和阴影，图片用 `aspect-[20/9]` + `object-cover` 铺满。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+
+## 2026-05-24 - Dashboard Hero 修正裁切，完整显示手部
+
+- 用户反馈 Hero 图里手没有完整显示，定位到组件使用 `aspect-[20/9]` 裁掉了原图上下区域。
+- `src/components/dashboard/DashboardHero.tsx` 已改为 `aspect-video` + `object-contain`，匹配 `public/hero.jpg` 的 `3840x2160` 原始比例，避免手部被裁切。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+
+## 2026-05-24 - Mine 测试结果橱窗持久化修复
+
+- 定位到 /mine 测试结果橱窗上传后消失的根因：测试结果、朋友圈 Hero 等都复用 mine.showcase。
+- 后端 PATCH /api/v1/mine/showcase 之前会整块替换 showcase，保存 circle-hero 时会把 oshigrid / acgti / bangumi-master 覆盖掉。
+- backend/src/modules/mine/services/mine.service.ts 新增 key 级合并逻辑：新 patch 只覆盖传入的 showcase key，未传入的历史 key 会保留。
+- 新增 backend/tests/unit/mine-showcase.mjs，覆盖“只更新 circle-hero 不会删除测试结果橱窗”的回归场景。
+- 已从相册资产记录恢复历史上传结果：oshigrid -> c64c34c81ac8816c63f13b9e204d59d8.jpg，acgti -> acgti-chaos-spark.png，bangumi-master -> bangumi-master.png。
+
+## 验证
+
+- npm run typecheck:backend 通过。
+- npm --prefix backend run build 通过。
+- npm run test:backend:unit 通过（26/26）。
+- API 验证：GET /api/v1/mine/profile 返回 acgti, bangumi-master, circle-hero, oshigrid 四个 showcase key。
+- 回归验证：只 PATCH circle-hero 后，三个测试结果 key 仍保留。
+- Browser DOM 验证：/mine 的 OshiGrid、ACGTI、Bangumi Master 均显示 1 / 3。
+## 2026-05-24 - Dashboard 首页重做 + 观看时长聚合
+
+- `/dashboard` 首页改为新的深色工作台：首页 Hero 只展示图片本身，不再叠加大段说明文字；主要操作改成图标入口，避免遮挡主视觉。
+- `src/components/dashboard/DashboardHome.tsx` 新增观看时长、追番集数、继续观看、今日安排和五模块入口布局，视觉风格回到项目现有冷色深底体系。
+- 后端 Dashboard 聚合补上最近进度记录，`weeklyWatchDuration` / `monthlyWatchDuration` 现在按条目的最新进度估算分钟数：
+  - 动画默认按每集 24 分钟估算，可读取 metadata 中的集时长覆盖。
+  - 游戏读取 metadata 中的游玩分钟数。
+- 新增 `backend/src/modules/dashboard/services/watch-duration.ts` 和单元测试，避免把观看时长估算逻辑散落在 service 里。
+- HiAPI 图生图页面已填入新的 Hero 生成提示词；自动上传参考图被页面拒绝，需要用户手动上传三视图与表情参考后运行。
+
+## 验证
+
+- `npm run typecheck:backend` 通过。
+- `npm --prefix backend run build` 通过。
+- `npm run test:backend:unit` 通过（29/29）。
+- `npm run typecheck:frontend` 通过。
+## 2026-05-24 - Dashboard Hero 去边框 + 浓度指标收敛
+
+- 根据用户新生成图 `generated-1779622930967.jpg`，复制为 `public/dashboard-hero-brand.jpg` 并接入 `/dashboard` Hero。
+- 移除 Dashboard Hero 组件自身边框和底色，让图片直接融入页面深色背景。
+- 观看时长指标从“本周 / 本月 / 本周集数 / 本月集数”收敛为两个更能表达用户状态的指标：
+  - 本月观看时长：代表最近关注度。
+  - 总观看时长：代表二次元浓度。
+- 后端 Dashboard stats 新增 `totalWatchDuration`，并用全量内容条目估算总时长，避免只按最近 20 条低估总量。
+- 保留继续观看、今日时间线、模块入口，因为 spec 和追番类产品调研都指向这些是首页核心信息，而不是额外堆新模块。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm --prefix backend run build` 通过。
+- `npm run test:backend:unit` 通过（30/30）。
+- Browser 验证：`http://localhost:3001/dashboard` 桌面与 390px 移动宽度均无时长文字重叠，Hero 无组件边框，控制台 0 error。
+
+## 2026-05-24 - Venera ����Դ���� + ��Դ���� Discover ��һ��
+
+- ���� goal ģʽ��Ŀ������ȵ��� venera-app/venera ��������Դ/�������ܸĽ��䵽����Ŀ��
+- ������ venera ���ֿ��� venera-configs��
+  - venera ʹ�� JS comic source �����ϵ���ٷ�Դ�嵥Լ 30 ����
+  - �������ܿ��ۺ�ҳС����Ԥ������Դ��ҳ��Sliver lazy build �����һ�����һҳ��
+  - �� GPL-3.0 �߽磬����Ŀֻ����ṹ�͹��� API ������������Դ�ű���
+- ���������ʵ����Դ��
+  - MangaDex adapter������ API��֧�� title/year/tag/sort/page/pageSize + preview by id����
+  - ComicWalker adapter�������ƶ� API ��������
+  - Shonen Jump+ adapter������ GraphQL ��������
+- ��� Discover ���� page/pageSize ��ѯ������������ comic/all �ۺ�Դ�������� Bangumi/AniList/MangaDex/ComicWalker/Shonen Jump+ ÿԴС���������
+- ǰ�� Discover��
+  - Settings Ĭ������Դ��չΪ all/bangumi/anilist/mangadex/comic-walker/shonen-jump-plus��
+  - Comic Ĭ�� preferred source ��Ϊ all��
+  - Discover URL ���� page/pageSize����Դ���������һҳ/��һҳ��ڡ�
+  - Discover ��ƬͼƬ�� loading=lazy/decoding=async�����ٷ���һ���Լ���ѹ����
+- �����⸲��������ԴĬ�����á�
+
+## ��֤
+
+- npm run typecheck:frontend ͨ����
+- npx tsc --noEmit -p backend/tsconfig.json ͨ����
+- npx vitest run tests/unit/settings-and-share-tasks.test.ts ͨ����5/5����
+- npm --prefix backend run build ͨ����
+- npm run test:backend:unit ͨ����32/32����
+
+## 2026-05-24 - Venera 全量漫画源目录接入设置层
+
+- 新增 `src/modules/discover/core/comic-source-catalog.ts`，把 venera-configs 当前 30+ 漫画源登记为统一目录，包含本项目 source id、Venera key/version、能力状态与默认启用策略。
+- Settings 默认漫画源改为来自该目录：`all`、Bangumi、AniList、MangaDex 默认启用；ComicWalker / Shonen Jump+ 和其他 Venera 源先进入可管理目录但默认禁用，避免未验证源影响用户搜索。
+- Discover mock adapter registry 只暴露已有检索能力的漫画源，未实现源不会出现在 Discover 来源标签里，也不会用假数据伪装可用。
+- 更新设置单测，覆盖“设置全量源目录存在”和“Discover 只展示启用且有检索能力的源”的边界。
+
+## 验证
+
+- npm run typecheck:frontend 通过。
+- npx tsc --noEmit -p backend/tsconfig.json 通过。
+- npx vitest run tests/unit/settings-and-share-tasks.test.ts 通过（5/5）。
+- npm run test:backend:unit 通过（32/32）。
+- npm --prefix backend run build 通过。
+
+## 2026-05-24 - Comick 真实漫画源接入 Discover
+
+- 基于 Venera `comick.js` 调研，新增 `backend/src/modules/discover/adapters/comick-adapter.ts`。
+- Comick adapter 调用 `https://comick.art/api/search`，映射标题、封面、简介、状态、内容分级、章节数、更新时间和 sourceUrl。
+- Discover 后端把 `comick` 注入 adapter map，并纳入 `comic/all` 聚合源。
+- 前端漫画源目录把 `comick` 从 configured 升级为 metadata-search，并默认启用；Discover 前端强制 remote 结果列表同步加入 `comick`。
+- 设置单测覆盖 Comick 默认启用与 Discover 可用源展示。
+
+## 验证
+
+- npm run typecheck:frontend 通过。
+- npx tsc --noEmit -p backend/tsconfig.json 通过。
+- npx vitest run tests/unit/settings-and-share-tasks.test.ts 通过（5/5）。
+- npm --prefix backend run build 通过。
+- npm run test:backend:unit 通过（32/32）。
+- 临时启动 backend build 于 4012 端口验证：
+  - `/api/v1/discover/comic?source=comick&q=one&pageSize=3` 返回 3 条 Comick 真实结果。
+  - `/api/v1/discover/comic?source=all&q=one&pageSize=2` 聚合结果包含 `source=comick`。
+
+## 2026-05-24 - 漫画源设置页全量可见性修正
+
+- 根据用户反馈，修正“接入”的表达与 UI：此前只有 MangaDex / Comick 新增真实 adapter，其余 Venera 源只是目录化配置，Discover 页会过滤未实现 adapter，用户看起来像只加了两个源。
+- 重写 `src/modules/discover/core/comic-source-catalog.ts` 为稳定 ASCII 源目录，保留 34 个漫画源条目，避免终端编码污染中文 label。
+- 设置页 Discover Sources 改为卡片网格展示漫画源：显示 source id、Venera key/version、能力状态。
+- 漫画源状态区分：`聚合`、`已可搜`、`已配置待接入`。当前真实可搜索为 all/bangumi/anilist/mangadex/comick；ComicWalker/Shonen Jump+ 因授权端点未验证通过，退回已配置待接入。
+
+## 验证
+
+- npm run typecheck:frontend 通过。
+- npx tsc --noEmit -p backend/tsconfig.json 通过。
+- npx vitest run tests/unit/settings-and-share-tasks.test.ts 通过（5/5）。
+- npm run build 通过。
+- npm --prefix backend run build 通过。
+
+## 2026-05-25 - Venera-style 漫画源配置与 Discover 分页补齐
+
+- 按用户反馈，把漫画源从“目录可见”继续推进到“设置可管理”：
+  - `discoverSources.comic` 增加 `sourceConfigs` 与 `accounts`。
+  - 默认把 Venera key/version/是否需要登录/是否支持筛选写入配置。
+  - 设置页新增 Venera-style JSON 上传入口，支持 `sources` / `comicSources` / 数组格式导入。
+  - 每个漫画源卡片新增登录配置：无需登录 / Cookie / Token / 账号密码，密钥只保存 `secretSet/secretLabel` 状态，不在页面回显明文。
+- 探索页补齐“继续探索”：
+  - `comic/all` 后端聚合源不再限制只能第一页，`page=2+` 会继续拉各真实源的对应页。
+  - 聚合源纳入 Bangumi / AniList / MangaDex / Comick / ComicWalker / Shonen Jump+。
+  - Discover 漫画来源列表展示全部 Venera 目录源；待接入源只显示“已配置待接入”状态，不伪造搜索结果。
+  - `all` 源也显示上一页/下一页。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npx tsc --noEmit -p backend/tsconfig.json` 通过。
+- `npx vitest run tests/unit/settings-and-share-tasks.test.ts` 通过（5/5）。
+- API 验证：`GET /api/v1/discover/comic?source=all&q=one&page=2&pageSize=24` 带 `x-user-id` 返回 200，含 Bangumi/AniList/MangaDex/Comick 结果。
+- Browser 验证：
+  - `/settings` 发现来源页显示 Venera 源配置上传、34 个漫画源、每源账号配置。
+  - `/discover/comic?source=all&q=one&page=2&pageSize=24` 显示 `共 46 条`，并有上一页/下一页。
+
+## 2026-05-25 Copy Manga login action
+- Replaced comic source account-save behavior with a real backend login endpoint for Copy Manga: POST /api/v1/settings/comic-sources/login.
+- Copy Manga now uses account/password login semantics and writes logged-in status only after upstream login succeeds; failed login returns COPY_MANGA_LOGIN_FAILED.
+- Settings UI now shows Copy Manga logged-in/unlogged-in state, a Login button, and inline failure feedback; removed manual priority reorder control from source cards.
+- Verified: npm run typecheck:frontend; npx tsc --noEmit -p backend/tsconfig.json; npx vitest run tests/unit/settings-and-share-tasks.test.ts; browser settings page shows Copy Manga login failure feedback for bad credentials.
+
+2026-05-25 settings-venera-cloud: aligned comic source login fields to Venera metadata, removed fake login buttons for no-login/non-validated sources, added cloud provider support matrix, and verified frontend/backend typechecks plus settings unit test.
+
+2026-05-25 settings-webdav-sync: added generic WebDAV content-library sync push/pull, fixed library import owner-id remapping for foreign-id collisions, reverified frontend/backend typechecks and settings UI via Playwright.
+
+2026-05-25 settings-completion-audit: verified live backend library backup export/import, Copy Manga bad-login failure path, WebDAV HTTPS guard, source config export UI, Venera field UI, and cloud sync UI.
+
+2026-05-25 venera-source-login-wiring: removed the placeholder login validation pending copy from settings, restored real login/save buttons for every Venera login-capable comic source, added base_url/WebView/Cookie inputs, and wired backend Venera-shaped login requests for Copy Manga, Komiic, Baozi, IKMMH, JM, WNACG, Zai Manhua, ManHuaGui, Hot Manga, Komga, Kavita, and Picacg. Verified backend/frontend typechecks, backend unit tests, settings unit test, and browser settings page text/buttons.
+
+2026-05-25 Search: wired Venera-style comic search adapters for server-searchable sources, updated comic source capability routing, verified pagination in browser, backend build/unit tests and frontend typecheck passed.
+
+2026-05-25 copy-manga-filters: added Venera-shaped Copy Manga search/category/ranking filters, mapped UI groups to q_type/theme/top/ordering/audience/date, verified API responses, frontend/backend typechecks, backend unit tests, and browser filter UI.
+
+2026-05-25 discover-filter-rails: changed discover source/Bangumi/Copy Manga filter rows from wrapping chip clouds to single-line horizontal scroll rails; verified frontend typecheck and browser DOM scroll dimensions.
+
+2026-05-25 comic-chapter-sync: replaced fake comic episode fallback with real source chapter sync, added MangaDex and Copy Manga chapter adapters, cached synced chapters in item metadata, changed comic detail to chapter navigation, and verified click-to-progress updates 15/62 immediately in browser.
+
+2026-05-25 detail-character-section-source-gate: hid the Bangumi-only character placeholder on non-Bangumi detail pages unless real character data exists; verified frontend typecheck and MangaDex detail page text.
+
+2026-05-25 google-drive-cloud-sync: added Google Drive OAuth provider, appData JSON upload/download support, settings-page connect/sync/restore controls, and included album metadata in library backup. Verified backend/frontend typechecks, backend build, backend unit tests (42/42), album E2E sync/trash (2/2), settings UI Google Drive entry, and export payload includes albumAssets/albumFolders/albumReferences. OAuth start returns GOOGLE_DRIVE_OAUTH_NOT_CONFIGURED until Google client env vars are configured; image binaries are not yet uploaded to Drive.
+
+2026-05-25 google-drive-local-token: changed Google Drive from server OAuth binding to browser-local Google Identity Services token flow. Users click Connect Google Drive; access token is cached in localStorage and browser uploads/downloads Drive appData backup directly. Verified frontend/backend typechecks and settings UI copy.
+
+2026-05-25 cloud-sync-self-deploy: researched local-first sync patterns and adjusted Google Drive to self-deploy-friendly browser token flow. Added local OAuth Client ID fallback stored in localStorage, keeping normal users on one-click login when the build has NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID. Verified frontend/backend typechecks and settings UI shows local Client ID save plus connect controls.
+

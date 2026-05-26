@@ -44,7 +44,7 @@ const moduleGradients = {
 const CONTENT_MODULES = ["anime", "comic", "novel", "game", "goods"] as const;
 
 function pickCardImage(images: Array<string | undefined>) {
-  return images.find((image) => typeof image === "string" && image.length > 0) ?? "/hero.png";
+  return images.find((image) => typeof image === "string" && image.length > 0) ?? "/hero.jpg";
 }
 
 export default async function LibraryPage() {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DiscoverResultCard } from "@/components/discover/DiscoverResultCard";
 import { ModuleType } from "@/domain/entities/common";
+import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { DiscoverBangumiSort, DiscoverFilters } from "@/modules/discover/core/types";
 import {
   buildDiscoverPreviewHref,
@@ -109,6 +110,7 @@ export default async function DiscoverPreviewPage({
   }
 
   const item = vm.item;
+  const coverUrl = buildImageProxyUrl(item.coverUrl) ?? item.coverUrl;
   const infoRows = getInfoRows(item, activeModule);
   const favoriteMessage = favoriteResult?.message ?? null;
   const isFavorited = vm.favorite || favoriteMessage === "已加入收藏。" || favoriteMessage === "已在收藏中。";
@@ -133,7 +135,7 @@ export default async function DiscoverPreviewPage({
         <div className="grid gap-0 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
         <div className="bg-[#0e1728] p-5 sm:p-6">
           <div className="overflow-hidden rounded-[28px] bg-white/5 shadow-[0_24px_80px_rgba(0,0,0,0.35)]">
-          {item.coverUrl ? <img src={item.coverUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
+          {coverUrl ? <img src={coverUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
         </div>
         </div>
 

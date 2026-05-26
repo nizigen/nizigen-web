@@ -15,7 +15,9 @@ export async function fetchDiscoverItems(
       tag: filters?.tag,
       year: filters?.year,
       form: filters?.form,
-      sort: filters?.sort
+      sort: filters?.sort,
+      page: filters?.page,
+      pageSize: filters?.pageSize
     }
   });
 }

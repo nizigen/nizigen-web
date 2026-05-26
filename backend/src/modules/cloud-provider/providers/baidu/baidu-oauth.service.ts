@@ -1,9 +1,11 @@
 import { ConflictException, Injectable, InternalServerErrorException } from "@nestjs/common";
+import { createHash } from "node:crypto";
 import { ProviderAccountRepository } from "@/modules/cloud-provider/repositories/provider-account.repository";
 
 const BAIDU_DEVICE_CODE_URL = "https://openapi.baidu.com/oauth/2.0/device/code";
 const BAIDU_TOKEN_URL = "https://openapi.baidu.com/oauth/2.0/token";
 const BAIDU_API_BASE = "https://pan.baidu.com/rest/2.0/xpan";
+const BAIDU_PCS_BASE = "https://d.pcs.baidu.com/rest/2.0/pcs";
 
 /** Lazily-load credentials so dot-env has time to initialize */
 function baiduCreds() {
@@ -166,6 +168,64 @@ export class BaiduOAuthService {
     };
   }
 
+  async uploadJson(accessToken: string, path: string, content: string) {
+    const bytes = Buffer.from(content, "utf8");
+    const md5 = createHash("md5").update(bytes).digest("hex");
+    const blockList = JSON.stringify([md5]);
+    const commonForm = {
+      path,
+      size: String(bytes.byteLength),
+      isdir: "0",
+      block_list: blockList,
+      rtype: "3"
+    };
+
+    const precreate = await this.postBaiduForm(`${BAIDU_API_BASE}/file?method=precreate&access_token=${accessToken}`, {
+      ...commonForm,
+      autoinit: "1"
+    });
+    if (precreate.errno !== 0 || typeof precreate.uploadid !== "string") {
+      throw new InternalServerErrorException(`Baidu precreate failed: ${precreate.errno ?? "unknown"}`);
+    }
+
+    const form = new FormData();
+    form.set("file", new Blob([bytes], { type: "application/json" }), "library-backup.json");
+    const uploadUrl = `${BAIDU_PCS_BASE}/superfile2?method=upload&access_token=${accessToken}&type=tmpfile&path=${encodeURIComponent(path)}&uploadid=${encodeURIComponent(precreate.uploadid)}&partseq=0`;
+    const uploadRes = await fetch(uploadUrl, {
+      method: "POST",
+      headers: { "User-Agent": "pan.baidu.com" },
+      body: form
+    });
+    const upload = (await uploadRes.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!uploadRes.ok || !upload?.md5) {
+      throw new InternalServerErrorException("Baidu upload failed");
+    }
+
+    const created = await this.postBaiduForm(`${BAIDU_API_BASE}/file?method=create&access_token=${accessToken}`, {
+      ...commonForm,
+      uploadid: precreate.uploadid
+    });
+    if (created.errno !== 0) {
+      throw new InternalServerErrorException(`Baidu create failed: ${created.errno ?? "unknown"}`);
+    }
+
+    return {
+      path,
+      size: bytes.byteLength,
+      fsId: created.fs_id ?? null,
+      md5
+    };
+  }
+
+  async downloadJson(accessToken: string, path: string) {
+    const url = `${BAIDU_PCS_BASE}/file?method=download&access_token=${accessToken}&path=${encodeURIComponent(path)}`;
+    const res = await fetch(url, { headers: { "User-Agent": "pan.baidu.com" } });
+    if (!res.ok) {
+      throw new InternalServerErrorException("Baidu download failed");
+    }
+    return res.text();
+  }
+
   private async fetchUserInfo(accessToken: string): Promise<Record<string, unknown> | null> {
     try {
       const url = `${BAIDU_API_BASE}/nas?method=uinfo&access_token=${accessToken}`;
@@ -175,5 +235,17 @@ export class BaiduOAuthService {
     } catch {
       return null;
     }
+  }
+
+  private async postBaiduForm(url: string, fields: Record<string, string>) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "User-Agent": "pan.baidu.com"
+      },
+      body: new URLSearchParams(fields).toString()
+    });
+    return (await res.json().catch(() => ({}))) as Record<string, unknown>;
   }
 }

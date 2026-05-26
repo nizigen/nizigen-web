@@ -2,6 +2,63 @@ import { NextRequest, NextResponse } from "next/server";
 
 const DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
 const BANGUMI_REFERERS = ["https://bgm.tv/", "https://bangumi.tv/"];
+const DEFAULT_ALLOWED_HOSTS = [
+  "lain.bgm.tv",
+  "api.bgm.tv",
+  "img.anitabi.cn",
+  "s4.anilist.co",
+  "img.anilist.co",
+  "mangadex.org",
+  "uploads.mangadex.org",
+  "cdn1.comicknew.pictures",
+  "comick.art",
+  "static-tw.baozimh.com",
+  "as-rsa1-usla.baozicdn.com",
+  "ascn-a3.bzcdn.net",
+  "asgb-a3.bzcdn.net",
+  "s1.baozicdn.com",
+  "www.yamibo.com",
+  "api.creative-comic.tw",
+  "storage.googleapis.com",
+  "mobileapp.comic-walker.com",
+  "www.copy20.com",
+  "api.copy-manga.com",
+  "api.copy2000.online",
+  "komiic.com",
+  "h-comic.link",
+  "hitomi.la",
+  "a.hitomi.la",
+  "atn.hitomi.la",
+  "cdn-msp.jmapinodeudzn.net",
+  "www.ikmmh.com",
+  "www.manhuagui.com",
+  "cf.mhgui.com",
+  "us.hamreus.com",
+  "www.manhuaren.com",
+  "www.mhtmh.org",
+  "tu.mhttu.cc",
+  "gmh1234.wszwhg.net",
+  "www.mxshm.top",
+  "www.jjmhw1.top",
+  "www.jjmh.top",
+  "www.jjmh.cc",
+  "www.wzd1.cc",
+  "www.wzdhm1.cc",
+  "www.ikanwzd.cc",
+  "nhentai.net",
+  "i3.nhentai.net",
+  "t3.nhentai.net",
+  "picaapi.picacomic.com",
+  "shonenjumpplus.com",
+  "www.ykmh.net",
+  "m.ykmh.net",
+  "v4api.zaimanhua.com",
+  "i.zaimanhua.com",
+  "images.unsplash.com",
+  "placehold.co",
+  "i1.wp.com",
+  "i2.wp.com"
+];
 
 function safeUrl(input: string | null): URL | null {
   if (!input) {
@@ -43,7 +100,7 @@ function isAllowedHost(hostname: string): boolean {
   const configured = process.env.NEXT_PUBLIC_IMAGE_PROXY_HOSTS?.trim();
   const hosts = configured
     ? configured.split(",").map((entry) => entry.trim()).filter(Boolean)
-    : ["lain.bgm.tv", "api.bgm.tv", "img.anitabi.cn", "s4.anilist.co", "img.anilist.co", "images.unsplash.com", "placehold.co", "i1.wp.com", "i2.wp.com"];
+    : DEFAULT_ALLOWED_HOSTS;
   return hosts.includes(hostname);
 }
 
@@ -77,15 +134,49 @@ async function fetchImage(target: URL, referer: string | null) {
   });
 }
 
+function getReferers(target: URL, origin: string): Array<string | null> {
+  if (target.hostname.endsWith("bgm.tv")) {
+    return [...BANGUMI_REFERERS, `${origin}/`, null];
+  }
+
+  const sourceReferers: Record<string, string> = {
+    "cdn1.comicknew.pictures": "https://comick.art/",
+    "static-tw.baozimh.com": "https://tw.baozimh.com/",
+    "as-rsa1-usla.baozicdn.com": "https://tw.baozimh.com/",
+    "ascn-a3.bzcdn.net": "https://cn.baozimh.com/",
+    "asgb-a3.bzcdn.net": "https://www.baozimh.com/",
+    "s1.baozicdn.com": "https://www.baozimh.com/",
+    "www.yamibo.com": "https://www.yamibo.com/",
+    "mobileapp.comic-walker.com": "https://comic-walker.com/",
+    "api.copy-manga.com": "https://www.copy20.com/",
+    "api.copy2000.online": "https://www.copy20.com/",
+    "komiic.com": "https://komiic.com/",
+    "h-comic.link": "https://h-comic.com/",
+    "a.hitomi.la": "https://hitomi.la/",
+    "atn.hitomi.la": "https://hitomi.la/",
+    "www.manhuagui.com": "https://www.manhuagui.com/",
+    "cf.mhgui.com": "https://www.manhuagui.com/",
+    "us.hamreus.com": "https://www.manhuagui.com/",
+    "www.manhuaren.com": "https://www.manhuaren.com/",
+    "tu.mhttu.cc": "https://www.mhtmh.org/",
+    "i3.nhentai.net": "https://nhentai.net/",
+    "t3.nhentai.net": "https://nhentai.net/",
+    "picaapi.picacomic.com": "https://manhuabika.com/",
+    "shonenjumpplus.com": "https://shonenjumpplus.com/",
+    "www.ykmh.net": "https://www.ykmh.net/",
+    "m.ykmh.net": "https://m.ykmh.net/"
+  };
+  const referer = sourceReferers[target.hostname];
+  return referer ? [referer, `${origin}/`, null] : [`${origin}/`, null];
+}
+
 export async function GET(request: NextRequest) {
   const target = safeUrl(request.nextUrl.searchParams.get("url"));
   if (!target || !isAllowedHost(target.hostname)) {
     return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   }
 
-  const referers = target.hostname.endsWith("bgm.tv")
-    ? [...BANGUMI_REFERERS, `${request.nextUrl.origin}/`, null]
-    : [`${request.nextUrl.origin}/`, null];
+  const referers = getReferers(target, request.nextUrl.origin);
   const bangumiFallback = getBangumiSubjectImageFallback(target);
   const candidates = [
     target,

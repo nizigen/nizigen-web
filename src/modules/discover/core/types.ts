@@ -32,7 +32,9 @@ export type DiscoverFilters = {
   tag?: string;
   year?: string;
   form?: string;
-  sort?: DiscoverBangumiSort;
+  sort?: string;
+  page?: number;
+  pageSize?: number;
 };
 
 export type DiscoverQuery = {

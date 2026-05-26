@@ -1,6 +1,9 @@
 import { ModuleType } from "@/domain/entities/common";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
 import { fetchHealthMetrics, fetchHealthStatus, fetchSettingsPayload, patchSettingsSection, type HealthMetricsApi, type HealthStatusApi } from "@/modules/settings/api/settings-api";
+import { ANIME_DISCOVER_SOURCE_IDS, ANIME_SOURCE_CATALOG } from "@/modules/discover/core/anime-source-catalog";
+import { COMIC_DISCOVER_SOURCE_IDS, COMIC_SOURCE_CATALOG } from "@/modules/discover/core/comic-source-catalog";
+import { NOVEL_DISCOVER_SOURCE_IDS, NOVEL_SOURCE_CATALOG } from "@/modules/discover/core/novel-source-catalog";
 import { getLocalStoreSnapshot, getLocalValue, removeLocalValue, setLocalValue } from "@/storage/local/local-store";
 
 export type SettingsCategory =
@@ -21,9 +24,9 @@ export const SETTINGS_CLOUD_STORAGE_KEY = "settings.cloud.storage";
 const SETTINGS_BACKUP_SCHEMA_VERSION: BackupSchemaVersion = 1;
 
 const DEFAULT_DISCOVER_SOURCES: Record<DiscoverModule, string[]> = {
-  anime: ["bangumi", "anilist"],
-  comic: ["bangumi", "anilist"],
-  novel: ["bangumi", "vndb"],
+  anime: ANIME_DISCOVER_SOURCE_IDS,
+  comic: COMIC_DISCOVER_SOURCE_IDS,
+  novel: NOVEL_DISCOVER_SOURCE_IDS,
   game: ["steam", "igdb"],
   goods: ["bangumi", "image_search"]
 };
@@ -31,9 +34,33 @@ const DEFAULT_DISCOVER_SOURCES: Record<DiscoverModule, string[]> = {
 type ModuleSourceConfig = {
   priority: string[];
   enabled: Record<string, boolean>;
+  sourceConfigs?: Record<string, DiscoverSourceConfig>;
+  accounts?: Record<string, DiscoverSourceAccount>;
 };
 
 export type DiscoverSourceSettings = Record<DiscoverModule, ModuleSourceConfig>;
+
+export type DiscoverSourceConfig = {
+  baseUrl?: string;
+  mirrorUrl?: string;
+  userAgent?: string;
+  enableNsfw?: boolean;
+  importedFrom?: "venera" | "manual";
+  uploadedAt?: string;
+  rawConfig?: Record<string, unknown>;
+};
+
+export type DiscoverSourceAccount = {
+  loginMode: "none" | "account-password" | "webview" | "cookies";
+  username?: string;
+  baseUrl?: string;
+  secretLabel?: string;
+  secretSet: boolean;
+  status?: "logged-in" | "logged-out";
+  displayName?: string;
+  lastVerifiedAt?: string;
+  updatedAt?: string;
+};
 
 export type CloudStorageConfig = {
   normalProviders: CloudNormalProvider[];
@@ -85,10 +112,107 @@ export type SettingsPageVm = {
 };
 
 function buildDefaultDiscoverSourceSettings(): DiscoverSourceSettings {
+  const animeEnabled = Object.fromEntries(ANIME_SOURCE_CATALOG.map((source) => [source.source, true]));
+  const comicEnabled = Object.fromEntries(COMIC_SOURCE_CATALOG.map((source) => [source.source, true]));
+  const novelEnabled = Object.fromEntries(NOVEL_SOURCE_CATALOG.map((source) => [source.source, true]));
   return {
-    anime: { priority: [...DEFAULT_DISCOVER_SOURCES.anime], enabled: { bangumi: true, anilist: true } },
-    comic: { priority: [...DEFAULT_DISCOVER_SOURCES.comic], enabled: { bangumi: true, anilist: true } },
-    novel: { priority: [...DEFAULT_DISCOVER_SOURCES.novel], enabled: { bangumi: true, vndb: true } },
+    anime: {
+      priority: [...DEFAULT_DISCOVER_SOURCES.anime],
+      enabled: animeEnabled,
+      sourceConfigs: Object.fromEntries(
+        ANIME_SOURCE_CATALOG.filter((source) => source.upstream !== "native").map((source) => [
+          source.source,
+          {
+            importedFrom: "manual",
+            rawConfig: {
+              upstream: source.upstream,
+              key: source.upstreamKey,
+              homepage: source.homepage,
+              capability: source.capability,
+              requiresLogin: source.requiresLogin ?? false,
+              settings: source.settingsKeys ?? [],
+              features: source.features ?? {}
+            }
+          }
+        ])
+      ),
+      accounts: Object.fromEntries(
+        ANIME_SOURCE_CATALOG.map((source) => [
+          source.source,
+          {
+            loginMode: "none",
+            secretSet: false
+          }
+        ])
+      )
+    },
+    comic: {
+      priority: [...DEFAULT_DISCOVER_SOURCES.comic],
+      enabled: comicEnabled,
+      sourceConfigs: Object.fromEntries(
+        COMIC_SOURCE_CATALOG.filter((source) => source.veneraKey).map((source) => [
+          source.source,
+          {
+            importedFrom: "venera",
+            rawConfig: {
+              key: source.veneraKey,
+              version: source.veneraVersion,
+              requiresLogin: source.requiresLogin ?? false,
+              supportsFilters: source.supportsFilters ?? false,
+              account: {
+                login: source.accountModes?.includes("account-password") ?? false,
+                loginWithWebview: source.accountModes?.includes("webview") ?? false,
+                loginWithCookies: {
+                  fields: source.accountModes?.includes("cookies") ? (source.cookieFields ?? ["cookie"]) : [],
+                  validate: false
+                }
+              },
+              settings: source.settingsKeys ?? [],
+              features: source.features ?? {}
+            }
+          }
+        ])
+      ),
+      accounts: Object.fromEntries(
+        COMIC_SOURCE_CATALOG.map((source) => [
+          source.source,
+          {
+            loginMode: "none",
+            secretSet: false
+          }
+        ])
+      )
+    },
+    novel: {
+      priority: [...DEFAULT_DISCOVER_SOURCES.novel],
+      enabled: novelEnabled,
+      sourceConfigs: Object.fromEntries(
+        NOVEL_SOURCE_CATALOG.filter((source) => source.upstream !== "native").map((source) => [
+          source.source,
+          {
+            importedFrom: "manual",
+            rawConfig: {
+              upstream: source.upstream,
+              key: source.upstreamKey,
+              homepage: source.homepage,
+              capability: source.capability,
+              requiresLogin: source.requiresLogin ?? false,
+              settings: source.settingsKeys ?? [],
+              features: source.features ?? {}
+            }
+          }
+        ])
+      ),
+      accounts: Object.fromEntries(
+        NOVEL_SOURCE_CATALOG.map((source) => [
+          source.source,
+          {
+            loginMode: "none",
+            secretSet: false
+          }
+        ])
+      )
+    },
     game: { priority: [...DEFAULT_DISCOVER_SOURCES.game], enabled: { steam: true, igdb: true } },
     goods: { priority: [...DEFAULT_DISCOVER_SOURCES.goods], enabled: { bangumi: true, image_search: true } }
   };
@@ -329,7 +453,21 @@ function normalizeRemoteDiscoverSources(raw: unknown): DiscoverSourceSettings | 
       priority: normalizedPriority,
       enabled: Object.fromEntries(
         normalizedPriority.map((entry) => [entry, enabledRaw[entry] === undefined ? true : Boolean(enabledRaw[entry])])
-      )
+      ),
+      sourceConfigs:
+        source.sourceConfigs && typeof source.sourceConfigs === "object"
+          ? {
+              ...(defaults[module].sourceConfigs ?? {}),
+              ...(source.sourceConfigs as Record<string, DiscoverSourceConfig>)
+            }
+          : defaults[module].sourceConfigs,
+      accounts:
+        source.accounts && typeof source.accounts === "object"
+          ? {
+              ...(defaults[module].accounts ?? {}),
+              ...(source.accounts as Record<string, DiscoverSourceAccount>)
+            }
+          : defaults[module].accounts
     };
   }
 

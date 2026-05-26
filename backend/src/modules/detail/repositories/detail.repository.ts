@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { ModuleType } from "@prisma/client";
+import { ModuleType, Prisma } from "@prisma/client";
 import { PrismaService } from "@/infra/prisma/prisma.service";
 
 @Injectable()
@@ -133,6 +133,48 @@ export class DetailRepository {
         module: item.module,
         contentText: input.contentText,
         anchorJson: nextAnchor as never
+      }
+    });
+  }
+
+  async patchItemStatus(ownerUserId: string, itemId: string, status: string) {
+    return this.prisma.contentItem.updateMany({
+      where: {
+        id: itemId,
+        ownerUserId,
+        deletedAt: null
+      },
+      data: {
+        status,
+        updatedByUserId: ownerUserId
+      }
+    });
+  }
+
+  async patchItemMetadata(ownerUserId: string, itemId: string, metadataPatch: Record<string, unknown>) {
+    const item = await this.prisma.contentItem.findFirst({
+      where: {
+        id: itemId,
+        ownerUserId,
+        deletedAt: null
+      },
+      select: {
+        metadata: true
+      }
+    });
+    const current = item?.metadata && typeof item.metadata === "object" ? (item.metadata as Record<string, unknown>) : {};
+    return this.prisma.contentItem.updateMany({
+      where: {
+        id: itemId,
+        ownerUserId,
+        deletedAt: null
+      },
+      data: {
+        metadata: {
+          ...current,
+          ...metadataPatch
+        } as Prisma.InputJsonValue,
+        updatedByUserId: ownerUserId
       }
     });
   }

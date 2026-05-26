@@ -45,7 +45,9 @@ export class DiscoverController {
         tag: query.tag,
         year: query.year,
         form: query.form,
-        sort: query.sort
+        sort: query.sort,
+        page: query.page,
+        pageSize: query.pageSize
       })
     };
   }

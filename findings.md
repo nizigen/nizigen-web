@@ -82,6 +82,13 @@
 
 # Findings
 
+## Discover Bangumi 排序修正（2026-05-24）
+
+1. Bangumi `/v0/search/subjects` 官方支持 `match / heat / rank / score` 排序；看到 `heat/score` 返回空时，应先检查当前 adapter 走的是不是正确接口，而不是直接把 UI 标成暂未开放。
+2. 本项目原先无关键词时走 `/v0/subjects` 浏览接口，`heat/score` 在这条路径上会返回空；正确做法是 `rank` 保持浏览接口，`heat/score` 改走 search 接口。
+3. 年份筛选在 search 接口里应使用 `filter.air_date: [">=YYYY-01-01", "<YYYY+1-01-01"]`，不要继续把 browse API 的 `year` 参数原样套过去。
+4. Discover 页面出现三张灰色大图，通常是 mock/stub 或 `placehold.co` 泄漏到真实结果页；修正方向应是诚实空态或真实 loading，而不是继续渲染假结果。
+
 ## Detail / Circle 三点菜单交互（2026-05-19）关键发现
 
 1. 三点菜单的职责应该只是“选择动作”，不应该再承担第二层编辑容器；一旦点了“编辑”还要进弹窗，用户会觉得多绕一步。
@@ -427,3 +434,39 @@
    - 只需要清楚地给出五个模块入口
 3. 右侧视觉图在这个页面里属于“可替换素材位”，不是“必须使用当前收藏封面拼出来的真实内容位”；当用户后续补图时，保留稳定的右侧画面容器比现在过度绑定真实收藏图更合适。
 4. 同一轮需求如果用户明确说“风格契合其他页面”，优先级应高于最初参考图的视觉语言；参考图只保留布局启发，不保留颜色系统和品牌语气。
+## Dashboard 首页与 Hero 生成边界（2026-05-24）
+
+1. `/dashboard` 的主视觉不能再做白色/浅色参考图复刻；项目当前主壳是冷色深底，Hero 资产也必须生成同色背景，否则人物会像贴在一张外来海报里。
+2. 用户更在意“人物像自然趴在页面上”的融合感，因此生成提示词需要明确：同色深蓝黑背景、清晰人物、手/袖口靠近下边缘、柔和投影和边缘光、不要文字和 Logo。
+3. 首页不适合堆解释文案；已有侧边栏和模块入口时，Dashboard 应优先展示状态、时长、继续观看与模块入口，操作尽量图标化。
+4. 观看时长当前只能基于现有 progress 最新记录估算，动画可按集数乘单集时长，后续若需要精确统计，应引入独立 watch session / event log，而不是继续从 content item 推断。
+## Dashboard 首页调研与指标取舍（2026-05-24）
+
+1. 项目 spec 对 `/dashboard` 的要求是 daily home：Hero、Stats、Collection snapshots、Recently watched anime、Today timeline；不应回到营销落地页或后台仪表盘。
+2. AniList / MyAnimeList / Anime-Planet / Trakt 这类追踪产品首页共同强调：继续观看/收藏状态/近期动态/推荐或日历/统计。对 Nizigen 来说，“继续”和“今日”比新增装饰模块更重要。
+3. 用户提出的“二次元浓度”和“最近关注度”比周集数更适合作为首页 stats：总观看时长表达累计投入，本月观看时长表达当前热度。
+4. Hero 图如果本身包含品牌字，前端就不应再叠加标题或边框；保留图片完整性和页面留白会比额外装饰更稳定。
+
+## 2026-05-24 - Venera ����Դ���������ܵ���
+
+1. venera �ĺ�������Դģ�Ͳ���Ӳ�������� adapter������ JS ���Դ������ӱ��� comic_source Ŀ¼���� .js���ٷ�Դ�嵥�� venera-configs/index.json��Դ�ű��ṩ search/category/explore/detail/chapter/settings ��������
+2. ����ԭ������ venera Դ�ű���venera �� venera-configs �� GPL-3.0 ��̬������Ŀֻ�ܽ���ܹ��͹��� API ���������ܰ� GPL JS ʵ��ֱ�Ӱ����ǰ����⡣
+3. venera չʾ��Դ�����������ؼ�����һ����չʾ���޽������������ģ�ͣ��ۺ�����ÿ��Դֻ����һҳ����Ԥ�������뵥Դ���ٷ�ҳ/�������ء��б��� SliverChildBuilderDelegate ���蹹�������һ�� item ����ʱ������һҳ��
+4. ����ԭ������ discover ��ƿ���Ǻ�˹̶� page=1/pageSize=20��ǰ��û�� page/pageSize ��ѯ����һҳ��ڣ�����ֻ��ѡ��һ�� activeSource������� Bangumi/AniList/����Դ�ϲ���
+5. ��С��ά������Ӧ��ѡ���� API Դ��MangaDex��ComicWalker��Shonen Jump+������ venera Դ�ﲻ����Ҫ��¼��Cookie��Cloudflare��NSFW ��վ�����򣬲��ʺ�Ĭ�Ͻ���ɿ����ȶ��Ĳ�Ʒ������
+6. ���ֲ��� venera �������ֲ�˼�룺���� comic/all �ۺ�Դ������ Bangumi��AniList��MangaDex��ComicWalker��Shonen Jump+ ��ҳС�����������Դҳ������ҳ������һ���԰�����Զ�˽����ͼƬ���̽�ҳ�档
+
+## 2026-05-24 - Venera Comick 源接入调研
+
+- Venera 的 `comick.js` 搜索入口使用 `https://comick.art/search?q={keyword}&page={page}` 解析页面内 `sv-data`；实测 `https://comick.art/api/search?q=one&page=1` 可直接返回同一类 JSON 数据，更适合本项目后端 adapter。
+- Comick 搜索不需要用户登录或移动端 token，比 ComicWalker / Shonen Jump+ 当前授权端点更稳定，适合作为 MangaDex 之后的第二个新增真实漫画元数据源。
+- 本项目仅实现 Comick 元数据搜索，不复制 GPL 源脚本，不接入章节阅读与图片加载逻辑。
+
+## 2026-05-25 - Venera-style 源配置边界
+
+1. Venera 的源配置可以借鉴为 `源目录 + 源配置 + 源账号` 三层，但不能复制 GPL 源脚本；本项目只保存配置与账号状态，具体 adapter 仍需逐源用公开 API 或自有实现接线。
+2. Discover 页应展示全部用户可管理的漫画源，但只有真实 adapter 的源能返回结果；待接入源必须诚实显示“已配置待接入”，不能回退 mock/stub 假装可搜。
+3. 聚合搜索不应该只支持第一页；`all` 源的下一页应继续向每个真实源请求同一 page，再合并去重，这样保持每次只加载几十条，也保留继续探索能力。
+4. 源账号配置不能在前端回显 Cookie/Token/密码明文；页面只显示是否已保存和登录方式，后续 adapter 读取时再走后端安全路径。
+
+2026-05-25 cloud-sync-research: Local-first apps commonly avoid mandatory central servers. Joplin/Zotero-style sync uses provider adapters such as WebDAV/Dropbox/OneDrive with user authorization or endpoint credentials; Obsidian Sync is a paid hosted option; browser-only Google Drive should use Google Identity Services token flow and Drive appDataFolder for app-private backups. For Nizigen self-deploy, simplest path is built-in NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID when distributing a build, plus local fallback where self-host users paste a public OAuth Client ID once. No client secret or backend server is required for this browser token flow.

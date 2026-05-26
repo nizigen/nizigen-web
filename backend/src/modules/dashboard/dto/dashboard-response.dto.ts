@@ -3,6 +3,7 @@ export class DashboardResponseDto {
   stats!: {
     weeklyWatchDuration: number;
     monthlyWatchDuration: number;
+    totalWatchDuration: number;
     weeklyEpisodes: number;
     monthlyEpisodes: number;
   };

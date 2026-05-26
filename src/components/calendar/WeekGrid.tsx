@@ -37,7 +37,7 @@ export function WeekGrid({ days, todayDate, renderKebab }: Props) {
 
   return (
     <section className="space-y-5" data-testid="week-day-tabs">
-      <div className="scrollbar-none flex gap-2 overflow-x-auto border-b border-white/10 pb-3" role="tablist" aria-label="选择追更日期">
+      <div className="scrollbar-none flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="选择追更日期">
         {days.map((day) => {
           const isToday = day.date === todayDate;
           const isSelected = day.date === selectedDay?.date;
@@ -54,7 +54,7 @@ export function WeekGrid({ days, todayDate, renderKebab }: Props) {
               onClick={() => setSelectedDate(day.date)}
               className={`focus-ring min-w-[92px] rounded-[18px] px-3 py-3 text-left transition md:min-w-0 md:flex-1 ${
                 isSelected
-                  ? "bg-cyan-200 text-slate-950 shadow-[0_18px_40px_rgba(34,211,238,0.16)]"
+                  ? "bg-cyan-200 text-slate-950 shadow-[0_16px_34px_rgba(34,211,238,0.13)]"
                   : "bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]"
               }`}
             >
@@ -76,20 +76,19 @@ export function WeekGrid({ days, todayDate, renderKebab }: Props) {
           role="tabpanel"
           aria-labelledby={`day-tab-${selectedDay.dayOfWeek}`}
           data-testid="selected-day-panel"
-          className="rounded-[24px] border border-white/10 bg-[#070d18]/88"
+          className="bg-[#070d18]/55"
         >
-          <div className="border-b border-white/10 px-4 py-4 md:px-6">
+          <div className="px-1 py-2 md:px-0">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-[0.24em] text-cyan-200/65">
                   周{DOW_LABEL[selectedDay.dayOfWeek]} · {selectedDay.date.slice(5).replace("-", "/")}
                 </p>
-                <h2 className="mt-2 text-2xl font-semibold text-white">当天排期</h2>
               </div>
               <p className="text-sm text-slate-400">{selectedItems.length} 部更新</p>
             </div>
           </div>
-          <div className="space-y-3 p-4 md:p-6">
+          <div className="space-y-3 py-3">
             {selectedItems.length === 0 ? (
               <EmptyDayRow />
             ) : (

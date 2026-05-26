@@ -9,7 +9,27 @@ export class DashboardRepository {
     return this.prisma.contentItem.findMany({
       where: { ownerUserId, deletedAt: null },
       orderBy: { updatedAt: "desc" },
-      take: 20
+      take: 20,
+      include: {
+        progressRecords: {
+          where: { ownerUserId, deletedAt: null },
+          orderBy: { updatedAt: "desc" },
+          take: 1
+        }
+      }
+    });
+  }
+
+  async getItemsForDuration(ownerUserId: string) {
+    return this.prisma.contentItem.findMany({
+      where: { ownerUserId, deletedAt: null },
+      include: {
+        progressRecords: {
+          where: { ownerUserId, deletedAt: null },
+          orderBy: { updatedAt: "desc" },
+          take: 1
+        }
+      }
     });
   }
 

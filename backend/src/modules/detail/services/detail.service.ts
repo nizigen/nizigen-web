@@ -13,6 +13,10 @@ import {
 import { buildAnimeDetailLayers } from "@/modules/detail/services/anime-detail-view-model";
 import { deriveAnimeCollectionState } from "@/modules/detail/services/anime-collection-state";
 import { readCalendarScheduleMeta } from "@/modules/discover/services/calendar-schedule-meta";
+import { MangaDexAdapter } from "@/modules/discover/adapters/mangadex-adapter";
+import { createVeneraComicSearchAdapters } from "@/modules/discover/adapters/venera-comic-search-adapter";
+import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
+import { SourceChapter } from "@/modules/discover/adapters/discover-adapter.types";
 import {
   CreateDetailMomentDto,
   PatchDetailFavoriteDto,
@@ -21,9 +25,83 @@ import {
   PatchDetailRatingDto
 } from "@/modules/detail/dto/detail-write.dto";
 
+function readComicChapterCache(metadata: unknown): { total: number; items: DetailEpisodeRow[] } | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return null;
+  }
+  const chapters = (metadata as { chapters?: unknown }).chapters;
+  if (!chapters || typeof chapters !== "object" || Array.isArray(chapters)) {
+    return null;
+  }
+  const rows = (chapters as { items?: unknown }).items;
+  if (!Array.isArray(rows)) {
+    return null;
+  }
+  const items = rows
+    .map((raw, index) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        return null;
+      }
+      const row = raw as Record<string, unknown>;
+      const sort = typeof row.sort === "number" ? row.sort : index + 1;
+      const id = typeof row.id === "string" ? stableNumericId(row.id) : index + 1;
+      return {
+        id,
+        type: 0,
+        sort,
+        title: typeof row.title === "string" ? row.title : `Chapter ${sort}`,
+        airdate: typeof row.updatedAt === "string" ? row.updatedAt.slice(0, 10) : null
+      };
+    })
+    .filter((item): item is DetailEpisodeRow => Boolean(item));
+  const total = typeof (chapters as { total?: unknown }).total === "number" ? (chapters as { total: number }).total : items.length;
+  return { total, items };
+}
+
+function normalizeSourceChapters(chapters: SourceChapter[]): SourceChapter[] {
+  const sorted = chapters
+    .map((chapter, index) => ({
+      ...chapter,
+      sort: Number.isFinite(chapter.sort) ? chapter.sort : index + 1,
+      title: chapter.title?.trim() || `Chapter ${index + 1}`
+    }))
+    .sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title, "zh-CN"));
+  const seen = new Set<string>();
+  const unique: SourceChapter[] = [];
+  for (const chapter of sorted) {
+    const key = Number.isFinite(chapter.sort) ? `sort:${chapter.sort}` : `id:${chapter.id}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    unique.push(chapter);
+  }
+  return unique;
+}
+
+function stableNumericId(value: string): number {
+  let hash = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (hash * 31 + value.charCodeAt(index)) >>> 0;
+  }
+  return hash || 1;
+}
+
 @Injectable()
 export class DetailService {
-  constructor(private readonly repo: DetailRepository) {}
+  private readonly chapterAdapters: Record<string, { listChapters(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<SourceChapter[]> }>;
+
+  constructor(
+    private readonly repo: DetailRepository,
+    discoverRepo: DiscoverRepository,
+    mangadex: MangaDexAdapter
+  ) {
+    const veneraAdapters = createVeneraComicSearchAdapters(discoverRepo);
+    this.chapterAdapters = {
+      [mangadex.source]: mangadex,
+      ...Object.fromEntries(veneraAdapters.filter((adapter) => adapter.source === "copy-manga").map((adapter) => [adapter.source, adapter]))
+    };
+  }
 
   async getDetail(ownerUserId: string, module: ModuleType, id: string) {
     const [item, progress, rating, moments] = await Promise.all([
@@ -69,6 +147,13 @@ export class DetailService {
         } catch {
           // Swallow: enrichment is opportunistic, not blocking.
         }
+      }
+    }
+    if (item.module === "comic") {
+      const cachedChapters = readComicChapterCache(item.metadata);
+      if (cachedChapters) {
+        episodes = cachedChapters.items;
+        totalEpisodes = cachedChapters.total;
       }
     }
     const progressCurrent = progress?.current ?? 0;
@@ -133,6 +218,9 @@ export class DetailService {
     const current = await this.repo.getProgress(ownerUserId, id);
     if (!current) {
       const created = await this.repo.createProgress(ownerUserId, id, dto);
+      if (module === "comic" && dto.current > 0 && item.status === "planned") {
+        await this.repo.patchItemStatus(ownerUserId, id, "in_progress");
+      }
       return { id: created.id, updatedAt: created.updatedAt.toISOString() };
     }
 
@@ -143,8 +231,43 @@ export class DetailService {
     if (!result.count) {
       throw new ConflictException("OPTIMISTIC_LOCK_CONFLICT");
     }
+    if (module === "comic" && dto.current > 0 && item.status === "planned") {
+      await this.repo.patchItemStatus(ownerUserId, id, "in_progress");
+    }
     const next = await this.repo.getProgress(ownerUserId, id);
     return { id: next?.id, updatedAt: next?.updatedAt.toISOString() };
+  }
+
+  async syncChapters(ownerUserId: string, module: ModuleType, id: string) {
+    const item = await this.repo.getItem(ownerUserId, module, id);
+    if (!item) {
+      throw new NotFoundException("NOT_FOUND");
+    }
+    if (module !== "comic" || !item.source || !item.sourceItemId) {
+      throw new NotFoundException("CHAPTER_SOURCE_NOT_FOUND");
+    }
+    const adapter = this.chapterAdapters[item.source];
+    if (!adapter) {
+      throw new NotFoundException("CHAPTER_SYNC_NOT_SUPPORTED");
+    }
+    const chapters = await adapter.listChapters({
+      ownerUserId,
+      module,
+      sourceItemId: item.sourceItemId
+    });
+    const normalized = normalizeSourceChapters(chapters);
+    await this.repo.patchItemMetadata(ownerUserId, id, {
+      chapters: {
+        source: item.source,
+        syncedAt: new Date().toISOString(),
+        total: normalized.length,
+        items: normalized
+      }
+    });
+    return {
+      total: normalized.length,
+      syncedAt: new Date().toISOString()
+    };
   }
 
   async patchRating(ownerUserId: string, module: ModuleType, id: string, dto: PatchDetailRatingDto) {

@@ -83,6 +83,33 @@ function normalizeBangumiSort(input?: string): "rank" | "heat" | "score" {
   return "rank";
 }
 
+function buildBangumiSearchFilter(
+  input: DiscoverAdapterQuery,
+  type: number,
+  platformAllowList: string[] | null
+): Record<string, unknown> {
+  const filter: Record<string, unknown> = {
+    type: [type],
+    nsfw: true,
+    ...(platformAllowList ? { platform: platformAllowList } : {})
+  };
+  const tag = input.tag?.trim();
+  const year = input.year?.trim();
+  const form = input.form?.trim();
+
+  if (tag) {
+    filter.tag = [tag];
+  }
+  if (/^\d{4}$/.test(year ?? "")) {
+    filter.air_date = [`>=${year}-01-01`, `<${Number(year) + 1}-01-01`];
+  }
+  if (form) {
+    filter.platform = [form];
+  }
+
+  return filter;
+}
+
 function toDiscoverHit(module: ModuleType, subject: NonNullable<BangumiSearchResponse["data"]>[number]): DiscoverHit {
   const title = subject.name_cn?.trim() || subject.name?.trim() || `Bangumi-${subject.id}`;
   return {
@@ -155,7 +182,7 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
     const timeout = setTimeout(() => controller.abort(), getBangumiTimeoutMs());
 
     try {
-      const useSearchApi = Boolean(keyword || tag);
+      const useSearchApi = Boolean(keyword || tag || sort !== "rank");
       if (!useSearchApi) {
         const params = new URLSearchParams({
           type: String(type),
@@ -197,24 +224,12 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
       }
 
       const requestBody: Record<string, unknown> = {
+        keyword: keyword || "",
         sort,
-        filter: {
-          type: [type],
-          nsfw: true,
-          ...(platformAllowList ? { platform: platformAllowList } : {})
-        },
+        filter: buildBangumiSearchFilter(input, type, platformAllowList),
         offset,
         limit: pageSize
       };
-      if (keyword) {
-        requestBody.keyword = keyword;
-      }
-      if (tag) {
-        requestBody.filter = {
-          ...(requestBody.filter as Record<string, unknown>),
-          tag: [tag]
-        };
-      }
 
       const response = await fetch(`${getBangumiBaseUrl()}/v0/search/subjects`, {
         method: "POST",

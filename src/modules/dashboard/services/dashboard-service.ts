@@ -18,6 +18,7 @@ export type DashboardVm = {
   stats: {
     weeklyWatchDuration: number;
     monthlyWatchDuration: number;
+    totalWatchDuration: number;
     weeklyEpisodes: number;
     monthlyEpisodes: number;
   };
@@ -25,6 +26,14 @@ export type DashboardVm = {
   recentAnime: Array<{ id: string; title: string; progress: string; coverUrl?: string }>;
   todayTimeline: Array<{ time: string; title: string; episode: string }>;
 };
+
+export const dashboardModules: Array<{ key: ModuleType; label: string; shortLabel: string }> = [
+  { key: "anime", label: "动画", shortLabel: "番" },
+  { key: "comic", label: "漫画", shortLabel: "漫" },
+  { key: "novel", label: "小说", shortLabel: "文" },
+  { key: "game", label: "游戏", shortLabel: "游" },
+  { key: "goods", label: "周边", shortLabel: "物" }
+];
 
 const heroFallbackPool = [
   {
@@ -93,6 +102,7 @@ function getDashboardVmFromMock(ownerUserId: string): DashboardVm {
     stats: {
       weeklyWatchDuration: 340,
       monthlyWatchDuration: 1260,
+      totalWatchDuration: 4820,
       weeklyEpisodes: 12,
       monthlyEpisodes: 43
     },
@@ -115,6 +125,10 @@ export async function getDashboardVm(ownerUserId: string): Promise<DashboardVm> 
     const [remote, mine] = await Promise.all([fetchDashboardVm(), fetchMineProfile().catch(() => null)]);
     return {
       ...remote,
+      stats: {
+        ...remote.stats,
+        totalWatchDuration: remote.stats.totalWatchDuration ?? remote.stats.monthlyWatchDuration ?? 0
+      },
       hero: ensureHeroItems((remote.hero ?? []).map((item) => ({
         ...item,
         coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl

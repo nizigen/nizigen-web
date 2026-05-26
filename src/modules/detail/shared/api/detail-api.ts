@@ -122,8 +122,10 @@ export type DetailApiVm = {
   moments: Array<{ id: string; text?: string | null; anchor?: unknown; attachments?: DetailApiMomentAttachment[] }>;
 };
 
-export async function fetchDetailVm(module: ModuleType, id: string): Promise<DetailApiVm> {
-  return apiRequest<DetailApiVm>(`/api/v1/detail/${module}/${id}`);
+export async function fetchDetailVm(module: ModuleType, id: string, nonce?: string): Promise<DetailApiVm> {
+  return apiRequest<DetailApiVm>(`/api/v1/detail/${module}/${id}`, {
+    query: nonce ? { _r: nonce } : undefined
+  });
 }
 
 export type PatchDetailProgressPayload = {
@@ -153,6 +155,12 @@ export async function patchDetailProgress(module: ModuleType, id: string, payloa
   return apiRequest<{ id?: string; updatedAt?: string }>(`/api/v1/detail/${module}/${id}/progress`, {
     method: "PATCH",
     body: payload
+  });
+}
+
+export async function syncDetailChapters(module: ModuleType, id: string): Promise<{ total: number; syncedAt: string }> {
+  return apiRequest<{ total: number; syncedAt: string }>(`/api/v1/detail/${module}/${id}/chapters/sync`, {
+    method: "POST"
   });
 }
 

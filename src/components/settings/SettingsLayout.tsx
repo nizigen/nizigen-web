@@ -42,28 +42,34 @@ export function SettingsLayout({
   // Client-side direct API calls cause CORS; all writes go through "use server" actions.
 
   return (
-    <div className="flex gap-0 min-h-[calc(100vh-8rem)]">
-      <nav className="w-64 shrink-0 border-r border-white/10 pr-4">
-        <h2 className="text-lg font-semibold text-white px-2 py-3">设置</h2>
-        <ul className="space-y-1">
+    <div className="min-h-[calc(100vh-8rem)] space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold text-white">设置</h2>
+          <p className="mt-1 text-sm text-slate-500">偏好、来源、备份和同步集中在这里，不把页面挤成表单窄列。</p>
+        </div>
+        {health ? <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300">{health.status}</span> : null}
+      </header>
+      <nav className="-mx-1 overflow-x-auto pb-1">
+        <ul className="flex min-w-max gap-1 px-1">
           {tabs.map((tab) => (
             <li key={tab.key}>
               <button
                 onClick={() => setActive(tab.key)}
-                className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition ${
+                className={`min-h-11 rounded-xl px-4 py-2 text-left text-sm transition ${
                   active === tab.key
-                    ? "bg-white/[0.08] text-white font-medium"
+                    ? "bg-white/[0.08] text-white"
                     : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                 }`}
               >
-                <span className="block">{tab.label}</span>
-                <span className="block text-xs text-slate-500 mt-0.5">{tab.summary}</span>
+                <span className="block font-medium">{tab.label}</span>
+                <span className="hidden text-xs text-slate-500 lg:block">{tab.summary}</span>
               </button>
             </li>
           ))}
         </ul>
       </nav>
-      <main className="flex-1 pl-8 pt-3">
+      <main className="w-full">
         <SettingsSectionPanel
           activeTab={active}
           vm={vm}

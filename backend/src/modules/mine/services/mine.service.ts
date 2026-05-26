@@ -8,6 +8,18 @@ import {
   UpdateMineSharePolicyDto
 } from "@/modules/mine/dto/update-mine.dto";
 
+export function mergeMineShowcase(general: Record<string, unknown>, patch?: Record<string, unknown>) {
+  const currentShowcase =
+    general.showcase && typeof general.showcase === "object" && !Array.isArray(general.showcase)
+      ? (general.showcase as Record<string, unknown>)
+      : {};
+
+  return {
+    ...currentShowcase,
+    ...(patch ?? {})
+  };
+}
+
 @Injectable()
 export class MineService {
   constructor(private readonly repo: MineRepository) {}
@@ -142,7 +154,7 @@ export class MineService {
     const general = (settings?.generalJson as Record<string, unknown> | null) ?? {};
     const merged = {
       ...general,
-      showcase: dto.showcase ?? {}
+      showcase: mergeMineShowcase(general, dto.showcase)
     };
 
     await this.repo.upsertSettings(ownerUserId, {

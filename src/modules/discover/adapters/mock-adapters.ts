@@ -1,6 +1,9 @@
 import { ModuleType } from "@/domain/entities/common";
 import { DiscoverItem, DiscoverQuery } from "@/modules/discover/core/types";
 import { SourceAdapter } from "@/modules/discover/adapters/source-adapter";
+import { ANIME_DISCOVER_SOURCE_IDS, getAnimeSourceCatalogEntry } from "@/modules/discover/core/anime-source-catalog";
+import { COMIC_DISCOVER_SOURCE_IDS, getComicSourceCatalogEntry } from "@/modules/discover/core/comic-source-catalog";
+import { NOVEL_DISCOVER_SOURCE_IDS, getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source-catalog";
 
 function buildMockItems(module: ModuleType, source: string): DiscoverItem[] {
   const base = [
@@ -34,6 +37,20 @@ class ModuleSourceAdapter implements SourceAdapter {
   }
 
   async search(query: DiscoverQuery): Promise<DiscoverItem[]> {
+    const catalog =
+      this.module === "anime"
+        ? getAnimeSourceCatalogEntry(this.source)
+        : this.module === "comic"
+          ? getComicSourceCatalogEntry(this.source)
+          : this.module === "novel"
+            ? getNovelSourceCatalogEntry(this.source)
+            : undefined;
+    if (catalog?.capability === "configured") {
+      return [];
+    }
+    if (catalog && catalog.capability !== "metadata-search" && catalog.capability !== "aggregate") {
+      return [];
+    }
     const items = buildMockItems(this.module, this.source);
     const keyword = query.keyword?.trim();
     if (!keyword) {
@@ -44,9 +61,9 @@ class ModuleSourceAdapter implements SourceAdapter {
 }
 
 export const ADAPTER_REGISTRY: Record<ModuleType, SourceAdapter[]> = {
-  anime: [new ModuleSourceAdapter("anime", "bangumi"), new ModuleSourceAdapter("anime", "anilist")],
-  comic: [new ModuleSourceAdapter("comic", "bangumi"), new ModuleSourceAdapter("comic", "anilist")],
-  novel: [new ModuleSourceAdapter("novel", "bangumi"), new ModuleSourceAdapter("novel", "vndb")],
+  anime: ANIME_DISCOVER_SOURCE_IDS.map((source) => new ModuleSourceAdapter("anime", source)),
+  comic: COMIC_DISCOVER_SOURCE_IDS.map((source) => new ModuleSourceAdapter("comic", source)),
+  novel: NOVEL_DISCOVER_SOURCE_IDS.map((source) => new ModuleSourceAdapter("novel", source)),
   game: [new ModuleSourceAdapter("game", "steam"), new ModuleSourceAdapter("game", "igdb")],
   goods: [new ModuleSourceAdapter("goods", "bangumi"), new ModuleSourceAdapter("goods", "image_search")],
   circle: [new ModuleSourceAdapter("circle", "bangumi")]

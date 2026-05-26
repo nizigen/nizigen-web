@@ -47,10 +47,26 @@ function formatMonthDay(date: string): string {
   return date.slice(5).replace("-", "/");
 }
 
-function formatTime(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function WeekIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
+      <path d="M7 3.75v2.5M17 3.75v2.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+      <rect x="4.25" y="5.25" width="15.5" height="14.5" rx="2.25" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M4.25 9.5h15.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M7.4 12.8h2.2M11 12.8h2.2M14.6 12.8h2.2M7.4 16h2.2M11 16h2.2M14.6 16h2.2" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.55" />
+    </svg>
+  );
+}
+
+function TodayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
+      <path d="M7 3.75v2.5M17 3.75v2.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+      <rect x="4.25" y="5.25" width="15.5" height="14.5" rx="2.25" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M4.25 9.5h15.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <rect x="9.05" y="12.05" width="5.9" height="4.9" rx="1.2" fill="currentColor" />
+    </svg>
+  );
 }
 
 export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
@@ -70,48 +86,40 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   const isWholeWeekEmpty = days.every((d) => d.items.length === 0);
   const totalItems = days.reduce((sum, day) => sum + day.items.length, 0);
   const todayItems = days.find((day) => day.date === today)?.items ?? [];
-  const nextItem = days
-    .flatMap((day) => day.items)
-    .filter((item) => Date.parse(item.occurAt) >= Date.now())
-    .sort((a, b) => Date.parse(a.occurAt) - Date.parse(b.occurAt))[0] ?? null;
   const prevWeekKey = shiftWeek(weekMeta.weekKey, -1);
   const nextWeekKey = shiftWeek(weekMeta.weekKey, 1);
 
   return (
-    <div className="relative space-y-8 overflow-hidden">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_12%_0%,rgba(34,211,238,0.12),transparent_34%),radial-gradient(circle_at_78%_4%,rgba(106,124,255,0.10),transparent_30%)]" />
+    <div className="relative space-y-7 overflow-hidden">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(circle_at_12%_0%,rgba(34,211,238,0.10),transparent_34%),radial-gradient(circle_at_78%_4%,rgba(106,124,255,0.08),transparent_30%)]" />
 
-      <section className="relative border-b border-white/10 pb-6">
-        <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-          <div className="max-w-3xl">
-            <p className="text-xs uppercase tracking-[0.26em] text-cyan-200/65">WATCH CALENDAR</p>
-            <h1 className="mt-2 text-4xl font-semibold tracking-normal text-white md:text-6xl">本周追更</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">收藏里的动画和漫画，按实际排期落到这周每一天。</p>
+      <section className="relative pb-2">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex flex-wrap items-center gap-8">
+            <MetricCell icon={<WeekIcon />} value={String(totalItems)} label="本周" />
+            <MetricCell icon={<TodayIcon />} value={String(todayItems.length)} label="今天" active />
           </div>
-          <div className="grid grid-cols-3 gap-px overflow-hidden rounded-[18px] border border-white/10 bg-white/10 text-center sm:min-w-[420px]">
-            <MetricCell value={String(totalItems)} label="本周更新" />
-            <MetricCell value={String(todayItems.length)} label="今天" active />
-            <MetricCell value={nextItem ? formatTime(nextItem.occurAt) : "--:--"} label={nextItem?.title ?? "下一部"} />
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <ModuleTab current={moduleName} weekKey={query.week} />
+            <WeekNav
+              prevWeekKey={prevWeekKey}
+              nextWeekKey={nextWeekKey}
+              isCurrentWeek={isCurrentWeek}
+              startDate={weekMeta.startDate}
+              endDate={weekMeta.endDate}
+              module={moduleName}
+            />
           </div>
-        </div>
-        <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <ModuleTab current={moduleName} weekKey={query.week} />
-          <WeekNav
-            prevWeekKey={prevWeekKey}
-            nextWeekKey={nextWeekKey}
-            isCurrentWeek={isCurrentWeek}
-            startDate={weekMeta.startDate}
-            endDate={weekMeta.endDate}
-            module={moduleName}
-          />
         </div>
       </section>
 
       {isWholeWeekEmpty ? (
-        <section className="border-y border-dashed border-white/12 py-5 text-sm text-slate-300">
-          {formatMonthDay(weekMeta.startDate)}–{formatMonthDay(weekMeta.endDate)} 暂时没有可展示的更新。
-          可以 <a className="text-cyan-200 underline-offset-4 hover:underline" href={`/calendar?module=${moduleName}&week=${prevWeekKey}`}>翻翻上周</a>
-          {" "}或去 <a className="text-cyan-200 underline-offset-4 hover:underline" href={`/discover/${moduleName}`}>发现新的{moduleName === "anime" ? "动画" : "漫画"}</a>。
+        <section className="flex flex-wrap items-center gap-2 py-2 text-sm text-slate-400">
+          <span>{formatMonthDay(weekMeta.startDate)}–{formatMonthDay(weekMeta.endDate)}</span>
+          <span className="h-px w-6 bg-white/12" />
+          <span>暂无更新</span>
+          <a className="rounded-full bg-white/[0.04] px-3 py-1.5 text-cyan-100 transition hover:bg-white/[0.08]" href={`/calendar?module=${moduleName}&week=${prevWeekKey}`}>上周</a>
+          <a className="rounded-full bg-white/[0.04] px-3 py-1.5 text-cyan-100 transition hover:bg-white/[0.08]" href={`/discover/${moduleName}`}>发现</a>
         </section>
       ) : null}
       <WeekGrid days={days} todayDate={today} />
@@ -119,11 +127,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   );
 }
 
-function MetricCell({ value, label, active }: { value: string; label: string; active?: boolean }) {
+function MetricCell({ icon, value, label, active }: { icon: React.ReactNode; value: string; label: string; active?: boolean }) {
   return (
-    <div className={active ? "bg-cyan-200/[0.08] p-3" : "bg-[#0b1120]/80 p-3"}>
-      <p className={active ? "truncate text-2xl font-semibold text-cyan-100" : "truncate text-2xl font-semibold text-white"}>{value}</p>
-      <p className="mt-1 truncate text-[11px] text-slate-400">{label}</p>
+    <div className="inline-grid h-9 grid-cols-[36px_minmax(32px,auto)_auto] items-center gap-2.5" aria-label={`${label} ${value}`} title={label}>
+      <span className={active ? "grid h-9 w-9 place-items-center rounded-full bg-cyan-200/16 text-cyan-100" : "grid h-9 w-9 place-items-center rounded-full bg-white/[0.045] text-cyan-100"}>
+        {icon}
+      </span>
+      <span className="self-center text-xs leading-none text-slate-400">{label}</span>
+      <span className={active ? "self-center text-2xl font-semibold leading-none text-cyan-100" : "self-center text-2xl font-semibold leading-none text-white"}>{value}</span>
     </div>
   );
 }

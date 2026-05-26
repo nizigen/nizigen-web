@@ -83,6 +83,8 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
   const episodeList = animeDetail?.episodeList.items ?? vm.episodes ?? [];
   const characterList = animeDetail?.characters ?? vm.characters ?? [];
   const relationList = animeDetail?.relations ?? vm.relations ?? [];
+  const isBangumiSource = vm.source === "bangumi" || subjectInfo?.source === "bangumi";
+  const showCharacterSection = isBangumiSource || characterList.length > 0;
   const moduleLabel = moduleLabels[vm.module] ?? vm.module;
   const progressUnit = moduleProgressUnit[vm.module] ?? "项";
   const scoreText = typeof vm.score === "number" ? vm.score.toFixed(1) : "--";
@@ -90,17 +92,19 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
   const collectionStateText = progressInfo?.state?.label ?? (vm.collectionState ? collectionStateLabels[vm.collectionState.key] ?? vm.collectionState.label : null);
   const airingText = formatNextAiring(airingInfo?.nextEpisode ?? vm.nextAiringEpisode);
   const { current: watched, total } = parseProgress(vm.progressSummary);
-  const totalCount = total > 0 ? total : animeDetail?.episodeList.total ?? vm.totalEpisodes ?? 12;
+  const totalCount = total > 0 ? total : animeDetail?.episodeList.total ?? vm.totalEpisodes ?? 0;
   const suggestedEpisodes =
     episodeList.length > 0
       ? episodeList.map((row) => ({
           value: String(row.sort),
           label: `第 ${row.sort} ${progressUnit}${row.title ? ` · ${row.title}` : ""}`
         }))
-      : Array.from({ length: totalCount || 12 }, (_, index) => ({
+      : Array.from({ length: totalCount }, (_, index) => ({
           value: String(index + 1),
           label: `第 ${index + 1} ${progressUnit}`
         }));
+  const navigationTitle = vm.module === "comic" ? "章节导航" : "集数导航";
+  const emptyNavigationText = vm.module === "comic" ? "还没有同步到真实章节，先从来源拉取章节列表。" : "还没有可用集数。";
 
   return (
     <div className="space-y-5">
@@ -213,45 +217,56 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
         <section className="rounded-[30px] bg-[#0b1120]/92 p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-white">集数导航</h2>
+              <h2 className="text-base font-semibold text-white">{navigationTitle}</h2>
             </div>
-            <span className="text-sm text-slate-400">{animeDetail?.episodeList.total ?? vm.totalEpisodes ? `共 ${animeDetail?.episodeList.total ?? vm.totalEpisodes} ${progressUnit}` : "暂无总数"}</span>
-          </div>
-          <div className="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-10 xl:grid-cols-12">
-            {(episodeList.length > 0
-              ? episodeList
-              : Array.from({ length: totalCount }, (_, index) => ({
-                  id: index + 1,
-                  sort: index + 1,
-                  title: `第 ${index + 1} ${progressUnit}`,
-                  airdate: null
-                }))
-            ).map((row) => {
-              const seen = row.sort <= watched;
-              return (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-slate-400">{animeDetail?.episodeList.total ?? vm.totalEpisodes ? `共 ${animeDetail?.episodeList.total ?? vm.totalEpisodes} ${progressUnit}` : "暂无总数"}</span>
+              {vm.module === "comic" ? (
                 <Link
-                  key={row.id}
-                  href={`/detail/${vm.module}/${vm.id}?action=update-progress&target=${row.sort}`}
-                  className={`focus-ring grid aspect-square min-h-14 place-items-center rounded-2xl text-sm font-semibold transition ${
-                    seen ? "bg-sky-400 text-slate-950" : "bg-white/[0.03] text-slate-200 hover:bg-white/[0.08]"
-                  }`}
-                  title={`第 ${row.sort} ${progressUnit}${row.airdate ? ` · ${row.airdate}` : ""}`}
+                  href={`/detail/${vm.module}/${vm.id}?action=sync-chapters`}
+                  className="focus-ring rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/[0.1]"
                 >
-                  {row.sort}
+                  同步章节
                 </Link>
-              );
-            })}
+              ) : null}
+            </div>
           </div>
+          {episodeList.length > 0 ? (
+            <div className="mt-4 max-h-[420px] overflow-y-auto pr-2 [scrollbar-color:rgba(210,214,224,0.44)_rgba(255,255,255,0.08)] [scrollbar-width:thin]">
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
+                {episodeList.map((row) => {
+                  const seen = row.sort <= watched;
+                  return (
+                    <Link
+                      key={row.id}
+                      href={`/detail/${vm.module}/${vm.id}?action=update-progress&target=${row.sort}`}
+                      className={`focus-ring min-h-16 rounded-2xl px-3 py-3 text-left text-sm transition ${
+                        seen ? "bg-sky-400 text-slate-950" : "bg-white/[0.03] text-slate-200 hover:bg-white/[0.08]"
+                      }`}
+                      title={`第 ${row.sort} ${progressUnit}${row.airdate ? ` · ${row.airdate}` : ""}`}
+                    >
+                      <span className="block font-semibold">{`第 ${row.sort} ${progressUnit}`}</span>
+                      {row.title ? <span className="mt-1 line-clamp-1 block text-xs opacity-80">{row.title}</span> : null}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-4 rounded-2xl border border-white/8 bg-white/[0.03] p-4 text-sm text-slate-300">
+              {emptyNavigationText}
+            </div>
+          )}
         </section>
       ) : null}
 
-      {(vm.module === "anime" || vm.module === "comic" || vm.module === "novel" || vm.module === "game") ? (
+      {showCharacterSection ? (
         <section className="rounded-[30px] bg-[#0b1120]/92 p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-white">角色介绍</h2>
             </div>
-            {vm.module === "anime" || vm.module === "comic" || vm.module === "novel" ? (
+            {isBangumiSource ? (
               <a
                 href={`https://bgm.tv/subject/${vm.id}/characters`}
                 target="_blank"
@@ -283,9 +298,9 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : isBangumiSource ? (
             <p className="mt-3 text-sm text-slate-400">主要角色会在 Bangumi 拉到数据后出现在这里。</p>
-          )}
+          ) : null}
         </section>
       ) : null}
 

@@ -1,14 +1,36 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "@/infra/prisma/prisma.service";
+import { AlbumRepository } from "@/modules/album/repositories/album.repository";
 import { CreateCirclePostDto, CreateCircleShareDto, PatchCirclePostDto } from "@/modules/circle/dto/circle-post.dto";
 import { CircleRepository } from "@/modules/circle/repositories/circle.repository";
 import { ObservabilityService } from "@/common/observability/observability.service";
+
+export async function syncCircleAlbumReferences({
+  ownerUserId,
+  postId,
+  media,
+  albumRepo
+}: {
+  ownerUserId: string;
+  postId: string;
+  media: CreateCirclePostDto["media"];
+  albumRepo: Pick<AlbumRepository, "ensureSystemReference">;
+}) {
+  const assetIds = (media ?? [])
+    .filter((item) => item.mode === "album_ref" && Boolean(item.assetId))
+    .map((item) => item.assetId as string);
+
+  for (const assetId of assetIds) {
+    await albumRepo.ensureSystemReference(ownerUserId, assetId, "circle", postId);
+  }
+}
 
 @Injectable()
 export class CircleService {
   constructor(
     private readonly repo: CircleRepository,
+    private readonly albumRepo: AlbumRepository,
     private readonly prisma: PrismaService,
     private readonly observability: ObservabilityService
   ) {}
@@ -71,6 +93,12 @@ export class CircleService {
 
   async create(ownerUserId: string, dto: CreateCirclePostDto) {
     const post = await this.repo.createPost(ownerUserId, dto);
+    await syncCircleAlbumReferences({
+      ownerUserId,
+      postId: post.id,
+      media: dto.media,
+      albumRepo: this.albumRepo
+    });
     const mediaPayload = (dto.media ?? []).map((item, index) => ({ ...item, index }));
     await this.prisma.outboxEvent.create({
       data: {

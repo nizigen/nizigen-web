@@ -49,3 +49,102 @@ export async function patchSettingsSection(payload: SettingsPatchSectionPayload)
     body: payload
   });
 }
+
+export type ComicSourceLoginPayload = {
+  source: string;
+  loginMode: "none" | "account-password" | "webview" | "cookies";
+  username?: string;
+  secret?: string;
+  baseUrl?: string;
+};
+
+export type ComicSourceLoginResult = {
+  source: string;
+  status: "logged-in";
+  displayName?: string;
+  lastVerifiedAt: string;
+};
+
+export async function loginComicSource(payload: ComicSourceLoginPayload): Promise<ComicSourceLoginResult> {
+  return apiRequest<ComicSourceLoginResult>("/api/v1/settings/comic-sources/login", {
+    method: "POST",
+    body: payload
+  });
+}
+
+export type LibraryBackupPayload = {
+  schemaVersion: 1;
+  exportedAt: string;
+  data: {
+    items: Array<Record<string, unknown>>;
+    progressRecords: Array<Record<string, unknown>>;
+    ratings: Array<Record<string, unknown>>;
+    moments: Array<Record<string, unknown>>;
+    albumAssets?: Array<Record<string, unknown>>;
+    albumFolders?: Array<Record<string, unknown>>;
+    albumReferences?: Array<Record<string, unknown>>;
+  };
+};
+
+export type LibraryImportResult = {
+  importedAt: string;
+  itemCount: number;
+  progressCount: number;
+  ratingCount: number;
+  momentCount: number;
+};
+
+export async function exportLibraryBackup(): Promise<LibraryBackupPayload> {
+  return apiRequest<LibraryBackupPayload>("/api/v1/library/backup/export");
+}
+
+export async function importLibraryBackup(payload: LibraryBackupPayload): Promise<LibraryImportResult> {
+  return apiRequest<LibraryImportResult>("/api/v1/library/backup/import", {
+    method: "POST",
+    body: payload
+  });
+}
+
+export type CloudTextUploadResult = {
+  path: string;
+  size: number;
+  fsId: unknown;
+  md5: string;
+};
+
+export type CloudProviderType = "baidu" | "google-drive";
+
+export async function uploadCloudText(providerType: CloudProviderType, path: string, content: string): Promise<CloudTextUploadResult> {
+  return apiRequest<CloudTextUploadResult>(`/api/v1/providers/accounts/${providerType}/files/upload-text`, {
+    method: "POST",
+    body: { path, content }
+  });
+}
+
+export async function downloadCloudText(providerType: CloudProviderType, path: string): Promise<{ content: string }> {
+  return apiRequest<{ content: string }>(`/api/v1/providers/accounts/${providerType}/files/download-text`, {
+    method: "POST",
+    body: { path }
+  });
+}
+
+export type WebDavSyncPayload = {
+  endpoint: string;
+  username: string;
+  password: string;
+  path: string;
+};
+
+export async function uploadWebDavText(payload: WebDavSyncPayload & { content: string }): Promise<{ path: string; size: number; status: number }> {
+  return apiRequest<{ path: string; size: number; status: number }>("/api/v1/providers/webdav/upload-text", {
+    method: "POST",
+    body: payload
+  });
+}
+
+export async function downloadWebDavText(payload: WebDavSyncPayload): Promise<{ content: string }> {
+  return apiRequest<{ content: string }>("/api/v1/providers/webdav/download-text", {
+    method: "POST",
+    body: payload
+  });
+}

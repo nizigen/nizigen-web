@@ -4,6 +4,9 @@ import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { DiscoverFilters, DiscoverItem, DiscoverState } from "@/modules/discover/core/types";
 import { ADAPTER_REGISTRY } from "@/modules/discover/adapters/mock-adapters";
 import { fetchDiscoverItems, fetchDiscoverPreviewItem, importDiscoverItem, resolveDiscoverImportedItem } from "@/modules/discover/api/discover-api";
+import { ANIME_DISCOVER_SOURCE_IDS, ANIME_SEARCHABLE_SOURCE_IDS, getAnimeSourceCatalogEntry } from "@/modules/discover/core/anime-source-catalog";
+import { COMIC_DISCOVER_SOURCE_IDS, COMIC_SEARCHABLE_SOURCE_IDS, getComicSourceCatalogEntry } from "@/modules/discover/core/comic-source-catalog";
+import { NOVEL_DISCOVER_SOURCE_IDS, NOVEL_SEARCHABLE_SOURCE_IDS, getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source-catalog";
 import { fetchDetailVm, patchDetailFavorite } from "@/modules/detail/shared/api/detail-api";
 import { getDiscoverAvailableSources, getDiscoverPreferredSource } from "@/modules/settings/services/settings-service";
 
@@ -35,10 +38,21 @@ type DiscoverVmOptions = {
   proxyImages?: boolean;
 };
 
+function isPlaceholderCoverUrl(url?: string | null): boolean {
+  if (!url) {
+    return false;
+  }
+  try {
+    return new URL(url).hostname === "placehold.co";
+  } catch {
+    return url.includes("placehold.co/");
+  }
+}
+
 function toDisplayDiscoverItems(items: DiscoverItem[]): DiscoverItem[] {
   return items.map((item) => ({
     ...item,
-    coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl
+    coverUrl: isPlaceholderCoverUrl(item.coverUrl) ? undefined : (buildImageProxyUrl(item.coverUrl) ?? item.coverUrl)
   }));
 }
 
@@ -70,21 +84,54 @@ export async function getDiscoverVm(
   const adapters = ADAPTER_REGISTRY[module];
   const configuredSources = getDiscoverAvailableSources(module);
   const adapterSources = adapters.map((adapter) => adapter.source);
-  const availableSources = configuredSources.filter((configured) => adapterSources.includes(configured));
+  const availableSources =
+    module === "anime"
+      ? configuredSources.filter((configured) => ANIME_DISCOVER_SOURCE_IDS.includes(configured))
+      : module === "comic"
+        ? configuredSources.filter((configured) => COMIC_DISCOVER_SOURCE_IDS.includes(configured))
+        : module === "novel"
+          ? configuredSources.filter((configured) => NOVEL_DISCOVER_SOURCE_IDS.includes(configured))
+          : configuredSources.filter((configured) => adapterSources.includes(configured));
   const fallbackSources = availableSources.length > 0 ? availableSources : adapterSources;
   const preferredSource = getDiscoverPreferredSource(module, source);
   const activeSource = fallbackSources.includes(preferredSource) ? preferredSource : fallbackSources[0];
   const shouldForceRemoteResults =
+    activeSource === "bangumi" ||
     (activeSource === "anilist" && (module === "anime" || module === "comic")) ||
+    (module === "anime" && ANIME_SEARCHABLE_SOURCE_IDS.includes(activeSource)) ||
+    (module === "comic" && COMIC_SEARCHABLE_SOURCE_IDS.includes(activeSource)) ||
+    (module === "novel" && NOVEL_SEARCHABLE_SOURCE_IDS.includes(activeSource)) ||
     ((activeSource === "steam" || activeSource === "igdb") && module === "game") ||
     (activeSource === "vndb" && module === "novel");
 
   let items: DiscoverItem[] = [];
   let state: DiscoverState = "ready";
+  const configuredAnimeSource = module === "anime" ? getAnimeSourceCatalogEntry(activeSource) : undefined;
+  const configuredComicSource = module === "comic" ? getComicSourceCatalogEntry(activeSource) : undefined;
+  const configuredNovelSource = module === "novel" ? getNovelSourceCatalogEntry(activeSource) : undefined;
+  const isCatalogOnlySource =
+    Boolean(configuredAnimeSource && configuredAnimeSource.capability !== "metadata-search") ||
+    Boolean(configuredComicSource && configuredComicSource.capability === "configured") ||
+    Boolean(configuredNovelSource && configuredNovelSource.capability !== "metadata-search");
   try {
     if (shouldUseBackendMainPath()) {
-      const remoteItems = await fetchDiscoverItems(module, activeSource, keyword, filters);
-      const hasConsistentSource = isSourceConsistent(remoteItems, activeSource);
+      const remoteItems =
+        isCatalogOnlySource
+          ? []
+          : await fetchDiscoverItems(module, activeSource, keyword, filters);
+      if (isCatalogOnlySource) {
+        items = [];
+        return {
+          state: "empty",
+          module,
+          source: activeSource,
+          availableSources: fallbackSources,
+          keyword,
+          filters,
+          items
+        };
+      }
+      const hasConsistentSource = activeSource === "all" || isSourceConsistent(remoteItems, activeSource);
       if (shouldForceRemoteResults) {
         items = hasConsistentSource ? remoteItems : [];
       } else {
@@ -140,6 +187,12 @@ function buildDiscoverQueryString(source: string, keyword?: string, filters?: Di
   }
   if (filters?.sort) {
     params.set("sort", filters.sort);
+  }
+  if (filters?.page && filters.page > 1) {
+    params.set("page", String(filters.page));
+  }
+  if (filters?.pageSize) {
+    params.set("pageSize", String(filters.pageSize));
   }
   if (sourceItemId) {
     params.set("sourceItemId", sourceItemId);
