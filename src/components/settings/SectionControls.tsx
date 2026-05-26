@@ -496,11 +496,8 @@ function getAccountModeLabel(mode: string): string {
   return mode;
 }
 
-export function getSourceLoginFieldsForSettingsCard(source: string, mode: string, cookieFields: string[], settingsKeys: string[] = []): string[] {
+export function getSourceLoginFieldsForSettingsCard(_source: string, mode: string, cookieFields: string[], _settingsKeys: string[] = []): string[] {
   if (mode === "account-password") {
-    if (source === "copy-manga") return ["username", "password"];
-    if (source === "komga" || source === "kavita" || source === "picacg" || source === "jm") return ["base_url", "username", "password"];
-    if (settingsKeys.includes("base_url")) return ["base_url", "username", "password"];
     return ["username", "password"];
   }
   if (mode === "cookies") {
@@ -633,9 +630,9 @@ export function DiscoverSourcesControls({
                   const defaultLoginMode = getDefaultLoginMode(source, accountModes, account?.loginMode);
                   const cookieFields = catalog && "cookieFields" in catalog ? (catalog.cookieFields ?? []) : [];
                   const settingsKeys = catalog?.settingsKeys ?? [];
+                  const visibleSettingsKeys = settingsKeys.filter((setting) => setting.toLowerCase() !== "base_url");
                   const featureBadges = getFeatureBadges(catalog);
                   const loginFields = accountModes.flatMap((mode) => getSourceLoginFieldsForSettingsCard(source, mode, cookieFields, settingsKeys));
-                  const needsBaseUrl = loginFields.includes("base_url");
                   return (
                     <div key={key} className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
                       <div className="mb-3 flex items-start justify-between gap-3">
@@ -663,7 +660,7 @@ export function DiscoverSourcesControls({
                           {featureBadges.map((badge) => (
                             <span key={badge} className="rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-400">{badge}</span>
                           ))}
-                          {settingsKeys.slice(0, 3).map((setting) => (
+                          {visibleSettingsKeys.slice(0, 3).map((setting) => (
                             <span key={setting} className="rounded-full bg-white/[0.025] px-2 py-0.5 text-[10px] text-slate-500">{setting}</span>
                           ))}
                         </div>
@@ -692,20 +689,12 @@ export function DiscoverSourcesControls({
                               ))}
                             </div>
                             <div className="grid gap-2 sm:grid-cols-2">
-                            {needsBaseUrl ? (
-                              <input
-                                name="baseUrl"
-                                defaultValue={account?.baseUrl ?? ""}
-                                placeholder="base_url / API 域名"
-                                className="rounded-lg border border-white/10 bg-[#0f1626] px-2 py-2 text-xs text-slate-200 outline-none sm:col-span-2"
-                              />
-                            ) : null}
                             {accountModes.includes("account-password") ? (
                               <>
                                 <input
                                   name="username"
                                   defaultValue={account?.username ?? ""}
-                                  placeholder={settingsKeys.includes("base_url") ? "用户名 / 邮箱" : "用户名"}
+                                  placeholder="用户名 / 邮箱"
                                   className="rounded-lg border border-white/10 bg-[#0f1626] px-2 py-2 text-xs text-slate-200 outline-none"
                                 />
                                 <input

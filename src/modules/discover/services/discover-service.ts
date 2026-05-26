@@ -110,7 +110,11 @@ export async function getDiscoverVm(
   const configuredComicSource = module === "comic" ? getComicSourceCatalogEntry(activeSource) : undefined;
   const configuredNovelSource = module === "novel" ? getNovelSourceCatalogEntry(activeSource) : undefined;
   const isCatalogOnlySource =
-    Boolean(configuredAnimeSource && configuredAnimeSource.capability !== "metadata-search") ||
+    Boolean(
+      configuredAnimeSource &&
+        configuredAnimeSource.capability !== "aggregate" &&
+        configuredAnimeSource.capability !== "metadata-search"
+    ) ||
     Boolean(configuredComicSource && configuredComicSource.capability === "configured") ||
     Boolean(configuredNovelSource && configuredNovelSource.capability !== "metadata-search");
   try {

@@ -81,11 +81,21 @@ describe("T4 and T5 unfinished tasks", () => {
       "username",
       "password"
     ]);
+    const baseUrlSources = COMIC_SOURCE_CATALOG.filter((source) => source.settingsKeys?.includes("base_url"));
+    expect(baseUrlSources.length).toBeGreaterThan(0);
+    for (const source of baseUrlSources) {
+      expect(getSourceLoginFieldsForSettingsCard(source.source, "account-password", [], source.settingsKeys)).toEqual([
+        "username",
+        "password"
+      ]);
+    }
   });
 
   it("anime and light novel source settings include imported source catalogs", async () => {
     const settings = getDiscoverSourceSettings();
     expect(settings.anime.priority).toEqual(ANIME_SOURCE_CATALOG.map((source) => source.source));
+    expect(settings.anime.priority[0]).toBe("all");
+    expect(getDiscoverPreferredSource("anime")).toBe("all");
     expect(settings.novel.priority).toEqual(NOVEL_SOURCE_CATALOG.map((source) => source.source));
     expect(settings.anime.sourceConfigs?.mikan?.rawConfig?.upstream).toBe("animeko");
     expect(settings.anime.sourceConfigs?.hianime?.rawConfig?.upstream).toBe("aniyomi");

@@ -25,6 +25,7 @@ import { fetchBgmListScheduleByBangumiSubject } from "@/modules/discover/service
 @Injectable()
 export class DiscoverService {
   private readonly adaptersBySource: Record<string, DiscoverSourceAdapter>;
+  private readonly animeAggregateSources: string[];
   private readonly comicAggregateSources: string[];
 
   constructor(
@@ -61,6 +62,7 @@ export class DiscoverService {
       [imageSearch.source]: imageSearch,
       ...Object.fromEntries(veneraComicAdapters.map((adapter) => [adapter.source, adapter]))
     };
+    this.animeAggregateSources = ["bangumi", "anilist", "mikan", "dmhy"];
     this.comicAggregateSources = [
       "bangumi",
       "anilist",
@@ -81,6 +83,9 @@ export class DiscoverService {
   ) {
     this.observability.increment("discover_requests");
     const sourceKey = source ?? defaultSourceForModule(module);
+    if (module === "anime" && sourceKey === "all") {
+      return this.searchAllAnimeSources(ownerUserId, module, keyword, filters);
+    }
     if (module === "comic" && sourceKey === "all") {
       return this.searchAllComicSources(ownerUserId, module, keyword, filters);
     }
@@ -141,6 +146,53 @@ export class DiscoverService {
     // "already imported library inventory" into "discover source results",
     // which breaks preview routing because preview only understands source items.
     return this.fallbackTrending(module, keyword);
+  }
+
+  private async searchAllAnimeSources(
+    ownerUserId: string,
+    module: ModuleType,
+    keyword?: string,
+    filters?: { tag?: string; year?: string; form?: string; sort?: string; page?: number; pageSize?: number }
+  ) {
+    const page = filters?.page ?? 1;
+    const perSourcePageSize = Math.max(1, Math.min(12, filters?.pageSize ?? 8));
+    const results = await Promise.allSettled(
+      this.animeAggregateSources.map(async (sourceKey) => {
+        const adapter = this.adaptersBySource[sourceKey];
+        if (!adapter) return [];
+        const r = await adapter.search({
+          ownerUserId,
+          module,
+          q: keyword,
+          page,
+          pageSize: perSourcePageSize,
+          tag: filters?.tag,
+          year: filters?.year,
+          form: filters?.form,
+          sort: filters?.sort
+        });
+        await this.repo.saveSourceHealthSnapshot(ownerUserId, sourceKey, {
+          healthy: r.healthy,
+          latencyMs: r.latencyMs,
+          errorCode: r.errorCode,
+          at: new Date().toISOString()
+        });
+        if (!r.healthy) {
+          this.observability.increment("discover_failures");
+        }
+        return r.hits;
+      })
+    );
+
+    const seen = new Set<string>();
+    return results
+      .flatMap((result) => (result.status === "fulfilled" ? result.value : []))
+      .filter((hit) => {
+        const key = `${hit.source}:${hit.sourceItemId}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
   }
 
   private async searchAllComicSources(

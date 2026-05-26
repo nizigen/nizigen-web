@@ -1,4 +1,4 @@
-export type AnimeSourceCapability = "metadata-search" | "rss-config" | "extension-config" | "media-server";
+export type AnimeSourceCapability = "aggregate" | "metadata-search" | "rss-config" | "extension-config" | "media-server";
 
 export type AnimeSourceCatalogEntry = {
   source: string;
@@ -22,6 +22,14 @@ export type AnimeSourceCatalogEntry = {
 };
 
 export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
+  {
+    source: "all",
+    label: "All sources",
+    upstream: "native",
+    capability: "aggregate",
+    enabledByDefault: true,
+    features: { search: true, detail: true, episodes: true, schedule: true }
+  },
   {
     source: "bangumi",
     label: "Bangumi",
@@ -154,7 +162,7 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
 export const ANIME_DISCOVER_SOURCE_IDS = ANIME_SOURCE_CATALOG.map((entry) => entry.source);
 
 export const ANIME_SEARCHABLE_SOURCE_IDS = ANIME_SOURCE_CATALOG.filter(
-  (entry) => entry.capability === "metadata-search"
+  (entry) => entry.capability === "aggregate" || entry.capability === "metadata-search"
 ).map((entry) => entry.source);
 
 export function getAnimeSourceCatalogEntry(source: string): AnimeSourceCatalogEntry | undefined {
