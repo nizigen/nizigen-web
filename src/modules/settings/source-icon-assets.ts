@@ -1,6 +1,7 @@
 export const sourceIconFiles: Record<string, string> = {
   "acg-rip": "/source-icons/acg-rip.ico",
   "aliyun-drive": "/source-icons/aliyun-drive.png",
+  all: "/icon.png",
   anilist: "/source-icons/anilist.png",
   baidu: "/source-icons/baidu.ico",
   "baka-tsuki": "/source-icons/baka-tsuki.ico",
