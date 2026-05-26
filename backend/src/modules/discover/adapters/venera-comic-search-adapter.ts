@@ -160,8 +160,8 @@ function normalizeCopyMangaSort(input: string | undefined, fallback: string): st
   return input;
 }
 
-function buildCopyMangaHeaders() {
-  return buildCopyMangaLoginRequest({
+function buildCopyMangaHeaders(token?: string) {
+  const headers = buildCopyMangaLoginRequest({
     username: "",
     password: "",
     salt: "0000",
@@ -171,6 +171,7 @@ function buildCopyMangaHeaders() {
     deviceInfo: "1234567V-0000",
     pseudoId: "discover"
   }).headers;
+  return token ? { ...headers, authorization: `Token ${token}` } : headers;
 }
 
 function parseKomiicComics(items: unknown[]): DiscoverHit[] {
@@ -825,6 +826,42 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
     };
     try {
       const hits = await searcher(input, context);
+      return { source: this.source, healthy: true, latencyMs: Date.now() - start, hits };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        hits: [],
+        errorCode: codeForSearchError(error)
+      };
+    }
+  }
+
+  async listFavorites(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult> {
+    const start = Date.now();
+    if (input.module !== "comic") {
+      return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "UNSUPPORTED_MODULE" };
+    }
+    if (this.source !== "copy-manga") {
+      return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "FAVORITES_NOT_IMPLEMENTED" };
+    }
+
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const token = accountToken(account);
+      if (!token) {
+        return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "LOGIN_REQUIRED" };
+      }
+      const page = Math.max(1, input.page ?? 1);
+      const pageSize = Math.max(1, Math.min(30, input.pageSize ?? 30));
+      const apiBase = normalizeBaseUrl(accountString(account, "baseUrl"), "https://api.copy2000.online");
+      const ordering = input.sort?.trim() || "-datetime_updated";
+      const payload = await this.fetchJson<Record<string, unknown>>(
+        `${apiBase}/api/v3/member/collect/comics?limit=${pageSize}&offset=${(page - 1) * pageSize}&free_type=1&ordering=${encodeURIComponent(ordering)}`,
+        { headers: buildCopyMangaHeaders(token) }
+      );
+      const hits = parseCopyLike("copy-manga", list(object(payload.results).list));
       return { source: this.source, healthy: true, latencyMs: Date.now() - start, hits };
     } catch (error) {
       return {

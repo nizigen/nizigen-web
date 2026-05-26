@@ -34,6 +34,24 @@ export class DiscoverController {
     };
   }
 
+  @Get(":module/source-favorites")
+  async listSourceFavorites(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Query("source") source: string,
+    @Query("sort") sort?: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string
+  ) {
+    return {
+      data: await this.service.listSourceFavorites(user.userId, module, source, {
+        sort,
+        page: page ? Number(page) : undefined,
+        pageSize: pageSize ? Number(pageSize) : undefined
+      })
+    };
+  }
+
   @Get(":module")
   async search(
     @CurrentUserCtx() user: CurrentUser,

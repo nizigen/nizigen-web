@@ -540,6 +540,19 @@ export async function getSettingsPageVm(): Promise<SettingsPageVm> {
   }
 }
 
+export async function getDiscoverSourceSettingsVm(): Promise<DiscoverSourceSettings> {
+  if (!shouldUseBackendMainPath()) {
+    return getDiscoverSourceSettings();
+  }
+
+  try {
+    const remoteSettings = await fetchSettingsPayload();
+    return normalizeRemoteDiscoverSources(remoteSettings?.discoverSources) ?? getDiscoverSourceSettings();
+  } catch {
+    return getDiscoverSourceSettings();
+  }
+}
+
 function formatSettingsWriteError(error: unknown): string {
   if (error instanceof ApiClientError) {
     return `保存失败: ${error.code ?? error.message}`;

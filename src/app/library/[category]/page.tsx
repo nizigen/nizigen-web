@@ -2,10 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LibraryCard } from "@/components/library/LibraryCard";
 import { ModuleType } from "@/domain/entities/common";
+import { fetchDiscoverSourceFavorites } from "@/modules/discover/api/discover-api";
+import { DiscoverItem } from "@/modules/discover/core/types";
 import { ANIME_SOURCE_CATALOG } from "@/modules/discover/core/anime-source-catalog";
 import { COMIC_SOURCE_CATALOG } from "@/modules/discover/core/comic-source-catalog";
 import { getCategoryCards, getRanking, LibraryCollectionState, LibrarySort } from "@/modules/library/services/library-service";
-import { getDiscoverSourceSettings, type DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
+import { getDiscoverSourceSettingsVm, type DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
 import { getSourceIconPath } from "@/modules/settings/source-icon-assets";
 
 type LibraryTab = "local" | "account";
@@ -118,6 +120,11 @@ type AccountFavoriteSource = {
   actionLabel: string;
 };
 
+type AccountFavoritesState = {
+  items: DiscoverItem[];
+  error?: string;
+};
+
 function supportsAccountFavorites(features: unknown): boolean {
   if (!features || typeof features !== "object") {
     return false;
@@ -182,12 +189,14 @@ function AccountFavoritesPanel({
   module,
   sources,
   localCount,
-  selectedSource
+  selectedSource,
+  favorites
 }: {
   module: ModuleType;
   sources: AccountFavoriteSource[];
   localCount: number;
   selectedSource?: string;
+  favorites: AccountFavoritesState;
 }) {
   const moduleLabel = moduleLabels[module] ?? module;
   const activeSource = sources.find((source) => source.source === selectedSource) ?? sources[0];
@@ -282,6 +291,36 @@ function AccountFavoritesPanel({
             </Link>
           </div>
         ) : null}
+
+        {activeSource?.source === "copy-manga" ? (
+          favorites.error ? (
+            <div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4 text-sm text-amber-100">
+              Copy Manga 收藏暂时拉不到：{favorites.error}
+            </div>
+          ) : favorites.items.length > 0 ? (
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+              {favorites.items.map((item) => (
+                <Link
+                  key={item.sourceItemId}
+                  href={`/discover/comic/preview?source=copy-manga&sourceItemId=${encodeURIComponent(item.sourceItemId)}`}
+                  className="group overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025] transition hover:bg-white/[0.06]"
+                >
+                  <div className="aspect-[3/4] bg-white/[0.04]">
+                    {item.coverUrl ? <img src={item.coverUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
+                  </div>
+                  <div className="p-2">
+                    <p className="line-clamp-2 text-xs font-medium text-slate-100">{item.title}</p>
+                    {item.subtitle ? <p className="mt-1 truncate text-[11px] text-slate-500">{item.subtitle}</p> : null}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : activeSource.loggedIn ? (
+            <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 text-sm text-slate-400">
+              Copy Manga 账号已连接，但当前收藏列表为空。
+            </div>
+          ) : null
+        ) : null}
       </div>
     </section>
   );
@@ -306,8 +345,23 @@ export default async function LibraryCategoryPage({
   const activeTab = parseLibraryTab(module, query.tab);
   const categoryLabel = moduleLabels[module] ?? category;
   const stateOptions = module === "anime" ? animeStateOptions : genericStateOptions;
-  const sourceSettings = getDiscoverSourceSettings();
+  const sourceSettings = await getDiscoverSourceSettingsVm();
   const accountSources = getAccountFavoriteSources(module, sourceSettings);
+  const activeAccountSource = accountSources.find((source) => source.source === query.source) ?? accountSources[0];
+  const favorites: AccountFavoritesState =
+    activeTab === "account" && module === "comic" && activeAccountSource?.source === "copy-manga" && activeAccountSource.loggedIn
+      ? await fetchDiscoverSourceFavorites({
+          module,
+          source: activeAccountSource.source,
+          sort: query.sort,
+          pageSize: 30
+        })
+          .then((items) => ({ items }))
+          .catch((error) => ({
+            items: [],
+            error: error instanceof Error ? error.message : "UNKNOWN_ERROR"
+          }))
+      : { items: [] };
 
   const cards = await getCategoryCards("test_user_a", module, sort, {
     collectionState: state,
@@ -416,7 +470,7 @@ export default async function LibraryCategoryPage({
       </section>
 
       {activeTab === "account" ? (
-        <AccountFavoritesPanel module={module} sources={accountSources} localCount={allCards.length} selectedSource={query.source} />
+        <AccountFavoritesPanel module={module} sources={accountSources} localCount={allCards.length} selectedSource={query.source} favorites={favorites} />
       ) : cards.length > 0 ? (
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
           {cards.map((card) => (

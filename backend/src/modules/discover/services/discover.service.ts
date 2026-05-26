@@ -275,6 +275,36 @@ export class DiscoverService {
     };
   }
 
+  async listSourceFavorites(
+    ownerUserId: string,
+    module: ModuleType,
+    source: string,
+    filters?: { sort?: string; page?: number; pageSize?: number }
+  ) {
+    const adapter = this.adaptersBySource[source];
+    if (!adapter?.listFavorites) {
+      throw new BadRequestException("SOURCE_FAVORITES_NOT_SUPPORTED");
+    }
+    const result = await adapter.listFavorites({
+      ownerUserId,
+      module,
+      page: filters?.page ?? 1,
+      pageSize: filters?.pageSize ?? 30,
+      sort: filters?.sort
+    });
+    await this.repo.saveSourceHealthSnapshot(ownerUserId, source, {
+      healthy: result.healthy,
+      latencyMs: result.latencyMs,
+      errorCode: result.errorCode,
+      at: new Date().toISOString()
+    });
+    if (!result.healthy) {
+      this.observability.increment("discover_failures");
+      throw new BadRequestException(result.errorCode ?? "SOURCE_FAVORITES_FAILED");
+    }
+    return result.hits;
+  }
+
   private async fallbackTrending(module: ModuleType, keyword?: string) {
     if (keyword && keyword.trim().length > 0) {
       return [];

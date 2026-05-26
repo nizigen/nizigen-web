@@ -51,5 +51,6 @@ export interface DiscoverSourceAdapter {
   search(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
   getBySourceItemId?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null>;
   listChapters?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<SourceChapter[]>;
+  listFavorites?(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
 }
 

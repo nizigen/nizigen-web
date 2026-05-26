@@ -66,3 +66,20 @@ export async function fetchDiscoverPreviewItem(payload: {
     }
   });
 }
+
+export async function fetchDiscoverSourceFavorites(payload: {
+  module: ModuleType;
+  source: string;
+  sort?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<DiscoverItem[]> {
+  return apiRequest<DiscoverItem[]>(`/api/v1/discover/${payload.module}/source-favorites`, {
+    query: {
+      source: payload.source,
+      sort: payload.sort,
+      page: payload.page,
+      pageSize: payload.pageSize
+    }
+  });
+}
