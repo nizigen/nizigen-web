@@ -19,7 +19,7 @@ export const sourceIconTargets = [
   { id: "copy-manga", label: "Copy Manga", homepage: "https://www.copy20.com" },
   { id: "komiic", label: "Komiic", homepage: "https://komiic.com" },
   { id: "baozi", label: "Baozi", homepage: "https://www.baozimh.com" },
-  { id: "picacg", label: "Picacg", homepage: "https://manhuabika.com" },
+  { id: "picacg", label: "Picacg", homepage: "http://picacgp.com" },
   { id: "nhentai", label: "nhentai", homepage: "https://nhentai.net" },
   { id: "wnacg", label: "WNACG", homepage: "https://www.wnacg.com" },
   { id: "ehentai", label: "E-Hentai", homepage: "https://e-hentai.org" },

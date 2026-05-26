@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DetailSharedFrame } from "@/components/detail/DetailSharedFrame";
+import { FaIcon } from "@/components/ui/FaIcon";
 import { ModuleType } from "@/domain/entities/common";
 import { getDetailVm, runDetailWriteAction } from "@/modules/detail/shared/services/detail-service";
 
@@ -39,6 +41,15 @@ export default async function DetailPage({
 
   return (
     <div className="space-y-3">
+      <div className="flex justify-end">
+        <Link
+          href={`/library/${module}`}
+          className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 text-sm font-medium text-slate-100 transition hover:bg-white/[0.09]"
+        >
+          <FaIcon name="chevron-left" className="h-3.5 w-3.5" />
+          返回
+        </Link>
+      </div>
       {actionMessage ? <p className="rounded-2xl border border-emerald-300/20 bg-emerald-500/10 p-3 text-xs text-emerald-100">{actionMessage}</p> : null}
       {showConflictGuide ? (
         <section className="surface-base rounded-card border border-amber-300/30 bg-amber-300/10 p-3 text-xs text-amber-100">

@@ -129,13 +129,19 @@
   },
   "picacg": {
     "label": "Picacg",
-    "homepage": "https://manhuabika.com",
-    "status": "not_found"
+    "homepage": "http://picacgp.com",
+    "status": "downloaded",
+    "file": "/source-icons/picacg.ico",
+    "bytes": 4286,
+    "iconUrl": "http://picacgp.com/favicon.ico"
   },
   "nhentai": {
     "label": "nhentai",
     "homepage": "https://nhentai.net",
-    "status": "not_found"
+    "status": "downloaded",
+    "file": "/source-icons/nhentai.png",
+    "bytes": 1153,
+    "iconUrl": "https://nhentai.net/favicon.png"
   },
   "wnacg": {
     "label": "WNACG",
@@ -154,7 +160,10 @@
   "jm": {
     "label": "JM",
     "homepage": "https://18comic.vip",
-    "status": "not_found"
+    "status": "downloaded",
+    "file": "/source-icons/jm.png",
+    "bytes": 585,
+    "iconUrl": "https://www.google.com/s2/favicons?domain=18comic.vip&sz=64"
   },
   "ikmmh": {
     "label": "IKMMH",
@@ -228,7 +237,10 @@
   "mh18": {
     "label": "MH18",
     "homepage": "https://18comic.vip",
-    "status": "not_found"
+    "status": "downloaded",
+    "file": "/source-icons/mh18.png",
+    "bytes": 585,
+    "iconUrl": "https://www.google.com/s2/favicons?domain=18comic.vip&sz=64"
   },
   "mxs": {
     "label": "MXS",
