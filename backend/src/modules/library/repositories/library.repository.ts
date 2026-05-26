@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { ModuleType } from "@prisma/client";
+import { ModuleType, Prisma } from "@prisma/client";
 import { PrismaService } from "@/infra/prisma/prisma.service";
 
 @Injectable()
@@ -19,6 +19,128 @@ export class LibraryRepository {
 
   async listProgress(ownerUserId: string) {
     return this.prisma.progressRecord.findMany({ where: { ownerUserId, deletedAt: null } });
+  }
+
+  async listFolders(ownerUserId: string, module: ModuleType) {
+    const [folders, counts] = await Promise.all([
+      this.prisma.libraryFolder.findMany({
+        where: { ownerUserId, module, deletedAt: null },
+        orderBy: [{ createdAt: "asc" }]
+      }),
+      this.prisma.libraryFolderItem.groupBy({
+        by: ["folderId"],
+        where: { ownerUserId, module, deletedAt: null },
+        _count: { itemId: true }
+      })
+    ]);
+    return { folders, counts };
+  }
+
+  async createFolder(ownerUserId: string, module: ModuleType, input: { name: string; parentId?: string }) {
+    return this.prisma.libraryFolder.create({
+      data: {
+        ownerUserId,
+        createdByUserId: ownerUserId,
+        updatedByUserId: ownerUserId,
+        module,
+        name: input.name,
+        parentId: input.parentId
+      }
+    });
+  }
+
+  async deleteFolder(ownerUserId: string, module: ModuleType, folderId: string, cleanupReferences = true) {
+    return this.prisma.$transaction(async (tx) => {
+      const folder = await tx.libraryFolder.findFirst({
+        where: { id: folderId, ownerUserId, module, deletedAt: null }
+      });
+      if (!folder) {
+        return { found: false, deleted: false };
+      }
+
+      const deletedAt = new Date();
+      if (cleanupReferences) {
+        await tx.libraryFolderItem.updateMany({
+          where: { ownerUserId, module, folderId, deletedAt: null },
+          data: { deletedAt }
+        });
+      }
+      await tx.libraryFolder.update({
+        where: { id: folderId },
+        data: { deletedAt, updatedByUserId: ownerUserId }
+      });
+      return { found: true, deleted: true };
+    });
+  }
+
+  async moveItemsToFolder(ownerUserId: string, module: ModuleType, folderId: string, itemIds: string[]) {
+    const uniqueIds = Array.from(new Set(itemIds)).filter(Boolean);
+    return this.prisma.$transaction(async (tx) => {
+      const folder = await tx.libraryFolder.findFirst({
+        where: { id: folderId, ownerUserId, module, deletedAt: null }
+      });
+      if (!folder || uniqueIds.length === 0) {
+        return { moved: 0 };
+      }
+      const items = await tx.contentItem.findMany({
+        where: { ownerUserId, module, id: { in: uniqueIds }, deletedAt: null },
+        select: { id: true }
+      });
+      for (const item of items) {
+        const existing = await tx.libraryFolderItem.findFirst({
+          where: { ownerUserId, folderId, itemId: item.id }
+        });
+        if (existing) {
+          await tx.libraryFolderItem.update({
+            where: { id: existing.id },
+            data: { deletedAt: null }
+          });
+        } else {
+          await tx.libraryFolderItem.create({
+            data: {
+              ownerUserId,
+              folderId,
+              itemId: item.id,
+              module
+            }
+          });
+        }
+      }
+      await tx.libraryFolder.update({
+        where: { id: folderId },
+        data: {
+          coverItemId: folder.coverItemId ?? items[0]?.id,
+          updatedByUserId: ownerUserId
+        }
+      });
+      return { moved: items.length };
+    });
+  }
+
+  async listFolderItems(ownerUserId: string, module: ModuleType, folderId: string, opts: { page: number; pageSize: number }) {
+    const where: Prisma.ContentItemWhereInput = {
+      ownerUserId,
+      module,
+      deletedAt: null,
+      folderReferences: {
+        some: {
+          ownerUserId,
+          module,
+          folderId,
+          deletedAt: null
+        }
+      }
+    };
+    const [items, total] = await Promise.all([
+      this.prisma.contentItem.findMany({
+        where,
+        orderBy: { updatedAt: "desc" },
+        skip: (opts.page - 1) * opts.pageSize,
+        take: opts.pageSize
+      }),
+      this.prisma.contentItem.count({ where })
+    ]);
+    return { items, total };
   }
 
   async exportAll(ownerUserId: string) {

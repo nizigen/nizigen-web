@@ -2,7 +2,7 @@ import { mockItems, mockProgress, mockRatings } from "@/data/mock-content";
 import { ModuleType, StatusState } from "@/domain/entities/common";
 import { shouldUseBackendMainPath } from "@/lib/api/client";
 import { buildImageProxyUrl } from "@/lib/image/proxy";
-import { fetchLibraryCards } from "@/modules/library/api/library-api";
+import { fetchLibraryCards, fetchLibraryFolderCards } from "@/modules/library/api/library-api";
 
 export type LibrarySort = "recent_updated" | "title" | "rating_desc";
 export type LibraryCollectionState = "all" | "active" | "completed" | "not_on_air" | "continue" | "waiting" | "paused" | "dropped" | "planned";
@@ -197,6 +197,10 @@ function getCategoryCardsFromMock(ownerUserId: string, module: ModuleType, sort:
 
 async function getCategoryCardsFromApi(module: ModuleType, sort: LibrarySort, filters: LibraryFilters): Promise<LibraryCardVm[]> {
   const remote = await fetchLibraryCards(module);
+  return mapAndFilterRemoteCards(remote, module, sort, filters);
+}
+
+function mapAndFilterRemoteCards(remote: Awaited<ReturnType<typeof fetchLibraryCards>>, module: ModuleType, sort: LibrarySort, filters: LibraryFilters): LibraryCardVm[] {
   const mapped: LibraryCardVm[] = remote.map((item) => {
     const progressLabel = item.progress ?? "未开始";
     const progressParts = parseProgress(progressLabel);
@@ -240,6 +244,14 @@ export async function getCategoryCards(
   } catch {
     return getCategoryCardsFromMock(ownerUserId, module, sort, filters);
   }
+}
+
+export async function getLibraryFolderCards(module: ModuleType, folderId: string, sort: LibrarySort, filters: LibraryFilters): Promise<LibraryCardVm[]> {
+  if (!shouldUseBackendMainPath()) {
+    return [];
+  }
+  const remote = await fetchLibraryFolderCards(module, folderId, { pageSize: 100 });
+  return mapAndFilterRemoteCards(remote.items, module, sort, filters);
 }
 
 export async function getRanking(ownerUserId: string, module: ModuleType) {

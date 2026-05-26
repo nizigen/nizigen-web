@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { saveCloudFavoriteToLibraryAction, type LibraryActionState } from "@/app/library/actions";
+import { FaIcon } from "@/components/ui/FaIcon";
 import { ModuleType } from "@/domain/entities/common";
 import { DiscoverItem } from "@/modules/discover/core/types";
 
@@ -24,8 +25,9 @@ export function CloudFavoriteSaveButton({ module, item }: { module: ModuleType; 
       <button
         type="submit"
         disabled={pending}
-        className="min-h-8 w-full rounded-xl border border-sky-300/25 bg-sky-300/12 px-3 py-1.5 text-xs font-medium text-sky-100 transition hover:bg-sky-300/18 disabled:cursor-wait disabled:opacity-60"
+        className="inline-flex min-h-8 w-full items-center justify-center gap-2 rounded-xl border border-sky-300/25 bg-sky-300/12 px-3 py-1.5 text-xs font-medium text-sky-100 transition hover:bg-sky-300/18 disabled:cursor-wait disabled:opacity-60"
       >
+        <FaIcon name="file-import" className="h-3.5 w-3.5" />
         {pending ? "保存中" : "保存到本地"}
       </button>
       {state.message ? (

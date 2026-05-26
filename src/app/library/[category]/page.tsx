@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CloudFavoriteSaveButton } from "@/components/library/CloudFavoriteSaveButton";
-import { LibraryCard } from "@/components/library/LibraryCard";
+import { LibraryFolderCreateForm } from "@/components/library/LibraryFolderCreateForm";
+import { SelectableCloudFavoriteGrid, SelectableLibraryGrid, type LibraryFolderOption } from "@/components/library/LibrarySelectionControls";
+import { FaIcon } from "@/components/ui/FaIcon";
 import { ModuleType } from "@/domain/entities/common";
 import { fetchDiscoverSourceFavorites } from "@/modules/discover/api/discover-api";
 import { ANIME_SOURCE_CATALOG } from "@/modules/discover/core/anime-source-catalog";
 import { COMIC_SOURCE_CATALOG } from "@/modules/discover/core/comic-source-catalog";
 import { DiscoverItem } from "@/modules/discover/core/types";
 import { getCategoryCards, getRanking, LibraryCollectionState, LibrarySort } from "@/modules/library/services/library-service";
+import { fetchLibraryFolders } from "@/modules/library/api/library-api";
 import { getDiscoverSourceSettingsVm, type DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
 import { getSourceIconPath } from "@/modules/settings/source-icon-assets";
 
@@ -178,7 +180,19 @@ function TabLink({ href, active, children }: { href: string; active: boolean; ch
   );
 }
 
-function CloudFavoriteGrid({ module, source, favorites }: { module: ModuleType; source?: CloudFavoriteSource; favorites: CloudFavoritesState }) {
+function IconLink({ href, children, icon }: { href: string; children: React.ReactNode; icon: "chevron-left" | "chevron-right" | "file-import" | "folder" }) {
+  return (
+    <Link
+      href={href}
+      className="focus-ring inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-xs text-slate-200 transition hover:bg-white/[0.09]"
+    >
+      <FaIcon name={icon} className="h-3.5 w-3.5" />
+      {children}
+    </Link>
+  );
+}
+
+function CloudFavoriteGrid({ module, source, favorites, folders }: { module: ModuleType; source?: CloudFavoriteSource; favorites: CloudFavoritesState; folders: LibraryFolderOption[] }) {
   if (!source) {
     return null;
   }
@@ -200,23 +214,8 @@ function CloudFavoriteGrid({ module, source, favorites }: { module: ModuleType; 
   }
 
   return (
-    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-      {favorites.items.map((item) => (
-        <article key={item.sourceItemId} className="overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025]">
-          <Link href={`/discover/comic/preview?source=${item.source}&sourceItemId=${encodeURIComponent(item.sourceItemId)}`} className="block hover:bg-white/[0.04]">
-            <div className="aspect-[3/4] bg-white/[0.04]">
-              {item.coverUrl ? <img src={item.coverUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
-            </div>
-            <div className="p-2">
-              <p className="line-clamp-2 text-xs font-medium text-slate-100">{item.title}</p>
-              {item.subtitle ? <p className="mt-1 truncate text-[11px] text-slate-500">{item.subtitle}</p> : null}
-            </div>
-          </Link>
-          <div className="p-2 pt-0">
-            <CloudFavoriteSaveButton module={module} item={item} />
-          </div>
-        </article>
-      ))}
+    <div className="mt-4">
+      <SelectableCloudFavoriteGrid module={module} items={favorites.items} folders={folders} />
     </div>
   );
 }
@@ -227,7 +226,8 @@ function CloudFavoritesPanel({
   selectedSource,
   favorites,
   page,
-  sort
+  sort,
+  folders
 }: {
   module: ModuleType;
   sources: CloudFavoriteSource[];
@@ -235,6 +235,7 @@ function CloudFavoritesPanel({
   favorites: CloudFavoritesState;
   page: number;
   sort: LibrarySort;
+  folders: LibraryFolderOption[];
 }) {
   const activeSource = sources.find((source) => source.source === selectedSource) ?? sources[0];
   const hasPreviousPage = page > 1;
@@ -308,14 +309,15 @@ function CloudFavoritesPanel({
                   : "这个来源是聚合入口"}
             </span>
             {!activeSource.loggedIn && activeSource.requiresLogin ? (
-              <Link href="/settings" className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-slate-200 hover:bg-white/[0.09]">
+              <Link href="/settings" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-slate-200 hover:bg-white/[0.09]">
+                <FaIcon name="file-import" className="h-3.5 w-3.5" />
                 去登录
               </Link>
             ) : null}
           </div>
         ) : null}
 
-        <CloudFavoriteGrid module={module} source={activeSource} favorites={favorites} />
+        <CloudFavoriteGrid module={module} source={activeSource} favorites={favorites} folders={folders} />
 
         {activeSource && !favorites.error && favorites.items.length > 0 ? (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/8 pt-4">
@@ -324,17 +326,19 @@ function CloudFavoritesPanel({
               {hasPreviousPage ? (
                 <Link
                   href={buildLibraryHref({ module, sort, tab: "cloud", source: activeSource.source, page: page - 1 })}
-                  className="focus-ring rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-xs text-slate-200 hover:bg-white/[0.09]"
+                  className="focus-ring inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-xs text-slate-200 hover:bg-white/[0.09]"
                 >
+                  <FaIcon name="chevron-left" className="h-3.5 w-3.5" />
                   上一页
                 </Link>
               ) : null}
               {hasNextPage ? (
                 <Link
                   href={buildLibraryHref({ module, sort, tab: "cloud", source: activeSource.source, page: page + 1 })}
-                  className="focus-ring rounded-full border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-xs text-sky-100 hover:bg-sky-300/15"
+                  className="focus-ring inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/10 px-4 py-2 text-xs text-sky-100 hover:bg-sky-300/15"
                 >
                   下一页
+                  <FaIcon name="chevron-right" className="h-3.5 w-3.5" />
                 </Link>
               ) : null}
             </div>
@@ -366,6 +370,7 @@ export default async function LibraryCategoryPage({
   const stateOptions = module === "anime" ? animeStateOptions : genericStateOptions;
   const sourceSettings = await getDiscoverSourceSettingsVm();
   const cloudSources = getCloudFavoriteSources(module, sourceSettings);
+  const libraryFolders = await fetchLibraryFolders(module).catch(() => []);
   const activeCloudSource = cloudSources.find((source) => source.source === query.source) ?? cloudSources[0];
   const favorites: CloudFavoritesState =
     activeTab === "cloud" && module === "comic" && activeCloudSource?.source === "copy-manga" && activeCloudSource.loggedIn
@@ -490,12 +495,34 @@ export default async function LibraryCategoryPage({
       </section>
 
       {activeTab === "cloud" ? (
-        <CloudFavoritesPanel module={module} sources={cloudSources} selectedSource={query.source} favorites={favorites} page={cloudPage} sort={sort} />
+        <CloudFavoritesPanel module={module} sources={cloudSources} selectedSource={query.source} favorites={favorites} page={cloudPage} sort={sort} folders={libraryFolders} />
       ) : cards.length > 0 ? (
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
-          {cards.map((card) => (
-            <LibraryCard key={card.id} card={card} />
-          ))}
+        <section className="space-y-4">
+          <div className="rounded-[28px] bg-[#0b1120]/70 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+              <h2 className="text-lg font-semibold text-white">本地目录</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {libraryFolders.length > 0 ? (
+                  libraryFolders.map((folder) => (
+                    <Link
+                      key={folder.id}
+                      href={`/library/${module}/folder/${folder.id}`}
+                      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-300 hover:bg-white/[0.08]"
+                    >
+                      <FaIcon name="folder" className="h-3.5 w-3.5 text-sky-300" />
+                      {folder.name} · {folder.itemCount}
+                    </Link>
+                  ))
+                ) : (
+                  <span className="text-sm text-slate-500">还没有目录</span>
+                )}
+              </div>
+              </div>
+              <LibraryFolderCreateForm module={module} />
+            </div>
+          </div>
+          <SelectableLibraryGrid module={module} cards={cards} folders={libraryFolders} />
         </section>
       ) : (
         <section className="rounded-[30px] bg-[#0b1120]/92 p-8 text-center">

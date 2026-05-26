@@ -2390,3 +2390,4 @@
 
 2026-05-25 cloud-sync-self-deploy: researched local-first sync patterns and adjusted Google Drive to self-deploy-friendly browser token flow. Added local OAuth Client ID fallback stored in localStorage, keeping normal users on one-click login when the build has NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID. Verified frontend/backend typechecks and settings UI shows local Client ID save plus connect controls.
 
+2026-05-26 library-folders-bulk-import: added local content-library folders, folder detail pages, multi-select move/import flows, and Copy Manga cloud favorite bulk import into local folders. Folder creation now uses a Venera/album-style icon button plus modal instead of a persistent inline form; bulk import/move actions live in the top selection toolbar with Font Awesome-style icons. Verified frontend/backend typechecks and browser flows for local folder creation modal, local multi-select move entry, and Copy Manga cloud multi-select import entry.

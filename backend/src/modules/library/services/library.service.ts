@@ -65,6 +65,43 @@ function deriveAnimeCollectionFields(row: {
   });
 }
 
+function mapLibraryCard(
+  item: { id: string; module: string; title: string; status: string; coverUrl: string | null; metadata: unknown; updatedAt: Date },
+  module: ModuleType,
+  ratingMap: Map<string, number>,
+  progressMap: Map<string, { current: number; total: number | null; unit: string; status: string }>
+): LibraryCardRow {
+  const progressRow = progressMap.get(item.id);
+  const current = progressRow?.current ?? 0;
+  const totalEpisodes = module === "anime" ? readBangumiTotalEpisodes(item.metadata) : null;
+  const nextAiringEpisode = module === "anime" ? getNextAiringEpisode(item.metadata) : null;
+  const collectionState = module === "anime"
+    ? deriveAnimeCollectionFields({
+        status: item.status,
+        progressCurrent: current,
+        totalEpisodes,
+        nextAiringEpisode
+      })
+    : null;
+
+  return {
+    id: item.id,
+    module: item.module,
+    title: item.title,
+    status: item.status,
+    score: ratingMap.get(item.id),
+    progress: progressRow ? `${progressRow.current}${progressRow.total ? `/${progressRow.total}` : ""} ${progressRow.unit}` : "未开始",
+    coverUrl: item.coverUrl,
+    progressCurrent: current,
+    progressTotal: progressRow?.total ?? totalEpisodes,
+    totalEpisodes,
+    nextAiringEpisode,
+    collectionStateKey: collectionState?.key ?? null,
+    collectionStateLabel: collectionState?.label ?? null,
+    updatedAt: item.updatedAt.toISOString()
+  };
+}
+
 @Injectable()
 export class LibraryService {
   constructor(private readonly repo: LibraryRepository) {}
@@ -184,37 +221,63 @@ export class LibraryService {
     const ratingMap = new Map(ratings.map((r: { itemId: string; score: unknown }) => [r.itemId, Number(r.score)]));
     const progressMap = new Map(progress.map((p: { itemId: string; current: number; total: number | null; unit: string; status: string }) => [p.itemId, p]));
 
-    return items.map((item: { id: string; module: string; title: string; status: string; coverUrl: string | null; metadata: unknown; updatedAt: Date }) => {
-      const progressRow = progressMap.get(item.id);
-      const current = progressRow?.current ?? 0;
-      const totalEpisodes = module === "anime" ? readBangumiTotalEpisodes(item.metadata) : null;
-      const nextAiringEpisode = module === "anime" ? getNextAiringEpisode(item.metadata) : null;
-      const collectionState = module === "anime"
-        ? deriveAnimeCollectionFields({
-            status: item.status,
-            progressCurrent: current,
-            totalEpisodes,
-            nextAiringEpisode
-          })
-        : null;
+    return items.map((item) => mapLibraryCard(item, module, ratingMap, progressMap));
+  }
 
-      return {
-        id: item.id,
-        module: item.module,
-        title: item.title,
-        status: item.status,
-        score: ratingMap.get(item.id),
-        progress: progressRow ? `${progressRow.current}${progressRow.total ? `/${progressRow.total}` : ""} ${progressRow.unit}` : "未开始",
-        coverUrl: item.coverUrl,
-        progressCurrent: current,
-        progressTotal: progressRow?.total ?? totalEpisodes,
-        totalEpisodes,
-        nextAiringEpisode,
-        collectionStateKey: collectionState?.key ?? null,
-        collectionStateLabel: collectionState?.label ?? null,
-        updatedAt: item.updatedAt.toISOString()
-      } satisfies LibraryCardRow;
-    });
+  async listFolders(ownerUserId: string, module: ModuleType) {
+    const { folders, counts } = await this.repo.listFolders(ownerUserId, module);
+    const countMap = new Map(counts.map((row) => [row.folderId, row._count.itemId]));
+    return folders.map((folder) => ({
+      id: folder.id,
+      module: folder.module,
+      name: folder.name,
+      parentId: folder.parentId,
+      coverItemId: folder.coverItemId,
+      itemCount: countMap.get(folder.id) ?? 0,
+      createdAt: folder.createdAt.toISOString(),
+      updatedAt: folder.updatedAt.toISOString()
+    }));
+  }
+
+  async createFolder(ownerUserId: string, module: ModuleType, input: { name: string; parentId?: string }) {
+    const folder = await this.repo.createFolder(ownerUserId, module, input);
+    return {
+      id: folder.id,
+      module: folder.module,
+      name: folder.name,
+      parentId: folder.parentId,
+      itemCount: 0,
+      createdAt: folder.createdAt.toISOString(),
+      updatedAt: folder.updatedAt.toISOString()
+    };
+  }
+
+  async deleteFolder(ownerUserId: string, module: ModuleType, folderId: string, cleanupReferences = true) {
+    const result = await this.repo.deleteFolder(ownerUserId, module, folderId, cleanupReferences);
+    return { id: folderId, deleted: result.deleted };
+  }
+
+  async moveItemsToFolder(ownerUserId: string, module: ModuleType, folderId: string, itemIds: string[]) {
+    return this.repo.moveItemsToFolder(ownerUserId, module, folderId, itemIds);
+  }
+
+  async getFolderCards(ownerUserId: string, module: ModuleType, folderId: string, input?: { page?: number; pageSize?: number }) {
+    const page = Math.max(1, input?.page ?? 1);
+    const pageSize = Math.max(1, Math.min(100, input?.pageSize ?? 60));
+    const [{ items, total }, ratings, progress] = await Promise.all([
+      this.repo.listFolderItems(ownerUserId, module, folderId, { page, pageSize }),
+      this.repo.listRatings(ownerUserId),
+      this.repo.listProgress(ownerUserId)
+    ]);
+    const ratingMap = new Map(ratings.map((r: { itemId: string; score: unknown }) => [r.itemId, Number(r.score)]));
+    const progressMap = new Map(progress.map((p: { itemId: string; current: number; total: number | null; unit: string; status: string }) => [p.itemId, p]));
+    return {
+      items: items.map((item) => mapLibraryCard(item, module, ratingMap, progressMap)),
+      page,
+      pageSize,
+      total,
+      hasMore: page * pageSize < total
+    };
   }
 
   private parseLibraryBackup(payload: unknown): {

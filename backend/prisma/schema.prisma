@@ -104,9 +104,47 @@ model ContentItem {
   progressRecords ProgressRecord[]
   ratings         ItemRating[]
   moments         ItemMoment[]
+  folderReferences LibraryFolderItem[]
 
   @@index([ownerUserId, module, updatedAt(sort: Desc)])
   @@map("content_items")
+}
+
+model LibraryFolder {
+  id             String    @id @default(uuid()) @db.Uuid
+  ownerUserId    String    @map("owner_user_id") @db.Uuid
+  createdByUserId String   @map("created_by_user_id") @db.Uuid
+  updatedByUserId String   @map("updated_by_user_id") @db.Uuid
+  module         ModuleType
+  name           String
+  parentId       String?   @map("parent_id") @db.Uuid
+  coverItemId    String?   @map("cover_item_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  references LibraryFolderItem[]
+
+  @@index([ownerUserId, module, createdAt(sort: Desc)])
+  @@map("library_folders")
+}
+
+model LibraryFolderItem {
+  id          String     @id @default(uuid()) @db.Uuid
+  ownerUserId String     @map("owner_user_id") @db.Uuid
+  folderId    String     @map("folder_id") @db.Uuid
+  itemId      String     @map("item_id") @db.Uuid
+  module      ModuleType
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz(6)
+
+  folder LibraryFolder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  item   ContentItem   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, folderId, itemId])
+  @@index([ownerUserId, module, createdAt(sort: Desc)])
+  @@map("library_folder_items")
 }
 
 model ProgressRecord {

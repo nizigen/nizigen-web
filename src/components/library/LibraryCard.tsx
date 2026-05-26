@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LibraryCardVm } from "@/modules/library/services/library-service";
 
-export function LibraryCard({ card }: { card: LibraryCardVm }) {
+function LibraryCardBody({ card }: { card: LibraryCardVm }) {
   const stateLabel = card.collectionStateLabel ?? card.statusLabel;
   const progressText =
     typeof card.progressCurrent === "number" && typeof card.progressTotal === "number" && card.progressTotal > 0
@@ -9,10 +9,7 @@ export function LibraryCard({ card }: { card: LibraryCardVm }) {
       : card.progressLabel;
 
   return (
-    <Link
-      href={`/detail/${card.module}/${card.id}`}
-      className="group focus-ring block overflow-hidden rounded-[28px] bg-[#09101d] shadow-[0_18px_48px_-34px_rgba(14,165,233,0.65)] transition hover:-translate-y-1"
-    >
+    <>
       <div className="relative aspect-[3/4] overflow-hidden bg-slate-900">
         {card.coverUrl ? (
           <img src={card.coverUrl} alt={card.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.035]" />
@@ -33,6 +30,23 @@ export function LibraryCard({ card }: { card: LibraryCardVm }) {
           <span className="rounded-full bg-amber-300/12 px-2.5 py-1 text-amber-200">{typeof card.score === "number" ? card.score.toFixed(1) : "未评分"}</span>
         </div>
       </div>
+    </>
+  );
+}
+
+export function LibraryCard({ card, inert = false }: { card: LibraryCardVm; inert?: boolean }) {
+  const className = "group focus-ring block overflow-hidden rounded-[28px] bg-[#09101d] shadow-[0_18px_48px_-34px_rgba(14,165,233,0.65)] transition hover:-translate-y-1";
+  if (inert) {
+    return (
+      <div className={className}>
+        <LibraryCardBody card={card} />
+      </div>
+    );
+  }
+
+  return (
+    <Link href={`/detail/${card.module}/${card.id}`} className={className}>
+      <LibraryCardBody card={card} />
     </Link>
   );
 }
