@@ -2,11 +2,17 @@
 
 import { useActionState, useState, useEffect } from "react";
 import type { SettingsVm, DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
+import { getAnimeSourceCatalogEntry } from "@/modules/discover/core/anime-source-catalog";
+import { getComicSourceCatalogEntry } from "@/modules/discover/core/comic-source-catalog";
+import { getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source-catalog";
+import { getSourceIconPath } from "@/modules/settings/source-icon-assets";
 import {
   saveLanguageAction,
   saveThemeAction,
   saveNotificationToggleAction,
   submitDiscoverSourceAction,
+  saveComicSourceAccountAction,
+  importComicSourceConfigAction,
   submitCloudProviderAction,
   saveAccountSecurityAction,
   clearCacheAction,
@@ -15,6 +21,8 @@ import {
   pollProviderTokenAction,
   unlinkProviderAction,
   testProviderConnectionAction,
+  pushLibraryWebDavBackupAction,
+  pullLibraryWebDavBackupAction,
   type SettingsFormState,
   type ProviderAccountInfo
 } from "@/app/settings/actions";
@@ -25,7 +33,129 @@ const btnDanger = "rounded-xl border border-rose-500/30 bg-rose-500/[0.08] px-5 
 
 const selectCls = "rounded-xl bg-[#0f1626] border border-white/15 px-4 py-2.5 text-sm text-slate-100 shadow-[inset_0_1px_3px_rgba(0,0,0,0.4)] focus:outline-none focus:border-white/30 focus:ring-1 focus:ring-white/10 transition-all appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px] bg-[right_12px_center] bg-no-repeat pr-10";
 
-const sectionCard = "rounded-2xl border border-white/[0.07] bg-white/[0.02] p-6 shadow-[0_4px_24px_rgba(0,0,0,0.2)] backdrop-blur-sm";
+const sectionCard = "p-1";
+
+type BoundCloudProvider = "baidu" | "google-drive";
+type IconAsset = {
+  src?: string;
+  label: string;
+  tone: string;
+};
+
+const sourceIconTones: Record<string, string> = {
+  all: "from-sky-400/30 to-cyan-300/10 text-sky-100",
+  bangumi: "from-pink-400/30 to-sky-400/10 text-pink-100",
+  anilist: "from-blue-400/30 to-sky-300/10 text-blue-100",
+  mangadex: "from-emerald-400/30 to-teal-300/10 text-emerald-100",
+  comick: "from-orange-400/30 to-amber-300/10 text-orange-100",
+  "copy-manga": "from-rose-400/30 to-sky-400/10 text-rose-100",
+  baidu: "from-sky-400/30 to-blue-500/10 text-sky-100",
+  "google-drive": "from-emerald-400/30 to-yellow-300/10 text-emerald-100",
+  onedrive: "from-blue-400/30 to-sky-300/10 text-blue-100",
+  mega: "from-red-400/30 to-rose-300/10 text-red-100",
+  dropbox: "from-blue-500/30 to-sky-300/10 text-blue-100",
+  "aliyun-drive": "from-orange-400/30 to-red-300/10 text-orange-100",
+  webdav: "from-violet-400/30 to-sky-300/10 text-violet-100"
+};
+
+function cloudProviderLabel(providerType: BoundCloudProvider) {
+  return providerType === "google-drive" ? "Google Drive" : "百度网盘";
+}
+
+const cloudProviderOptions = [
+  {
+    id: "baidu",
+    name: "百度网盘",
+    icon: getIconAsset("baidu", "百度"),
+    plan: "国内常见大容量网盘，已接 OAuth",
+    status: "已接入",
+    fit: "适合国内网络下做内容库 JSON 同步"
+  },
+  {
+    id: "google-drive",
+    name: "Google Drive",
+    icon: getIconAsset("google-drive", "GD"),
+    plan: "免费 15GB，低价 100GB 起",
+    status: "已接入",
+    fit: "点击登录后在本机缓存授权，直接同步内容库与相册索引"
+  },
+  {
+    id: "onedrive",
+    name: "OneDrive",
+    icon: getIconAsset("onedrive", "OD"),
+    plan: "免费 5GB，Microsoft 365 套餐容量更大",
+    status: "可接入",
+    fit: "Microsoft Graph 文件 API 完整"
+  },
+  {
+    id: "mega",
+    name: "MEGA",
+    icon: getIconAsset("mega", "ME"),
+    plan: "免费容量较大，付费容量价格友好",
+    status: "待评估",
+    fit: "端到端加密强，但官方 Web API 接入成本更高"
+  },
+  {
+    id: "dropbox",
+    name: "Dropbox",
+    icon: getIconAsset("dropbox", "DB"),
+    plan: "免费 2GB，API 成熟",
+    status: "不优先",
+    fit: "容量偏小，只适合小型备份"
+  },
+  {
+    id: "aliyun-drive",
+    name: "阿里云盘",
+    icon: getIconAsset("aliyun-drive", "阿里"),
+    plan: "国内可用，公开开放能力有限",
+    status: "待开放",
+    fit: "适合后续有稳定开放平台后再接"
+  }
+] as const;
+
+function getIconAsset(id: string, label: string): IconAsset {
+  const src = getSourceIconPath(id);
+  return {
+    src,
+    label,
+    tone: sourceIconTones[id] ?? "from-slate-400/25 to-white/5 text-slate-100"
+  };
+}
+
+function IconBadge({ icon, title, className = "" }: { icon: IconAsset; title: string; className?: string }) {
+  return (
+    <span
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br ${icon.tone} shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] ${className}`}
+      title={title}
+      aria-hidden="true"
+    >
+      {icon.src ? (
+        <img src={icon.src} alt="" className="h-6 w-6 rounded-md object-contain" loading="lazy" decoding="async" />
+      ) : (
+        <span className="text-[10px] font-medium leading-none text-slate-300" title={`${title}：未找到官方图标`}>
+          {icon.label.slice(0, 3)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function CloudGlyph({ label }: { label: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
+      <path
+        d="M7.5 18.5h9.3a4.2 4.2 0 0 0 .7-8.34A6.1 6.1 0 0 0 5.86 8.8 4.92 4.92 0 0 0 7.5 18.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+      <path d="M8.2 14.2h7.6" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+      <title>{label}</title>
+    </svg>
+  );
+}
 
 function useActionFeedback(state: SettingsFormState) {
   const [visible, setVisible] = useState(true);
@@ -149,6 +279,8 @@ export function NotificationsControls({ vm }: { vm: SettingsVm }) {
 export function DataBackupControls({ backupJson: _unused }: { backupJson: string }) {
   const [exportMsg, setExportMsg] = useState<SettingsFormState | null>(null);
   const [importMsg, setImportMsg] = useState<SettingsFormState | null>(null);
+  const [libraryExportMsg, setLibraryExportMsg] = useState<SettingsFormState | null>(null);
+  const [libraryImportMsg, setLibraryImportMsg] = useState<SettingsFormState | null>(null);
   const cacheAdapter = async (_prev: SettingsFormState, _fd: FormData) => clearCacheAction();
   const [cacheState, cacheFormAction] = useActionState(cacheAdapter, { ok: true, message: "" });
   const cacheFeedback = useActionFeedback(cacheState);
@@ -227,6 +359,69 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
         <hr className="border-white/[0.06]" />
 
         <div>
+          <p className="text-sm font-medium text-slate-200 mb-1">导出内容库</p>
+          <p className="text-xs text-slate-500 mb-3">导出收藏条目、简介元数据、进度、评分和条目动态，便于迁移或网盘同步。</p>
+          <button
+            onClick={async () => {
+              setLibraryExportMsg(null);
+              try {
+                const { exportLibraryAction } = await import("@/app/settings/actions");
+                const result = await exportLibraryAction();
+                if (!result.ok) { setLibraryExportMsg(result); return; }
+                const blob = new Blob([result.message], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url; a.download = `nizigen-library-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click(); URL.revokeObjectURL(url);
+                setLibraryExportMsg({ ok: true, message: "内容库备份已下载" });
+              } catch (err) {
+                setLibraryExportMsg({ ok: false, message: `导出失败：${err}` });
+              }
+            }}
+            className={btnPrimary}
+          >
+            导出内容库
+          </button>
+          {libraryExportMsg && (
+            <p className={`text-xs mt-2 ${libraryExportMsg.ok ? "text-emerald-400" : "text-rose-400"}`}>
+              {libraryExportMsg.ok ? "✓" : "✗"} {libraryExportMsg.message}
+            </p>
+          )}
+        </div>
+
+        <hr className="border-white/[0.06]" />
+
+        <div>
+          <p className="text-sm font-medium text-slate-200 mb-1">导入内容库</p>
+          <p className="text-xs text-slate-500 mb-3">导入上面导出的内容库 JSON；同一条目会更新，不会跨用户覆盖。</p>
+          <input
+            type="file"
+            accept=".json"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              try {
+                const text = await file.text();
+                const { importLibraryAction } = await import("@/app/settings/actions");
+                const result = await importLibraryAction(text);
+                setLibraryImportMsg(result);
+                e.target.value = "";
+              } catch (err) {
+                setLibraryImportMsg({ ok: false, message: `导入失败：${err}` });
+              }
+            }}
+            className="block w-full max-w-xs text-xs text-slate-400 file:mr-3 file:rounded-xl file:border file:border-white/10 file:bg-white/[0.06] file:px-4 file:py-2 file:text-xs file:font-medium file:text-slate-200 file:transition hover:file:bg-white/[0.10]"
+          />
+          {libraryImportMsg && (
+            <p className={`text-xs mt-2 ${libraryImportMsg.ok ? "text-emerald-400" : "text-rose-400"}`}>
+              {libraryImportMsg.ok ? "✓" : "✗"} {libraryImportMsg.message}
+            </p>
+          )}
+        </div>
+
+        <hr className="border-white/[0.06]" />
+
+        <div>
           <p className="text-sm font-medium text-slate-200 mb-1">清理缓存</p>
           <p className="text-xs text-slate-500 mb-3">只清掉这台设备上的本地缓存，不会影响已经写进后台的设置。</p>
           <form action={cacheFormAction} className="flex items-center gap-3">
@@ -244,6 +439,107 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
 
 const modules = ["anime", "comic", "novel", "game", "goods"] as const;
 
+function getSourceCatalogEntry(module: string, source: string) {
+  if (module === "anime") return getAnimeSourceCatalogEntry(source);
+  if (module === "comic") return getComicSourceCatalogEntry(source);
+  if (module === "novel") return getNovelSourceCatalogEntry(source);
+  return undefined;
+}
+
+function getSourceLabel(module: string, source: string): string {
+  return getSourceCatalogEntry(module, source)?.label ?? source;
+}
+
+function getSourceIcon(module: string, source: string): IconAsset {
+  const label = getSourceLabel(module, source);
+  if (module === "anime") return getIconAsset(source, label.slice(0, 2).toUpperCase());
+  if (module === "comic") return getIconAsset(source, label.slice(0, 2).toUpperCase());
+  if (module === "novel") return getIconAsset(source, label.slice(0, 2).toUpperCase());
+  return getIconAsset(source, label.slice(0, 2).toUpperCase());
+}
+
+function getSourceDescription(module: string, source: string): string | null {
+  const entry = getSourceCatalogEntry(module, source);
+  if (!entry) return null;
+  if ("veneraKey" in entry && entry.veneraKey) {
+    const version = "veneraVersion" in entry ? entry.veneraVersion : undefined;
+    return `Venera: ${entry.veneraKey}${version ? ` / ${version}` : ""}`;
+  }
+  if ("upstream" in entry && entry.upstream !== "native") {
+    return `${entry.upstream}: ${entry.upstreamKey ?? entry.source}`;
+  }
+  return null;
+}
+
+function getCapabilityLabel(capability: string | undefined): string {
+  if (capability === "aggregate") return "聚合";
+  if (capability === "metadata-search") return "已可搜";
+  if (capability === "rss-config") return "RSS 待接入";
+  if (capability === "extension-config") return "扩展待接入";
+  if (capability === "catalog-config") return "目录待接入";
+  if (capability === "media-server") return "媒体库";
+  if (capability === "store-config") return "书店待接入";
+  return "内置配置";
+}
+
+function getCapabilityClass(capability: string | undefined): string {
+  if (capability === "aggregate") return "border-sky-400/30 bg-sky-400/10 text-sky-200";
+  if (capability === "metadata-search") return "border-emerald-400/30 bg-emerald-400/10 text-emerald-200";
+  if (capability === "media-server") return "border-violet-400/25 bg-violet-400/8 text-violet-200";
+  return "border-amber-400/25 bg-amber-400/8 text-amber-200";
+}
+
+function getAccountModeLabel(mode: string): string {
+  if (mode === "account-password") return "账号密码";
+  if (mode === "webview") return "网页登录";
+  if (mode === "cookies") return "Cookie 字段";
+  return mode;
+}
+
+export function getSourceLoginFieldsForSettingsCard(source: string, mode: string, cookieFields: string[], settingsKeys: string[] = []): string[] {
+  if (mode === "account-password") {
+    if (source === "copy-manga") return ["username", "password"];
+    if (source === "komga" || source === "kavita" || source === "picacg" || source === "jm") return ["base_url", "username", "password"];
+    if (settingsKeys.includes("base_url")) return ["base_url", "username", "password"];
+    return ["username", "password"];
+  }
+  if (mode === "cookies") {
+    return cookieFields.length > 0 ? cookieFields : ["cookie"];
+  }
+  if (mode === "webview") {
+    return ["webview session"];
+  }
+  return [];
+}
+
+function getDefaultLoginMode(source: string, modes: string[], savedMode?: string): string | undefined {
+  if (modes.includes(savedMode ?? "")) return savedMode;
+  if (source === "ccc" && modes.includes("webview")) return "webview";
+  return modes[0];
+}
+
+function getLoginButtonLabel(mode: string | undefined): string {
+  if (mode === "account-password") return "登录";
+  if (mode === "webview") return "保存网页登录会话";
+  if (mode === "cookies") return "保存 Cookie";
+  return "保存登录信息";
+}
+
+function getFeatureBadges(catalog: ReturnType<typeof getSourceCatalogEntry>): string[] {
+  if (!catalog?.features) return [];
+  const features = catalog.features as Record<string, boolean | undefined>;
+  return [
+    features.search ? "搜索" : null,
+    features.detail ? "简介" : null,
+    features.episodes ? "剧集" : null,
+    features.chapters ? "章节" : null,
+    features.rss ? "RSS" : null,
+    features.streaming ? "播放" : null,
+    features.favorites ? "收藏" : null,
+    features.bookstore ? "书店" : null
+  ].filter((item): item is string => Boolean(item));
+}
+
 export function DiscoverSourcesControls({
   vm,
   sourceSettings
@@ -252,12 +548,65 @@ export function DiscoverSourcesControls({
   sourceSettings: DiscoverSourceSettings;
 }) {
   const [feedback, setFeedback] = useState<Record<string, { ok: boolean; msg: string }>>({});
+  const [importFeedback, setImportFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [exportFeedback, setExportFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
   return (
     <section className="space-y-5">
       <div>
         <h3 className="text-lg font-semibold text-white">发现来源</h3>
         <p className="text-sm text-slate-400 mt-1">决定发现页先从哪里拿结果，也可以临时关掉不想用的来源。</p>
+      </div>
+      <div className={sectionCard}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 className="text-sm font-semibold text-white">Venera 源配置</h4>
+            <p className="mt-1 text-xs text-slate-500">上传 sources/comicSources JSON，只保存配置和账号，不复制源脚本。</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-medium text-slate-200 hover:bg-white/[0.08]"
+              onClick={async () => {
+                setExportFeedback(null);
+                const { exportComicSourceConfigAction } = await import("@/app/settings/actions");
+                const result = await exportComicSourceConfigAction();
+                if (!result.ok) {
+                  setExportFeedback({ ok: false, msg: result.message });
+                  return;
+                }
+                const blob = new Blob([result.message], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `nizigen-comic-sources-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                setExportFeedback({ ok: true, msg: "漫画源配置已导出" });
+              }}
+            >
+              导出漫画源配置
+            </button>
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="block text-xs text-slate-400 file:mr-3 file:rounded-xl file:border file:border-white/10 file:bg-white/[0.06] file:px-4 file:py-2 file:text-xs file:font-medium file:text-slate-200 hover:file:bg-white/[0.10]"
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                const result = await importComicSourceConfigAction(await file.text());
+                setImportFeedback({ ok: result.ok, msg: result.message });
+                event.target.value = "";
+              }}
+            />
+          </div>
+        </div>
+        {exportFeedback ? (
+          <p className={`mt-3 text-xs ${exportFeedback.ok ? "text-emerald-400" : "text-rose-400"}`}>{exportFeedback.msg}</p>
+        ) : null}
+        {importFeedback ? (
+          <p className={`mt-3 text-xs ${importFeedback.ok ? "text-emerald-400" : "text-rose-400"}`}>{importFeedback.msg}</p>
+        ) : null}
       </div>
       <div className="space-y-3">
         {modules.map((mod) => {
@@ -266,52 +615,159 @@ export function DiscoverSourcesControls({
             <div key={mod} className={sectionCard}>
               <h4 className="text-sm font-semibold text-white mb-1 capitalize">{mod}</h4>
               <p className="text-xs text-slate-500 mb-4">
-                优先顺序：{config.priority.map((s) => (
+                来源顺序由源目录决定：{config.priority.map((s) => (
                   <span key={s} className="inline-flex items-center rounded-full bg-white/[0.04] border border-white/[0.06] px-2 py-0.5 text-xs text-slate-300 mr-1">{s}</span>
                 ))}
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {config.priority.map((source) => {
                   const enabled = config.enabled[source] ?? true;
                   const key = `${mod}-${source}`;
                   const f = feedback[key];
+                  const catalog = getSourceCatalogEntry(mod, source);
+                  const description = getSourceDescription(mod, source);
+                  const sourceConfig = config.sourceConfigs?.[source];
+                  const account = config.accounts?.[source];
+                  const isLoggedIn = account?.status === "logged-in";
+                  const accountModes = catalog?.accountModes ?? [];
+                  const defaultLoginMode = getDefaultLoginMode(source, accountModes, account?.loginMode);
+                  const cookieFields = catalog && "cookieFields" in catalog ? (catalog.cookieFields ?? []) : [];
+                  const settingsKeys = catalog?.settingsKeys ?? [];
+                  const featureBadges = getFeatureBadges(catalog);
+                  const loginFields = accountModes.flatMap((mode) => getSourceLoginFieldsForSettingsCard(source, mode, cookieFields, settingsKeys));
+                  const needsBaseUrl = loginFields.includes("base_url");
                   return (
-                    <div key={key} className="flex items-center gap-1.5">
-                      <form
-                        action={async (formData: FormData) => {
-                          const result = await submitDiscoverSourceAction({ ok: true, message: "" }, formData);
-                          setFeedback((prev) => ({ ...prev, [key]: { ok: result.ok, msg: result.message } }));
-                        }}
-                      >
-                        <input type="hidden" name="module" value={mod} />
-                        <input type="hidden" name="source" value={source} />
-                        <input type="hidden" name="mode" value={enabled ? "disable" : "enable"} />
-                        <button type="submit" className={`rounded-xl px-4 py-2 text-xs font-medium transition-all border ${
-                          enabled
-                            ? "border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-300 hover:bg-emerald-500/[0.14] hover:border-emerald-500/40"
-                            : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
-                        }`}>
-                          {enabled ? "✓" : "✗"} {source}
-                        </button>
-                      </form>
-                      <form
-                        action={async (formData: FormData) => {
-                          const result = await submitDiscoverSourceAction({ ok: true, message: "" }, formData);
-                          setFeedback((prev) => ({ ...prev, [key]: { ok: result.ok, msg: result.message } }));
-                        }}
-                      >
-                        <input type="hidden" name="module" value={mod} />
-                        <input type="hidden" name="source" value={source} />
-                        <input type="hidden" name="mode" value="prefer" />
-                        <button type="submit" className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2 py-1 text-[10px] text-slate-500 transition hover:text-slate-300 hover:border-white/15 hover:bg-white/[0.05]">
-                          置顶
-                        </button>
-                      </form>
-                      {f && (
-                        <span className={`text-[10px] ${f.ok ? "text-emerald-400" : "text-rose-400"}`}>
-                          {f.ok ? "✓" : "✗"}
-                        </span>
-                      )}
+                    <div key={key} className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
+                      <div className="mb-3 flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <IconBadge icon={getSourceIcon(mod, source)} title={getSourceLabel(mod, source)} />
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-medium text-slate-100">{getSourceLabel(mod, source)}</div>
+                            <div className="mt-0.5 truncate text-[11px] text-slate-500">{source}</div>
+                            {description ? <div className="mt-1 truncate text-[11px] text-slate-500">{description}</div> : null}
+                            {sourceConfig ? (
+                              <div className="mt-1 truncate text-[11px] text-slate-500">
+                                {sourceConfig.uploadedAt ? "已上传配置" : "内置源配置"}
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                        {catalog ? (
+                          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] ${getCapabilityClass(catalog?.capability)}`}>
+                            {getCapabilityLabel(catalog?.capability)}
+                          </span>
+                        ) : null}
+                      </div>
+                      {featureBadges.length > 0 ? (
+                        <div className="mb-3 flex flex-wrap gap-1.5">
+                          {featureBadges.map((badge) => (
+                            <span key={badge} className="rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-400">{badge}</span>
+                          ))}
+                          {settingsKeys.slice(0, 3).map((setting) => (
+                            <span key={setting} className="rounded-full bg-white/[0.025] px-2 py-0.5 text-[10px] text-slate-500">{setting}</span>
+                          ))}
+                        </div>
+                      ) : null}
+                      {mod === "comic" && accountModes.length > 0 ? (
+                        <form
+                          action={async (formData: FormData) => {
+                            const result = await saveComicSourceAccountAction({ ok: true, message: "" }, formData);
+                            setFeedback((prev) => ({ ...prev, [key]: { ok: result.ok, msg: result.message } }));
+                          }}
+                          className="mb-3 grid gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2"
+                        >
+                          <input type="hidden" name="source" value={source} />
+                          <input type="hidden" name="loginMode" value={defaultLoginMode ?? "none"} />
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap gap-1.5">
+                              {accountModes.map((mode) => (
+                                <span key={mode} className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[10px] text-slate-400">
+                                  {getAccountModeLabel(mode)}
+                                </span>
+                              ))}
+                              {loginFields.map((field) => (
+                                <span key={field} className="rounded-full bg-white/[0.025] px-2 py-0.5 text-[10px] text-slate-500">
+                                  需填 {field}
+                                </span>
+                              ))}
+                            </div>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                            {needsBaseUrl ? (
+                              <input
+                                name="baseUrl"
+                                defaultValue={account?.baseUrl ?? ""}
+                                placeholder="base_url / API 域名"
+                                className="rounded-lg border border-white/10 bg-[#0f1626] px-2 py-2 text-xs text-slate-200 outline-none sm:col-span-2"
+                              />
+                            ) : null}
+                            {accountModes.includes("account-password") ? (
+                              <>
+                                <input
+                                  name="username"
+                                  defaultValue={account?.username ?? ""}
+                                  placeholder={settingsKeys.includes("base_url") ? "用户名 / 邮箱" : "用户名"}
+                                  className="rounded-lg border border-white/10 bg-[#0f1626] px-2 py-2 text-xs text-slate-200 outline-none"
+                                />
+                                <input
+                                  name="secret"
+                                  type="password"
+                                  placeholder={account?.secretSet ? "已登录，重新输入可更新" : "密码"}
+                                  className="rounded-lg border border-white/10 bg-[#0f1626] px-2 py-2 text-xs text-slate-200 outline-none"
+                                />
+                              </>
+                            ) : null}
+                            {accountModes.includes("cookies") ? (
+                              <input
+                                name="secret"
+                                type="password"
+                                placeholder={cookieFields.length > 0 ? cookieFields.join(" / ") : "Cookie"}
+                                className="rounded-lg border border-white/10 bg-[#0f1626] px-2 py-2 text-xs text-slate-200 outline-none"
+                              />
+                            ) : null}
+                            {accountModes.includes("webview") ? (
+                              <input
+                                name="secret"
+                                type="password"
+                                placeholder={defaultLoginMode === "webview" ? "网页登录后的 Cookie / localStorage token" : "网页登录会话"}
+                                className="rounded-lg border border-white/10 bg-[#0f1626] px-2 py-2 text-xs text-slate-200 outline-none"
+                              />
+                            ) : null}
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button type="submit" className="min-h-9 w-fit rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[11px] text-slate-300 hover:bg-white/[0.08]">
+                              {getLoginButtonLabel(defaultLoginMode)}
+                            </button>
+                            <span className={`text-[11px] ${isLoggedIn ? "text-emerald-300" : "text-slate-500"}`}>
+                              {isLoggedIn ? `已登录${account?.displayName ? `：${account.displayName}` : ""}` : "未登录"}
+                            </span>
+                          </div>
+                        </form>
+                      ) : null}
+                      <div className="flex items-center gap-1.5">
+                        <form
+                          action={async (formData: FormData) => {
+                            const result = await submitDiscoverSourceAction({ ok: true, message: "" }, formData);
+                            setFeedback((prev) => ({ ...prev, [key]: { ok: result.ok, msg: result.message } }));
+                          }}
+                        >
+                          <input type="hidden" name="module" value={mod} />
+                          <input type="hidden" name="source" value={source} />
+                          <input type="hidden" name="mode" value={enabled ? "disable" : "enable"} />
+                          <button type="submit" className={`rounded-xl px-4 py-2 text-xs font-medium transition-all border ${
+                            enabled
+                              ? "border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-300 hover:bg-emerald-500/[0.14] hover:border-emerald-500/40"
+                              : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
+                          }`}>
+                            {enabled ? "启用中" : "已关闭"}
+                          </button>
+                        </form>
+                        {f && (
+                          <span className={`rounded-full border px-2 py-1 text-[10px] ${f.ok ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300" : "border-rose-400/25 bg-rose-400/10 text-rose-300"}`}>
+                            {f.msg}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -364,7 +820,85 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
   const [authStep, setAuthStep] = useState<"idle" | "qr" | "polling" | "done" | "error">("idle");
   const [authData, setAuthData] = useState<{ deviceCode: string; userCode: string; qrcodeUrl: string; verificationUrl: string; expiresIn: number } | null>(null);
   const [authMsg, setAuthMsg] = useState("");
+  const [syncMsg, setSyncMsg] = useState<SettingsFormState | null>(null);
+  const [googleClientId, setGoogleClientId] = useState("");
+  const [googleClientReady, setGoogleClientReady] = useState(false);
+  const [webDavState, webDavAction] = useActionState<SettingsFormState, FormData>(pushLibraryWebDavBackupAction, { ok: true, message: "" });
+  const [webDavPullState, webDavPullAction] = useActionState<SettingsFormState, FormData>(pullLibraryWebDavBackupAction, { ok: true, message: "" });
   const [loading, setLoading] = useState(true);
+  const googleDriveAccount = accounts.find((a) => a.providerType === "google-drive");
+
+  async function reloadProviderAccounts() {
+    const accs = await fetchProviderAccountsAction();
+    if (accs.ok) setAccounts(accs.data);
+  }
+
+  async function handleProviderSync(providerType: BoundCloudProvider, direction: "push" | "pull") {
+    setSyncMsg(null);
+    if (providerType === "google-drive") {
+      try {
+        const [{ exportLibraryBackup, importLibraryBackup }, googleDrive] = await Promise.all([
+          import("@/modules/settings/api/settings-api"),
+          import("@/modules/settings/cloud/google-drive-browser-sync")
+        ]);
+        if (direction === "push") {
+          const payload = await exportLibraryBackup();
+          const uploaded = await googleDrive.uploadGoogleDriveBrowserText("/apps/nizigen/library-backup.json", JSON.stringify(payload, null, 2));
+          setSyncMsg({ ok: true, message: `已同步到 Google Drive：${uploaded.driveName}` });
+          return;
+        }
+        const content = await googleDrive.downloadGoogleDriveBrowserText("/apps/nizigen/library-backup.json");
+        const result = await importLibraryBackup(JSON.parse(content));
+        setSyncMsg({ ok: true, message: `已从 Google Drive 恢复：${result.itemCount} 个条目` });
+      } catch (error) {
+        setSyncMsg({ ok: false, message: `Google Drive 同步失败：${error instanceof Error ? error.message : "UNKNOWN_ERROR"}` });
+      }
+      return;
+    }
+    const actions = await import("@/app/settings/actions");
+    setSyncMsg(
+      direction === "push"
+        ? await actions.pushLibraryCloudBackupAction(providerType)
+        : await actions.pullLibraryCloudBackupAction(providerType)
+    );
+  }
+
+  async function handleGoogleDriveConnect() {
+    setAuthMsg("");
+    try {
+      const googleDrive = await import("@/modules/settings/cloud/google-drive-browser-sync");
+      if (!googleDrive.hasGoogleDriveClientId()) {
+        setAuthMsg("请先保存 Google OAuth Client ID，或使用已内置 Client ID 的构建版本");
+        return;
+      }
+      await googleDrive.connectGoogleDriveBrowser();
+      setAuthMsg("Google Drive 已连接，本机已缓存授权");
+    } catch (error) {
+      setAuthMsg(`Google Drive 连接失败：${error instanceof Error ? error.message : "UNKNOWN_ERROR"}`);
+    }
+  }
+
+  async function handleProviderTest(providerType: BoundCloudProvider) {
+    const res = await testProviderConnectionAction(providerType);
+    if (res.ok && res.data.connected) setAuthMsg(`连接正常：${res.data.userName ?? cloudProviderLabel(providerType)}`);
+    else setAuthMsg("连接失败，授权可能已经过期");
+    setTimeout(() => setAuthMsg(""), 4000);
+    await reloadProviderAccounts();
+  }
+
+  async function handleProviderUnlink(providerType: BoundCloudProvider) {
+    if (providerType === "google-drive") {
+      const googleDrive = await import("@/modules/settings/cloud/google-drive-browser-sync");
+      googleDrive.clearGoogleDriveToken();
+      setAuthMsg("已清除本机 Google Drive 授权");
+      setTimeout(() => setAuthMsg(""), 4000);
+      return;
+    }
+    await unlinkProviderAction(providerType);
+    setAuthMsg("已解绑");
+    setTimeout(() => setAuthMsg(""), 4000);
+    await reloadProviderAccounts();
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -372,6 +906,14 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
       if (!cancelled && res.ok) setAccounts(res.data);
       if (!cancelled) setLoading(false);
     }).catch(() => { if (!cancelled) setLoading(false); });
+    import("@/modules/settings/cloud/google-drive-browser-sync").then((googleDrive) => {
+      if (!cancelled && googleDrive.hasCachedGoogleDriveToken()) {
+        setAuthMsg("Google Drive 已在本机缓存授权");
+      }
+      if (!cancelled) {
+        setGoogleClientReady(googleDrive.hasGoogleDriveClientId());
+      }
+    }).catch(() => {});
     return () => { cancelled = true; };
   }, []);
 
@@ -405,6 +947,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
 
   const hasBaidu = accounts.some((a) => a.providerType === "baidu" && a.isActive);
   const baiduAccount = accounts.find((a) => a.providerType === "baidu");
+  const hasGoogleDrive = !!googleDriveAccount?.isActive || authMsg.includes("Google Drive 已");
 
   return (
     <section className="space-y-5">
@@ -417,16 +960,17 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
 
         {/* Baidu account section */}
         <div>
-          <h4 className="text-sm font-medium text-white mb-3">百度网盘</h4>
+          <div className="mb-3 flex items-center gap-2">
+            <IconBadge icon={getIconAsset("baidu", "百度")} title="百度网盘" className="h-9 w-9 rounded-lg" />
+            <h4 className="text-sm font-medium text-white">百度网盘</h4>
+          </div>
 
           {loading ? (
             <p className="text-xs text-slate-500">正在读取绑定状态...</p>
           ) : baiduAccount && baiduAccount.isActive ? (
             <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-lg font-bold">
-                  {baiduAccount.userName?.charAt(0) ?? "B"}
-                </div>
+                <IconBadge icon={getIconAsset("baidu", "百度")} title="百度网盘" />
                 <div>
                   <p className="text-sm font-medium text-slate-200">{baiduAccount.userName ?? "百度网盘"}</p>
                   <p className="text-xs text-emerald-400">已连接</p>
@@ -460,6 +1004,26 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                 </button>
                 <button
                   onClick={async () => {
+                    setSyncMsg(null);
+                    const { pushLibraryCloudBackupAction } = await import("@/app/settings/actions");
+                    setSyncMsg(await pushLibraryCloudBackupAction());
+                  }}
+                  className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
+                >
+                  同步内容库
+                </button>
+                <button
+                  onClick={async () => {
+                    setSyncMsg(null);
+                    const { pullLibraryCloudBackupAction } = await import("@/app/settings/actions");
+                    setSyncMsg(await pullLibraryCloudBackupAction());
+                  }}
+                  className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
+                >
+                  从网盘恢复
+                </button>
+                <button
+                  onClick={async () => {
                     await unlinkProviderAction();
                     setAuthMsg("已解绑");
                     setTimeout(() => setAuthMsg(""), 4000);
@@ -475,6 +1039,11 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                 <p className="text-xs text-amber-400">授权已经过期，需要重新绑定后才能继续上传。</p>
               )}
               {authMsg && <p className="text-xs text-slate-400">{authMsg}</p>}
+              {syncMsg && (
+                <p className={`text-xs ${syncMsg.ok ? "text-emerald-400" : "text-rose-400"}`}>
+                  {syncMsg.ok ? "✓" : "✗"} {syncMsg.message}
+                </p>
+              )}
             </div>
           ) : authStep === "idle" ? (
             <div>
@@ -484,13 +1053,19 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                   setLoading(true);
                   try {
                     const res = await startProviderAuthAction();
-                    if (res.ok) {
-                      setAuthData(res.data);
+                    if (res.ok && res.data.deviceCode && res.data.userCode && res.data.qrcodeUrl && res.data.verificationUrl) {
+                      setAuthData({
+                        deviceCode: res.data.deviceCode,
+                        userCode: res.data.userCode,
+                        qrcodeUrl: res.data.qrcodeUrl,
+                        verificationUrl: res.data.verificationUrl,
+                        expiresIn: res.data.expiresIn
+                      });
                       setAuthStep("qr");
                       setAuthMsg("请用百度 App 扫码，或者手动打开：" + res.data.verificationUrl);
                     } else {
                       setAuthStep("error");
-                      setAuthMsg("绑定失败：" + res.message);
+                      setAuthMsg("绑定失败：" + ("message" in res ? res.message : "授权响应不完整"));
                     }
                   } catch (err) {
                     setAuthStep("error");
@@ -562,6 +1137,165 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
               </button>
             </div>
           )}
+        </div>
+
+        <hr className="border-white/[0.06]" />
+
+        <div>
+          <div className="mb-3 flex items-center gap-2">
+            <IconBadge icon={getIconAsset("google-drive", "GD")} title="Google Drive" className="h-9 w-9 rounded-lg" />
+            <h4 className="text-sm font-medium text-white">Google Drive</h4>
+          </div>
+          {loading ? (
+            <p className="text-xs text-slate-500">正在读取绑定状态...</p>
+          ) : hasGoogleDrive ? (
+            <div className="rounded-xl border border-sky-500/20 bg-sky-500/[0.04] p-4 space-y-3">
+              <div className="flex items-center gap-3">
+                <IconBadge icon={getIconAsset("google-drive", "GD")} title="Google Drive" />
+                <div>
+                  <p className="text-sm font-medium text-slate-200">{googleDriveAccount?.userName ?? "Google Drive"}</p>
+                  <p className="text-xs text-sky-300">本机已授权</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => handleProviderTest("google-drive")}
+                  className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
+                >
+                  检查连接
+                </button>
+                <button
+                  onClick={() => handleProviderSync("google-drive", "push")}
+                  className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
+                >
+                  同步内容库
+                </button>
+                <button
+                  onClick={() => handleProviderSync("google-drive", "pull")}
+                  className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
+                >
+                  从网盘恢复
+                </button>
+                <button
+                  onClick={() => handleProviderUnlink("google-drive")}
+                  className="rounded-lg border border-rose-500/30 bg-rose-500/[0.06] px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/[0.12]"
+                >
+                  解绑
+                </button>
+              </div>
+              <p className="text-xs text-slate-500">授权 token 只缓存在当前浏览器，本机直接上传到 Google Drive。</p>
+              {syncMsg && (
+                <p className={`text-xs ${syncMsg.ok ? "text-emerald-400" : "text-rose-400"}`}>
+                  {syncMsg.ok ? "✓" : "✗"} {syncMsg.message}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div>
+              <p className="mb-3 text-xs text-slate-500">连接你的 Google 账号后，授权只缓存在本机浏览器，内容库备份会直接写入 Google Drive 的应用数据目录。</p>
+              {!googleClientReady ? (
+                <div className="mb-3 grid gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
+                  <input
+                    value={googleClientId}
+                    onChange={(event) => setGoogleClientId(event.target.value)}
+                    placeholder="Google OAuth Client ID"
+                    className="rounded-lg border border-white/10 bg-[#0f1626] px-3 py-2 text-xs text-slate-200 outline-none"
+                  />
+                  <button
+                    onClick={async () => {
+                      try {
+                        const googleDrive = await import("@/modules/settings/cloud/google-drive-browser-sync");
+                        googleDrive.saveGoogleDriveClientId(googleClientId);
+                        setGoogleClientReady(true);
+                        setAuthMsg("Client ID 已保存到本机");
+                      } catch (error) {
+                        setAuthMsg(`Client ID 保存失败：${error instanceof Error ? error.message : "UNKNOWN_ERROR"}`);
+                      }
+                    }}
+                    className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.08]"
+                  >
+                    保存到本机
+                  </button>
+                </div>
+              ) : null}
+              <button onClick={handleGoogleDriveConnect} className={btnPrimary}>
+                连接 Google Drive
+              </button>
+              {authMsg && <p className="mt-2 text-xs text-slate-400">{authMsg}</p>}
+            </div>
+          )}
+        </div>
+
+        <hr className="border-white/[0.06]" />
+
+        <div>
+          <h4 className="text-sm font-medium text-white mb-3">可支持网盘</h4>
+          <div className="grid gap-2 lg:grid-cols-2">
+            {cloudProviderOptions.map((provider) => (
+              <div key={provider.id} className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <IconBadge icon={provider.icon} title={provider.name} />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-100">{provider.name}</p>
+                      <p className="mt-1 text-xs text-slate-500">{provider.plan}</p>
+                    </div>
+                  </div>
+                  <span className={`rounded-full border px-2 py-0.5 text-[10px] ${
+                    provider.status === "已接入"
+                      ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300"
+                      : provider.status === "可接入"
+                        ? "border-sky-400/25 bg-sky-400/10 text-sky-300"
+                        : "border-white/10 bg-white/[0.03] text-slate-400"
+                  }`}>
+                    {provider.status}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs text-slate-400">{provider.fit}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <hr className="border-white/[0.06]" />
+
+        <div>
+          <div className="mb-3 flex items-center gap-2">
+            <IconBadge icon={getIconAsset("webdav", "DAV")} title="WebDAV" className="h-9 w-9 rounded-lg" />
+            <h4 className="text-sm font-medium text-white">WebDAV 同步</h4>
+            <span className="text-violet-200">
+              <CloudGlyph label="WebDAV" />
+            </span>
+          </div>
+          <p className="mb-3 text-xs text-slate-500">适用于支持 WebDAV 的网盘；凭据只用于本次请求，不写入设置。</p>
+          <form action={webDavAction} className="grid gap-2 lg:grid-cols-4">
+            <input name="endpoint" placeholder="https://dav.example.com/dav" className="rounded-lg border border-white/10 bg-[#0f1626] px-3 py-2 text-xs text-slate-200 outline-none" />
+            <input name="username" placeholder="账号" className="rounded-lg border border-white/10 bg-[#0f1626] px-3 py-2 text-xs text-slate-200 outline-none" />
+            <input name="password" type="password" placeholder="密码 / 应用密码" className="rounded-lg border border-white/10 bg-[#0f1626] px-3 py-2 text-xs text-slate-200 outline-none" />
+            <input name="path" defaultValue="nizigen/library-backup.json" className="rounded-lg border border-white/10 bg-[#0f1626] px-3 py-2 text-xs text-slate-200 outline-none" />
+            <button type="submit" className="min-h-10 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.08] lg:w-fit">
+              同步到 WebDAV
+            </button>
+            {webDavState.message ? (
+              <p className={`self-center text-xs lg:col-span-3 ${webDavState.ok ? "text-emerald-400" : "text-rose-400"}`}>
+                {webDavState.ok ? "✓" : "✗"} {webDavState.message}
+              </p>
+            ) : null}
+          </form>
+          <form action={webDavPullAction} className="mt-2 grid gap-2 lg:grid-cols-4">
+            <input name="endpoint" placeholder="https://dav.example.com/dav" className="rounded-lg border border-white/10 bg-[#0f1626] px-3 py-2 text-xs text-slate-200 outline-none" />
+            <input name="username" placeholder="账号" className="rounded-lg border border-white/10 bg-[#0f1626] px-3 py-2 text-xs text-slate-200 outline-none" />
+            <input name="password" type="password" placeholder="密码 / 应用密码" className="rounded-lg border border-white/10 bg-[#0f1626] px-3 py-2 text-xs text-slate-200 outline-none" />
+            <input name="path" defaultValue="nizigen/library-backup.json" className="rounded-lg border border-white/10 bg-[#0f1626] px-3 py-2 text-xs text-slate-200 outline-none" />
+            <button type="submit" className="min-h-10 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.08] lg:w-fit">
+              从 WebDAV 恢复
+            </button>
+            {webDavPullState.message ? (
+              <p className={`self-center text-xs lg:col-span-3 ${webDavPullState.ok ? "text-emerald-400" : "text-rose-400"}`}>
+                {webDavPullState.ok ? "✓" : "✗"} {webDavPullState.message}
+              </p>
+            ) : null}
+          </form>
         </div>
 
         <hr className="border-white/[0.06]" />

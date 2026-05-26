@@ -1,0 +1,395 @@
+{
+  "bangumi": {
+    "label": "Bangumi",
+    "homepage": "https://bgm.tv",
+    "status": "downloaded",
+    "file": "/source-icons/bangumi.png",
+    "bytes": 14089
+  },
+  "anilist": {
+    "label": "AniList",
+    "homepage": "https://anilist.co",
+    "status": "downloaded",
+    "file": "/source-icons/anilist.png",
+    "bytes": 1238
+  },
+  "mikan": {
+    "label": "Mikan",
+    "homepage": "https://mikanani.me",
+    "status": "downloaded",
+    "file": "/source-icons/mikan.ico",
+    "bytes": 32038
+  },
+  "dmhy": {
+    "label": "DMHY",
+    "homepage": "https://www.dmhy.org",
+    "status": "downloaded",
+    "file": "/source-icons/dmhy.ico",
+    "bytes": 3638
+  },
+  "bangumi-moe": {
+    "label": "Bangumi.moe",
+    "homepage": "https://bangumi.moe",
+    "status": "not_found"
+  },
+  "nyaa": {
+    "label": "Nyaa",
+    "homepage": "https://nyaa.si",
+    "status": "not_found"
+  },
+  "acg-rip": {
+    "label": "ACG.RIP",
+    "homepage": "https://acg.rip",
+    "status": "downloaded",
+    "file": "/source-icons/acg-rip.ico",
+    "bytes": 5430
+  },
+  "jellyfin": {
+    "label": "Jellyfin",
+    "homepage": "https://jellyfin.org",
+    "status": "downloaded",
+    "file": "/source-icons/jellyfin.ico",
+    "bytes": 6830
+  },
+  "emby": {
+    "label": "Emby",
+    "homepage": "https://emby.media",
+    "status": "downloaded",
+    "file": "/source-icons/emby.png",
+    "bytes": 7089
+  },
+  "gogoanime": {
+    "label": "GogoAnime",
+    "homepage": "https://gogoanime3.co",
+    "status": "not_found"
+  },
+  "animepahe": {
+    "label": "AnimePahe",
+    "homepage": "https://animepahe.ru",
+    "status": "not_found"
+  },
+  "hianime": {
+    "label": "HiAnime",
+    "homepage": "https://hianime.to",
+    "status": "not_found"
+  },
+  "allanime": {
+    "label": "AllAnime",
+    "homepage": "https://allanime.to",
+    "status": "not_found"
+  },
+  "mangadex": {
+    "label": "MangaDex",
+    "homepage": "https://mangadex.org",
+    "status": "downloaded",
+    "file": "/source-icons/mangadex.png",
+    "bytes": 4504
+  },
+  "comick": {
+    "label": "Comick",
+    "homepage": "https://comick.art",
+    "status": "downloaded",
+    "file": "/source-icons/comick.ico",
+    "bytes": 4286
+  },
+  "comic-walker": {
+    "label": "ComicWalker",
+    "homepage": "https://comic-walker.com",
+    "status": "downloaded",
+    "file": "/source-icons/comic-walker.png",
+    "bytes": 1448
+  },
+  "shonen-jump-plus": {
+    "label": "Shonen Jump+",
+    "homepage": "https://shonenjumpplus.com",
+    "status": "downloaded",
+    "file": "/source-icons/shonen-jump-plus.png",
+    "bytes": 3672
+  },
+  "copy-manga": {
+    "label": "Copy Manga",
+    "homepage": "https://www.copy20.com",
+    "status": "downloaded",
+    "file": "/source-icons/copy-manga.ico",
+    "bytes": 1150
+  },
+  "komiic": {
+    "label": "Komiic",
+    "homepage": "https://komiic.com",
+    "status": "downloaded",
+    "file": "/source-icons/komiic.png",
+    "bytes": 1623
+  },
+  "baozi": {
+    "label": "Baozi",
+    "homepage": "https://www.baozimh.com",
+    "status": "downloaded",
+    "file": "/source-icons/baozi.png",
+    "bytes": 12374
+  },
+  "picacg": {
+    "label": "Picacg",
+    "homepage": "https://manhuabika.com",
+    "status": "not_found"
+  },
+  "nhentai": {
+    "label": "nhentai",
+    "homepage": "https://nhentai.net",
+    "status": "not_found"
+  },
+  "wnacg": {
+    "label": "WNACG",
+    "homepage": "https://www.wnacg.com",
+    "status": "downloaded",
+    "file": "/source-icons/wnacg.ico",
+    "bytes": 1150
+  },
+  "ehentai": {
+    "label": "E-Hentai",
+    "homepage": "https://e-hentai.org",
+    "status": "downloaded",
+    "file": "/source-icons/ehentai.ico",
+    "bytes": 1150
+  },
+  "jm": {
+    "label": "JM",
+    "homepage": "https://18comic.vip",
+    "status": "not_found"
+  },
+  "ikmmh": {
+    "label": "IKMMH",
+    "homepage": "https://www.ikmmh.com",
+    "status": "not_found"
+  },
+  "hitomi": {
+    "label": "hitomi.la",
+    "homepage": "https://hitomi.la",
+    "status": "not_found"
+  },
+  "ykmh": {
+    "label": "YKMH",
+    "homepage": "https://www.ykmh.net",
+    "status": "downloaded",
+    "file": "/source-icons/ykmh.ico",
+    "bytes": 4286
+  },
+  "zaimanhua": {
+    "label": "Zai Manhua",
+    "homepage": "https://www.zaimanhua.com",
+    "status": "downloaded",
+    "file": "/source-icons/zaimanhua.ico",
+    "bytes": 2462
+  },
+  "manhuagui": {
+    "label": "ManHuaGui",
+    "homepage": "https://www.manhuagui.com",
+    "status": "downloaded",
+    "file": "/source-icons/manhuagui.ico",
+    "bytes": 318
+  },
+  "manwaba": {
+    "label": "Manwaba",
+    "homepage": "https://www.manwaba.com",
+    "status": "downloaded",
+    "file": "/source-icons/manwaba.ico",
+    "bytes": 9662
+  },
+  "lanraragi": {
+    "label": "Lanraragi",
+    "homepage": "https://sugoi.gitbook.io/lanraragi",
+    "status": "downloaded",
+    "file": "/source-icons/lanraragi.ico",
+    "bytes": 51157
+  },
+  "komga": {
+    "label": "Komga",
+    "homepage": "https://komga.org",
+    "status": "downloaded",
+    "file": "/source-icons/komga.ico",
+    "bytes": 15086
+  },
+  "mh1234": {
+    "label": "MH1234",
+    "homepage": "https://www.mh1234.com",
+    "status": "not_found"
+  },
+  "ccc": {
+    "label": "CCC",
+    "homepage": "https://www.creative-comic.tw",
+    "status": "downloaded",
+    "file": "/source-icons/ccc.png",
+    "bytes": 52481
+  },
+  "goda": {
+    "label": "GoDa",
+    "homepage": "https://godamanga.online",
+    "status": "not_found"
+  },
+  "mh18": {
+    "label": "MH18",
+    "homepage": "https://18comic.vip",
+    "status": "not_found"
+  },
+  "mxs": {
+    "label": "MXS",
+    "homepage": "https://www.mxs.co",
+    "status": "downloaded",
+    "file": "/source-icons/mxs.ico",
+    "bytes": 37798
+  },
+  "manhuaren": {
+    "label": "Manhuaren",
+    "homepage": "https://www.manhuaren.com",
+    "status": "not_found"
+  },
+  "hcomic": {
+    "label": "H-Comic",
+    "homepage": "https://h-comic.com",
+    "status": "not_found"
+  },
+  "jcomic": {
+    "label": "jcomic.net",
+    "homepage": "https://jcomic.net",
+    "status": "not_found"
+  },
+  "hot-manga": {
+    "label": "Hot Manga",
+    "homepage": "https://2024manga.com",
+    "status": "downloaded",
+    "file": "/source-icons/hot-manga.ico",
+    "bytes": 676
+  },
+  "kavita": {
+    "label": "Kavita",
+    "homepage": "https://www.kavitareader.com",
+    "status": "downloaded",
+    "file": "/source-icons/kavita.ico",
+    "bytes": 15086
+  },
+  "happy": {
+    "label": "Happy",
+    "homepage": "https://m.happymh.com",
+    "status": "not_found"
+  },
+  "vndb": {
+    "label": "VNDB",
+    "homepage": "https://vndb.org",
+    "status": "downloaded",
+    "file": "/source-icons/vndb.ico",
+    "bytes": 318
+  },
+  "linovelib": {
+    "label": "Linovelib",
+    "homepage": "https://www.linovelib.com",
+    "status": "not_found"
+  },
+  "wenku8": {
+    "label": "Wenku8",
+    "homepage": "https://www.wenku8.net",
+    "status": "downloaded",
+    "file": "/source-icons/wenku8.ico",
+    "bytes": 4286
+  },
+  "sfacg": {
+    "label": "SFACG",
+    "homepage": "https://book.sfacg.com",
+    "status": "downloaded",
+    "file": "/source-icons/sfacg.ico",
+    "bytes": 1718
+  },
+  "syosetu": {
+    "label": "Shosetsuka ni Naro",
+    "homepage": "https://syosetu.com",
+    "status": "not_found"
+  },
+  "kakuyomu": {
+    "label": "Kakuyomu",
+    "homepage": "https://kakuyomu.jp",
+    "status": "downloaded",
+    "file": "/source-icons/kakuyomu.png",
+    "bytes": 889
+  },
+  "novelupdates": {
+    "label": "NovelUpdates",
+    "homepage": "https://www.novelupdates.com",
+    "status": "not_found"
+  },
+  "royalroad": {
+    "label": "Royal Road",
+    "homepage": "https://www.royalroad.com",
+    "status": "downloaded",
+    "file": "/source-icons/royalroad.png",
+    "bytes": 39475
+  },
+  "webnovel": {
+    "label": "WebNovel",
+    "homepage": "https://www.webnovel.com",
+    "status": "not_found"
+  },
+  "lightnovelpub": {
+    "label": "LightNovelPub",
+    "homepage": "https://www.lightnovelpub.com",
+    "status": "not_found"
+  },
+  "baka-tsuki": {
+    "label": "Baka-Tsuki",
+    "homepage": "https://www.baka-tsuki.org",
+    "status": "downloaded",
+    "file": "/source-icons/baka-tsuki.ico",
+    "bytes": 198
+  },
+  "bookwalker": {
+    "label": "BookWalker",
+    "homepage": "https://bookwalker.jp",
+    "status": "downloaded",
+    "file": "/source-icons/bookwalker.ico",
+    "bytes": 5430
+  },
+  "baidu": {
+    "label": "Baidu Netdisk",
+    "homepage": "https://pan.baidu.com",
+    "status": "downloaded",
+    "file": "/source-icons/baidu.ico",
+    "bytes": 4286
+  },
+  "google-drive": {
+    "label": "Google Drive",
+    "homepage": "https://drive.google.com",
+    "status": "downloaded",
+    "file": "/source-icons/google-drive.svg",
+    "bytes": 11818
+  },
+  "onedrive": {
+    "label": "OneDrive",
+    "homepage": "https://onedrive.live.com",
+    "status": "not_found"
+  },
+  "mega": {
+    "label": "MEGA",
+    "homepage": "https://mega.io",
+    "status": "downloaded",
+    "file": "/source-icons/mega.ico",
+    "bytes": 6518
+  },
+  "dropbox": {
+    "label": "Dropbox",
+    "homepage": "https://www.dropbox.com",
+    "status": "downloaded",
+    "file": "/source-icons/dropbox.ico",
+    "bytes": 4286
+  },
+  "aliyun-drive": {
+    "label": "Aliyun Drive",
+    "homepage": "https://www.alipan.com",
+    "status": "downloaded",
+    "file": "/source-icons/aliyun-drive.png",
+    "bytes": 13770
+  },
+  "quark": {
+    "label": "Quark Drive",
+    "homepage": "https://pan.quark.cn",
+    "status": "downloaded",
+    "file": "/source-icons/quark.png",
+    "bytes": 3340
+  }
+}

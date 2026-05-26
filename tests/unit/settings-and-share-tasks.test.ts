@@ -1,6 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getDiscoverVm } from "@/modules/discover/services/discover-service";
+import { ANIME_SOURCE_CATALOG } from "@/modules/discover/core/anime-source-catalog";
+import { COMIC_SOURCE_CATALOG } from "@/modules/discover/core/comic-source-catalog";
+import { NOVEL_SOURCE_CATALOG } from "@/modules/discover/core/novel-source-catalog";
 import { resolveAlbumUploadProvider } from "@/modules/album/policy/storage-lane-policy";
+import { getSourceLoginFieldsForSettingsCard } from "@/components/settings/SectionControls";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import { getPublicShareProjection, resetPublicShareStateForTests } from "@/modules/share/services/share-service";
 import {
@@ -43,7 +47,60 @@ describe("T4 and T5 unfinished tasks", () => {
     setDiscoverSourceEnabled("anime", "anilist", false);
     const vmFallback = await getDiscoverVm("anime", "anilist");
     expect(vmFallback.source).toBe("bangumi");
-    expect(vmFallback.availableSources).toEqual(["bangumi"]);
+    expect(vmFallback.availableSources[0]).toBe("bangumi");
+    expect(vmFallback.availableSources).not.toContain("anilist");
+  });
+
+  it("comic source settings include the multi-source comic lane", async () => {
+    const comicSettings = getDiscoverSourceSettings().comic;
+    expect(comicSettings.priority).toEqual(COMIC_SOURCE_CATALOG.map((source) => source.source));
+    expect(getDiscoverPreferredSource("comic")).toBe("all");
+    expect(comicSettings.enabled["mangadex"]).toBe(true);
+    expect(comicSettings.enabled["comick"]).toBe(true);
+    expect(comicSettings.enabled["comic-walker"]).toBe(true);
+    expect(comicSettings.enabled["shonen-jump-plus"]).toBe(true);
+    expect(comicSettings.enabled["copy-manga"]).toBe(true);
+    expect(comicSettings.enabled["kavita"]).toBe(true);
+    expect(comicSettings.sourceConfigs?.["mangadex"]?.rawConfig?.key).toBe("manga_dex");
+    expect(comicSettings.accounts?.["picacg"]?.loginMode).toBe("none");
+    expect(COMIC_SOURCE_CATALOG).toHaveLength(34);
+
+    const vm = await getDiscoverVm("comic");
+    expect(vm.source).toBe("all");
+    expect(vm.availableSources).toContain("mangadex");
+    expect(vm.availableSources).toContain("comick");
+    expect(vm.availableSources).toContain("comic-walker");
+    expect(vm.availableSources).toContain("shonen-jump-plus");
+    expect(vm.availableSources).toContain("copy-manga");
+  });
+
+  it("Copy Manga login card follows Venera account/password login shape", () => {
+    const copyManga = COMIC_SOURCE_CATALOG.find((source) => source.source === "copy-manga");
+    expect(copyManga?.settingsKeys).toContain("base_url");
+    expect(getSourceLoginFieldsForSettingsCard("copy-manga", "account-password", [], copyManga?.settingsKeys)).toEqual([
+      "username",
+      "password"
+    ]);
+  });
+
+  it("anime and light novel source settings include imported source catalogs", async () => {
+    const settings = getDiscoverSourceSettings();
+    expect(settings.anime.priority).toEqual(ANIME_SOURCE_CATALOG.map((source) => source.source));
+    expect(settings.novel.priority).toEqual(NOVEL_SOURCE_CATALOG.map((source) => source.source));
+    expect(settings.anime.sourceConfigs?.mikan?.rawConfig?.upstream).toBe("animeko");
+    expect(settings.anime.sourceConfigs?.hianime?.rawConfig?.upstream).toBe("aniyomi");
+    expect(settings.novel.sourceConfigs?.linovelib?.rawConfig?.upstream).toBe("lnreader");
+    expect(settings.novel.sourceConfigs?.wenku8?.rawConfig?.upstream).toBe("lnreader");
+    expect(settings.novel.accounts?.sfacg?.loginMode).toBe("none");
+
+    const animeVm = await getDiscoverVm("anime", "animepahe");
+    const novelVm = await getDiscoverVm("novel", "linovelib");
+    expect(animeVm.source).toBe("animepahe");
+    expect(animeVm.availableSources).toContain("dmhy");
+    expect(animeVm.items).toEqual([]);
+    expect(novelVm.source).toBe("linovelib");
+    expect(novelVm.availableSources).toContain("wenku8");
+    expect(novelVm.items).toEqual([]);
   });
 
   it("T4-05: backup export/import/clear-cache works with schema check", () => {
@@ -56,7 +113,8 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(summary.created).toBe(2);
     expect(summary.updated).toBe(0);
     expect(summary.skipped).toBe(0);
-    expect(getDiscoverSourceSettings().novel.priority).toEqual(["vndb", "bangumi"]);
+    expect(getDiscoverSourceSettings().novel.priority.slice(0, 2)).toEqual(["vndb", "bangumi"]);
+    expect(getDiscoverSourceSettings().novel.priority).toContain("linovelib");
   });
 
   it("T4-06: nsfw lane never falls back to normal provider", () => {
