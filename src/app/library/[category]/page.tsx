@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CloudFavoriteSaveButton } from "@/components/library/CloudFavoriteSaveButton";
 import { LibraryCard } from "@/components/library/LibraryCard";
 import { ModuleType } from "@/domain/entities/common";
 import { fetchDiscoverSourceFavorites } from "@/modules/discover/api/discover-api";
-import { DiscoverItem } from "@/modules/discover/core/types";
 import { ANIME_SOURCE_CATALOG } from "@/modules/discover/core/anime-source-catalog";
 import { COMIC_SOURCE_CATALOG } from "@/modules/discover/core/comic-source-catalog";
+import { DiscoverItem } from "@/modules/discover/core/types";
 import { getCategoryCards, getRanking, LibraryCollectionState, LibrarySort } from "@/modules/library/services/library-service";
 import { getDiscoverSourceSettingsVm, type DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
 import { getSourceIconPath } from "@/modules/settings/source-icon-assets";
 
-type LibraryTab = "local" | "account";
+type LibraryTab = "local" | "cloud";
 type SearchParams = Promise<{
   sort?: string;
   state?: string;
@@ -34,8 +35,8 @@ const moduleLabels: Record<ModuleType, string> = {
 };
 
 const moduleHints: Record<ModuleType, string> = {
-  anime: "追更、补番、回刷和账号来源收藏都放在这里。",
-  comic: "本地书架和登录后的来源收藏分开看，结构跟 Venera 的收藏页一致。",
+  anime: "本地追番和云端来源入口放在同一个书架里切换。",
+  comic: "本地内容库和云端账号收藏分开看，云端条目可以直接保存到本地。",
   novel: "轻小说、长篇和阅读记录都在这层。",
   game: "在玩、想玩和通关进度一起整理。",
   goods: "买过的、想入的、还没下手的周边。",
@@ -62,11 +63,24 @@ const genericStateOptions: Array<{ value: LibraryCollectionState; label: string 
   { value: "dropped", label: "放弃" }
 ];
 
+type CloudFavoriteSource = {
+  source: string;
+  label: string;
+  capability: string;
+  iconSrc?: string;
+  requiresLogin: boolean;
+  loggedIn: boolean;
+  displayName?: string;
+  supportsFavorites: boolean;
+};
+
+type CloudFavoritesState = {
+  items: DiscoverItem[];
+  error?: string;
+};
+
 function parseSort(sort?: string): LibrarySort {
-  if (sort === "title" || sort === "rating_desc") {
-    return sort;
-  }
-  return "recent_updated";
+  return sort === "title" || sort === "rating_desc" ? sort : "recent_updated";
 }
 
 function parseCollectionState(module: ModuleType, state?: string): LibraryCollectionState {
@@ -78,8 +92,8 @@ function parseCollectionState(module: ModuleType, state?: string): LibraryCollec
 }
 
 function parseLibraryTab(module: ModuleType, tab?: string): LibraryTab {
-  if ((module === "anime" || module === "comic") && tab === "account") {
-    return "account";
+  if ((module === "anime" || module === "comic") && (tab === "cloud" || tab === "account")) {
+    return "cloud";
   }
   return "local";
 }
@@ -95,7 +109,7 @@ function buildLibraryHref(input: {
   source?: string;
 }): string {
   const params = new URLSearchParams();
-  if (input.tab === "account") params.set("tab", "account");
+  if (input.tab === "cloud") params.set("tab", "cloud");
   if (input.source) params.set("source", input.source);
   if (input.sort !== "recent_updated") params.set("sort", input.sort);
   const defaultState = input.module === "anime" ? "active" : "all";
@@ -107,25 +121,7 @@ function buildLibraryHref(input: {
   return query ? `?${query}` : "?";
 }
 
-type AccountFavoriteSource = {
-  source: string;
-  label: string;
-  capability: string;
-  iconSrc?: string;
-  requiresLogin: boolean;
-  loggedIn: boolean;
-  displayName?: string;
-  supportsFavorites: boolean;
-  actionHref: string;
-  actionLabel: string;
-};
-
-type AccountFavoritesState = {
-  items: DiscoverItem[];
-  error?: string;
-};
-
-function supportsAccountFavorites(features: unknown): boolean {
+function supportsCloudFavorites(features: unknown): boolean {
   if (!features || typeof features !== "object") {
     return false;
   }
@@ -133,7 +129,7 @@ function supportsAccountFavorites(features: unknown): boolean {
   return Boolean(flags.favorites || flags.favoriteList);
 }
 
-function getAccountFavoriteSources(module: ModuleType, sourceSettings: DiscoverSourceSettings): AccountFavoriteSource[] {
+function getCloudFavoriteSources(module: ModuleType, sourceSettings: DiscoverSourceSettings): CloudFavoriteSource[] {
   if (module !== "anime" && module !== "comic") {
     return [];
   }
@@ -142,37 +138,25 @@ function getAccountFavoriteSources(module: ModuleType, sourceSettings: DiscoverS
   const entries =
     module === "anime"
       ? ANIME_SOURCE_CATALOG.filter((entry) => entry.source === "all" || entry.requiresLogin || entry.accountModes?.length)
-      : COMIC_SOURCE_CATALOG.filter((entry) => supportsAccountFavorites(entry.features));
+      : COMIC_SOURCE_CATALOG.filter((entry) => supportsCloudFavorites(entry.features));
 
   return entries.map((entry) => {
     const account = moduleSettings.accounts?.[entry.source];
     const loggedIn = account?.status === "logged-in";
-    const requiresLogin = Boolean(entry.requiresLogin || entry.accountModes?.length);
-    const supportsFavorites = module === "comic" && supportsAccountFavorites(entry.features);
     return {
       source: entry.source,
       label: entry.label,
       capability: entry.capability,
       iconSrc: getSourceIconPath(entry.source),
-      requiresLogin,
+      requiresLogin: Boolean(entry.requiresLogin || entry.accountModes?.length),
       loggedIn,
       displayName: account?.displayName ?? account?.username,
-      supportsFavorites,
-      actionHref: requiresLogin && !loggedIn ? "/settings" : `/discover/${module}?source=${entry.source}`,
-      actionLabel: requiresLogin && !loggedIn ? "去登录" : "打开来源"
+      supportsFavorites: module === "comic" && supportsCloudFavorites(entry.features)
     };
   });
 }
 
-function TabLink({
-  href,
-  active,
-  children
-}: {
-  href: string;
-  active: boolean;
-  children: React.ReactNode;
-}) {
+function TabLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
     <Link
       href={href}
@@ -185,7 +169,50 @@ function TabLink({
   );
 }
 
-function AccountFavoritesPanel({
+function CloudFavoriteGrid({ module, source, favorites }: { module: ModuleType; source?: CloudFavoriteSource; favorites: CloudFavoritesState }) {
+  if (!source) {
+    return null;
+  }
+
+  if (favorites.error) {
+    return (
+      <div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4 text-sm text-amber-100">
+        {source.label} 云端收藏暂时拉不到：{favorites.error}
+      </div>
+    );
+  }
+
+  if (favorites.items.length === 0) {
+    return (
+      <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 text-sm text-slate-400">
+        {source.loggedIn ? `${source.label} 云端收藏为空。` : "这个来源需要先登录账号。"}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      {favorites.items.map((item) => (
+        <article key={item.sourceItemId} className="overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025]">
+          <Link href={`/discover/comic/preview?source=${item.source}&sourceItemId=${encodeURIComponent(item.sourceItemId)}`} className="block hover:bg-white/[0.04]">
+            <div className="aspect-[3/4] bg-white/[0.04]">
+              {item.coverUrl ? <img src={item.coverUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
+            </div>
+            <div className="p-2">
+              <p className="line-clamp-2 text-xs font-medium text-slate-100">{item.title}</p>
+              {item.subtitle ? <p className="mt-1 truncate text-[11px] text-slate-500">{item.subtitle}</p> : null}
+            </div>
+          </Link>
+          <div className="p-2 pt-0">
+            <CloudFavoriteSaveButton module={module} item={item} />
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function CloudFavoritesPanel({
   module,
   sources,
   localCount,
@@ -193,10 +220,10 @@ function AccountFavoritesPanel({
   favorites
 }: {
   module: ModuleType;
-  sources: AccountFavoriteSource[];
+  sources: CloudFavoriteSource[];
   localCount: number;
   selectedSource?: string;
-  favorites: AccountFavoritesState;
+  favorites: CloudFavoritesState;
 }) {
   const moduleLabel = moduleLabels[module] ?? module;
   const activeSource = sources.find((source) => source.source === selectedSource) ?? sources[0];
@@ -205,9 +232,9 @@ function AccountFavoritesPanel({
     <section className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
       <aside className="rounded-[28px] bg-[#0b1120]/92 p-4">
         <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Local</p>
-        <h2 className="mt-2 text-lg font-semibold text-white">本地收藏</h2>
+        <h2 className="mt-2 text-lg font-semibold text-white">本地</h2>
         <p className="mt-2 text-sm leading-6 text-slate-400">
-          已经导入内容库的 {moduleLabel} 会留在这里，进度、评分和筛选继续走本地书架。
+          已经写进内容库的 {moduleLabel} 留在本地 Tab，进度、评分和筛选都走本地书架。
         </p>
         <Link
           href={`/library/${module}`}
@@ -220,10 +247,10 @@ function AccountFavoritesPanel({
       <div className="rounded-[28px] bg-[#0b1120]/92 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Network</p>
-            <h2 className="mt-2 text-lg font-semibold text-white">账号来源收藏</h2>
+            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Cloud</p>
+            <h2 className="mt-2 text-lg font-semibold text-white">云端</h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">
-              按来源分组，和 Venera 的网络收藏页一样：本地书架独立，登录来源的收藏单独进入。
+              这里读取来源账号里的收藏。和 Venera 一样，云端条目可以转换/保存成本地内容库条目。
             </p>
           </div>
           {activeSource ? (
@@ -238,9 +265,9 @@ function AccountFavoritesPanel({
             {sources.map((source) => (
               <Link
                 key={source.source}
-                href={buildLibraryHref({ module, sort: "recent_updated", tab: "account", source: source.source })}
+                href={buildLibraryHref({ module, sort: "recent_updated", tab: "cloud", source: source.source })}
                 className={`group flex items-center justify-between gap-3 rounded-2xl border p-3 transition ${
-                  selectedSource === source.source
+                  activeSource?.source === source.source
                     ? "border-sky-300/30 bg-sky-300/[0.08]"
                     : "border-white/[0.07] bg-white/[0.02] hover:bg-white/[0.05]"
                 }`}
@@ -268,7 +295,7 @@ function AccountFavoritesPanel({
           </div>
         ) : (
           <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 text-sm text-slate-400">
-            当前这个内容库还没有可映射到账号收藏的来源。
+            当前这个内容库还没有可映射到云端收藏的来源。
           </div>
         )}
 
@@ -280,47 +307,18 @@ function AccountFavoritesPanel({
                   ? `账号已连接${activeSource.displayName ? `：${activeSource.displayName}` : ""}`
                   : "这个来源需要先登录账号"
                 : activeSource.supportsFavorites
-                  ? "这个来源支持账号收藏列表"
+                  ? "这个来源支持云端收藏列表"
                   : "这个来源是聚合入口"}
             </span>
-            <Link
-              href={activeSource.actionHref}
-              className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-slate-200 hover:bg-white/[0.09]"
-            >
-              {activeSource.actionLabel}
-            </Link>
+            {!activeSource.loggedIn && activeSource.requiresLogin ? (
+              <Link href="/settings" className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-slate-200 hover:bg-white/[0.09]">
+                去登录
+              </Link>
+            ) : null}
           </div>
         ) : null}
 
-        {activeSource?.source === "copy-manga" ? (
-          favorites.error ? (
-            <div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4 text-sm text-amber-100">
-              Copy Manga 收藏暂时拉不到：{favorites.error}
-            </div>
-          ) : favorites.items.length > 0 ? (
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-              {favorites.items.map((item) => (
-                <Link
-                  key={item.sourceItemId}
-                  href={`/discover/comic/preview?source=copy-manga&sourceItemId=${encodeURIComponent(item.sourceItemId)}`}
-                  className="group overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025] transition hover:bg-white/[0.06]"
-                >
-                  <div className="aspect-[3/4] bg-white/[0.04]">
-                    {item.coverUrl ? <img src={item.coverUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
-                  </div>
-                  <div className="p-2">
-                    <p className="line-clamp-2 text-xs font-medium text-slate-100">{item.title}</p>
-                    {item.subtitle ? <p className="mt-1 truncate text-[11px] text-slate-500">{item.subtitle}</p> : null}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : activeSource.loggedIn ? (
-            <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 text-sm text-slate-400">
-              Copy Manga 账号已连接，但当前收藏列表为空。
-            </div>
-          ) : null
-        ) : null}
+        <CloudFavoriteGrid module={module} source={activeSource} favorites={favorites} />
       </div>
     </section>
   );
@@ -346,13 +344,13 @@ export default async function LibraryCategoryPage({
   const categoryLabel = moduleLabels[module] ?? category;
   const stateOptions = module === "anime" ? animeStateOptions : genericStateOptions;
   const sourceSettings = await getDiscoverSourceSettingsVm();
-  const accountSources = getAccountFavoriteSources(module, sourceSettings);
-  const activeAccountSource = accountSources.find((source) => source.source === query.source) ?? accountSources[0];
-  const favorites: AccountFavoritesState =
-    activeTab === "account" && module === "comic" && activeAccountSource?.source === "copy-manga" && activeAccountSource.loggedIn
+  const cloudSources = getCloudFavoriteSources(module, sourceSettings);
+  const activeCloudSource = cloudSources.find((source) => source.source === query.source) ?? cloudSources[0];
+  const favorites: CloudFavoritesState =
+    activeTab === "cloud" && module === "comic" && activeCloudSource?.source === "copy-manga" && activeCloudSource.loggedIn
       ? await fetchDiscoverSourceFavorites({
           module,
-          source: activeAccountSource.source,
+          source: activeCloudSource.source,
           sort: query.sort,
           pageSize: 30
         })
@@ -375,7 +373,7 @@ export default async function LibraryCategoryPage({
   const defaultState = module === "anime" ? "active" : "all";
   const hasFilters = state !== defaultState || Boolean(query.tag || query.minScore || query.maxScore);
   const topCard = cards[0] ?? allCards[0];
-  const hasAccountTab = module === "anime" || module === "comic";
+  const hasCloudTab = module === "anime" || module === "comic";
 
   return (
     <div className="space-y-6">
@@ -392,20 +390,20 @@ export default async function LibraryCategoryPage({
               </div>
               <div className="rounded-2xl bg-sky-400 px-4 py-3 text-slate-950">
                 <p className="text-xs font-semibold">当前可见</p>
-                <p className="text-2xl font-bold">{activeTab === "account" ? accountSources.length : cards.length}</p>
+                <p className="text-2xl font-bold">{activeTab === "cloud" ? cloudSources.length : cards.length}</p>
               </div>
             </div>
 
-            {hasAccountTab ? (
+            {hasCloudTab ? (
               <div className="flex flex-wrap gap-2 border-t border-white/8 pt-4">
                 <TabLink href={buildLibraryHref({ module, sort, state })} active={activeTab === "local"}>
-                  本地收藏
+                  本地
                 </TabLink>
                 <TabLink
-                  href={buildLibraryHref({ module, sort: "recent_updated", tab: "account", source: query.source })}
-                  active={activeTab === "account"}
+                  href={buildLibraryHref({ module, sort: "recent_updated", tab: "cloud", source: query.source })}
+                  active={activeTab === "cloud"}
                 >
-                  账号来源
+                  云端
                 </TabLink>
               </div>
             ) : null}
@@ -469,8 +467,8 @@ export default async function LibraryCategoryPage({
         </div>
       </section>
 
-      {activeTab === "account" ? (
-        <AccountFavoritesPanel module={module} sources={accountSources} localCount={allCards.length} selectedSource={query.source} favorites={favorites} />
+      {activeTab === "cloud" ? (
+        <CloudFavoritesPanel module={module} sources={cloudSources} localCount={allCards.length} selectedSource={query.source} favorites={favorites} />
       ) : cards.length > 0 ? (
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
           {cards.map((card) => (
