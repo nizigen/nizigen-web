@@ -2850,3 +2850,24 @@ Verification:
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings"` passed (1/1).
 - opencli browser checked `/settings`: both `日常设置` and `高级能力` groups rendered, all seven entries remained visible, console error count was 0.
 - opencli browser 390x844 screenshot `C:\tmp\settings-layering-mobile-fixed.png` showed no text clipping; DOM check returned `bodyWidth=375` with `viewport=390`.
+
+# 2026-05-31 - Phase 3 second slice: Library organization center
+
+- Kept the Library heavy-organization slice narrow: no backend schema or folder API changes.
+- Reworked `/library/[category]` local shelves so organization controls remain visible before the item grid and even when the current filter has no cards.
+- Added a compact `整理中心` panel with:
+  - current filtered count vs. total local count,
+  - folder count,
+  - existing folder chips,
+  - the existing create-folder action,
+  - copy that explains selection mode as the batch-move path.
+- Updated the Library route smoke test to assert the organization center and count summary.
+- Updated `task_plan.md` to mark Library heavy organization complete and move the next slice to Mine public identity card refinement.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library"` passed (1/1).
+- opencli browser checked `/library/anime`: `整理中心` rendered with `当前筛选 15 / 总计 17`, console error count was 0.
+- opencli browser 390x844 screenshot `C:\tmp\library-organization-mobile.png` showed no horizontal overflow; DOM check returned `bodyWidth=375` with `viewport=390`.
+- opencli browser desktop screenshot `C:\tmp\library-organization-desktop.png` confirmed the organization panel sits above the cover grid without hiding the existing card flow.

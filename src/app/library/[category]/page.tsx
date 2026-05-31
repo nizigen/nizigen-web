@@ -496,38 +496,53 @@ export default async function LibraryCategoryPage({
 
       {activeTab === "cloud" ? (
         <CloudFavoritesPanel module={module} sources={cloudSources} selectedSource={query.source} favorites={favorites} page={cloudPage} sort={sort} folders={libraryFolders} />
-      ) : cards.length > 0 ? (
+      ) : (
         <section className="space-y-4">
           <div className="rounded-[28px] bg-[#0b1120]/70 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-              <h2 className="text-lg font-semibold text-white">本地目录</h2>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {libraryFolders.length > 0 ? (
-                  libraryFolders.map((folder) => (
-                    <Link
-                      key={folder.id}
-                      href={`/library/${module}/folder/${folder.id}`}
-                      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-300 hover:bg-white/[0.08]"
-                    >
-                      <FaIcon name="folder" className="h-3.5 w-3.5 text-sky-300" />
-                      {folder.name} · {folder.itemCount}
-                    </Link>
-                  ))
-                ) : (
-                  <span className="text-sm text-slate-500">还没有目录</span>
-                )}
-              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-semibold text-white">整理中心</h2>
+                  <span className="rounded-full bg-white/[0.05] px-2.5 py-1 text-[11px] text-slate-300">
+                    当前筛选 {cards.length} / 总计 {allCards.length}
+                  </span>
+                  <span className="rounded-full bg-sky-300/10 px-2.5 py-1 text-[11px] text-sky-100">
+                    {libraryFolders.length} 个目录
+                  </span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-slate-400">
+                  用目录收纳长期收藏，进入选择态后可以把当前列表批量移动到目录。
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {libraryFolders.length > 0 ? (
+                    libraryFolders.map((folder) => (
+                      <Link
+                        key={folder.id}
+                        href={`/library/${module}/folder/${folder.id}`}
+                        className="inline-flex min-h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-300 hover:bg-white/[0.08]"
+                      >
+                        <FaIcon name="folder" className="h-3.5 w-3.5 text-sky-300" />
+                        {folder.name} · {folder.itemCount}
+                      </Link>
+                    ))
+                  ) : (
+                    <span className="inline-flex min-h-9 items-center rounded-full border border-dashed border-white/12 px-3 py-1 text-xs text-slate-500">
+                      还没有目录
+                    </span>
+                  )}
+                </div>
               </div>
               <LibraryFolderCreateForm module={module} />
             </div>
           </div>
-          <SelectableLibraryGrid module={module} cards={cards} folders={libraryFolders} />
-        </section>
-      ) : (
-        <section className="rounded-[30px] bg-[#0b1120]/92 p-8 text-center">
-          <h2 className="text-lg font-semibold text-white">这个筛选下暂时没有内容</h2>
-          <p className="mt-2 text-sm text-slate-400">换一个状态，或者先去发现页收几部作品回来。</p>
+          {cards.length > 0 ? (
+            <SelectableLibraryGrid module={module} cards={cards} folders={libraryFolders} />
+          ) : (
+            <section className="rounded-[30px] bg-[#0b1120]/92 p-8 text-center">
+              <h2 className="text-lg font-semibold text-white">这个筛选下暂时没有内容</h2>
+              <p className="mt-2 text-sm text-slate-400">换一个状态，或者先去发现页收几部作品回来。</p>
+            </section>
+          )}
         </section>
       )}
 

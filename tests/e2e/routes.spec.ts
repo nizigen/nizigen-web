@@ -28,6 +28,8 @@ test("library overview and category page render", async ({ page }) => {
   await expect(page).toHaveURL(/\/library\/anime$/);
   await expect(page.getByRole("heading", { name: "动画书架" })).toBeVisible();
   await expect(page.getByRole("link", { name: "追番中", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "整理中心" })).toBeVisible();
+  await expect(page.getByText(/当前筛选 \d+ \/ 总计 \d+/)).toBeVisible();
   await expect(page.getByText(/高分回看|低分待整理/).first()).toBeVisible();
 });
 

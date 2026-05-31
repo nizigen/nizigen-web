@@ -175,7 +175,10 @@ Status: In progress
   - Settings navigation now separates daily preferences from advanced source/account/cloud controls.
   - All existing settings sections remain directly reachable.
   - 390px mobile layout avoids horizontal overflow.
-- Library heavy organization.
+- [x] Library heavy organization.
+  - Local category shelves now keep an always-visible organization center.
+  - The organization center shows filtered/total counts, folder count, folder chips, and the create-folder action.
+  - Empty filtered states no longer hide folder organization controls.
 - Mine public identity card refinement.
 
 ## Phase 4: AI Task Assistance
@@ -189,4 +192,4 @@ Status: Pending
 
 ## Immediate Next Coding Slice
 
-Continue Phase 3 with the next smallest slice: Library heavy organization.
+Continue Phase 3 with the next smallest slice: Mine public identity card refinement.
