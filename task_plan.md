@@ -233,7 +233,11 @@ Status: In progress
   - Invalid content-library backups now distinguish missing `schemaVersion`, unsupported schema versions, and missing `data`.
   - Local import, cloud restore, Google Drive browser restore, and WebDAV restore use the same validation feedback.
   - Failed validation does not mutate the library or overwrite the latest successful backup operation status.
+- [x] Older-backup import warning.
+  - Local import preflight now compares backup `exportedAt` with the latest successful backup operation.
+  - Older backup files show an overwrite-risk warning before confirmation.
+  - The warning remains informational and does not block import.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: improve sync conflict safety around backup import without adding new storage providers.
+Continue Phase 5 with the next Local First trust slice: improve backup metadata visibility in remote restore paths without adding new storage providers.

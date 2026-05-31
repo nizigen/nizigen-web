@@ -10,6 +10,7 @@ import {
   formatLibraryImportScope,
   formatLibraryBackupValidationFailure,
   formatLibraryRestoreResult,
+  isLibraryBackupOlderThan,
   summarizeLibraryBackupPayload
 } from "@/modules/settings/backup/library-backup-summary";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
@@ -199,6 +200,8 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(formatLibraryBackupValidationFailure(summarizeLibraryBackupPayload({ schemaVersion: 1 }))).toBe(
       "内容库备份文件不完整：缺少 data 内容"
     );
+    expect(isLibraryBackupOlderThan(summary, "2026-06-01T00:00:00.000Z")).toBe(true);
+    expect(isLibraryBackupOlderThan(summary, "2026-05-30T00:00:00.000Z")).toBe(false);
   });
 
   it("T4-06: nsfw lane never falls back to normal provider", () => {

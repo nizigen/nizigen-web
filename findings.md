@@ -676,6 +676,12 @@
 2. Validation should happen before import across every restore path, including browser-direct Google Drive restore; otherwise remote restore can still feel riskier than local import.
 3. Unsupported backup feedback should not update the latest successful operation snapshot. That snapshot is a trust signal for completed recovery, not a failed-attempt log.
 
+# 2026-05-31 - Older backup warning findings
+
+1. Local-first import safety does not need a full merge UI as the first step. Comparing `exportedAt` to the latest successful operation gives a cheap and explainable stale-backup warning.
+2. The warning should be informational, not blocking. The user may intentionally restore an older snapshot, but they should know it can write older progress, ratings, and moments over current records.
+3. This stale-backup warning depends on the latest successful operation status; failed attempts should not affect it.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

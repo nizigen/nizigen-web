@@ -11,6 +11,7 @@ import {
   formatLibraryBackupValidationFailure,
   formatLibraryImportScope,
   formatLibraryRestoreResult,
+  isLibraryBackupOlderThan,
   summarizeLibraryBackupPayload,
   type LibraryBackupSummary
 } from "@/modules/settings/backup/library-backup-summary";
@@ -561,6 +562,11 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
             <div className="mt-3 max-w-2xl rounded-xl border border-white/10 bg-white/[0.035] p-4">
               <p className="text-xs font-medium text-slate-200">{libraryImportDraft.fileName}</p>
               <p className="mt-1 text-xs leading-5 text-slate-400">{formatLibraryImportScope(libraryImportDraft.summary)}</p>
+              {isLibraryBackupOlderThan(libraryImportDraft.summary, lastLibraryOperation?.completedAt) ? (
+                <p className="mt-2 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-xs leading-5 text-amber-100">
+                  这份备份早于最近一次成功操作。确认导入后，同一条目的进度、评分和感想会按这份旧备份写回。
+                </p>
+              ) : null}
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"

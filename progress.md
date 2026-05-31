@@ -3049,3 +3049,16 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
+
+# 2026-05-31 - Phase 5 fifth slice: Older backup import warning
+
+- Kept the conflict-safety slice UI-only: no backend write behavior change and no new storage provider.
+- Added a shared helper to compare a backup payload's `exportedAt` timestamp with the latest successful backup operation timestamp.
+- Local content-library import preflight now warns when the selected JSON is older than the last successful operation.
+- The warning states that confirming import can write older progress, ratings, and moments back over current records; it remains informational and does not block import.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.

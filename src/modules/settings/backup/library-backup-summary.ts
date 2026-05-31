@@ -105,6 +105,18 @@ export function formatLibraryBackupValidationFailure(summary: LibraryBackupSumma
   return `${sourceLabel}不完整或暂不支持恢复`;
 }
 
+export function isLibraryBackupOlderThan(summary: LibraryBackupSummary, completedAt?: string): boolean {
+  if (!summary.exportedAt || !completedAt) {
+    return false;
+  }
+  const exportedTime = new Date(summary.exportedAt).getTime();
+  const completedTime = new Date(completedAt).getTime();
+  if (Number.isNaN(exportedTime) || Number.isNaN(completedTime)) {
+    return false;
+  }
+  return exportedTime < completedTime;
+}
+
 function hasAlbumMetadata(summary: LibraryBackupSummary): boolean {
   return summary.albumAssetCount > 0 || summary.albumFolderCount > 0 || summary.albumReferenceCount > 0;
 }
