@@ -50,7 +50,7 @@ function isPlaceholderCoverUrl(url?: string | null): boolean {
 }
 
 function toDisplayDiscoverItems(items: DiscoverItem[]): DiscoverItem[] {
-  return items.map((item) => ({
+  return dedupeDiscoverItems(items).map((item) => ({
     ...item,
     coverUrl: isPlaceholderCoverUrl(item.coverUrl) ? undefined : (buildImageProxyUrl(item.coverUrl) ?? item.coverUrl)
   }));
@@ -88,12 +88,12 @@ export async function getDiscoverVm(
     module === "anime"
       ? configuredSources.filter((configured) => ANIME_DISCOVER_SOURCE_IDS.includes(configured))
       : module === "comic"
-        ? configuredSources.filter((configured) => COMIC_DISCOVER_SOURCE_IDS.includes(configured))
+        ? COMIC_DISCOVER_SOURCE_IDS
         : module === "novel"
           ? configuredSources.filter((configured) => NOVEL_DISCOVER_SOURCE_IDS.includes(configured))
           : configuredSources.filter((configured) => adapterSources.includes(configured));
   const fallbackSources = availableSources.length > 0 ? availableSources : adapterSources;
-  const preferredSource = getDiscoverPreferredSource(module, source);
+  const preferredSource = source && fallbackSources.includes(source) ? source : getDiscoverPreferredSource(module, source);
   const activeSource = fallbackSources.includes(preferredSource) ? preferredSource : fallbackSources[0];
   const shouldForceRemoteResults =
     activeSource === "bangumi" ||
@@ -113,7 +113,8 @@ export async function getDiscoverVm(
     Boolean(
       configuredAnimeSource &&
         configuredAnimeSource.capability !== "aggregate" &&
-        configuredAnimeSource.capability !== "metadata-search"
+        configuredAnimeSource.capability !== "metadata-search" &&
+        configuredAnimeSource.capability !== "rss-search"
     ) ||
     Boolean(configuredComicSource && configuredComicSource.capability === "configured") ||
     Boolean(configuredNovelSource && configuredNovelSource.capability !== "metadata-search");
@@ -232,6 +233,23 @@ function dedupeDiscoverItems(items: DiscoverItem[]): DiscoverItem[] {
   });
 }
 
+function mergeDiscoverPreviewItem(base: DiscoverItem, detail: DiscoverItem): DiscoverItem {
+  return {
+    ...base,
+    ...detail,
+    subtitle: detail.subtitle ?? base.subtitle,
+    coverUrl: detail.coverUrl ?? base.coverUrl,
+    summary: detail.summary ?? base.summary,
+    score: detail.score ?? base.score,
+    releaseDate: detail.releaseDate ?? base.releaseDate,
+    tags: detail.tags.length > 0 ? detail.tags : base.tags,
+    meta: {
+      ...base.meta,
+      ...detail.meta
+    }
+  };
+}
+
 async function resolveDiscoverTarget(
   module: DiscoverModule,
   source?: string,
@@ -244,10 +262,10 @@ async function resolveDiscoverTarget(
 }> {
   const vm = await getDiscoverVm(module, source, keyword, filters, { proxyImages: false });
   let item = sourceItemId ? vm.items.find((entry) => entry.sourceItemId === sourceItemId) : undefined;
-  if (!item && sourceItemId && shouldUseBackendMainPath() && source) {
+  if (sourceItemId && shouldUseBackendMainPath() && source) {
     const previewItem = await fetchDiscoverPreviewItem({ module, source, sourceItemId });
     if (previewItem) {
-      item = previewItem;
+      item = item ? mergeDiscoverPreviewItem(item, previewItem) : previewItem;
     }
   }
   if (item || !keyword?.trim()) {
@@ -387,7 +405,7 @@ export async function runDiscoverPreviewFavoriteAction(
   }
 
   const rawVm = await getDiscoverVm(module, source, keyword, filters, { proxyImages: false });
-  const rawItem = rawVm.items.find((item) => item.sourceItemId === sourceItemId) ?? previewVm.item;
+  const rawItem = previewVm.item;
   let importedItemId: string | null = null;
   try {
     const result = await importDiscoverItem({

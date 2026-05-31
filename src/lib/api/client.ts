@@ -26,6 +26,7 @@ type RequestOptions = {
   body?: unknown;
   headers?: Record<string, string>;
   cache?: RequestCache;
+  timeoutMs?: number;
 };
 
 function getBackendBaseUrl(): string {
@@ -75,18 +76,28 @@ function parseApiError(status: number, payload: ApiErrorPayload | null): ApiClie
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const url = `${getBackendBaseUrl()}${withQuery(path, options.query)}`;
   const method = options.method ?? "GET";
+  const controller = options.timeoutMs ? new AbortController() : undefined;
+  const timeout = controller ? setTimeout(() => controller.abort(), options.timeoutMs) : undefined;
   const headers: Record<string, string> = {
     "x-user-id": getDevUserId(),
     ...(options.body !== undefined ? { "content-type": "application/json" } : {}),
     ...(options.headers ?? {})
   };
 
-  const response = await fetch(url, {
-    method,
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    cache: options.cache ?? "no-store"
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      cache: options.cache ?? "no-store",
+      signal: controller?.signal
+    });
+  } finally {
+    if (timeout) {
+      clearTimeout(timeout);
+    }
+  }
 
   const text = await response.text();
   let parsed: unknown = null;

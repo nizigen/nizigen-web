@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ApiClientError } from "@/lib/api/client";
-import { fetchSettingsPayload, loginComicSource, patchSettingsSection } from "@/modules/settings/api/settings-api";
+import { checkComicSourceSessions, fetchSettingsPayload, loginComicSource, patchSettingsSection } from "@/modules/settings/api/settings-api";
 import type { SettingsApiPayload } from "@/modules/settings/api/settings-api";
 
 // ── Helpers ──
@@ -67,9 +67,10 @@ export async function saveThemeAction(_prev: SettingsFormState, formData: FormDa
 export async function saveNotificationToggleAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
   try {
     const key = (formData.get("key") as string) || "inAppEnabled";
-    const enabled = formData.get("enabled") === "true";
+    const rawEnabled = formData.get("enabled");
+    const enabled = rawEnabled === "true" || rawEnabled === "on";
     await patchSectionField("notifications", (c) => ({ ...c, [key]: enabled }));
-    return ok(`通知设置已保存`);
+    return ok(enabled ? "站内通知已开启" : "站内通知已关闭");
   } catch (error) {
     return fail(`保存失败：${formatError(error)}`);
   }
@@ -167,6 +168,19 @@ export async function loginComicSourceAction(_prev: SettingsFormState, formData:
 }
 
 export const saveComicSourceAccountAction = loginComicSourceAction;
+
+export async function checkComicSourceSessionsAction(): Promise<SettingsFormState> {
+  try {
+    const result = await checkComicSourceSessions();
+    if (result.checked > 0) {
+      revalidatePath("/settings");
+    }
+    return ok(`已检查 ${result.checked} 个来源，跳过 ${result.skipped} 个仍在有效期内的登录`);
+  } catch (error) {
+    return fail(`登录探活失败: ${formatError(error)}`);
+  }
+}
+
 export async function importComicSourceConfigAction(configJson: string): Promise<SettingsFormState> {
   try {
     const parsed = JSON.parse(configJson) as Record<string, unknown>;

@@ -38,4 +38,42 @@ export class DashboardRepository {
       where: { ownerUserId, deletedAt: null }
     });
   }
+
+  countMomentsSince(ownerUserId: string, since: Date) {
+    return this.prisma.itemMoment.count({
+      where: {
+        ownerUserId,
+        deletedAt: null,
+        createdAt: { gte: since }
+      }
+    });
+  }
+
+  countCalendarUpdatesSince(ownerUserId: string, since: Date) {
+    return this.prisma.calendarEvent.count({
+      where: {
+        ownerUserId,
+        deletedAt: null,
+        occurAt: { gte: since }
+      }
+    });
+  }
+
+  getHighestRatingSince(ownerUserId: string, since: Date) {
+    return this.prisma.itemRating.findFirst({
+      where: {
+        ownerUserId,
+        deletedAt: null,
+        updatedAt: { gte: since }
+      },
+      orderBy: [{ score: "desc" }, { updatedAt: "desc" }],
+      include: {
+        item: {
+          select: {
+            title: true
+          }
+        }
+      }
+    });
+  }
 }

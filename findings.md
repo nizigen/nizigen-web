@@ -447,14 +447,14 @@
 3. 用户提出的“二次元浓度”和“最近关注度”比周集数更适合作为首页 stats：总观看时长表达累计投入，本月观看时长表达当前热度。
 4. Hero 图如果本身包含品牌字，前端就不应再叠加标题或边框；保留图片完整性和页面留白会比额外装饰更稳定。
 
-## 2026-05-24 - Venera ����Դ���������ܵ���
+## 2026-05-24 - Venera 漫画Դ与搜索性能调研
 
-1. venera �ĺ�������Դģ�Ͳ���Ӳ�������� adapter������ JS ���Դ������ӱ��� comic_source Ŀ¼���� .js���ٷ�Դ�嵥�� venera-configs/index.json��Դ�ű��ṩ search/category/explore/detail/chapter/settings ��������
-2. ����ԭ������ venera Դ�ű���venera �� venera-configs �� GPL-3.0 ��̬������Ŀֻ�ܽ���ܹ��͹��� API ���������ܰ� GPL JS ʵ��ֱ�Ӱ����ǰ����⡣
-3. venera չʾ��Դ�����������ؼ�����һ����չʾ���޽������������ģ�ͣ��ۺ�����ÿ��Դֻ����һҳ����Ԥ�������뵥Դ���ٷ�ҳ/�������ء��б��� SliverChildBuilderDelegate ���蹹�������һ�� item ����ʱ������һҳ��
-4. ����ԭ������ discover ��ƿ���Ǻ�˹̶� page=1/pageSize=20��ǰ��û�� page/pageSize ��ѯ����һҳ��ڣ�����ֻ��ѡ��һ�� activeSource������� Bangumi/AniList/����Դ�ϲ���
-5. ��С��ά������Ӧ��ѡ���� API Դ��MangaDex��ComicWalker��Shonen Jump+������ venera Դ�ﲻ����Ҫ��¼��Cookie��Cloudflare��NSFW ��վ�����򣬲��ʺ�Ĭ�Ͻ���ɿ����ȶ��Ĳ�Ʒ������
-6. ���ֲ��� venera �������ֲ�˼�룺���� comic/all �ۺ�Դ������ Bangumi��AniList��MangaDex��ComicWalker��Shonen Jump+ ��ҳС�����������Դҳ������ҳ������һ���԰�����Զ�˽����ͼƬ���̽�ҳ�档
+1. venera 的核心漫画源模型不是硬编码少数 adapter，而是 JS 插件源：本体从本地 comic_source 目录加载 .js，官方源清单在 venera-configs/index.json，源脚本提供 search/category/explore/detail/chapter/settings 等能力。
+2. 不能原样复制 venera 源脚本：venera 和 venera-configs 是 GPL-3.0 生态，本项目只能借鉴架构和公开 API 参数，不能把 GPL JS 实现直接搬进当前代码库。
+3. venera 展示多源搜索不卡，关键不是一次性展示无限结果，而是分层模型：聚合搜索每个源只取第一页横向预览；进入单源后再分页/连续加载。列表用 SliverChildBuilderDelegate 按需构建，最后一个 item 构建时触发下一页。
+4. 我们原先漫画 discover 的瓶颈是后端固定 page=1/pageSize=20，前端没有 page/pageSize 查询和下一页入口，而且只能选择一个 activeSource，不会把 Bangumi/AniList/其他源合并。
+5. 最小可维护接入应先选公开 API 源：MangaDex、ComicWalker、Shonen Jump+。其他 venera 源里不少需要登录、Cookie、Cloudflare、NSFW 或站点逆向，不适合默认接入成看似稳定的产品能力。
+6. 本轮采用 venera 的搜索分层思想：新增 comic/all 聚合源并发跑 Bangumi、AniList、MangaDex、ComicWalker、Shonen Jump+ 首页小批量结果；单源页保留分页，避免一次性把所有远端结果和图片都铺进页面。
 
 ## 2026-05-24 - Venera Comick 源接入调研
 
@@ -470,3 +470,138 @@
 4. 源账号配置不能在前端回显 Cookie/Token/密码明文；页面只显示是否已保存和登录方式，后续 adapter 读取时再走后端安全路径。
 
 2026-05-25 cloud-sync-research: Local-first apps commonly avoid mandatory central servers. Joplin/Zotero-style sync uses provider adapters such as WebDAV/Dropbox/OneDrive with user authorization or endpoint credentials; Obsidian Sync is a paid hosted option; browser-only Google Drive should use Google Identity Services token flow and Drive appDataFolder for app-private backups. For Nizigen self-deploy, simplest path is built-in NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID when distributing a build, plus local fallback where self-host users paste a public OAuth Client ID once. No client secret or backend server is required for this browser token flow.
+
+## 2026-05-27 - Discover source adaptation findings
+
+1. Anime sources `bangumi-moe`, `nyaa`, and `acg-rip` are not merely configured sources. Each has a usable RSS search endpoint, so they can be real metadata-lite search adapters and belong in `anime/all` aggregation.
+2. In the current Windows dev environment, `HTTP_PROXY` and `HTTPS_PROXY` point to `127.0.0.1:10808`. PowerShell uses that proxy, but Node fetch does not by default. RSS adapters need a proxy-aware fallback to avoid the confusing state where direct shell checks work but backend API calls return empty.
+3. RSS sources return release/resource entries, not canonical Bangumi/AniList subject records. Discover can show and import them as source-led results, but future detail/episode semantics must not treat RSS items as canonical anime subjects.
+4. Comic source capability should stay aligned with the backend Venera-style `SEARCHERS` table. Otherwise users see sources as “configured only” when the backend can already search them, or see “searchable” for sources with no real adapter.
+5. For brittle HTML parsing sources such as Hitomi, the safe product behavior is real result or honest empty state. Do not use mock/stub fallback to make a source look more complete than it is.
+## 2026-05-28 - Comic Discover source UX findings
+
+1. Copy Manga's no-keyword category endpoint does not behave like a useful “all” lane in this product. The reliable default is the ranking lane, so the UI should not present “主题 / 全部” as a meaningful tab for Copy Manga.
+2. Baozi public search is usable without login, but it is Chinese-title oriented. English keyword misses should be empty states, not replaced with hot/trending cards.
+3. Baozi search pages include popular cards on the same document. The adapter must filter cards against keyword tokens to avoid showing unrelated hot manga as search results.
+4. Source labels should match user language where the source has a stable Chinese name, but romanized/source-brand names should stay unchanged when no clear Chinese name exists.
+## 2026-05-28 - Baozi Discover duplicate-key and recommendation findings
+
+1. Baozi pages can repeat the same `/comic/...` card across sections, so the adapter must dedupe by `sourceItemId` before returning results. Otherwise React list rendering reports duplicate keys.
+2. Discover should also dedupe just before display as a UI safety net, because source adapters are HTML/API integrations and can occasionally emit duplicate identifiers.
+3. Baozi no-keyword browsing is not the same as keyword search. The useful source-tab behavior is to fetch the real home/recommendation page and parse visible cards, while keyword searches should continue filtering unrelated recommendation cards out.
+
+## 2026-05-28 - Venera comic source contract findings
+
+1. Venera does not use one universal scraper that magically extracts all fields for every site. It uses a unified source contract and normalized models, while each source script implements hooks such as search.load/search.loadNext, categoryComics.load, comic.loadInfo, comic.loadEp, favorites, and settings.
+2. The shared fields users see come from normalization into ComicDetails and ComicChapters. ComicDetails carries title, subtitle, cover, description, tags, chapters, recommendations, favorite state, upload/update time, url, stars, and comments; ComicChapters accepts either flat chapter maps or grouped chapter maps.
+3. The maintainable Nizigen equivalent is not copying GPL source scripts. It is to keep a backend adapter contract where each source maps its own HTML/API into our normalized DiscoverHit + SourceChapter shape, then the UI/library/detail pages consume only those normalized fields.
+4. Baozi detail fields are available on the real detail page through page metadata and DOM content, so it should have a source-specific detail adapter. Card search alone is intentionally sparse and should be enriched before favorite/import.
+5. Very long chapter lists should be paginated at the source adapter boundary. The current product-safe page size is 500, appending/deduping into cached chapter metadata and letting the user request the next page.
+## 2026-05-28 - Anime and comic source adapter findings
+
+1. Venera's useful pattern for this project is the normalized source contract, not direct GPL source-script copying. Nizigen should keep adding source-specific adapters that return the shared DiscoverHit/SourceChapter shape.
+2. The comic catalog already had backend Venera-style searchers for most listed comic sources. The bigger product bug was capability/default-state drift: all sources were visible and marked searchable, but default settings also enabled login/local/brittle sources, making all-source aggregation noisy and slow.
+3. Discover source defaults should respect catalog enabledByDefault. Sources can stay visible and configurable while only stable public/default sources participate automatically.
+4. Aniyomi-style anime sources are best added as metadata-search adapters first. Streaming/playback extraction should remain separate because it carries different stability and legal/availability risks.
+5. Current live network behavior: AniList and RSS anime sources are stable; AnimePahe/AllAnime failed from this machine, HiAnime timed out, and GogoAnime/Anitaku domains are unstable. The correct product behavior is honest empty/error state, not mock fallback.
+## 2026-05-28 - Discover source UI/adapter alignment findings
+
+1. Venera-style source integration needs two separate states: catalog visibility and runnable adapter availability. A source can stay visible/configurable without participating in default aggregation.
+2. ss-search is a real searchable capability, not a config placeholder. Settings UI must label it as searchable and show RSS/search badges.
+3. Feature badges should infer 搜索 from ggregate / metadata-search / ss-search; otherwise catalog entries with sparse feature maps look visually unimplemented even when the backend adapter exists.
+4. comic/all should aggregate only stable default public adapters. Direct single-source search can still expose brittle/login/local Venera adapters, but all-source browsing should not silently fan out to everything.
+5. Discover empty states should distinguish real searchable adapters with upstream/network misses from true config-only sources. This prevents users from reading an honest upstream miss as “adapter not implemented”.
+## 2026-05-28 - Comic source visibility correction
+
+1. Default-enabled source settings should not control whether a source exists in Discover navigation. They should control automatic/default participation, while the catalog remains visible.
+2. comic/all aggregation and source tab visibility are separate concepts: aggregation should stay stable and conservative, but direct source tabs should expose every catalog source with honest empty/error/login states.
+3. A disabled-by-default comic source can still be directly runnable when requested by URL/tab. Hiding it makes users think the adapter was removed, which is worse than showing a clear upstream/login limitation.
+## 2026-05-28 15:47
+- Node direct `fetch` to `api.bgm.tv` can resolve to blocked addresses and may hang until Abort in this environment, while the system HTTP proxy succeeds. Discover sources should use fetch-first/proxy-fallback instead of returning an empty source result on network timeout.
+- Bangumi's default browse endpoint returns real ranked data when called through the proxy and with `limit/offset`; UI emptiness was a backend network-path issue, not an upstream content issue.
+## 2026-05-28 16:39
+- Baozi homepage `/` is not a paginated listing; using it for no-filter discover made every page render the same cards. Use `/classify` with `type=all&region=all&state=all&filter=*&page=N` for browse pagination.## 2026-05-28 17:12
+- Discover pagination has three valid integration patterns: pass `page`, pass `offset/limit`, or local-slice a finite upstream batch. Returning `slice(0, pageSize)` from a batch is fake pagination and must be avoided.
+- Frontend Discover pagination already preserves filters/source/pageSize through href generation; repeated pages were backend adapter issues, not the page link builder.
+- Live verification covered Baozi comic, Bangumi anime, and Steam game pagination after restart. AnimePahe did not return live results from this network, so its pagination is covered by unit tests instead.
+## 2026-05-28 18:03
+- Venera JM does not rely on a single fixed API host. It refreshes domains and falls back to built-ins: cdntwice, cdnsha, cdnaspa, cdnntr. Our JM login should mirror that behavior instead of only posting to one default host.
+- Comic source login cards need per-card feedback; otherwise a server-side source login failure looks like a dead button.
+- Source settings such as `base_url` and `apiDomain` should be editable where login/search depends on them, not only shown as badges.
+## 2026-05-28 18:50
+- Picacg default discovery should mirror Venera's Latest explore page (`GET /comics?page=N&s=dd`), not an empty-keyword advanced search request.
+- Picacg keyword search remains `POST /comics/advanced-search?page=N` with `{ keyword, sort }`.
+- For login-required sources, a visible `logged-in` settings state still needs a source-specific default browse endpoint; otherwise users see an empty page despite valid credentials.
+
+2026-05-28 - Animeko-style split: treat Bangumi/AniList as metadata sources and Mikan/DMHY/Bangumi.moe/Nyaa/ACG.RIP as update/feed sources. RSS entries can drive calendar updates through existing nextAiringEpisode metadata. Live check: gogoanime/animepahe/hianime/allanime remain upstream/network-blocked in this environment, so discover health records NETWORK_ERROR instead of silently hiding them.
+
+# 2026-05-31 - Calendar update center findings
+
+1. Calendar already had most week-grid mechanics, so the correct Phase 1.2 slice was not a refactor; it was a small wording/IA pass: title, unread metric, empty-state routing, and card action clarity.
+2. The first Playwright run failed because frontend port 3000 was not actually serving, not because of Calendar assertions. Manual frontend startup plus health probe should precede reruns when webServer auto-start is flaky.
+3. Calendar E2E depends on live backend import/calendar endpoints, so backend `/api/v1/health` must be checked before interpreting failures in `calendar-week-grid.spec.ts`.
+4. `karpathy-guidelines` maps well to this plan: each UI line should directly serve a named Phase 1.2 acceptance criterion, and broader Discover/Detail changes should wait for their own slices.
+
+# 2026-05-31 - Discover route smoke findings
+
+1. `getByRole("link", { name: "追番中" })` is too broad on the library anime page because item cards include the status in their accessible names. Use `exact: true` when asserting the status filter chip.
+2. Discover source groups are intentionally omitted when empty. A route smoke test should not require the anime page to render `高级 / 实验来源`; group composition is data/settings dependent and belongs in unit coverage.
+3. Navigating to `source=anilist` during a generic route smoke test can trigger live upstream SSR loading and exceed the Playwright test timeout. The route suite should assert local source href/control reachability; live search/import behavior should stay in focused integration/E2E tests.
+4. `/mine/share` currently labels public taste sections as `Characters / 角色` and `IP / 作品`, so tests should match the public profile copy rather than older private-edit wording.
+5. When ports are already occupied by orphaned Nest watchers, `Get-NetTCPConnection` plus `Win32_Process.CommandLine` is the fastest way to distinguish stable project listeners from watcher clutter before restarting services.
+
+# 2026-05-31 - UTF-8 cleanup findings
+
+1. `progress.md` and `findings.md` were mixed-encoding files: most content was UTF-8, but old Venera research sections contained GBK-like byte runs that made `apply_patch` fail with invalid UTF-8.
+2. The project can recover these logs by parsing valid UTF-8 sequences first and decoding invalid byte pairs as GBK, then writing the whole file as UTF-8 no BOM.
+3. The Latin-1 mojibake marker in `src/app/api/mine/bangumi-search/route.ts` was intentional detection logic, not corruption; using Unicode escapes keeps behavior while avoiding future visible-marker scans.
+4. Future PowerShell-based text operations in this workspace should dot-source `C:\GitHub\thinkweave\scripts\enable_utf8_io.ps1` at the start of the command.
+
+# 2026-05-31 - Full product optimization Phase 0 findings
+
+1. The full-product optimization plan is executable, but the repository was missing several hard-block docs (`PRD.md`, `APP_FLOW.md`, `TECH_STACK.md`, `FRONTEND_GUIDELINES.md`, `BACKEND_STRUCTURE.md`) and `task_plan.md`; the safest first execution slice is documentation restoration, not business-code editing.
+2. Current package manifests confirm the allowed stack: Next 16.0.1, React 19.2.0, Tailwind 3.4.17, Zod 4.4.3, Nest 11.1.8, Prisma 6.8.2, Vitest 4.1.5, and Playwright 1.59.1.
+3. Phase 1 should continue from the existing draft plan order: review the already-started Dashboard work, then implement Calendar update-center improvements and Discover source layering.
+4. The worktree is already heavily dirty on `main`; future coding slices must read touched files before editing and avoid reverting unrelated existing changes.
+
+# 2026-05-31 - Detail first-screen recording findings
+
+1. Detail 首屏的进度心智必须拆开：状态是首屏轻量修改，进度数字只属于集数/章节导航。把 `+1`、手动进度输入和保存按钮放在首屏会挤掉简介，也会制造重复记录入口。
+2. React 受控 `select` 的自动保存应在状态更新后的 effect 里提交，而不是在 `change` 事件里立即 `requestSubmit`；否则表单可能读到旧值。测试也应通过 `input/change` 事件验证自动保存链路，而不是直接调用表单提交。
+3. 自动保存成功后需要刷新详情数据，尤其是 `expectedUpdatedAt`。否则第一次保存成功后，第二次状态切换可能因为旧版本号触发冲突。
+4. 详情页底部感想列表的“去边界化”不是把边框调浅，而是让每条感想回到文本流：无外框、无卡片背景，只保留轻量的更多操作入口。
+5. Bangumi 图片在本地代理路径下会被 Next/Node 请求拖慢；`lain.bgm.tv` 这类可直接访问的图片源应直连，只有确实需要 referer/代理的来源再走 `/api/v1/image`。
+
+# 2026-05-31 - Mobile navigation findings
+
+1. 移动端底部导航不能简单复用桌面全量 IA，也不能把 `朋友圈` 放进四入口优先级；当前阶段更高频的是 `首页 / 日历 / 发现 / 我的`。
+2. 桌面和移动导航应该在同一个 `TOP_LEVEL_NAV` 源上取不同切片，这样文案和路径不会分叉，同时桌面仍能保留全部入口。
+3. Fixed bottom nav 的问题不只在导航本身，页面主内容也要留足底部 padding；否则 390px 下最后一行卡片或按钮会被半透明导航压住。
+4. opencli browser 需要先 `bind` 到已打开的 Chrome/页面；初次 `open` 报 bridge 未连接时，先尝试 `opencli browser <session> bind`，不要直接判断工具不可用。
+
+# 2026-05-31 - Calendar to Detail recording findings
+
+1. Calendar 的“记录进度”入口应该落到 Detail 的集数/章节导航，而不是普通 Detail 首屏；否则用户仍然要二次寻找记录位置。
+2. Next/React streaming 场景下，直接打开带 hash 的详情页不一定会在原生浏览器时机滚到锚点；需要一个很小的客户端 hydration 后滚动 helper 来兜住。
+3. Calendar 卡片的 fallback 也要有产品语义：有 Detail 目标时是“记录进度”，没有收藏目标时是“先收藏到内容库”，不要把不可用目标写成 `#`。
+4. Discover 首屏 SSR 不应无限等待远端来源。列表请求需要边界超时，让页面先渲染入口、来源和空/错误态；真实 live search/import 再交给更聚焦的集成验证。
+
+# 2026-05-31 - Detail moment to Circle sync findings
+
+1. Detail 感想和 Circle 动态是两个不同心智：默认仍应保存为私人感想，只有用户明确勾选时才同步到朋友圈。
+2. 最小闭环不需要新后端契约；Detail action 可以复用现有 `createCirclePost`，并把当前作品作为 `boundItem` 写入动态。
+3. 图片不应重复上传或复制；Detail moment 已经拿到的 album asset ids 可以直接作为 Circle `album_ref` media，继续复用 Circle 的相册引用同步逻辑。
+4. 如果 Detail moment 已保存但 Circle 同步失败，应把结果作为“感想已保存，朋友圈同步失败”反馈，而不是让用户误以为私人感想也丢了。
+
+# 2026-05-31 - Image album pipeline findings
+
+1. Detail and Circle have different asset semantics: Detail creates new `detail_capture` assets and should auto-link to the content item's system album; Circle should usually reuse an existing asset id with `album_ref` and add a `circle/postId` system reference.
+2. Mine showcase images do not have a `module/itemId` target, so they should enter the general Album asset stream with a distinct source marker. `mine_showcase` is enough for provenance without inventing a fake `mine` ModuleType.
+3. The most stable regression proof for this slice is cross-surface asset identity: upload once through Mine, verify the same asset appears in active Album, then post it through Circle and verify the same id appears in the circle system album.
+
+# 2026-05-31 - Dashboard record summary findings
+
+1. Dashboard weekly/monthly summaries can be generated from existing tables; no AI or new persistence model is required for the first report slice.
+2. Current progress data is a latest-state record per item, not an event ledger. Therefore weekly/monthly progress counts mean "items whose progress row changed in the period"; watch duration is an estimate from current progress and metadata, not a historical delta.
+3. Highest-rating summary should use `ItemRating.updatedAt` and the related item title so the UI can display a human-readable highlight without exposing IDs.
+4. Calendar update counts are useful as context, but they count events by `occurAt`; they should not be described as user actions.

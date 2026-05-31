@@ -4,6 +4,8 @@ import { fetchHealthMetrics, fetchHealthStatus, fetchSettingsPayload, patchSetti
 import { ANIME_DISCOVER_SOURCE_IDS, ANIME_SOURCE_CATALOG } from "@/modules/discover/core/anime-source-catalog";
 import { COMIC_DISCOVER_SOURCE_IDS, COMIC_SOURCE_CATALOG } from "@/modules/discover/core/comic-source-catalog";
 import { NOVEL_DISCOVER_SOURCE_IDS, NOVEL_SOURCE_CATALOG } from "@/modules/discover/core/novel-source-catalog";
+import { fetchCalendarWeekGrid } from "@/modules/calendar/api/calendar-api";
+import type { WeekGridUpdateNotification } from "@/modules/calendar/types/week-grid";
 import { getLocalStoreSnapshot, getLocalValue, removeLocalValue, setLocalValue } from "@/storage/local/local-store";
 
 export type SettingsCategory =
@@ -93,6 +95,13 @@ export type SettingsVm = {
   general: Record<string, unknown>;
   appearance: Record<string, unknown>;
   notifications: Record<string, unknown>;
+  updateNotifications: SettingsUpdateNotificationsVm;
+};
+
+export type SettingsUpdateNotificationsVm = {
+  total: number;
+  unread: number;
+  items: WeekGridUpdateNotification[];
 };
 
 export type SettingsHealthVm = {
@@ -112,9 +121,9 @@ export type SettingsPageVm = {
 };
 
 function buildDefaultDiscoverSourceSettings(): DiscoverSourceSettings {
-  const animeEnabled = Object.fromEntries(ANIME_SOURCE_CATALOG.map((source) => [source.source, true]));
-  const comicEnabled = Object.fromEntries(COMIC_SOURCE_CATALOG.map((source) => [source.source, true]));
-  const novelEnabled = Object.fromEntries(NOVEL_SOURCE_CATALOG.map((source) => [source.source, true]));
+  const animeEnabled = Object.fromEntries(ANIME_SOURCE_CATALOG.map((source) => [source.source, source.enabledByDefault]));
+  const comicEnabled = Object.fromEntries(COMIC_SOURCE_CATALOG.map((source) => [source.source, source.enabledByDefault]));
+  const novelEnabled = Object.fromEntries(NOVEL_SOURCE_CATALOG.map((source) => [source.source, source.enabledByDefault]));
   return {
     anime: {
       priority: [...DEFAULT_DISCOVER_SOURCES.anime],
@@ -380,6 +389,53 @@ export function clearSettingsCache(): void {
   removeLocalValue(SETTINGS_CLOUD_STORAGE_KEY);
 }
 
+export function areInAppNotificationsEnabled(notifications?: Record<string, unknown> | null): boolean {
+  return notifications?.inAppEnabled !== false;
+}
+
+export async function getInAppNotificationsEnabled(): Promise<boolean> {
+  if (!shouldUseBackendMainPath()) {
+    return true;
+  }
+
+  try {
+    const settings = await fetchSettingsPayload();
+    return areInAppNotificationsEnabled((settings.notifications ?? {}) as Record<string, unknown>);
+  } catch {
+    return true;
+  }
+}
+
+function emptyUpdateNotifications(): SettingsUpdateNotificationsVm {
+  return { total: 0, unread: 0, items: [] };
+}
+
+function mergeUpdateNotifications(responses: Array<WeekGridUpdateNotification[]>): SettingsUpdateNotificationsVm {
+  const seen = new Set<string>();
+  const items = responses
+    .flat()
+    .filter((item) => {
+      const dedupeKey = [
+        item.module,
+        item.occurDate,
+        item.title.trim().toLowerCase(),
+        item.episodeLabel ?? item.message.trim().toLowerCase()
+      ].join("|");
+      if (seen.has(dedupeKey)) {
+        return false;
+      }
+      seen.add(dedupeKey);
+      return true;
+    })
+    .sort((a, b) => Number(Boolean(b.coverUrl)) - Number(Boolean(a.coverUrl)) || b.occurAt.localeCompare(a.occurAt));
+
+  return {
+    total: items.length,
+    unread: items.filter((item) => !item.read).length,
+    items
+  };
+}
+
 export function getSettingsVm(): SettingsVm {
   const discoverSources = getDiscoverSourceSettings();
   const discoverSourcePriority: Record<DiscoverModule, string[]> = {
@@ -404,7 +460,8 @@ export function getSettingsVm(): SettingsVm {
     cloudStorage: getCloudStorageConfig(),
     general: {},
     appearance: {},
-    notifications: {}
+    notifications: {},
+    updateNotifications: emptyUpdateNotifications()
   };
 }
 
@@ -452,7 +509,7 @@ function normalizeRemoteDiscoverSources(raw: unknown): DiscoverSourceSettings | 
     next[module] = {
       priority: normalizedPriority,
       enabled: Object.fromEntries(
-        normalizedPriority.map((entry) => [entry, enabledRaw[entry] === undefined ? true : Boolean(enabledRaw[entry])])
+        normalizedPriority.map((entry) => [entry, enabledRaw[entry] === undefined ? defaults[module].enabled[entry] ?? true : Boolean(enabledRaw[entry])])
       ),
       sourceConfigs:
         source.sourceConfigs && typeof source.sourceConfigs === "object"
@@ -503,15 +560,21 @@ export async function getSettingsPageVm(): Promise<SettingsPageVm> {
   }
 
   try {
-    const [settingsResult, healthResult, metricsResult] = await Promise.allSettled([
+    const [settingsResult, healthResult, metricsResult, animeCalendarResult, comicCalendarResult] = await Promise.allSettled([
       fetchSettingsPayload(),
       fetchHealthStatus(),
-      fetchHealthMetrics()
+      fetchHealthMetrics(),
+      fetchCalendarWeekGrid("anime"),
+      fetchCalendarWeekGrid("comic")
     ]);
 
     const remoteSettings = settingsResult.status === "fulfilled" ? settingsResult.value : null;
     const remoteDiscover = normalizeRemoteDiscoverSources(remoteSettings?.discoverSources);
     const remoteCloud = normalizeRemoteCloudStorage(remoteSettings?.cloudStorage);
+    const updateNotifications = mergeUpdateNotifications([
+      animeCalendarResult.status === "fulfilled" ? animeCalendarResult.value.data.notifications.items : [],
+      comicCalendarResult.status === "fulfilled" ? comicCalendarResult.value.data.notifications.items : []
+    ]);
 
     const vm: SettingsVm = {
       ...localVm,
@@ -527,7 +590,8 @@ export async function getSettingsPageVm(): Promise<SettingsPageVm> {
       cloudStorage: remoteCloud ?? localVm.cloudStorage,
       general: (remoteSettings?.general ?? {}) as Record<string, unknown>,
       appearance: (remoteSettings?.appearance ?? {}) as Record<string, unknown>,
-      notifications: (remoteSettings?.notifications ?? {}) as Record<string, unknown>
+      notifications: (remoteSettings?.notifications ?? {}) as Record<string, unknown>,
+      updateNotifications
     };
 
     return {

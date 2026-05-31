@@ -5,6 +5,7 @@ import {
   DiscoverHit,
   DiscoverSourceAdapter
 } from "@/modules/discover/adapters/discover-adapter.types";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 
 type LightNovelPubResponse = {
   novels?: LightNovelPubNovel[];
@@ -87,13 +88,13 @@ export class LightNovelPubAdapter implements DiscoverSourceAdapter {
     const timeout = setTimeout(() => controller.abort(), getTimeoutMs());
     try {
       const url = `${getBaseUrl()}/api/search/?q=${encodeURIComponent(keyword)}&search_type=title`;
-      const response = await fetch(url, {
+      const response = await fetchWithProxyFallback(url, {
         headers: {
           accept: "application/json",
           "user-agent": process.env.DISCOVER_USER_AGENT?.trim() || "nizigen-web/1.0"
         },
         signal: controller.signal
-      });
+      }, getTimeoutMs());
       const latencyMs = Date.now() - start;
       if (!response.ok) {
         return { source: this.source, healthy: false, latencyMs, hits: [], errorCode: `HTTP_${response.status}` };

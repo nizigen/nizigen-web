@@ -1,0 +1,189 @@
+# Nizigen Task Plan
+
+Date: 2026-05-31
+Status: Active
+
+## Current Objective
+
+Execute the full-product optimization plan without removing existing functionality. Start with Phase 0 documentation alignment, then proceed through Phase 1 main-path improvements.
+
+## Phase 0: Documentation And Guardrails
+
+Status: In progress
+
+Tasks:
+
+- [x] Read project operating rules, progress log, findings, implementation plan, API contract, and coverage matrix.
+- [x] Confirm missing hard-block docs.
+- [x] Create `PRD.md`.
+- [x] Create `APP_FLOW.md`.
+- [x] Create `TECH_STACK.md`.
+- [x] Create `FRONTEND_GUIDELINES.md`.
+- [x] Create `BACKEND_STRUCTURE.md`.
+- [x] Recreate this `task_plan.md`.
+- [x] Append progress/finding notes for Phase 0.
+- [x] Run light verification for documentation-only change.
+
+Exit criteria:
+
+- Required docs exist and reflect the current codebase/plan.
+- Next coding phase has a clear first slice and verification command.
+
+## Phase 1: Main Path Reorganization
+
+Status: In progress
+
+### Step 1.1 Dashboard Daily Entry
+
+Known status from `docs/superpowers/plans/2026-05-31-full-product-optimization-plan.md`:
+
+- Started before this task plan was recreated.
+- Needs review against current dirty worktree before further edits.
+
+Verification:
+
+```bash
+npm run typecheck:frontend
+```
+
+### Step 1.2 Calendar Update Center
+
+Status: Complete
+
+Goal:
+
+- Reframe Calendar as update center instead of generic calendar control.
+- Keep adjust/reset capabilities.
+- Improve empty state and update-card navigation.
+
+Primary files:
+
+- `src/app/calendar/page.tsx`
+- `src/components/calendar/*`
+- `src/modules/calendar/*`
+
+Verification:
+
+```bash
+npm run typecheck:frontend
+npx playwright test tests/e2e/calendar-week-grid.spec.ts --project=chromium
+```
+
+### Step 1.3 Discover Source Layering
+
+Status: Complete
+
+Goal:
+
+- Keep all sources visible.
+- Layer sources into recommended, logged-in, more, and advanced/experimental groups.
+- Improve empty states by reason.
+- Keep route smoke tests local and stable instead of depending on live upstream search.
+
+Primary files:
+
+- `src/app/discover/[module]/page.tsx`
+- `src/modules/discover/core/*source-catalog.ts`
+- `src/modules/settings/services/settings-service.ts`
+
+Verification:
+
+```bash
+npm run typecheck:frontend
+npx playwright test tests/e2e/routes.spec.ts --project=chromium
+```
+
+### Step 1.4 Detail First-Screen Recording
+
+Status: Complete
+
+Goal:
+
+- Keep the summary in a stable first-screen position.
+- Keep progress-number recording in episode/chapter navigation only.
+- Keep first-screen status, rating, and moment entry actions.
+- Remove duplicate progress controls and visible status save buttons.
+- Keep Album image pipeline.
+
+Checklist:
+
+- [x] Use a real backend Detail item for verification instead of mock fallback.
+- [x] Restore the summary as its own first-screen region above actions.
+- [x] Remove `+1`, manual progress input, and visible progress save button from the first-screen action area.
+- [x] Keep status editing in the first-screen action area.
+- [x] Auto-save status changes after the status select changes.
+- [x] Keep rating editing in the first-screen action area.
+- [x] Keep the moment composer entry in the first-screen action area.
+- [x] Keep episode/chapter navigation as the only progress-number recording surface.
+- [x] Remove framed/card styling from the bottom moment list/empty state.
+- [x] Let Bangumi `lain.bgm.tv` images load directly instead of through the slow local proxy.
+- [x] Verify desktop Detail layout in browser.
+- [x] Verify mobile Detail layout in browser.
+- [x] Verify Detail E2E and route smoke.
+
+Verification:
+
+```bash
+npm run typecheck:frontend
+npx playwright test tests/e2e/routes.spec.ts --project=chromium
+npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium
+```
+
+### Step 1.5 Mobile Navigation Alignment
+
+Status: Complete
+
+Goal:
+
+- Desktop keeps all entries.
+- Mobile prioritizes Dashboard, Calendar, Discover, Mine.
+- Avoid overlap at 390px.
+
+Verification:
+
+- `npm run typecheck:frontend`
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium`
+- opencli browser checks at 390x844 for `/dashboard`, `/calendar`, `/discover/anime`.
+
+## Phase 2: Recording Loop
+
+Status: In progress
+
+- [x] Calendar update card -> Detail record action.
+  - Calendar cards with an imported Detail target now link to `#record-progress`.
+  - Detail exposes the episode/chapter navigation as the `record-progress` anchor.
+  - A small client helper scrolls to the anchor after hydration so direct hash opens land on the recording surface.
+  - Discover list loading has a bounded frontend API timeout so route smoke is not blocked indefinitely by slow upstream SSR.
+- [x] Detail moment -> optional Circle post.
+  - Detail moment composer now has an explicit `syncToCircle` checkbox.
+  - The server action saves the private Detail moment first, then creates a bound Circle post only when requested.
+  - Circle post media reuses the selected/uploaded album asset ids, keeping existing album reference sync behavior.
+- [x] Detail/Circle/Mine images -> Album asset pipeline.
+  - Detail local moment uploads already create `detail_capture` assets and auto-link into the matching content system album.
+  - Mine showcase uploads now enter Album with a distinct `mine_showcase` source type.
+  - Circle image posts reuse album asset ids via `album_ref` and create a `circle/postId` system album reference for the same asset.
+- [x] Dashboard weekly/monthly record summary without AI.
+  - Dashboard API now returns `recordSummary` from real progress, moment, rating, and calendar rows.
+  - Dashboard renders a compact non-AI `记录摘要` panel for weekly/monthly progress, moments, updates, and monthly highest rating.
+  - Frontend keeps a compatibility fallback when an older backend response does not yet include `recordSummary`.
+
+## Phase 3: Advanced Capability Productization
+
+Status: Pending
+
+- Settings normal/advanced layering.
+- Library heavy organization.
+- Mine public identity card refinement.
+
+## Phase 4: AI Task Assistance
+
+Status: Pending
+
+- Import dedupe.
+- Title normalization.
+- Moment tag suggestions.
+- Screenshot OCR.
+
+## Immediate Next Coding Slice
+
+Continue Phase 3 with the next smallest slice: Settings normal/advanced layering.

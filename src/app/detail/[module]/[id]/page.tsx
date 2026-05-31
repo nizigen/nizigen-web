@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { DetailAnchorScroll } from "@/components/detail/DetailAnchorScroll";
 import { DetailSharedFrame } from "@/components/detail/DetailSharedFrame";
 import { FaIcon } from "@/components/ui/FaIcon";
 import { ModuleType } from "@/domain/entities/common";
@@ -41,6 +42,7 @@ export default async function DetailPage({
 
   return (
     <div className="space-y-3">
+      <DetailAnchorScroll />
       <div className="flex justify-end">
         <Link
           href={`/library/${module}`}

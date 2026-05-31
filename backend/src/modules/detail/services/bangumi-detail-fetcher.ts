@@ -4,6 +4,8 @@
 //
 // All endpoints documented at https://bangumi.github.io/api/
 
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
+
 type BangumiSubject = {
   id: number;
   name?: string;
@@ -112,8 +114,8 @@ function getBangumiBaseUrl(): string {
 }
 
 function getBangumiTimeoutMs(): number {
-  const configured = Number.parseInt(process.env.BANGUMI_TIMEOUT_MS ?? "6000", 10);
-  return Number.isFinite(configured) && configured > 0 ? configured : 6000;
+  const configured = Number.parseInt(process.env.BANGUMI_TIMEOUT_MS ?? "20000", 10);
+  return Number.isFinite(configured) && configured > 0 ? Math.max(20000, configured) : 20000;
 }
 
 function userAgent(): string {
@@ -129,11 +131,11 @@ export function parseBangumiSubjectId(sourceItemId: string | null | undefined): 
 
 async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T | null> {
   try {
-    const r = await fetch(url, {
+    const r = await fetchWithProxyFallback(url, {
       method: "GET",
       headers: { accept: "application/json", "user-agent": userAgent() },
       signal
-    });
+    }, getBangumiTimeoutMs());
     if (!r.ok) return null;
     return (await r.json()) as T;
   } catch {

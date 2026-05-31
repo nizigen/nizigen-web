@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
 import { ParseContentModulePipe } from "@/common/pipes/parse-content-module.pipe";
@@ -38,9 +38,16 @@ export class DetailController {
   async syncChapters(
     @CurrentUserCtx() user: CurrentUser,
     @Param("module", ParseContentModulePipe) module: ModuleType,
-    @Param("id") id: string
+    @Param("id") id: string,
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string
   ) {
-    return { data: await this.service.syncChapters(user.userId, module, id) };
+    return {
+      data: await this.service.syncChapters(user.userId, module, id, {
+        page: page ? Number.parseInt(page, 10) : undefined,
+        pageSize: pageSize ? Number.parseInt(pageSize, 10) : undefined
+      })
+    };
   }
 
   @Patch(":module/:id/rating")

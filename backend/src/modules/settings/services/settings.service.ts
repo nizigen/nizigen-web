@@ -3,6 +3,7 @@ import { createDecipheriv, createHash, createHmac, randomBytes, randomInt, rando
 import { MineRepository } from "@/modules/mine/repositories/mine.repository";
 import { ComicSourceLoginDto } from "@/modules/settings/dto/comic-source-login.dto";
 import { UpdateSettingsSectionDto } from "@/modules/settings/dto/update-settings.dto";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 
 export function signCopyMangaTimestamp(timestamp: string): string {
   const secret = Buffer.from("M2FmMDg1OTAzMTEwMzJlZmUwNjYwNTUwYTA1NjNhNTM=", "base64");
@@ -18,11 +19,21 @@ export function buildCopyMangaLoginRequest(input: {
   device: string;
   deviceInfo: string;
   pseudoId: string;
+  loginBodyStyle?: "modern" | "venera";
+  version?: string;
+  region?: string;
 }) {
+  const style = input.loginBodyStyle ?? "modern";
+  const version = input.version ?? (style === "venera" ? "1.4.4" : "3.0.6");
+  const region = input.region ?? (style === "venera" ? "1" : "0");
   const encodedPassword = Buffer.from(`${input.password}-${input.salt}`, "utf8").toString("base64");
+  const body =
+    style === "venera"
+      ? `username=${input.username}&password=${encodedPassword}\n&salt=${input.salt}&platform=3&authorization=Token+&version=${version}&source=copyApp&region=${region}&webp=1`
+      : `username=${encodeURIComponent(input.username)}&password=${encodeURIComponent(encodedPassword)}&salt=${input.salt}&authorization=Token+`;
   return {
     headers: {
-      accept: "application/json",
+      accept: style === "venera" ? "*/*" : "application/json",
       "content-type": "application/x-www-form-urlencoded;charset=utf-8",
       device: input.device,
       deviceinfo: input.deviceInfo,
@@ -30,16 +41,17 @@ export function buildCopyMangaLoginRequest(input: {
       platform: "3",
       pseudoid: input.pseudoId,
       referer: "com.copymanga.app-3.0.6",
-      region: "0",
+      region,
       source: "copyApp",
       umstring: "fc941ef8aa64756d93f8a96a523b8c80",
-      version: "3.0.6",
+      version,
+      webp: "1",
       authorization: "Token",
-      "user-agent": "COPY/3.0.6",
+      "user-agent": `COPY/${version}`,
       "x-auth-timestamp": input.timestamp,
       "x-auth-signature": signCopyMangaTimestamp(input.timestamp)
     },
-    body: `username=${encodeURIComponent(input.username)}&password=${encodeURIComponent(encodedPassword)}\n&salt=${input.salt}&authorization=Token+`
+    body
   };
 }
 
@@ -76,6 +88,13 @@ export function buildJmHeaders(time: string) {
   };
 }
 
+const JM_API_FALLBACK_BASE_URLS = [
+  "https://www.cdntwice.org",
+  "https://www.cdnsha.org",
+  "https://www.cdnaspa.cc",
+  "https://www.cdnntr.cc"
+];
+
 export function buildPicacgSignature(path: string, nonce: string, time: string, method: string) {
   const apiKey = "C69BAF41DA5ABD1FFEDC6D2FEA56B";
   const key = "~d}$Q7$eIni=V)9\\RK/P.RM4;9[7|@/CA}b~OW!3?EV`:<>M7pddUBL5n|0/*Cn";
@@ -109,6 +128,8 @@ export function buildPicacgHeaders(input: { method: string; path: string; token?
 
 @Injectable()
 export class SettingsService {
+  private readonly comicSourceSessionCheckIntervalMs = 3 * 24 * 60 * 60 * 1000;
+
   constructor(private readonly repo: MineRepository) {}
 
   async getSettings(ownerUserId: string) {
@@ -184,7 +205,7 @@ export class SettingsService {
       ...previous,
       loginMode: dto.loginMode,
       username,
-      baseUrl,
+      baseUrl: login.baseUrl ?? baseUrl,
       secretSet: true,
       secretLabel: login.token ? `token:${login.token.slice(0, 4)}...` : login.secretLabel,
       status: "logged-in",
@@ -193,7 +214,10 @@ export class SettingsService {
       lastVerifiedAt: now,
       ...(login.token ? { token: login.token } : {}),
       ...(login.cookie ? { cookie: login.cookie } : {}),
-      ...(login.auth ? { auth: login.auth } : {})
+      ...(login.auth ? { auth: login.auth } : {}),
+      ...(login.device ? { device: login.device } : {}),
+      ...(login.deviceInfo ? { deviceInfo: login.deviceInfo } : {}),
+      ...(login.pseudoId ? { pseudoId: login.pseudoId } : {})
     };
 
     const nextDiscoverSources = {
@@ -225,11 +249,78 @@ export class SettingsService {
     };
   }
 
+  async checkComicSourceSessions(ownerUserId: string) {
+    const current = await this.getSettingsRecord(ownerUserId);
+    const discoverSources = ((current.discoverSources ?? {}) as Record<string, Record<string, unknown>>);
+    const comic = ((discoverSources.comic ?? { accounts: {} }) as Record<string, unknown>);
+    const accounts = this.getAccountMap(comic.accounts) ?? {};
+    const now = new Date();
+    let checked = 0;
+    let skipped = 0;
+    let changed = false;
+
+    const nextAccounts = Object.fromEntries(
+      await Promise.all(
+        Object.entries(accounts).map(async ([source, account]) => {
+          if (!this.shouldCheckComicSourceSession(account, now)) {
+            skipped += 1;
+            return [source, account] as const;
+          }
+
+          checked += 1;
+          const result = await this.verifyComicSourceSession(source, account);
+          const nextAccount = {
+            ...account,
+            status: result.ok ? "logged-in" : "logged-out",
+            lastVerifiedAt: now.toISOString(),
+            ...(result.ok ? {} : { lastErrorCode: result.errorCode })
+          };
+          changed = true;
+          return [source, nextAccount] as const;
+        })
+      )
+    );
+
+    if (changed) {
+      await this.repo.upsertSettings(ownerUserId, {
+        generalJson: current.general as never,
+        appearanceJson: current.appearance as never,
+        notificationsJson: current.notifications as never,
+        dataBackupJson: current.dataBackup as never,
+        discoverSourcesJson: {
+          ...discoverSources,
+          comic: {
+            ...comic,
+            accounts: nextAccounts
+          }
+        } as never,
+        accountSecurityJson: current.accountSecurity as never,
+        cloudStorageJson: current.cloudStorage as never
+      });
+    }
+
+    return {
+      checked,
+      skipped,
+      updatedAt: now.toISOString()
+    };
+  }
+
   private async loginComicSourceByVeneraShape(
     source: string,
     loginMode: ComicSourceLoginDto["loginMode"],
     input: { username?: string; secret?: string; baseUrl?: string }
-  ): Promise<{ token?: string; cookie?: string; auth?: string; nickname: string | null; secretLabel?: string }> {
+  ): Promise<{
+    token?: string;
+    cookie?: string;
+    auth?: string;
+    baseUrl?: string;
+    nickname: string | null;
+    secretLabel?: string;
+    device?: string;
+    deviceInfo?: string;
+    pseudoId?: string;
+  }> {
     if (loginMode === "cookies") {
       if (!input.secret?.trim()) {
         throw new BadRequestException("COOKIE_REQUIRED");
@@ -284,52 +375,177 @@ export class SettingsService {
     }
   }
 
-  private async loginCopyManga(username: string, password: string): Promise<{ token: string; nickname: string | null }> {
+  private async loginCopyManga(username: string, password: string): Promise<{
+    token: string;
+    nickname: string | null;
+    device: string;
+    deviceInfo: string;
+    pseudoId: string;
+  }> {
     const apiBases = [
       process.env.COPY_MANGA_API_BASE_URL?.trim(),
+      "https://api.copymanga.tv",
       "https://api.copy2000.online",
       "https://api.copy-manga.com"
     ].filter((base, index, all): base is string => Boolean(base) && all.indexOf(base) === index);
     const salt = String(randomInt(1000, 10000));
     const timestamp = Math.floor(Date.now() / 1000).toString();
+    const requestStyles = ["venera", "modern"] as const;
+    const failures: Array<Record<string, string | number | null>> = [];
 
     for (const apiBase of apiBases) {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), Number(process.env.COPY_MANGA_TIMEOUT_MS ?? 8000));
-      try {
-        const request = buildCopyMangaLoginRequest({
-          username,
-          password,
-          salt,
-          timestamp,
-          date: new Date(),
-          device: this.buildCopyMangaDevice(),
-          deviceInfo: this.buildCopyMangaDeviceInfo(),
-          pseudoId: randomBytes(8).toString("hex")
-        });
-        const response = await fetch(`${apiBase}/api/v3/login`, {
-          method: "POST",
-          headers: request.headers,
-          body: request.body,
-          signal: controller.signal
-        });
-        const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-        const results = payload?.results && typeof payload.results === "object" ? (payload.results as Record<string, unknown>) : null;
-        const token = typeof results?.token === "string" ? results.token : null;
-        if (!response.ok || !token) {
+      for (const requestStyle of requestStyles) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), Number(process.env.COPY_MANGA_TIMEOUT_MS ?? 8000));
+        try {
+          const device = this.buildCopyMangaDevice();
+          const deviceInfo = this.buildCopyMangaDeviceInfo();
+          const pseudoId = randomBytes(8).toString("hex");
+          const request = buildCopyMangaLoginRequest({
+            username,
+            password,
+            salt,
+            timestamp,
+            date: new Date(),
+            device,
+            deviceInfo,
+            pseudoId,
+            loginBodyStyle: requestStyle
+          });
+          const loginUrl = requestStyle === "venera" ? `${apiBase}/api/v3/login?platform=3` : `${apiBase}/api/v3/login`;
+          const response = await fetchWithProxyFallback(loginUrl, {
+            method: "POST",
+            headers: request.headers,
+            body: request.body,
+            signal: controller.signal
+          }, Number(process.env.COPY_MANGA_TIMEOUT_MS ?? 8000));
+          const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+          const results = payload?.results && typeof payload.results === "object" ? (payload.results as Record<string, unknown>) : null;
+          const token = typeof results?.token === "string" ? results.token : null;
+          if (!response.ok || !token) {
+            failures.push({
+              apiBase,
+              requestStyle,
+              status: response.status,
+              upstreamCode: typeof payload?.code === "string" || typeof payload?.code === "number" ? payload.code : null,
+              upstreamMessage: typeof payload?.message === "string" ? payload.message.slice(0, 120) : null
+            });
+            continue;
+          }
+          const user = results?.user && typeof results.user === "object" ? (results.user as Record<string, unknown>) : null;
+          const nickname = typeof user?.nickname === "string" ? user.nickname : null;
+          return { token, nickname, device, deviceInfo, pseudoId };
+        } catch (error) {
+          failures.push({
+            apiBase,
+            requestStyle,
+            status: "NETWORK_ERROR",
+            upstreamCode: error instanceof Error ? error.name : null,
+            upstreamMessage: error instanceof Error ? error.message.slice(0, 120) : null
+          });
           continue;
+        } finally {
+          clearTimeout(timeout);
         }
-        const user = results?.user && typeof results.user === "object" ? (results.user as Record<string, unknown>) : null;
-        const nickname = typeof user?.nickname === "string" ? user.nickname : null;
-        return { token, nickname };
-      } catch {
-        continue;
-      } finally {
-        clearTimeout(timeout);
       }
     }
 
+    console.warn(JSON.stringify({
+      module: "settings",
+      source: "copy-manga",
+      event: "login-failed",
+      attempts: failures
+    }));
     throw new BadRequestException("COPY_MANGA_LOGIN_FAILED");
+  }
+
+  private shouldCheckComicSourceSession(account: Record<string, unknown>, now: Date): boolean {
+    if (account.status !== "logged-in") {
+      return false;
+    }
+    if (!account.token && !account.cookie && !account.auth) {
+      return false;
+    }
+    const rawLastVerifiedAt = typeof account.lastVerifiedAt === "string" ? account.lastVerifiedAt : "";
+    const lastVerifiedAt = rawLastVerifiedAt ? new Date(rawLastVerifiedAt).getTime() : Number.NaN;
+    return !Number.isFinite(lastVerifiedAt) || now.getTime() - lastVerifiedAt >= this.comicSourceSessionCheckIntervalMs;
+  }
+
+  private async verifyComicSourceSession(source: string, account: Record<string, unknown>): Promise<{ ok: boolean; errorCode?: string }> {
+    try {
+      switch (source) {
+        case "copy-manga":
+          return await this.verifyCopyMangaSession(account);
+        case "komga":
+          return await this.verifyKomgaSession(account);
+        case "kavita":
+          return await this.verifyKavitaSession(account);
+        default:
+          return { ok: true };
+      }
+    } catch (error) {
+      return { ok: false, errorCode: error instanceof Error ? error.message : "SESSION_CHECK_FAILED" };
+    }
+  }
+
+  private async verifyCopyMangaSession(account: Record<string, unknown>) {
+    const token = typeof account.token === "string" ? account.token : "";
+    if (!token) {
+      return { ok: false, errorCode: "LOGIN_REQUIRED" };
+    }
+    const apiBase = this.normalizeBaseUrl(
+      typeof account.baseUrl === "string" ? account.baseUrl : process.env.COPY_MANGA_API_BASE_URL,
+      "https://api.copy2000.online"
+    );
+    const response = await this.fetchWithTimeout(`${apiBase}/api/v3/member/collect/comics?limit=1&offset=0&free_type=1&ordering=-datetime_updated`, {
+      method: "GET",
+      headers: {
+        ...buildCopyMangaLoginRequest({
+          username: "",
+          password: "",
+          salt: "0000",
+          timestamp: Math.floor(Date.now() / 1000).toString(),
+          date: new Date(),
+          device: typeof account.device === "string" ? account.device : "session-check",
+          deviceInfo: typeof account.deviceInfo === "string" ? account.deviceInfo : "1234567V-0000",
+          pseudoId: typeof account.pseudoId === "string" ? account.pseudoId : "session-check"
+        }).headers,
+        authorization: `Token ${token}`
+      }
+    });
+    return response.ok ? { ok: true } : { ok: false, errorCode: `HTTP_${response.status}` };
+  }
+
+  private async verifyKomgaSession(account: Record<string, unknown>) {
+    const auth = typeof account.auth === "string" ? account.auth : "";
+    if (!auth) {
+      return { ok: false, errorCode: "LOGIN_REQUIRED" };
+    }
+    const base = this.normalizeBaseUrl(typeof account.baseUrl === "string" ? account.baseUrl : undefined, "https://demo.komga.org");
+    const response = await this.fetchWithTimeout(`${base}/api/v2/users/me`, {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+        authorization: `Basic ${auth}`
+      }
+    });
+    return response.ok ? { ok: true } : { ok: false, errorCode: `HTTP_${response.status}` };
+  }
+
+  private async verifyKavitaSession(account: Record<string, unknown>) {
+    const token = typeof account.token === "string" ? account.token : "";
+    if (!token) {
+      return { ok: false, errorCode: "LOGIN_REQUIRED" };
+    }
+    const base = this.normalizeBaseUrl(typeof account.baseUrl === "string" ? account.baseUrl : undefined, "https://demo.kavita.org");
+    const response = await this.fetchWithTimeout(`${base}/api/Account/refresh-token`, {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        authorization: `Bearer ${token}`
+      }
+    });
+    return response.ok ? { ok: true } : { ok: false, errorCode: `HTTP_${response.status}` };
   }
 
   private async loginKomiic(username: string, password: string) {
@@ -385,15 +601,26 @@ export class SettingsService {
   }
 
   private async loginJm(username: string, password: string, baseUrl?: string) {
-    const response = await this.postJm(
-      `${this.normalizeBaseUrl(baseUrl, "https://www.cdntwice.org")}/login`,
-      `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
-    );
-    const uid = typeof response.uid === "string" || typeof response.uid === "number" ? String(response.uid) : null;
-    if (!uid) {
-      throw new BadRequestException("JM_LOGIN_FAILED");
+    const body = `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`;
+    for (const base of this.jmLoginBaseUrls(baseUrl)) {
+      try {
+        const response = await this.postJm(`${base}/login`, body);
+        const uid = typeof response.payload.uid === "string" || typeof response.payload.uid === "number" ? String(response.payload.uid) : null;
+        if (!uid) {
+          continue;
+        }
+        return {
+          auth: uid,
+          cookie: response.cookie || undefined,
+          baseUrl: base,
+          nickname: username,
+          secretLabel: `uid:${uid}`
+        };
+      } catch {
+        continue;
+      }
     }
-    return { auth: uid, nickname: username, secretLabel: `uid:${uid}` };
+    throw new BadRequestException("JM_LOGIN_FAILED");
   }
 
   private async loginWnacg(username: string, password: string) {
@@ -526,7 +753,7 @@ export class SettingsService {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), Number(process.env.COMIC_SOURCE_LOGIN_TIMEOUT_MS ?? 8000));
     try {
-      return await fetch(url, { ...init, signal: controller.signal });
+      return await fetchWithProxyFallback(url, { ...init, signal: controller.signal }, Number(process.env.COMIC_SOURCE_LOGIN_TIMEOUT_MS ?? 8000));
     } catch {
       throw new BadRequestException("COMIC_SOURCE_LOGIN_NETWORK_FAILED");
     } finally {
@@ -547,7 +774,12 @@ export class SettingsService {
     return withProtocol.replace(/\/+$/, "");
   }
 
-  private async postJm(url: string, body: string): Promise<Record<string, unknown>> {
+  private jmLoginBaseUrls(input?: string): string[] {
+    const preferred = input?.trim() ? [this.normalizeBaseUrl(input, "https://www.cdntwice.org")] : [];
+    return Array.from(new Set([...preferred, ...JM_API_FALLBACK_BASE_URLS]));
+  }
+
+  private async postJm(url: string, body: string): Promise<{ payload: Record<string, unknown>; cookie: string }> {
     const time = Math.floor(Date.now() / 1000).toString();
     const response = await this.fetchWithTimeout(url, {
       method: "POST",
@@ -561,7 +793,10 @@ export class SettingsService {
     if (!response.ok || typeof payload?.data !== "string") {
       throw new BadRequestException("JM_LOGIN_FAILED");
     }
-    return JSON.parse(this.decodeJmData(payload.data, `${time}185Hcomic3PAPP7R`)) as Record<string, unknown>;
+    return {
+      payload: JSON.parse(this.decodeJmData(payload.data, `${time}185Hcomic3PAPP7R`)) as Record<string, unknown>,
+      cookie: this.extractCookieHeader(response)
+    };
   }
 
   private decodeJmData(input: string, secret: string): string {
@@ -604,7 +839,17 @@ export class SettingsService {
     }
     const redactedAccounts = Object.fromEntries(
       Object.entries(accounts as Record<string, Record<string, unknown>>).map(([source, account]) => {
-        const { token: _token, secret: _secret, password: _password, ...safeAccount } = account;
+        const {
+          token: _token,
+          cookie: _cookie,
+          auth: _auth,
+          secret: _secret,
+          password: _password,
+          device: _device,
+          deviceInfo: _deviceInfo,
+          pseudoId: _pseudoId,
+          ...safeAccount
+        } = account;
         return [source, safeAccount];
       })
     );
@@ -638,7 +883,12 @@ export class SettingsService {
           source,
           {
             ...account,
-            ...(account.token ? {} : preserved?.token ? { token: preserved.token } : {})
+            ...(account.token ? {} : preserved?.token ? { token: preserved.token } : {}),
+            ...(account.cookie ? {} : preserved?.cookie ? { cookie: preserved.cookie } : {}),
+            ...(account.auth ? {} : preserved?.auth ? { auth: preserved.auth } : {}),
+            ...(account.device ? {} : preserved?.device ? { device: preserved.device } : {}),
+            ...(account.deviceInfo ? {} : preserved?.deviceInfo ? { deviceInfo: preserved.deviceInfo } : {}),
+            ...(account.pseudoId ? {} : preserved?.pseudoId ? { pseudoId: preserved.pseudoId } : {})
           }
         ];
       })

@@ -331,8 +331,11 @@ export async function runDetailWriteAction(
     }
 
     if (action === "sync-chapters") {
-      const result = await syncDetailChapters(module, id);
-      return `章节已同步：${result.total} 话`;
+      const page = Number.parseInt(params?.target ?? "1", 10) || 1;
+      const result = await syncDetailChapters(module, id, { page, pageSize: 500 });
+      return result.hasMore
+        ? `章节已同步：${result.total} 话；还有更多，继续同步下一页`
+        : `章节已同步：${result.total} 话`;
     }
 
     const vm = await getDetailVmForWrite(ownerUserId, module, id);

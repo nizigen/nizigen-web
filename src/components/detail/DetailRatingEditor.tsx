@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { submitDetailRatingAction, type DetailFormState } from "@/app/detail/actions";
 import { ModuleType } from "@/domain/entities/common";
 
@@ -36,14 +36,19 @@ export function DetailRatingEditor({
   expectedUpdatedAt?: string | null;
 }) {
   const [value, setValue] = useState(typeof score === "number" ? score.toFixed(1) : "7.5");
+  const [hydrated, setHydrated] = useState(false);
   const [state, action] = useActionState(submitDetailRatingAction, initialState);
   const sliderValue = useMemo(() => {
     const parsed = Number.parseFloat(value);
     return Number.isFinite(parsed) ? parsed : 7.5;
   }, [value]);
 
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} className="space-y-3" data-hydrated={hydrated ? "true" : "false"} data-testid="detail-rating-editor">
       <input type="hidden" name="module" value={module} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="expectedUpdatedAt" value={expectedUpdatedAt ?? ""} />

@@ -10,13 +10,15 @@ import {
   type DetailEpisodeRow,
   type DetailRelationGroupRow
 } from "@/modules/detail/services/bangumi-detail-fetcher";
+import { readAnimeTotalEpisodes } from "@/modules/detail/services/anime-metadata";
 import { buildAnimeDetailLayers } from "@/modules/detail/services/anime-detail-view-model";
 import { deriveAnimeCollectionState } from "@/modules/detail/services/anime-collection-state";
+import { readComicTotalChapters } from "@/modules/detail/services/comic-metadata";
 import { readCalendarScheduleMeta } from "@/modules/discover/services/calendar-schedule-meta";
 import { MangaDexAdapter } from "@/modules/discover/adapters/mangadex-adapter";
 import { createVeneraComicSearchAdapters } from "@/modules/discover/adapters/venera-comic-search-adapter";
 import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
-import { SourceChapter } from "@/modules/discover/adapters/discover-adapter.types";
+import { ListChaptersInput, SourceChapter } from "@/modules/discover/adapters/discover-adapter.types";
 import {
   CreateDetailMomentDto,
   PatchDetailFavoriteDto,
@@ -54,7 +56,12 @@ function readComicChapterCache(metadata: unknown): { total: number; items: Detai
       };
     })
     .filter((item): item is DetailEpisodeRow => Boolean(item));
-  const total = typeof (chapters as { total?: unknown }).total === "number" ? (chapters as { total: number }).total : items.length;
+  const total = typeof (chapters as { total?: unknown }).total === "number" && (chapters as { total: number }).total > 0
+    ? (chapters as { total: number }).total
+    : items.length;
+  if (total <= 0 && items.length === 0) {
+    return null;
+  }
   return { total, items };
 }
 
@@ -79,6 +86,48 @@ function normalizeSourceChapters(chapters: SourceChapter[]): SourceChapter[] {
   return unique;
 }
 
+function readComicChapterSourceCache(metadata: unknown, source: string): { total: number; items: SourceChapter[] } | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return null;
+  }
+  const chapters = (metadata as { chapters?: unknown }).chapters;
+  if (!chapters || typeof chapters !== "object" || Array.isArray(chapters)) {
+    return null;
+  }
+  const cache = chapters as { source?: unknown; total?: unknown; items?: unknown };
+  if (cache.source !== source || !Array.isArray(cache.items)) {
+    return null;
+  }
+  const items: SourceChapter[] = [];
+  for (const raw of cache.items) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      continue;
+    }
+    const row = raw as Record<string, unknown>;
+    const sort = typeof row.sort === "number" ? row.sort : Number(row.sort);
+    const id = typeof row.id === "string" ? row.id : null;
+    const title = typeof row.title === "string" ? row.title : null;
+    if (!id || !title || !Number.isFinite(sort)) {
+      continue;
+    }
+    items.push({
+      id,
+      sort,
+      title,
+      number: typeof row.number === "string" ? row.number : null,
+      group: typeof row.group === "string" ? row.group : null,
+      volume: typeof row.volume === "string" ? row.volume : null,
+      language: typeof row.language === "string" ? row.language : null,
+      updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : null,
+      externalUrl: typeof row.externalUrl === "string" ? row.externalUrl : null
+    });
+  }
+  return {
+    total: typeof cache.total === "number" ? cache.total : items.length,
+    items
+  };
+}
+
 function stableNumericId(value: string): number {
   let hash = 0;
   for (let index = 0; index < value.length; index += 1) {
@@ -89,7 +138,7 @@ function stableNumericId(value: string): number {
 
 @Injectable()
 export class DetailService {
-  private readonly chapterAdapters: Record<string, { listChapters(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<SourceChapter[]> }>;
+  private readonly chapterAdapters: Record<string, { listChapters(input: ListChaptersInput): Promise<SourceChapter[]> }>;
 
   constructor(
     private readonly repo: DetailRepository,
@@ -97,9 +146,10 @@ export class DetailService {
     mangadex: MangaDexAdapter
   ) {
     const veneraAdapters = createVeneraComicSearchAdapters(discoverRepo);
+    const supportedVeneraChapterSources = new Set(["copy-manga", "baozi"]);
     this.chapterAdapters = {
       [mangadex.source]: mangadex,
-      ...Object.fromEntries(veneraAdapters.filter((adapter) => adapter.source === "copy-manga").map((adapter) => [adapter.source, adapter]))
+      ...Object.fromEntries(veneraAdapters.filter((adapter) => supportedVeneraChapterSources.has(adapter.source)).map((adapter) => [adapter.source, adapter]))
     };
   }
 
@@ -118,7 +168,7 @@ export class DetailService {
     // Enrich anime / comic / novel from Bangumi when we have a subject id. Best-effort:
     // network failures and rate-limits degrade silently to "no episodes / no summary".
     let summary: string | null = typeof item.notes === "string" ? item.notes : null;
-    let totalEpisodes: number | null = null;
+    let totalEpisodes: number | null = item.module === "anime" ? readAnimeTotalEpisodes(item.metadata) : null;
     let episodes: DetailEpisodeRow[] = [];
     let characters: DetailCharacterRow[] = [];
     let relations: DetailRelationGroupRow[] = [];
@@ -154,6 +204,8 @@ export class DetailService {
       if (cachedChapters) {
         episodes = cachedChapters.items;
         totalEpisodes = cachedChapters.total;
+      } else {
+        totalEpisodes = readComicTotalChapters(item.metadata);
       }
     }
     const progressCurrent = progress?.current ?? 0;
@@ -238,7 +290,7 @@ export class DetailService {
     return { id: next?.id, updatedAt: next?.updatedAt.toISOString() };
   }
 
-  async syncChapters(ownerUserId: string, module: ModuleType, id: string) {
+  async syncChapters(ownerUserId: string, module: ModuleType, id: string, options?: { page?: number; pageSize?: number }) {
     const item = await this.repo.getItem(ownerUserId, module, id);
     if (!item) {
       throw new NotFoundException("NOT_FOUND");
@@ -250,22 +302,36 @@ export class DetailService {
     if (!adapter) {
       throw new NotFoundException("CHAPTER_SYNC_NOT_SUPPORTED");
     }
+    const pageSize = Math.max(1, Math.min(500, options?.pageSize ?? 500));
+    const page = Math.max(1, options?.page ?? 1);
+    const cached = readComicChapterSourceCache(item.metadata, item.source);
+    const existingItems = page === 1 ? [] : cached?.items ?? [];
     const chapters = await adapter.listChapters({
       ownerUserId,
       module,
-      sourceItemId: item.sourceItemId
+      sourceItemId: item.sourceItemId,
+      page,
+      pageSize,
+      existingCount: existingItems.length
     });
-    const normalized = normalizeSourceChapters(chapters);
+    const normalized = normalizeSourceChapters([...existingItems, ...chapters]);
     await this.repo.patchItemMetadata(ownerUserId, id, {
       chapters: {
         source: item.source,
         syncedAt: new Date().toISOString(),
+        page,
+        pageSize,
+        hasMore: chapters.length >= pageSize,
         total: normalized.length,
         items: normalized
       }
     });
     return {
       total: normalized.length,
+      fetched: chapters.length,
+      page,
+      pageSize,
+      hasMore: chapters.length >= pageSize,
       syncedAt: new Date().toISOString()
     };
   }

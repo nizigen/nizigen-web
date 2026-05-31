@@ -20,7 +20,8 @@ function buildSeed(module: CalendarModule, weekKey?: string): WeekGridResponse {
         dayOfWeek: getDayOfWeekKey(date),
         date,
         items: []
-      }))
+      })),
+      notifications: { total: 0, unread: 0, items: [] }
     }
   };
 }

@@ -42,6 +42,21 @@ export type WeekGridDay = {
   items: WeekGridItem[];
 };
 
+export type WeekGridUpdateNotification = {
+  id: string;
+  module: "anime" | "comic";
+  itemId?: string;
+  title: string;
+  coverUrl?: string;
+  source: string;
+  occurAt: string;
+  occurDate: string;
+  episodeLabel?: string;
+  message: string;
+  mappedDetailPath?: string;
+  read: boolean;
+};
+
 export type WeekGridResponse = {
   data: {
     weekMeta: {
@@ -52,5 +67,10 @@ export type WeekGridResponse = {
       timezone: string;
     };
     days: WeekGridDay[];
+    notifications: {
+      total: number;
+      unread: number;
+      items: WeekGridUpdateNotification[];
+    };
   };
 };

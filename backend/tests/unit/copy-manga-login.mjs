@@ -29,7 +29,29 @@ test("buildCopyMangaLoginRequest mirrors Venera mobile login envelope", () => {
   assert.equal(request.headers["x-auth-signature"], signCopyMangaTimestamp("1779688000"));
   assert.equal(request.headers.dt, "2026.05.25");
   assert.match(request.body, /^username=alice%40example\.com&password=/);
-  assert.match(request.body, /\n&salt=1234&authorization=Token\+$/);
+  assert.doesNotMatch(request.body, /[\r\n]/);
+  assert.match(request.body, /&salt=1234&authorization=Token\+$/);
+});
+
+test("buildCopyMangaLoginRequest supports Venera login body shape", () => {
+  const request = buildCopyMangaLoginRequest({
+    username: "alice@example.com",
+    password: "secret",
+    salt: "1234",
+    timestamp: "1779688000",
+    date: new Date("2026-05-25T00:00:00.000Z"),
+    device: "device-1",
+    deviceInfo: "1234567V-9876",
+    pseudoId: "pseudo-1",
+    loginBodyStyle: "venera"
+  });
+
+  assert.equal(request.headers.accept, "*/*");
+  assert.equal(request.headers.version, "1.4.4");
+  assert.equal(request.headers.region, "1");
+  assert.equal(request.headers.webp, "1");
+  assert.match(request.body, /^username=alice@example\.com&password=/);
+  assert.match(request.body, /\n&salt=1234&platform=3&authorization=Token\+&version=1\.4\.4&source=copyApp&region=1&webp=1$/);
 });
 
 test("formatCopyMangaDate uses yyyy.mm.dd", () => {

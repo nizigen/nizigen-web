@@ -1,3 +1,5 @@
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
+
 export type BgmListSchedule = {
   occurAt: string;
   episodeLabel?: string;
@@ -55,11 +57,11 @@ async function fetchBgmListItems(): Promise<BgmListItem[]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), getBgmListTimeoutMs());
   try {
-    const response = await fetch(getBgmListUrl(), {
+    const response = await fetchWithProxyFallback(getBgmListUrl(), {
       method: "GET",
       headers: { accept: "application/json", "user-agent": userAgent() },
       signal: controller.signal
-    });
+    }, getBgmListTimeoutMs());
     if (!response.ok) {
       return cachedItems ?? [];
     }

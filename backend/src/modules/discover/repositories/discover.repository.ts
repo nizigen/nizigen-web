@@ -65,6 +65,68 @@ export class DiscoverRepository {
     return account && typeof account === "object" ? account as Record<string, unknown> : null;
   }
 
+  async savePreviewCache(ownerUserId: string, hit: {
+    module: ModuleType;
+    source: string;
+    sourceItemId: string;
+    title: string;
+    subtitle?: string | null;
+    coverUrl?: string | null;
+    summary?: string | null;
+    tags?: string[];
+    score?: number | null;
+    releaseDate?: string | null;
+    meta?: Record<string, unknown>;
+  }) {
+    const settings = await this.prisma.settingsProfile.findUnique({ where: { ownerUserId } });
+    const current = ((settings?.discoverSourcesJson as Record<string, unknown> | null) ?? {}) as Record<string, unknown>;
+    const previewCache = ((current.previewCache as Record<string, unknown> | undefined) ?? {}) as Record<string, unknown>;
+    const key = `${hit.module}:${hit.source}:${hit.sourceItemId}`;
+    const next = {
+      ...current,
+      previewCache: {
+        ...previewCache,
+        [key]: {
+          ...hit,
+          cachedAt: new Date().toISOString()
+        }
+      }
+    } as Prisma.InputJsonValue;
+
+    await this.prisma.settingsProfile.upsert({
+      where: { ownerUserId },
+      create: {
+        ownerUserId,
+        generalJson: {},
+        appearanceJson: {},
+        notificationsJson: {},
+        dataBackupJson: {},
+        discoverSourcesJson: next,
+        accountSecurityJson: {},
+        cloudStorageJson: {}
+      },
+      update: {
+        discoverSourcesJson: next
+      }
+    });
+  }
+
+  async getPreviewCache(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {
+    const settings = await this.prisma.settingsProfile.findUnique({
+      where: { ownerUserId },
+      select: { discoverSourcesJson: true }
+    });
+    const current = ((settings?.discoverSourcesJson as Record<string, unknown> | null) ?? {}) as Record<string, unknown>;
+    const previewCache = current.previewCache && typeof current.previewCache === "object"
+      ? current.previewCache as Record<string, unknown>
+      : {};
+    const cached = previewCache[`${module}:${source}:${sourceItemId}`];
+    if (!cached || typeof cached !== "object" || Array.isArray(cached)) {
+      return null;
+    }
+    return cached as Record<string, unknown>;
+  }
+
   async findImportedItem(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {
     return this.prisma.discoverImportRecord.findFirst({
       where: { ownerUserId, module, source, sourceItemId, deletedAt: null },
@@ -108,7 +170,7 @@ export class DiscoverRepository {
         }
       });
 
-      const schedule = readCalendarScheduleMeta(dto.payload.meta);
+      const schedule = readCalendarScheduleMeta(dto.payload.meta, { sourceUpdates: dto.module === "comic" });
       const recurrence = readRecurrence(dto.payload.meta);
       await tx.outboxEvent.create({
         data: {
@@ -201,7 +263,7 @@ export class DiscoverRepository {
       return;
     }
 
-    const schedule = readCalendarScheduleMeta(dto.meta);
+    const schedule = readCalendarScheduleMeta(dto.meta, { sourceUpdates: dto.module === "comic" });
     const recurrence = readRecurrence(dto.meta);
     await this.prisma.outboxEvent.create({
       data: {

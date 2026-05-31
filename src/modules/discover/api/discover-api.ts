@@ -18,7 +18,8 @@ export async function fetchDiscoverItems(
       sort: filters?.sort,
       page: filters?.page,
       pageSize: filters?.pageSize
-    }
+    },
+    timeoutMs: 8000
   });
 }
 

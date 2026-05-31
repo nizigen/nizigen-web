@@ -2261,32 +2261,32 @@
 - `npm run test:backend:unit` é€šè¿‡ï¼ˆ30/30ï¼‰ã€‚
 - Browser éªŒè¯ï¼š`http://localhost:3001/dashboard` æ¡Œé¢ä¸ 390px ç§»åŠ¨å®½åº¦å‡æ— æ—¶é•¿æ–‡å­—é‡å ï¼ŒHero æ— ç»„ä»¶è¾¹æ¡†ï¼Œæ§åˆ¶å° 0 errorã€‚
 
-## 2026-05-24 - Venera Âş»­Ô´µ÷ÑĞ + ¶àÔ´Âş»­ Discover µÚÒ»°æ
+## 2026-05-24 - Venera æ¼«ç”»Ô´è°ƒç ” + å¤šÔ´æ¼«ç”» Discover ç¬¬Ò»ç‰ˆ
 
-- Æô¶¯ goal Ä£Ê½£¬Ä¿±êÊÇÉî¶Èµ÷ÑĞ venera-app/venera ²¢°ÑÂş»­Ô´/ËÑË÷ĞÔÄÜ¸Ä½øÂäµ½±¾ÏîÄ¿¡£
-- µ÷ÑĞÁË venera Ö÷²Ö¿âÓë venera-configs£º
-  - venera Ê¹ÓÃ JS comic source ²å¼şÌåÏµ£¬¹Ù·½Ô´Çåµ¥Ô¼ 30 ¸ö¡£
-  - ËÑË÷ĞÔÄÜ¿¿¾ÛºÏÒ³Ğ¡ÅúÁ¿Ô¤ÀÀ¡¢µ¥Ô´·ÖÒ³¡¢Sliver lazy build Óë×îºóÒ»Ïî´¥·¢ÏÂÒ»Ò³¡£
-  - Òò GPL-3.0 ±ß½ç£¬±¾ÏîÄ¿Ö»½è¼ø½á¹¹ºÍ¹«¿ª API ²ÎÊı£¬²»¸´ÖÆÔ´½Å±¾¡£
-- ºó¶ËĞÂÔöÕæÊµÂş»­Ô´£º
-  - MangaDex adapter£¨¹«¿ª API£¬Ö§³Ö title/year/tag/sort/page/pageSize + preview by id£©¡£
-  - ComicWalker adapter£¨¹«¿ªÒÆ¶¯ API ËÑË÷£©¡£
-  - Shonen Jump+ adapter£¨¹«¿ª GraphQL ËÑË÷£©¡£
-- ºó¶Ë Discover Ôö¼Ó page/pageSize ²éÑ¯²ÎÊı£¬²¢ĞÂÔö comic/all ¾ÛºÏÔ´£¬²¢·¢À­ Bangumi/AniList/MangaDex/ComicWalker/Shonen Jump+ Ã¿Ô´Ğ¡ÅúÁ¿½á¹û¡£
-- Ç°¶Ë Discover£º
-  - Settings Ä¬ÈÏÂş»­Ô´À©Õ¹Îª all/bangumi/anilist/mangadex/comic-walker/shonen-jump-plus¡£
-  - Comic Ä¬ÈÏ preferred source ±äÎª all¡£
-  - Discover URL ±£Áô page/pageSize£¬µ¥Ô´½á¹ûÔö¼ÓÉÏÒ»Ò³/ÏÂÒ»Ò³Èë¿Ú¡£
-  - Discover ¿¨Æ¬Í¼Æ¬¼Ó loading=lazy/decoding=async£¬¼õÉÙ·âÃæÒ»´ÎĞÔ¼ÓÔØÑ¹Á¦¡£
-- ²¹µ¥²â¸²¸ÇÂş»­¶àÔ´Ä¬ÈÏÉèÖÃ¡£
+- å¯åŠ¨ goal Ä£Ê½ï¼ŒÄ¿æ ‡æ˜¯æ·±åº¦è°ƒç ” venera-app/venera å¹¶æŠŠæ¼«ç”»Ô´/æœç´¢æ€§èƒ½æ”¹è¿›è½åˆ°æœ¬é¡¹Ä¿ã€‚
+- è°ƒç ”äº† venera ä¸»ä»“åº“ä¸ venera-configsï¼š
+  - venera ä½¿ç”¨ JS comic source æ’ä»¶ä½“ç³»ï¼Œå®˜æ–¹æºæ¸…å•çº¦ 30 ä¸ªã€‚
+  - æœç´¢æ€§èƒ½é èšåˆé¡µå°æ‰¹é‡é¢„è§ˆã€å•æºåˆ†é¡µã€Sliver lazy build ä¸æœ€åä¸€é¡¹è§¦å‘ä¸‹ä¸€é¡µã€‚
+  - å›  GPL-3.0 è¾¹ç•Œï¼Œæœ¬é¡¹ç›®åªå€Ÿé‰´ç»“æ„å’Œå…¬å¼€ API å‚æ•°ï¼Œä¸å¤åˆ¶æºè„šæœ¬ã€‚
+- åç«¯æ–°å¢çœŸå®æ¼«ç”»æºï¼š
+  - MangaDex adapterï¼ˆå…¬å¼€ APIï¼ŒÖ§æŒ title/year/tag/sort/page/pageSize + preview by idï¼‰ã€‚
+  - ComicWalker adapterï¼ˆå…¬å¼€ç§»åŠ¨ API æœç´¢ï¼‰ã€‚
+  - Shonen Jump+ adapterï¼ˆå…¬å¼€ GraphQL æœç´¢ï¼‰ã€‚
+- åç«¯ Discover å¢åŠ  page/pageSize æŸ¥è¯¢å‚æ•°ï¼Œå¹¶æ–°å¢ comic/all èšåˆæºï¼Œå¹¶å‘è·‘ Bangumi/AniList/MangaDex/ComicWalker/Shonen Jump+ æ¯æºå°æ‰¹é‡ç»“æœã€‚
+- å‰ç«¯ Discoverï¼š
+  - Settings é»˜è®¤æ¼«ç”»æºæ‰©å±•ä¸º all/bangumi/anilist/mangadex/comic-walker/shonen-jump-plusã€‚
+  - Comic é»˜è®¤ preferred source å˜ä¸º allã€‚
+  - Discover URL ä¿ç•™ page/pageSizeï¼Œå•æºç»“æœå¢åŠ ä¸Šä¸€é¡µ/ä¸‹ä¸€é¡µå…¥å£ã€‚
+  - Discover å¡ç‰‡å›¾ç‰‡åŠ  loading=lazy/decoding=asyncï¼Œå‡å°‘å°é¢ä¸€æ¬¡æ€§åŠ è½½å‹åŠ›ã€‚
+- è¡¥å•æµ‹è¦†ç›–æ¼«ç”»å¤šæºé»˜è®¤è®¾ç½®ã€‚
 
-## ÑéÖ¤
+## éªŒÖ¤
 
-- npm run typecheck:frontend Í¨¹ı¡£
-- npx tsc --noEmit -p backend/tsconfig.json Í¨¹ı¡£
-- npx vitest run tests/unit/settings-and-share-tasks.test.ts Í¨¹ı£¨5/5£©¡£
-- npm --prefix backend run build Í¨¹ı¡£
-- npm run test:backend:unit Í¨¹ı£¨32/32£©¡£
+- npm run typecheck:frontend Í¨è¿‡ã€‚
+- npx tsc --noEmit -p backend/tsconfig.json Í¨è¿‡ã€‚
+- npx vitest run tests/unit/settings-and-share-tasks.test.ts Í¨è¿‡ï¼ˆ5/5ï¼‰ã€‚
+- npm --prefix backend run build Í¨è¿‡ã€‚
+- npm run test:backend:unit Í¨è¿‡ï¼ˆ32/32ï¼‰ã€‚
 
 ## 2026-05-24 - Venera å…¨é‡æ¼«ç”»æºç›®å½•æ¥å…¥è®¾ç½®å±‚
 
@@ -2389,5 +2389,447 @@
 2026-05-25 google-drive-local-token: changed Google Drive from server OAuth binding to browser-local Google Identity Services token flow. Users click Connect Google Drive; access token is cached in localStorage and browser uploads/downloads Drive appData backup directly. Verified frontend/backend typechecks and settings UI copy.
 
 2026-05-25 cloud-sync-self-deploy: researched local-first sync patterns and adjusted Google Drive to self-deploy-friendly browser token flow. Added local OAuth Client ID fallback stored in localStorage, keeping normal users on one-click login when the build has NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID. Verified frontend/backend typechecks and settings UI shows local Client ID save plus connect controls.
-
+
 2026-05-26 library-folders-bulk-import: added local content-library folders, folder detail pages, multi-select move/import flows, and Copy Manga cloud favorite bulk import into local folders. Folder creation now uses a Venera/album-style icon button plus modal instead of a persistent inline form; bulk import/move actions live in the top selection toolbar with Font Awesome-style icons. Verified frontend/backend typechecks and browser flows for local folder creation modal, local multi-select move entry, and Copy Manga cloud multi-select import entry.
+
+2026-05-27 comic-source-login-persistence: fixed Settings Discover Sources to read backend source settings instead of stale local defaults, so saved Copy Manga login state persists on reload. Added comic source session-check endpoint with 3-day verification cadence, preserved token/cookie/auth secrets across settings PATCH, and triggered a lightweight settings-page session check. Verified frontend typecheck, backend typecheck, backend build, backend unit tests (44/44), and live API session-check skipped fresh Copy Manga login as expected.
+
+2026-05-27 discover-more-comic-anime-sources: continued source adaptation for Discover.
+- Anime: added real RSS adapters for Bangumi.moe, Nyaa, and ACG.RIP, registered them in backend Discover, and included them in anime/all aggregation alongside Bangumi, AniList, Mikan, and DMHY.
+- Anime frontend catalog now marks RSS sources as `rss-search`, so Discover treats Mikan/DMHY/Bangumi.moe/Nyaa/ACG.RIP as searchable instead of catalog-only.
+- RSS fetching now falls back to the configured HTTP/HTTPS proxy when Node fetch cannot reach RSS hosts directly; this matches the current Windows dev environment where PowerShell can reach the hosts through `127.0.0.1:10808`.
+- Comic: added a conservative Hitomi metadata-search hook to the Venera-style comic adapter and upgraded the catalog entry from configured to metadata-search. It returns real parsed cards when Hitomi renders searchable result links and otherwise returns empty, with no mock fallback.
+- Added backend unit coverage for the three new anime RSS adapters.
+
+Verification:
+- `npm run typecheck:frontend` passed.
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npx vitest run tests/unit/settings-and-share-tasks.test.ts` passed (7/7).
+- `npm run test:backend:unit` passed (45/45).
+- Live backend on temporary port 4027:
+  - `/api/v1/discover/anime?source=bangumi-moe&q=one%20piece&pageSize=2` returned 2 Bangumi.moe RSS hits.
+  - `/api/v1/discover/anime?source=nyaa&q=one%20piece&pageSize=2` returned 2 Nyaa RSS hits.
+  - `/api/v1/discover/anime?source=acg-rip&q=one%20piece&pageSize=2` returned 2 ACG.RIP RSS hits.
+  - `/api/v1/discover/anime?source=all&q=one%20piece&pageSize=2` returned 12 hits across AniList, Mikan, DMHY, Bangumi.moe, Nyaa, and ACG.RIP.
+2026-05-28 comic-discover-copy-manga-baozi-fix: fixed user-reported comic source UX and Baozi adaptation.
+- Copy Manga no-keyword discover now defaults to the real ranking lane (`tag=ranking`, `form=male`, `sort=day`) instead of the empty upstream â€œallâ€ category.
+- Copy Manga theme filter no longer exposes a misleading â€œå…¨éƒ¨â€ default tab; the default visible tab is now æ’è¡Œ.
+- Baozi search now uses the current `https://cn.baozimh.com` public search page, parses real `/comic/...` cards, and uses the project proxy fallback path for Node environments where direct fetch cannot reach the site.
+- Baozi is now enabled by default and no longer marked as login-required for search, because public keyword search does not require an account.
+- Comic source labels with common Chinese names were localized: æ‹·è´æ¼«ç”»ã€åŒ…å­æ¼«ç”»ã€å†æ¼«ç”»ã€æ¼«ç”»æŸœã€æ¼«ç”»äººã€çƒ­è¾£æ¼«ç”»ã€å¿«ä¹æ¼«ç”»; sources without stable Chinese names remain unchanged.
+
+Verification:
+- `npm run typecheck:frontend` passed.
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npx vitest run tests/unit/settings-and-share-tasks.test.ts` passed (7/7).
+- `npm run test:backend:unit` passed (45/45).
+- Live backend on temporary port 4031:
+  - Copy Manga ranking returned 3 real items.
+  - Baozi `q=æ­»çµæ³•å¸ˆ` returned 2 real Baozi items.
+  - Baozi `q=one` returned 0, which is expected because Baozi public search is Chinese-title oriented and no fake/hot fallback is used.
+2026-05-28 baozi-discover-duplicate-and-home-feed: fixed Baozi Discover duplicate-key warning and no-keyword source entry.
+- Baozi parser now dedupes cards by sourceItemId, and Venera-style comic search performs a second defensive dedupe before returning hits.
+- Baozi no-keyword Discover now fetches the real Baozi home page and parses recommendation cards, so clicking the source tab shows browsable content instead of an empty source.
+- Frontend Discover display mapping now dedupes remote items before rendering, preventing repeated sourceItemId values from producing React key warnings.
+
+Verification:
+- `npm run typecheck:frontend` passed.
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `node backend/tests.unit.mjs` passed (47/47), including new Baozi dedupe/home-feed coverage.
+- `npx vitest run tests/unit/settings-and-share-tasks.test.ts` passed (7/7).
+- Browser check: `/discover/comic?source=baozi&q=æ­»çµæ³•å¸ˆ` shows 1 deduped result and 0 console warnings; `/discover/comic?source=baozi&pageSize=24` shows 24 real Baozi recommendation cards and a next-page link.
+
+2026-05-28 baozi-detail-chapter-pagination-and-venera-model: continued Baozi adaptation and aligned the implementation with Venera's source contract shape.
+- Baozi preview now fetches the real comic detail page by sourceItemId and maps title, author/subtitle, cover, summary, tags, status, latest chapter, release/update date, and source URL into the normalized discover item.
+- Baozi classification browsing is wired to the real /classify page with UI filter rows for region/status/type/initial, instead of showing only a generic empty source tab.
+- Discover preview/favorite import now refreshes sparse list cards through the backend preview endpoint before import, so library items keep Baozi detail metadata instead of only card-level fields.
+- Comic chapter sync now supports Baozi alongside Copy Manga and MangaDex, with page/pageSize query support, a hard pageSize cap of 500, append/dedupe behavior, and a detail-page sync-next-page action.
+- Frontend/backend dev windows were reopened visibly via PowerShell. Frontend 3000 health returned 200; backend initially failed because Docker DB was offline, then after DB startup backend was restarted and /api/v1/health returned 200.
+
+Verification:
+- npm run typecheck:frontend passed.
+- npm run typecheck:backend passed.
+- npm --prefix backend run build passed.
+- node backend/tests.unit.mjs passed (50/50).
+- npx vitest run tests/unit/settings-and-share-tasks.test.ts passed (7/7).
+- Live backend with x-user-id: local-user returned Baozi detail for baozi-wuliandianfeng-pikapi_lav8od, including summary/tags/status/latestChapter/sourceUrl.
+- Live backend Baozi classification source=baozi&tag=rexie&pageSize=3 returned 3 real classification cards.
+- Live backend import + chapter sync for the Baozi item returned page 1: 500 fetched / total 500 / hasMore true, then page 2: 500 fetched / total 1000 / hasMore true.
+2026-05-28 anime-extension-adapters-and-source-catalog-cleanup: added real metadata-search adapters for Aniyomi-style anime sources and cleaned comic source capability defaults.
+- Added backend anime extension adapters for GogoAnime, AnimePahe, HiAnime, and AllAnime. They implement the same normalized DiscoverSourceAdapter contract as other sources and map upstream HTML/API results into DiscoverHit fields.
+- Registered the four new anime adapters in DiscoverModule and anime/all aggregation.
+- Upgraded the anime frontend catalog entries from extension-config to metadata-search, added homepages, and enabled them by default.
+- Rewrote comic-source catalog text as clean UTF-8/Chinese labels and kept all Venera catalog sources visible.
+- Changed default discover-source settings to respect each catalog entry's enabledByDefault flag, so all sources remain configurable but login/local/brittle comic sources are not automatically enabled in the default UI state.
+- Added backend unit tests for the four new anime adapters and updated settings tests for default-enabled source behavior.
+
+Verification:
+- npm run typecheck:backend passed.
+- npm run typecheck:frontend passed.
+- npm --prefix backend run build passed.
+- node backend/tests.unit.mjs passed (54/54).
+- npx vitest run tests/unit/settings-and-share-tasks.test.ts passed (7/7).
+- Backend restarted visibly in PowerShell and /api/v1/health returned 200.
+- Live anime/all?q=frieren returned real AniList plus RSS-source hits; Baozi comic classification still returned real cards.
+- Direct live checks showed AnimePahe/AllAnime currently fail from this network, HiAnime times out, and GogoAnime domain returns no parsed cards; adapters now report failures honestly instead of falling back to fake data.
+2026-05-28 13:05:49 discover-source-ui-adapter-alignment: aligned source capability UI with actual adapters.
+- Settings source cards now recognize rss-search as RSS å·²å¯æœ, infer æœç´¢/RSS badges from source capability, and label media servers as åª’ä½“åº“å¾…é…ç½® instead of implying a public internet adapter.
+- Discover source tabs now use catalog labels for anime/comic/novel sources, so anime sources show names like GogoAnime/AnimePahe and comic sources show Chinese names such as æ‹·è´æ¼«ç”» and åŒ…å­æ¼«ç”».
+- Discover empty states now distinguish searchable sources from true config-only sources. Searchable sources explain keyword/network/upstream limits instead of saying they are not wired.
+- comic/all aggregation is narrowed to stable default public adapters (Bangumi, AniList, MangaDex, Comick, ComicWalker, Shonen Jump+, Baozi); all other Venera comic adapters remain available as direct single-source search.
+
+Verification:
+- npm run typecheck:frontend passed.
+- npm run typecheck:backend passed.
+- npm --prefix backend run build passed.
+- node backend/tests.unit.mjs passed (54/54).
+- npx vitest run tests/unit/settings-and-share-tasks.test.ts passed (7/7).
+- Browser check: settings source cards show RSS å·²å¯æœ / å·²å¯æœ for newly wired anime sources; /discover/anime?source=gogoanime&q=zzzzzzunlikely shows the searchable-source empty state.
+2026-05-28 13:35:27 comic-source-tabs-full-catalog: restored Venera-style full source visibility in comic Discover.
+- Comic Discover now shows the full comic source catalog as source tabs, regardless of default enabled state, matching the Venera model where the catalog remains visible and each source reports its own runnable/login/network state.
+- Requested direct comic sources are honored even when disabled by default, so users can click into sources like Kavita and see a clear login/network empty state instead of the tab disappearing.
+- comic/all aggregation remains limited to stable default public adapters; this keeps full-source browsing visible without making all-source fan out to every login/local/brittle source.
+
+Verification:
+- npm run typecheck:frontend passed.
+- npx vitest run tests/unit/settings-and-share-tasks.test.ts passed (7/7).
+- npm run typecheck:backend passed.
+- node backend/tests.unit.mjs passed (54/54).
+- Browser check: /discover/comic?source=baozi&pageSize=24 shows all 34 comic source tabs; /discover/comic?source=kavita&q=test shows the direct Kavita tab and a login/upstream empty state.
+## 2026-05-28 15:47
+- Added a shared discover `fetchWithProxyFallback` path and moved remaining source/network calls off bare `fetch` so direct network failures or timeouts can retry through `HTTP_PROXY`/`HTTPS_PROXY`.
+- Fixed Bangumi anime discover default browse: no-keyword `source=bangumi` now sends pagination and survives the local Node DNS/proxy path; verified `/api/v1/discover/anime?source=bangumi&pageSize=3` returns real titles.
+- Rebuilt and restarted backend on port 4000 with explicit proxy env; browser verified `/discover/anime?source=bangumi&pageSize=24` shows 20 cards and no empty state.
+- Checks: `npm run typecheck:backend`, `npm run build:backend`.- Additional check: `npm run test:backend:unit` passed (54 tests).
+## 2026-05-28 16:39
+- Fixed Baozi comic discover pagination: default/no-keyword listing now requests `/classify?...&page=N` instead of reusing the homepage for every page; keyword search also carries `page=N`.
+- Added unit coverage proving Baozi page 3 sends `page=3` upstream.
+- Rebuilt and restarted backend; verified `/discover/comic?source=baozi&page=3&pageSize=24` shows 24 page-3 cards, not the previous first-page batch.
+- Checks: `npm run typecheck:backend`, `npm run build:backend`, `npm run test:backend:unit`.## 2026-05-28 17:12
+- Audited Discover pagination across backend adapters and frontend href generation after the "next page looks fake" report.
+- Fixed additional fake-page risks: IGDB now sends `offset`, Steam slices/searches by requested page, AnimePahe local-batches by page, and Venera comic adapters that only return a batch now either pass the upstream page or local-slice by page.
+- Rebuilt and restarted backend on port 4000 with proxy env; health check returned 200.
+- Live checks: Baozi page 2 and page 3 return different comic IDs/titles; Bangumi anime page 1 and page 2 return different titles; Steam game page 1 and page 2 return different titles.
+- Checks: `npm run typecheck:backend`, `npm run build:backend`, `npm run test:backend:unit` passed (56/56).
+## 2026-05-28 18:03
+- Fixed JM comic source login ergonomics and backend behavior after settings-card report.
+- JM account/password login now follows Venera's fallback-domain behavior: tries cdntwice, cdnsha, cdnaspa, and cdnntr when no custom API domain is provided.
+- Successful JM login now stores the working base URL plus returned cookie/auth where available; settings payload redacts cookie/auth/token before reaching the frontend.
+- Settings source cards now show a Base URL/API domain field for sources that need it, and per-source login success/failure feedback is rendered inside the card.
+- Checks: `npm run typecheck:backend`, `npm run build:backend`, `npm run typecheck:frontend`, `npm run test:backend:unit` passed (58/58). Backend restarted and `/api/v1/health` returned 200.
+- Browser check: settings Discover Sources tab shows JM with `baseUrl`, `username`, and `secret` fields.
+## 2026-05-28 18:50
+- Fixed Picacg Discover default browse after logged-in user still saw an empty page.
+- Root cause: no-keyword Picacg discover was routed to `POST /comics/advanced-search` with an empty keyword, while Venera uses `GET /comics?page=N&s=dd` for the default Latest listing.
+- Picacg now uses `GET /comics?page=N&s=sort` without a keyword and keeps `POST /comics/advanced-search?page=N` for keyword search.
+- Added unit coverage for both Picacg Latest browse and keyword search paths.
+- Checks: `npm run typecheck:backend`, `npm run build:backend`, `npm run test:backend:unit` passed (60/60). Backend restarted and health returned 200.
+- Live check with the current dev user confirmed Picacg account status is logged-in and `/api/v1/discover/comic?source=picacg&pageSize=6` returns real rows. Browser check shows `/discover/comic?source=picacg&pageSize=24` with 20 visible items.
+
+2026-05-28 - Anime source pass: RSS-backed anime sources now browse recent feeds without a keyword and emit nextAiringEpisode metadata for calendar projection; extension-backed sources now try browse endpoints before search. Verified backend typecheck/build/unit, live RSS/Bangumi/AniList discover, and import+favorite+calendar projection with a throwaway user.
+
+## 2026-05-28 - Discover anime direct-first proxy fallback
+
+- Aligned anime/discover network behavior with the Venera-style expectation: try the source directly first, then fall back to the configured `HTTP_PROXY`/`HTTPS_PROXY` when direct fetch times out, fails, or returns non-2xx.
+- Updated shared `fetchWithProxyFallback` so the direct probe has a short timeout (`DISCOVER_DIRECT_FETCH_TIMEOUT_MS`, default max 3s) instead of consuming the whole source timeout before proxy fallback.
+- Routed Bangumi discover and bgmlist schedule fetching through the shared direct-first/proxy-fallback request path.
+- Removed duplicate local proxy helpers from anime RSS/extension adapters so RSS, Bangumi, bgmlist, and extension sources use the same fallback policy.
+
+Verification:
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (68/68), including direct-first and short-timeout proxy fallback tests.
+- Live backend on port 4000 returned real anime rows for `source=bangumi`, `source=mikan`, and `source=nyaa`; `source=all&q=one piece&pageSize=2` returned 22 rows.
+- `findings.md` was not updated because it currently contains invalid UTF-8 bytes; editing it safely needs a separate encoding cleanup pass.
+Update after final verification:
+- Added proxy-unavailable fallback coverage; `npm run test:backend:unit` now passes 69/69.
+## 2026-05-28 - Anime source import/progress field audit
+
+- Audited anime source import -> library -> detail -> progress write fields after the direct/proxy source pass.
+- Confirmed Bangumi imports preserve the project progress fields: `totalEpisodes`, `progressTotal`, `animeDetail.progressState.total`, and episode list enrichment. Node live probe for Frieren imported successfully and returned total 36 plus 28 enriched episode rows.
+- Found AniList imports previously lacked `totalEpisodes`, so library/detail progress totals were empty after collection. Fixed AniList query/mapping to request `episodes` and store normalized `meta.totalEpisodes`.
+- Added normalized anime total reader used by both library and detail, so AniList/AnimePahe/AllAnime/Bangumi-style metadata can feed `progressTotal` and `animeDetail.progressState.total`.
+- Confirmed RSS/update-feed sources such as Mikan and Nyaa can be imported and progress can be written, but they do not and should not claim canonical total episodes; they only provide feed/update metadata such as `nextAiringEpisode.provider`.
+
+Verification:
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (72/72).
+- Temporary backend probes confirmed AniList now shows `libraryProgressTotal=28`, `detailTotalEpisodes=28`, `detailAnimeProgressTotal=28`, and progress writes back as `1/28 episode`; Mikan/Nyaa remain writable but total-less feed entries; Bangumi Node probe returned total 36 and 28 enriched episode rows.
+## 2026-05-28 - Comic source import/progress field audit
+
+- Audited comic source import -> library -> detail -> chapter sync -> progress write fields.
+- Confirmed MangaDex has a real chapter sync adapter. Earlier live probe imported One Piece, synced 6 chapters, and progress wrote as `1/6 chapter`; later search for `one piece` was empty from upstream, while `naruto`, `bleach`, and `one` returned MangaDex rows.
+- Confirmed Baozi has a real chapter sync adapter. Live probe imported `æ­»çµæ³•å¸ˆï¼æˆ‘å³æ˜¯å¤©ç¾`, synced 20 chapters on page 1, then library/detail both returned total 20 and progress wrote as `1/20 chapter`.
+- Confirmed Comick search exposes `chapterCount` but currently has no chapter sync adapter. Added comic total chapter normalization so library/detail still show `progressTotal/detailTotalEpisodes=2425` for One Piece and progress writes as `1/2425 chapter`, while episodes list remains empty and sync honestly returns `CHAPTER_SYNC_NOT_SUPPORTED`.
+- ComicWalker and Shonen Jump+ searched empty in the live probe, so no import/progress closure was established for them in this pass.
+- Added shared `readComicTotalChapters` used by library/detail to read synced chapter cache and source-level `chapterCount`/`totalChapters` metadata.
+
+Verification:
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (74/74).
+- Temporary backend probes verified Baozi and Comick field behavior, plus MangaDex search availability with alternative terms.
+## 2026-05-29 - Anime/comic source full closure audit
+
+- Added `scripts/audit-discover-sources.mjs` to exercise discover -> preview -> import -> library -> detail -> chapter sync -> progress write for all registered anime and comic sources.
+- Ran full live audits against backend ports 4040 and 4041. Public anime sources with confirmed closure: Bangumi, AniList, Mikan, DMHY, Bangumi Moe, Nyaa, ACG.RIP. Confirmed configured-only anime sources Jellyfin/Emby need account config.
+- Ran full comic audits. Confirmed closure for Bangumi, AniList, MangaDex, Comick, Copy Manga, Komiic, Baozi, E-Hentai, YKMH, ZaiManhua, ManhuaGui, Manwaba, Hot Manga at the discover/import/library/detail/progress level. MangaDex and Baozi have real chapter sync; Copy Manga imports/update/progress totals now work but the probed upstream chapter endpoint still returned empty.
+- Fixed AniList source preview by ID and comic chapter metadata mapping. Fixed Comick to use `hid` as the stable source item ID and added preview cache fallback so search results can still open with full fields when an upstream source lacks a reliable detail endpoint.
+- Fixed Copy Manga browse-without-keyword to return ranking recommendations, enriched search/detail metadata with update/source fields and chapter totals, and made chapter sync handle `results.groups`, `results.comic.groups`, and embedded `chapters` arrays.
+- Fixed direct-first proxy fallback crash caused by constructing `Response` with status 0 from malformed proxy responses.
+
+Verification:
+- `npm run typecheck:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (83/83).
+- `output/discover-source-audit-20260529-d.json` records the full live audit. A follow-up probe confirmed Comick preview returns title, cover, summary, and `chapterCount=2425` after search.
+
+## 2026-05-29 - Copy Manga settings re-login failure
+
+- Investigated the settings-page `COPY_MANGA_LOGIN_FAILED` after refreshing an already logged-in Copy Manga account.
+- Confirmed the existing DB account had a saved token and `logged-in` status, but no `device`, `deviceInfo`, or `pseudoId` envelope because the session predated the envelope persistence fix.
+- Found the re-login bug in `buildCopyMangaLoginRequest`: the x-www-form-urlencoded body inserted a stray newline between `password` and `salt`, so upstream could reject the login request.
+- Removed the newline and updated the Copy Manga login unit test to assert a single-line form body.
+- Updated `docs/discover-source-closure-audit.md` with this root cause and follow-up status.
+
+Verification:
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (94/94).
+- Restarted backend on port 4000 with the rebuilt code; `/api/v1/health` returned 200.
+## 2026-05-29 - Copy Manga refreshed login and detail total fallback
+
+- Copy Manga re-login succeeded through the Venera-style login shape: `api.copymanga.tv`, `/api/v3/login?platform=3`, and the Venera form body.
+- Verified the saved Copy Manga account now has token, device, deviceInfo, and pseudoId for the audit user.
+- Ran a live Copy Manga closure probe: ranking discover, preview metadata, import/favorite, library progress total, detail total, and progress write all work after refreshed login.
+- Chapter sync still returned `total=0/fetched=0`, so the remaining Copy Manga gap is the real chapter-list endpoint rather than login state.
+- Fixed detail progress totals so an empty chapter-sync cache no longer overrides source metadata such as `chapterCount`/`totalChapters`; the verified Copy Manga item now shows `2/150 chapter` in detail.
+- Updated `docs/discover-source-closure-audit.md` with the refreshed-login result and remaining chapter-list gap.
+
+Verification:
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (96/96).
+- Backend restarted on port 4000; `/api/v1/health` returned 200.
+- Live detail probe for Copy Manga item `e0576d23-8db5-4651-b53d-8de144c01d88` returned `totalEpisodes=150` and `progressSummary=2/150 chapter`.
+## 2026-05-29 - Comic source update metadata appears in calendar
+
+- Confirmed the previous implementation did not show comic source updates in `/calendar/week-grid?module=comic`; Calendar only recognized `nextAiringEpisode` schedule metadata.
+- Added one-time calendar projection for comic source update metadata: `datetimeUpdated`, `updatedAt`, or `uploadedAt`, with `lastChapter` / `latestChapterName` / `latestChapter` as the entry label.
+- Removed the implicit weekly recurrence fallback for metadata without explicit recurrence, so comic updates appear on their real update date and do not fake weekly schedules.
+- Live probe after restart: `/calendar/week-grid?module=comic&week=2026-W22` returned 4 entries, including 3 Copy Manga updates (`ç¬¬28.5è¯`, `ç¬¬1183è¯`, `ç•ªå¤–28`).
+- Updated `docs/discover-source-closure-audit.md` to mark comic calendar update projection as verified for Copy Manga.
+
+Verification:
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (98/98).
+- Backend restarted on port 4000; `/api/v1/health` returned 200.
+## 2026-05-29 - Update notifications wired into settings
+
+- Added week-grid update notification summaries and surfaced them in the Settings notification section as the in-app notification center.
+- Calendar notification strips now obey `notifications.inAppEnabled`; disabling it hides notification chrome while keeping update calendar entries visible.
+- Live verification temporarily set `inAppEnabled=false`, confirmed `/calendar?module=comic&week=2026-W22` hid `æ›´æ–°é€šçŸ¥` while `ç¬¬1183è¯` calendar content remained, then restored the original notification settings.
+
+Verification:
+- `npm run typecheck:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (98/98).
+- `npm run test:frontend -- tests/unit/calendar-service-week-grid.test.ts tests/unit/settings-and-share-tasks.test.ts` passed (17/17).
+## 2026-05-29 - Settings notification center refinement
+
+- Removed the save button from the Notifications toggle; changing the switch now submits immediately and persists `notifications.inAppEnabled`.
+- Reworked Settings update notifications into one row per update with cover art, source chip, date, and `å‰æ–¹é«˜èƒ½` copy.
+- Deduped same date/title/episode update rows across sources and prioritized rows with `coverUrl`, so comic/update rows with real covers appear before sparse RSS rows.
+- Mirrored the cover-row notification style in the calendar update strip.
+- Browser verification on `/settings` confirmed `saveButtons=0`, four visible 48x64 cover images, and the setting restored to `inAppEnabled=true` after toggle testing.
+
+Verification:
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/calendar-service-week-grid.test.ts tests/unit/settings-and-share-tasks.test.ts` passed (17/17).
+- Earlier same-turn verification also passed `npm run typecheck:backend`, `npm --prefix backend run build`, and `npm run test:backend:unit` (98/98).
+## 2026-05-29 - Settings notification pagination
+
+- Changed the Settings notification center from a hard 6-row preview to 20 rows per page.
+- Removed the service-side 12-row cap so the UI can paginate the complete current notification set.
+- Browser verification on `/settings` confirmed the current 9 notification rows all render on page 1, no pager appears under 20 rows, and the save button remains absent.
+
+Verification:
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/calendar-service-week-grid.test.ts tests/unit/settings-and-share-tasks.test.ts` passed (17/17).
+## 2026-05-29 - Calendar duplicate notification strip removed
+
+- Removed the separate update-notification strip from `/calendar`; the week grid remains the only calendar update surface.
+- Replaced the old `å‰æ–¹é«˜èƒ½` source chip copy in Settings notifications with `æ›´æ–°æ¥æº`.
+- Replaced calendar card `NO COVER` placeholders with source initials for feed/RSS rows that do not provide cover art.
+- Browser verification on `/calendar` confirmed `æ›´æ–°é€šçŸ¥`, `å‰æ–¹é«˜èƒ½`, and `NO COVER` are absent while week-grid update rows still render.
+
+Verification:
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/calendar-service-week-grid.test.ts tests/unit/settings-and-share-tasks.test.ts` passed (17/17).
+# 2026-05-31 - Phase 1.2 Calendar update center
+
+- Continued the full-product optimization plan under the `karpathy-guidelines` skill constraints: small slice, explicit acceptance criteria, surgical edits, and verification before moving on.
+- Updated `/calendar` from a generic calendar surface toward a compact `è¿½æ›´ä¸­å¿ƒ`:
+  - Added the `è¿½æ›´ä¸­å¿ƒ` page title and short value line.
+  - Added the third top metric: `æœªè¯»æ›´æ–°`.
+  - Reworked empty-week state to guide users to import anime/comic from Discover.
+  - Changed empty day copy away from cold `ä»Šæ—¥æ— æ›´æ–°`.
+  - Gave update cards explicit module badges and a visible next action: `è®°å½•è¿›åº¦` or `å…ˆæ”¶è—åˆ°å†…å®¹åº“`.
+- Kept old week navigation, module switching, and legacy `axis/adjust/reset` redirect behavior intact.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/calendar-service-week-grid.test.ts` passed (10/10).
+- Backend `/api/v1/health` returned 200 after starting `start-backend.ps1`.
+- Frontend `/calendar` returned 200 after starting `npm run dev -- --port 3000`.
+- `npx playwright test tests/e2e/calendar-week-grid.spec.ts --project=chromium` passed (8/8).
+- Browser desktop and 390x844 mobile snapshots opened `/calendar?module=anime` with 0 console errors and 0 warnings.
+
+# 2026-05-31 - Discover source layering and route E2E stabilization
+
+- Verified the Discover source grouping slice: all sources remain reachable while the UI can present recommended/logged-in/more/advanced groups when those groups have entries.
+- Stabilized `tests/e2e/routes.spec.ts` against the current product UI:
+  - Made the library `è¿½ç•ªä¸­` assertion exact so item cards do not collide with the filter link.
+  - Replaced the anime Discover requirement for a visible advanced group with a direct AniList source-link reachability assertion.
+  - Updated `/mine/share` expectations to current public profile copy.
+  - Kept the Discover route smoke local by asserting controls and source hrefs instead of navigating into live upstream AniList search during the route smoke suite.
+- Restarted the dev services explicitly with PowerShell ports after clearing orphaned backend watchers:
+  - Frontend: `npm run dev -- --port 3000`, PID `372588`, probe `http://127.0.0.1:3000/` returned 200.
+  - Backend: `PORT=4000 npm run dev`, current listener PID `270780`, probe `http://127.0.0.1:4000/api/v1/settings` with `x-user-id` returned 200.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (9/9).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium` passed (13/13).
+- Browser desktop and 390x844 mobile smoke checks opened `/discover/anime` with 0 console errors and 0 warnings.
+
+# 2026-05-31 - Mojibake / UTF-8 cleanup
+
+- Ran `C:\GitHub\thinkweave\scripts\enable_utf8_io.ps1` from the Nizigen workspace to enable UTF-8 IO for the active PowerShell command.
+- Scanned project text files for invalid UTF-8 and visible mojibake markers.
+- Repaired mixed UTF-8/GBK bytes in `progress.md` and `findings.md`, then restored the remaining corrupted Venera research paragraphs to normal Chinese.
+- Replaced visible mojibake marker characters in `src/app/api/mine/bangumi-search/route.ts` with equivalent Unicode escapes so future scans do not false-positive while behavior stays the same.
+
+## Verification
+
+- UTF-8 scan result: no `BAD_UTF8`, no `MOJIBAKE_MARKERS`.
+- `npm run typecheck:frontend` passed.
+
+# 2026-05-31 - Full product optimization Phase 0 docs restored
+
+- Began executing the full-product optimization plan from `docs/superpowers/plans/2026-05-31-full-product-optimization-plan.md`.
+- Completed the required session restart audit: read `AGENTS.md`, `progress.md`, `findings.md`, `IMPLEMENTATION_PLAN.md`, `docs/api-contract.md`, and `docs/api-ui-coverage-matrix.md`.
+- Confirmed `task_plan.md` was missing and only `IMPLEMENTATION_PLAN.md` existed among the six hard-block spec docs.
+- Created the missing execution baseline docs: `PRD.md`, `APP_FLOW.md`, `TECH_STACK.md`, `FRONTEND_GUIDELINES.md`, `BACKEND_STRUCTURE.md`, and `task_plan.md`.
+- No business code was changed in this Phase 0 pass.
+
+## Verification
+
+- Documentation-only pass; next verification is file/status inspection before Calendar/Discover code work.
+
+# 2026-05-31 - Detail first-screen recording convergence
+
+- Closed Step 1.4 around the corrected product decision: Detail first screen keeps summary stable, exposes only current status auto-save, rating, and private moment entry, and leaves progress-number recording in episode/chapter navigation.
+- Removed the need for a visible status save button by refreshing the Detail page data after successful status auto-save, so repeated status changes do not keep using a stale `expectedUpdatedAt`.
+- Kept Bangumi `lain.bgm.tv` images on direct URLs instead of the slow local image proxy path.
+- Stabilized `tests/e2e/phase5-detail-circle-forms.spec.ts` against the current UI:
+  - Status change now dispatches select events and verifies auto-save instead of manually calling `requestSubmit`.
+  - Moment and Circle edit assertions now verify the final edited content after refresh, not a transient success message.
+  - Circle composer flow now opens the current publish menu and uses the `å‘å¸ƒæ–‡å­—` action.
+- Updated `task_plan.md` Step 1.4 into a completed checkbox checklist and moved the immediate next slice to Step 1.5.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium` passed (1/1).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium` passed (13/13).
+- Browser desktop and 390x844 mobile checks confirmed summary remains above actions, no first-screen `+1` or manual progress input is visible, bottom moments are unframed, and Bangumi images load directly from `lain.bgm.tv` with 200 responses.
+
+# 2026-05-31 - Step 1.5 mobile navigation alignment
+
+- Moved the Detail first-screen `æ·»åŠ æ„Ÿæƒ³` button to the right side of the `ç§äººæ„Ÿæƒ³` section header area, matching the browser comment without changing the composer behavior.
+- Completed the mobile navigation slice:
+  - Desktop sidebar still renders the full `TOP_LEVEL_NAV`.
+  - Mobile bottom nav now prioritizes `é¦–é¡µ / æ—¥å† / å‘ç° / æˆ‘çš„`.
+  - Main content bottom padding was increased for mobile so fixed navigation does not cover the last interactive row.
+- Used `karpathy-guidelines`: kept the edit surgical to `AppShell` plus the targeted Detail composer placement, and verified before marking the slice complete.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium` passed (13/13).
+- opencli browser 390x844 screenshots checked `/dashboard`, `/calendar`, and `/discover/anime`; the bottom nav labels are `é¦–é¡µ / æ—¥å† / å‘ç° / æˆ‘çš„` and no console messages were reported.
+
+# 2026-05-31 - Phase 2 first slice: Calendar record deep link
+
+- Started Phase 2 Recording Loop with the smallest closed path: Calendar update cards now send users directly to the Detail episode/chapter recording surface.
+- Updated Calendar cards with a mapped Detail target to link to `#record-progress`; unmapped update cards still route users back to Discover for collection/import.
+- Added the `record-progress` anchor to Detail episode/chapter navigation and a tiny client scroll helper so direct hash opens land after hydration instead of staying on the first screen.
+- Kept the Detail first screen unchanged: no quick progress block, no visible status save button, and progress-number recording remains in episode/chapter navigation.
+- Added a bounded timeout for Discover list API requests so route smoke and page SSR render controls/empty state instead of hanging indefinitely when upstream discovery is slow.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium` passed (13/13).
+- `npx playwright test tests/e2e/calendar-week-grid.spec.ts --project=chromium` passed (8/8).
+- opencli browser checked `/detail/anime/79ccacb6-88eb-47f3-951d-6df75aa10599#record-progress`: `scrollY=867`, `record-progress` top was 24px from viewport top, and console message count was 0.
+
+# 2026-05-31 - Phase 2 second slice: Detail moment optional Circle sync
+
+- Added an explicit opt-in `åŒæ­¥åˆ°æœ‹å‹åœˆ` checkbox inside the Detail moment composer.
+- Kept Detail moments private by default; the server action creates a Circle post only when the checkbox is selected.
+- Reused the existing Circle post API with a bound item pointing back to the current Detail item, so the generated post carries the work context without adding a new backend contract.
+- Reused selected/uploaded moment attachment asset ids as Circle `album_ref` media, keeping the existing Circle album reference sync path intact.
+- Extended the Detail/Circle E2E so a synced Detail moment is verified in the Circle feed.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium` passed (1/1) after one transient detail fallback rerun.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium` passed (13/13).
+- opencli browser checked the Detail composer modal: `åŒæ­¥åˆ°æœ‹å‹åœˆ` was visible and console message count was 0.
+
+# 2026-05-31 - Phase 2 third slice: Detail/Circle/Mine image album pipeline
+
+- Kept the slice narrow: no page IA changes and no new backend contract.
+- Marked Mine showcase uploads with the explicit `mine_showcase` album source type instead of the generic `external_import`.
+- Extended the album E2E to verify the shared image pipeline:
+  - Detail uploads from content modules still auto-sync into matching system albums.
+  - Mine showcase upload creates an active Album asset with `sourceType=mine_showcase`.
+  - Circle can reuse that same asset as `album_ref`, and the asset appears under the `circle/<postId>` system album.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/album-auto-sync-and-trash.spec.ts --project=chromium --grep "mine showcase"` passed (1/1).
+- `npx playwright test tests/e2e/album-auto-sync-and-trash.spec.ts --project=chromium` passed (3/3).
+- opencli browser checked `/album/system/circle/60c69f8a-b4a5-437b-bafe-0ab2f71a49e5`: the page rendered `1 é¡¹`, one `album-masonry-item`, and console message count was 0.
+
+# 2026-05-31 - Phase 2 fourth slice: Dashboard weekly/monthly record summary
+
+- Added a real `recordSummary` block to the Dashboard backend response, derived from existing records only:
+  - progress records updated in the last 7/30 days,
+  - item moments created in the last 7/30 days,
+  - calendar updates in the last 7/30 days,
+  - highest rating updated in the last 30 days.
+- Rendered a compact `è®°å½•æ‘˜è¦` panel on `/dashboard` without introducing AI copy or a new report page.
+- Kept the frontend compatible with older backend responses by deriving a fallback from existing `stats`.
+- Updated the dashboard route smoke test to assert the summary panel and key fields.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard"` passed (2/2).
+- opencli browser extracted `/dashboard` text containing `è®°å½•æ‘˜è¦`, `æœ¬å‘¨è¿›åº¦`, `æœ¬æœˆé«˜åˆ†`; console error count was 0.

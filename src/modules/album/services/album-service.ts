@@ -22,7 +22,7 @@ export type AlbumAssetVm = {
   hash: string;
   title: string;
   url: string;
-  sourceType: "circle_local_upload" | "circle_album_ref" | "detail_capture" | "album_local_upload" | "external_import";
+  sourceType: "circle_local_upload" | "circle_album_ref" | "detail_capture" | "album_local_upload" | "external_import" | "mine_showcase";
   synced: boolean;
   importedAt?: string;
   width?: number | null;

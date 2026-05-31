@@ -158,10 +158,21 @@ export async function patchDetailProgress(module: ModuleType, id: string, payloa
   });
 }
 
-export async function syncDetailChapters(module: ModuleType, id: string): Promise<{ total: number; syncedAt: string }> {
-  return apiRequest<{ total: number; syncedAt: string }>(`/api/v1/detail/${module}/${id}/chapters/sync`, {
-    method: "POST"
-  });
+export async function syncDetailChapters(
+  module: ModuleType,
+  id: string,
+  options?: { page?: number; pageSize?: number }
+): Promise<{ total: number; fetched?: number; page?: number; pageSize?: number; hasMore?: boolean; syncedAt: string }> {
+  return apiRequest<{ total: number; fetched?: number; page?: number; pageSize?: number; hasMore?: boolean; syncedAt: string }>(
+    `/api/v1/detail/${module}/${id}/chapters/sync`,
+    {
+      method: "POST",
+      query: {
+        page: options?.page,
+        pageSize: options?.pageSize
+      }
+    }
+  );
 }
 
 export async function patchDetailRating(module: ModuleType, id: string, payload: PatchDetailRatingPayload): Promise<{ id?: string; updatedAt?: string }> {

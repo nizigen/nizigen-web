@@ -6,6 +6,7 @@ import {
   DiscoverHit,
   DiscoverSourceAdapter
 } from "@/modules/discover/adapters/discover-adapter.types";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 
 type ComicWalkerSearchResponse = {
   resources?: ComicWalkerComic[];
@@ -77,7 +78,7 @@ async function timedFetchJson<T>(url: string, init: RequestInit, timeoutMs: numb
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(url, { ...init, signal: controller.signal });
+    const response = await fetchWithProxyFallback(url, { ...init, signal: controller.signal }, timeoutMs);
     if (!response.ok) {
       return { payload: null, status: response.status };
     }

@@ -5,6 +5,7 @@ import {
   DiscoverHit,
   DiscoverSourceAdapter
 } from "@/modules/discover/adapters/discover-adapter.types";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 
 type VndbResponse = {
   results?: VndbItem[];
@@ -113,7 +114,7 @@ export class VndbAdapter implements DiscoverSourceAdapter {
     const timeout = setTimeout(() => controller.abort(), getVndbTimeoutMs());
 
     try {
-      const response = await fetch(`${getVndbBaseUrl()}/vn`, {
+      const response = await fetchWithProxyFallback(`${getVndbBaseUrl()}/vn`, {
         method: "POST",
         headers: {
           accept: "application/json",
@@ -121,7 +122,7 @@ export class VndbAdapter implements DiscoverSourceAdapter {
         },
         body: JSON.stringify(this.buildBody(input)),
         signal: controller.signal
-      });
+      }, getVndbTimeoutMs());
 
       const latencyMs = Date.now() - start;
       if (!response.ok) {

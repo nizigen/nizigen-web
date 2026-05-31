@@ -22,6 +22,15 @@ export type DashboardVm = {
     weeklyEpisodes: number;
     monthlyEpisodes: number;
   };
+  recordSummary: {
+    weeklyProgressRecords: number;
+    weeklyMoments: number;
+    weeklyUpdates: number;
+    monthlyProgressRecords: number;
+    monthlyMoments: number;
+    monthlyUpdates: number;
+    highestRating: { score: number; title: string } | null;
+  };
   snapshots: Record<ModuleType, Array<{ id: string; title: string }>>;
   recentAnime: Array<{ id: string; title: string; progress: string; coverUrl?: string }>;
   todayTimeline: Array<{ time: string; title: string; episode: string }>;
@@ -106,6 +115,18 @@ function getDashboardVmFromMock(ownerUserId: string): DashboardVm {
       weeklyEpisodes: 12,
       monthlyEpisodes: 43
     },
+    recordSummary: {
+      weeklyProgressRecords: 12,
+      weeklyMoments: 3,
+      weeklyUpdates: 5,
+      monthlyProgressRecords: 43,
+      monthlyMoments: 9,
+      monthlyUpdates: 18,
+      highestRating: {
+        score: 9.2,
+        title: "地狱乐 第二季"
+      }
+    },
     snapshots,
     recentAnime,
     todayTimeline: [
@@ -128,6 +149,15 @@ export async function getDashboardVm(ownerUserId: string): Promise<DashboardVm> 
       stats: {
         ...remote.stats,
         totalWatchDuration: remote.stats.totalWatchDuration ?? remote.stats.monthlyWatchDuration ?? 0
+      },
+      recordSummary: remote.recordSummary ?? {
+        weeklyProgressRecords: remote.stats.weeklyEpisodes ?? 0,
+        weeklyMoments: 0,
+        weeklyUpdates: 0,
+        monthlyProgressRecords: remote.stats.monthlyEpisodes ?? 0,
+        monthlyMoments: 0,
+        monthlyUpdates: 0,
+        highestRating: null
       },
       hero: ensureHeroItems((remote.hero ?? []).map((item) => ({
         ...item,

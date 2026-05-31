@@ -5,6 +5,7 @@ import {
   DiscoverHit,
   DiscoverSourceAdapter
 } from "@/modules/discover/adapters/discover-adapter.types";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 
 type SteamStoreSearchResponse = {
   items?: SteamSearchItem[];
@@ -214,14 +215,14 @@ export class SteamAdapter implements DiscoverSourceAdapter {
   readonly source = "steam";
 
   private async fetchJson<T>(path: string, signal: AbortSignal): Promise<T> {
-    const response = await fetch(`${getSteamStoreBaseUrl()}${path}`, {
+    const response = await fetchWithProxyFallback(`${getSteamStoreBaseUrl()}${path}`, {
       method: "GET",
       headers: {
         accept: "application/json",
         "user-agent": "nizigen-web/1.0"
       },
       signal
-    });
+    }, getSteamTimeoutMs());
 
     if (!response.ok) {
       throw new Error(`HTTP_${response.status}`);
@@ -232,6 +233,7 @@ export class SteamAdapter implements DiscoverSourceAdapter {
 
   private async fetchSearchItems(input: DiscoverAdapterQuery, signal: AbortSignal): Promise<DiscoverHit[]> {
     const keyword = input.q?.trim();
+    const page = Math.max(1, input.page ?? 1);
     const pageSize = Math.max(1, Math.min(12, input.pageSize ?? 12));
     if (keyword) {
       const params = new URLSearchParams({
@@ -241,7 +243,7 @@ export class SteamAdapter implements DiscoverSourceAdapter {
       });
       const payload = await this.fetchJson<SteamStoreSearchResponse>(`/api/storesearch?${params.toString()}`, signal);
       return (payload.items ?? [])
-        .slice(0, pageSize)
+        .slice((page - 1) * pageSize, page * pageSize)
         .map((item) => toBaseHit(item))
         .filter((item): item is DiscoverHit => item !== null);
     }
@@ -258,12 +260,13 @@ export class SteamAdapter implements DiscoverSourceAdapter {
       if (typeof item.id === "number" && !deduped.has(item.id)) {
         deduped.set(item.id, item);
       }
-      if (deduped.size >= pageSize) {
+      if (deduped.size >= page * pageSize) {
         break;
       }
     }
 
     return Array.from(deduped.values())
+      .slice((page - 1) * pageSize, page * pageSize)
       .map((item) => toBaseHit(item))
       .filter((item): item is DiscoverHit => item !== null);
   }

@@ -22,4 +22,9 @@ export class SettingsController {
   async loginComicSource(@CurrentUserCtx() user: CurrentUser, @Body() dto: ComicSourceLoginDto) {
     return { data: await this.service.loginComicSource(user.userId, dto) };
   }
+
+  @Post("comic-sources/session-check")
+  async checkComicSourceSessions(@CurrentUserCtx() user: CurrentUser) {
+    return { data: await this.service.checkComicSourceSessions(user.userId) };
+  }
 }

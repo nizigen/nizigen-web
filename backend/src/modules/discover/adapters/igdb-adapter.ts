@@ -293,6 +293,7 @@ export class IgdbAdapter implements DiscoverSourceAdapter {
 
   private buildQuery(input: DiscoverAdapterQuery): string {
     const limit = Math.max(1, Math.min(20, input.pageSize ?? 20));
+    const offset = (Math.max(1, input.page ?? 1) - 1) * limit;
     const fields = [
       "name",
       "summary",
@@ -311,10 +312,10 @@ export class IgdbAdapter implements DiscoverSourceAdapter {
     const keyword = input.q?.trim();
     if (keyword) {
       const escaped = keyword.replace(/"/g, '\\"');
-      return `fields ${fields.join(",")}; search "${escaped}"; limit ${limit};`;
+      return `fields ${fields.join(",")}; search "${escaped}"; limit ${limit}; offset ${offset};`;
     }
 
-    return `fields ${fields.join(",")}; where total_rating != null; sort total_rating desc; limit ${limit};`;
+    return `fields ${fields.join(",")}; where total_rating != null; sort total_rating desc; limit ${limit}; offset ${offset};`;
   }
 
   async search(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult> {

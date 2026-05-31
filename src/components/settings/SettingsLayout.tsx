@@ -42,7 +42,7 @@ export function SettingsLayout({
   // Client-side direct API calls cause CORS; all writes go through "use server" actions.
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] space-y-6">
+    <section className="settings-page-surface min-h-[calc(100vh-8rem)] space-y-6 overflow-hidden rounded-[34px] p-5 shadow-[0_24px_90px_-48px_rgba(15,23,42,0.95)] sm:p-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold text-white">设置</h2>
@@ -50,7 +50,7 @@ export function SettingsLayout({
         </div>
         {health ? <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-xs text-emerald-300">{health.status}</span> : null}
       </header>
-      <nav className="-mx-1 overflow-x-auto pb-1">
+      <nav className="-mx-1 overflow-x-auto border-b border-white/8 pb-1">
         <ul className="flex min-w-max gap-1 px-1">
           {tabs.map((tab) => (
             <li key={tab.key}>
@@ -58,7 +58,7 @@ export function SettingsLayout({
                 onClick={() => setActive(tab.key)}
                 className={`min-h-11 rounded-xl px-4 py-2 text-left text-sm transition ${
                   active === tab.key
-                    ? "bg-white/[0.08] text-white"
+                    ? "bg-white/[0.075] text-white"
                     : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
                 }`}
               >
@@ -79,6 +79,6 @@ export function SettingsLayout({
           metrics={metrics}
         />
       </main>
-    </div>
+    </section>
   );
 }

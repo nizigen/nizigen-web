@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     originalFilename: file.name || storedFilename,
     mimeType: file.type || "image/jpeg",
     sizeBytes: bytes.byteLength,
-    sourceType: "external_import"
+    sourceType: "mine_showcase"
   });
 
   return NextResponse.json({

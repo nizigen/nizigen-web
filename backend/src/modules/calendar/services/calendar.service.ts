@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { getDayOfWeekKey, getCurrentIsoWeek, getWeekRange, parseIsoWeek } from "@/common/date/iso-week";
-import { WeekGridDay, WeekGridItem, WeekGridResponse } from "@/modules/calendar/dto/week-grid.dto";
+import { WeekGridDay, WeekGridItem, WeekGridResponse, WeekGridUpdateNotification } from "@/modules/calendar/dto/week-grid.dto";
 import { CalendarRepository } from "@/modules/calendar/repositories/calendar.repository";
 import { projectCalendarOccurrenceInRange } from "@/modules/calendar/services/calendar-schedule-projection";
 import { deriveAnimeCollectionState } from "@/modules/detail/services/anime-collection-state";
@@ -39,6 +39,7 @@ export class CalendarService {
       date,
       items: byDate.get(date) ?? []
     }));
+    const notifications = this.buildUpdateNotifications(days.flatMap((day) => day.items));
 
     return {
       data: {
@@ -49,7 +50,8 @@ export class CalendarService {
           module: params.module,
           timezone: params.tz ?? "Asia/Shanghai"
         },
-        days
+        days,
+        notifications
       }
     };
   }
@@ -59,13 +61,13 @@ export class CalendarService {
     startDate: string,
     endDate: string
   ): WeekGridItem | null {
-    const schedule = readCalendarScheduleMeta(row.metadata);
+    const moduleName = row.module as "anime" | "comic";
+    const schedule = readCalendarScheduleMeta(row.metadata, { sourceUpdates: moduleName === "comic" });
     if (!schedule) {
       return null;
     }
 
-    const moduleName = row.module as "anime" | "comic";
-    const recurrence = schedule.recurrence ?? `R/${schedule.occurAt}/P7D`;
+    const recurrence = schedule.recurrence;
     const projected = projectCalendarOccurrenceInRange({
       occurAt: schedule.occurAt,
       recurrence,
@@ -101,6 +103,31 @@ export class CalendarService {
       scheduleProvider: schedule.provider,
       collectionState,
       isUserAdjusted: false
+    };
+  }
+
+  private buildUpdateNotifications(items: WeekGridItem[]): WeekGridResponse["data"]["notifications"] {
+    const notifications: WeekGridUpdateNotification[] = items
+      .map((item) => ({
+        id: `update-${item.eventId}-${item.occurDate}-${item.episodeLabel ?? "latest"}`,
+        module: item.module,
+        itemId: item.itemId,
+        title: item.title,
+        coverUrl: item.coverUrl,
+        source: item.scheduleProvider ?? item.source,
+        occurAt: item.occurAt,
+        occurDate: item.occurDate,
+        episodeLabel: item.episodeLabel,
+        message: item.episodeLabel ? `${item.title} 更新到 ${item.episodeLabel}` : `${item.title} 有更新`,
+        mappedDetailPath: item.mappedDetailPath,
+        read: false
+      }))
+      .sort((a, b) => a.occurAt.localeCompare(b.occurAt));
+
+    return {
+      total: notifications.length,
+      unread: notifications.filter((item) => !item.read).length,
+      items: notifications
     };
   }
 }

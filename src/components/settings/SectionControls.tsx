@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useEffect } from "react";
+import { useActionState, useState, useEffect, useRef } from "react";
 import type { SettingsVm, DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
 import { getAnimeSourceCatalogEntry } from "@/modules/discover/core/anime-source-catalog";
 import { getComicSourceCatalogEntry } from "@/modules/discover/core/comic-source-catalog";
@@ -10,8 +10,8 @@ import {
   saveLanguageAction,
   saveThemeAction,
   saveNotificationToggleAction,
-  submitDiscoverSourceAction,
   saveComicSourceAccountAction,
+  checkComicSourceSessionsAction,
   importComicSourceConfigAction,
   submitCloudProviderAction,
   saveAccountSecurityAction,
@@ -34,6 +34,7 @@ const btnDanger = "rounded-xl border border-rose-500/30 bg-rose-500/[0.08] px-5 
 const selectCls = "rounded-xl bg-[#0f1626] border border-white/15 px-4 py-2.5 text-sm text-slate-100 shadow-[inset_0_1px_3px_rgba(0,0,0,0.4)] focus:outline-none focus:border-white/30 focus:ring-1 focus:ring-white/10 transition-all appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E')] bg-[length:12px] bg-[right_12px_center] bg-no-repeat pr-10";
 
 const sectionCard = "p-1";
+const notificationPageSize = 20;
 
 type BoundCloudProvider = "baidu" | "google-drive";
 type IconAsset = {
@@ -238,10 +239,23 @@ export function AppearanceControls({ vm }: { vm: SettingsVm }) {
 // ── Notifications ──
 
 export function NotificationsControls({ vm }: { vm: SettingsVm }) {
-  const currentEnabled = !!vm.notifications?.inAppEnabled;
+  const currentEnabled = vm.notifications?.inAppEnabled !== false;
   const [state, formAction] = useActionState<SettingsFormState, FormData>(saveNotificationToggleAction, { ok: true, message: "" });
   const [checked, setChecked] = useState(currentEnabled);
+  const formRef = useRef<HTMLFormElement>(null);
   const feedbackRef = useActionFeedback(state);
+  const updateNotifications = vm.updateNotifications;
+  const [notificationPage, setNotificationPage] = useState(0);
+  const totalNotificationPages = Math.max(1, Math.ceil(updateNotifications.items.length / notificationPageSize));
+  const safeNotificationPage = Math.min(notificationPage, totalNotificationPages - 1);
+  const visibleNotifications = updateNotifications.items.slice(
+    safeNotificationPage * notificationPageSize,
+    safeNotificationPage * notificationPageSize + notificationPageSize
+  );
+
+  useEffect(() => {
+    setNotificationPage(0);
+  }, [updateNotifications.items.length]);
 
   return (
     <section className="space-y-5">
@@ -249,27 +263,96 @@ export function NotificationsControls({ vm }: { vm: SettingsVm }) {
         <h3 className="text-lg font-semibold text-white">通知</h3>
         <p className="text-sm text-slate-400 mt-1">控制站内提醒什么时候出现，避免被不需要的信息打断。</p>
       </div>
-      <form action={formAction} className={sectionCard}>
+      <form ref={formRef} action={formAction} className={`${sectionCard} space-y-3`}>
         <label className="flex items-center gap-3 cursor-pointer">
           <div className="relative">
             <input
+              name="enabled"
               type="checkbox"
               className="sr-only peer"
               checked={checked}
-              onChange={(e) => setChecked(e.target.checked)}
+              onChange={(e) => {
+                setChecked(e.target.checked);
+                requestAnimationFrame(() => formRef.current?.requestSubmit());
+              }}
             />
             <div className="h-6 w-11 rounded-full border border-white/15 bg-white/[0.06] transition-colors peer-checked:bg-emerald-500/40 peer-checked:border-emerald-500/50" />
             <div className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white/60 shadow-[0_1px_3px_rgba(0,0,0,0.3)] transition-transform peer-checked:translate-x-5 peer-checked:bg-white" />
           </div>
           <span className="text-sm font-medium text-slate-200">启用站内通知</span>
+          <span className="text-xs text-slate-500">切换即生效</span>
         </label>
         <input type="hidden" name="key" value="inAppEnabled" />
-        <input type="hidden" name="enabled" value={String(checked)} />
-        <div className="mt-4 flex items-center gap-3">
-          <button type="submit" className={btnPrimary}>保存</button>
+        <div className="min-h-6">
           {feedbackRef}
         </div>
       </form>
+      <div className={`${sectionCard} space-y-3`}>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-medium text-slate-100">追更通知</span>
+          <span className="rounded-full bg-cyan-200/12 px-2 py-0.5 text-xs text-cyan-100">
+            {checked ? `${updateNotifications.unread} 未读` : "已关闭"}
+          </span>
+          {checked && updateNotifications.items.length > notificationPageSize ? (
+            <span className="text-xs text-slate-500">
+              第 {safeNotificationPage + 1} / {totalNotificationPages} 页
+            </span>
+          ) : null}
+        </div>
+        {checked && visibleNotifications.length > 0 ? (
+          <>
+            <div className="space-y-2">
+              {visibleNotifications.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.mappedDetailPath ?? `/detail/${item.module}/${item.itemId ?? ""}`}
+                  className="grid min-h-20 grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-white/[0.06] bg-white/[0.025] px-3 py-2 text-sm transition hover:bg-white/[0.06]"
+                >
+                  {item.coverUrl ? (
+                    <img src={item.coverUrl} alt="" className="h-16 w-12 rounded-md object-cover shadow-[0_8px_24px_-18px_rgba(0,0,0,0.85)]" loading="lazy" decoding="async" />
+                  ) : (
+                    <span className="grid h-16 w-12 place-items-center rounded-md bg-cyan-200/10 text-[10px] font-medium text-cyan-100">
+                      {item.source.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate text-slate-100">{item.title}</span>
+                    <span className="block truncate text-xs text-slate-400">{item.message}</span>
+                    <span className="mt-1 inline-flex rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] text-cyan-100">
+                      更新来源 · {item.source}
+                    </span>
+                  </span>
+                  <span className="text-xs text-cyan-100">{item.occurDate.slice(5).replace("-", "/")}</span>
+                </a>
+              ))}
+            </div>
+            {updateNotifications.items.length > notificationPageSize ? (
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={safeNotificationPage === 0}
+                  onClick={() => setNotificationPage((page) => Math.max(0, page - 1))}
+                  className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-300 transition hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  上一页
+                </button>
+                <button
+                  type="button"
+                  disabled={safeNotificationPage >= totalNotificationPages - 1}
+                  onClick={() => setNotificationPage((page) => Math.min(totalNotificationPages - 1, page + 1))}
+                  className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-300 transition hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  下一页
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <p className="text-sm text-slate-500">
+            {checked ? "当前没有新的追更通知。" : "站内通知关闭后，日历仍会显示更新日期，但这里和日历里的通知列表会收起。"}
+          </p>
+        )}
+      </div>
     </section>
   );
 }
@@ -474,17 +557,18 @@ function getSourceDescription(module: string, source: string): string | null {
 function getCapabilityLabel(capability: string | undefined): string {
   if (capability === "aggregate") return "聚合";
   if (capability === "metadata-search") return "已可搜";
+  if (capability === "rss-search") return "RSS 已可搜";
   if (capability === "rss-config") return "RSS 待接入";
   if (capability === "extension-config") return "扩展待接入";
   if (capability === "catalog-config") return "目录待接入";
-  if (capability === "media-server") return "媒体库";
+  if (capability === "media-server") return "媒体库待配置";
   if (capability === "store-config") return "书店待接入";
   return "内置配置";
 }
 
 function getCapabilityClass(capability: string | undefined): string {
   if (capability === "aggregate") return "border-sky-400/30 bg-sky-400/10 text-sky-200";
-  if (capability === "metadata-search") return "border-emerald-400/30 bg-emerald-400/10 text-emerald-200";
+  if (capability === "metadata-search" || capability === "rss-search") return "border-emerald-400/30 bg-emerald-400/10 text-emerald-200";
   if (capability === "media-server") return "border-violet-400/25 bg-violet-400/8 text-violet-200";
   return "border-amber-400/25 bg-amber-400/8 text-amber-200";
 }
@@ -522,15 +606,27 @@ function getLoginButtonLabel(mode: string | undefined): string {
   return "保存登录信息";
 }
 
+function shouldShowBaseUrlInput(settingsKeys: string[]): boolean {
+  return settingsKeys.some((setting) => ["base_url", "apiDomain", "api"].includes(setting));
+}
+
+function getBaseUrlPlaceholder(source: string): string {
+  if (source === "jm") return "API 域名，例如 https://www.cdntwice.org";
+  if (source === "komga" || source === "kavita" || source === "lanraragi") return "服务地址，例如 https://demo.example.org";
+  return "Base URL / API 域名";
+}
+
 function getFeatureBadges(catalog: ReturnType<typeof getSourceCatalogEntry>): string[] {
-  if (!catalog?.features) return [];
-  const features = catalog.features as Record<string, boolean | undefined>;
+  if (!catalog) return [];
+  const features = (catalog.features ?? {}) as Record<string, boolean | undefined>;
+  const inferredSearch = catalog.capability === "aggregate" || catalog.capability === "metadata-search" || catalog.capability === "rss-search";
+  const inferredRss = catalog.capability === "rss-search";
   return [
-    features.search ? "搜索" : null,
+    features.search || inferredSearch ? "搜索" : null,
     features.detail ? "简介" : null,
     features.episodes ? "剧集" : null,
     features.chapters ? "章节" : null,
-    features.rss ? "RSS" : null,
+    features.rss || inferredRss ? "RSS" : null,
     features.streaming ? "播放" : null,
     features.favorites ? "收藏" : null,
     features.bookstore ? "书店" : null
@@ -547,6 +643,18 @@ export function DiscoverSourcesControls({
   const [feedback, setFeedback] = useState<Record<string, { ok: boolean; msg: string }>>({});
   const [importFeedback, setImportFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [exportFeedback, setExportFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    checkComicSourceSessionsAction().then((result) => {
+      if (!cancelled && !result.ok) {
+        setFeedback((prev) => ({ ...prev, "comic-session-check": { ok: false, msg: result.message } }));
+      }
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <section className="space-y-5">
@@ -604,6 +712,9 @@ export function DiscoverSourcesControls({
         {importFeedback ? (
           <p className={`mt-3 text-xs ${importFeedback.ok ? "text-emerald-400" : "text-rose-400"}`}>{importFeedback.msg}</p>
         ) : null}
+        {feedback["comic-session-check"] ? (
+          <p className="mt-3 text-xs text-rose-400">{feedback["comic-session-check"].msg}</p>
+        ) : null}
       </div>
       <div className="space-y-3">
         {modules.map((mod) => {
@@ -618,9 +729,7 @@ export function DiscoverSourcesControls({
               </p>
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {config.priority.map((source) => {
-                  const enabled = config.enabled[source] ?? true;
                   const key = `${mod}-${source}`;
-                  const f = feedback[key];
                   const catalog = getSourceCatalogEntry(mod, source);
                   const description = getSourceDescription(mod, source);
                   const sourceConfig = config.sourceConfigs?.[source];
@@ -633,8 +742,9 @@ export function DiscoverSourcesControls({
                   const visibleSettingsKeys = settingsKeys.filter((setting) => setting.toLowerCase() !== "base_url");
                   const featureBadges = getFeatureBadges(catalog);
                   const loginFields = accountModes.flatMap((mode) => getSourceLoginFieldsForSettingsCard(source, mode, cookieFields, settingsKeys));
+                  const sourceFeedback = feedback[key];
                   return (
-                    <div key={key} className="rounded-xl border border-white/[0.06] bg-white/[0.015] p-3">
+                    <div key={key} className="settings-source-card rounded-xl border border-white/[0.055] p-3">
                       <div className="mb-3 flex items-start justify-between gap-3">
                         <div className="flex min-w-0 items-start gap-3">
                           <IconBadge icon={getSourceIcon(mod, source)} title={getSourceLabel(mod, source)} />
@@ -670,8 +780,11 @@ export function DiscoverSourcesControls({
                           action={async (formData: FormData) => {
                             const result = await saveComicSourceAccountAction({ ok: true, message: "" }, formData);
                             setFeedback((prev) => ({ ...prev, [key]: { ok: result.ok, msg: result.message } }));
+                            if (result.ok) {
+                              window.location.reload();
+                            }
                           }}
-                          className="mb-3 grid gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2"
+                          className="settings-inner-panel mb-3 grid gap-2 rounded-xl border border-white/[0.055] p-2"
                         >
                           <input type="hidden" name="source" value={source} />
                           <input type="hidden" name="loginMode" value={defaultLoginMode ?? "none"} />
@@ -689,6 +802,14 @@ export function DiscoverSourcesControls({
                               ))}
                             </div>
                             <div className="grid gap-2 sm:grid-cols-2">
+                            {shouldShowBaseUrlInput(settingsKeys) ? (
+                              <input
+                                name="baseUrl"
+                                defaultValue={typeof account?.baseUrl === "string" ? account.baseUrl : ""}
+                                placeholder={getBaseUrlPlaceholder(source)}
+                                className="rounded-lg border border-white/10 bg-[#0f1626] px-2 py-2 text-xs text-slate-200 outline-none sm:col-span-2"
+                              />
+                            ) : null}
                             {accountModes.includes("account-password") ? (
                               <>
                                 <input
@@ -731,32 +852,12 @@ export function DiscoverSourcesControls({
                               {isLoggedIn ? `已登录${account?.displayName ? `：${account.displayName}` : ""}` : "未登录"}
                             </span>
                           </div>
+                          {sourceFeedback ? (
+                            <p className={`text-[11px] ${sourceFeedback.ok ? "text-emerald-300" : "text-rose-300"}`}>{sourceFeedback.msg}</p>
+                          ) : null}
                         </form>
                       ) : null}
-                      <div className="flex items-center gap-1.5">
-                        <form
-                          action={async (formData: FormData) => {
-                            const result = await submitDiscoverSourceAction({ ok: true, message: "" }, formData);
-                            setFeedback((prev) => ({ ...prev, [key]: { ok: result.ok, msg: result.message } }));
-                          }}
-                        >
-                          <input type="hidden" name="module" value={mod} />
-                          <input type="hidden" name="source" value={source} />
-                          <input type="hidden" name="mode" value={enabled ? "disable" : "enable"} />
-                          <button type="submit" className={`rounded-xl px-4 py-2 text-xs font-medium transition-all border ${
-                            enabled
-                              ? "border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-300 hover:bg-emerald-500/[0.14] hover:border-emerald-500/40"
-                              : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
-                          }`}>
-                            {enabled ? "启用中" : "已关闭"}
-                          </button>
-                        </form>
-                        {f && (
-                          <span className={`rounded-full border px-2 py-1 text-[10px] ${f.ok ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300" : "border-rose-400/25 bg-rose-400/10 text-rose-300"}`}>
-                            {f.msg}
-                          </span>
-                        )}
-                      </div>
+                      <p className="text-[11px] text-slate-500">访问和搜索状态会在发现页按真实上游响应显示。</p>
                     </div>
                   );
                 })}

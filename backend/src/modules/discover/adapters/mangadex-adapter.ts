@@ -5,8 +5,10 @@ import {
   DiscoverAdapterResult,
   DiscoverHit,
   DiscoverSourceAdapter,
+  ListChaptersInput,
   SourceChapter
 } from "@/modules/discover/adapters/discover-adapter.types";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 
 type MangaDexLocalizedString = Record<string, string | undefined>;
 
@@ -203,10 +205,10 @@ export class MangaDexAdapter implements DiscoverSourceAdapter {
     const timeout = setTimeout(() => controller.abort(), getMangaDexTimeoutMs());
 
     try {
-      const response = await fetch(`${getMangaDexBaseUrl()}/manga?${params.toString()}`, {
+      const response = await fetchWithProxyFallback(`${getMangaDexBaseUrl()}/manga?${params.toString()}`, {
         headers: { accept: "application/json" },
         signal: controller.signal
-      });
+      }, getMangaDexTimeoutMs());
       const latencyMs = Date.now() - start;
       if (!response.ok) {
         return { source: this.source, healthy: false, latencyMs, hits: [], errorCode: `HTTP_${response.status}` };
@@ -244,10 +246,10 @@ export class MangaDexAdapter implements DiscoverSourceAdapter {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), getMangaDexTimeoutMs());
     try {
-      const response = await fetch(`${getMangaDexBaseUrl()}/manga/${id}?${params.toString()}`, {
+      const response = await fetchWithProxyFallback(`${getMangaDexBaseUrl()}/manga/${id}?${params.toString()}`, {
         headers: { accept: "application/json" },
         signal: controller.signal
-      });
+      }, getMangaDexTimeoutMs());
       if (!response.ok) return null;
       const payload = (await response.json()) as MangaDexSingleResponse;
       return payload.data ? toDiscoverHit(payload.data) : null;
@@ -258,7 +260,7 @@ export class MangaDexAdapter implements DiscoverSourceAdapter {
     }
   }
 
-  async listChapters(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<SourceChapter[]> {
+  async listChapters(input: ListChaptersInput): Promise<SourceChapter[]> {
     if (input.module !== "comic") return [];
     const id = input.sourceItemId.startsWith("mangadex-") ? input.sourceItemId.slice("mangadex-".length) : input.sourceItemId;
     if (!/^[0-9a-f-]{36}$/i.test(id)) return [];
@@ -285,10 +287,10 @@ export class MangaDexAdapter implements DiscoverSourceAdapter {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), getMangaDexTimeoutMs());
       try {
-        const response = await fetch(`${getMangaDexBaseUrl()}/manga/${id}/feed?${params.toString()}`, {
+        const response = await fetchWithProxyFallback(`${getMangaDexBaseUrl()}/manga/${id}/feed?${params.toString()}`, {
           headers: { accept: "application/json" },
           signal: controller.signal
-        });
+        }, getMangaDexTimeoutMs());
         if (!response.ok) return chapters.map((chapter, index) => toSourceChapter(chapter, index + 1));
         const payload = (await response.json()) as MangaDexChapterFeedResponse;
         chapters.push(...(payload.data ?? []));

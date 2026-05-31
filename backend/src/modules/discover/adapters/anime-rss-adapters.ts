@@ -5,12 +5,21 @@ import {
   DiscoverHit,
   DiscoverSourceAdapter
 } from "@/modules/discover/adapters/discover-adapter.types";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 
-type AnimeRssSource = "mikan" | "dmhy";
+type AnimeRssSource = "mikan" | "dmhy" | "bangumi-moe" | "nyaa" | "acg-rip";
 
 function getTimeoutMs(): number {
   const configured = Number.parseInt(process.env.ANIME_RSS_TIMEOUT_MS ?? "45000", 10);
   return Number.isNaN(configured) || configured <= 0 ? 45000 : configured;
+}
+
+async function fetchRssText(url: string, headers: Record<string, string>, timeoutMs: number, signal: AbortSignal): Promise<string> {
+  const response = await fetchWithProxyFallback(url, { headers, signal }, timeoutMs);
+  if (!response.ok) {
+    throw new Error(`HTTP_${response.status}`);
+  }
+  return response.text();
 }
 
 function stripCdata(input: string): string {
@@ -51,10 +60,28 @@ function parseEpisodeNumber(title: string): string | null {
 }
 
 function buildUrl(source: AnimeRssSource, keyword: string): string {
-  if (source === "mikan") {
-    return `https://mikanani.me/RSS/Search?searchstr=${encodeURIComponent(keyword)}`;
+  const trimmed = keyword.trim();
+  const encoded = encodeURIComponent(trimmed);
+  switch (source) {
+    case "mikan":
+      return trimmed ? `https://mikanani.me/RSS/Search?searchstr=${encoded}` : "https://mikanani.me/RSS/Classic";
+    case "dmhy":
+      return trimmed ? `https://share.dmhy.org/topics/rss/rss.xml?keyword=${encoded}` : "https://share.dmhy.org/topics/rss/rss.xml";
+    case "bangumi-moe":
+      return trimmed ? `https://bangumi.moe/rss/search/${encoded}` : "https://bangumi.moe/rss/latest";
+    case "nyaa":
+      return trimmed ? `https://nyaa.si/?page=rss&q=${encoded}&c=1_0&f=0` : "https://nyaa.si/?page=rss&c=1_0&f=0";
+    case "acg-rip":
+      return trimmed ? `https://acg.rip/.xml?term=${encoded}` : "https://acg.rip/.xml";
   }
-  return `https://share.dmhy.org/topics/rss/rss.xml?keyword=${encodeURIComponent(keyword)}`;
+}
+
+function parseDate(input: string | null): string | null {
+  if (!input) {
+    return null;
+  }
+  const date = new Date(input);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
 }
 
 function mapItem(source: AnimeRssSource, raw: string, module: DiscoverAdapterQuery["module"]): DiscoverHit | null {
@@ -67,6 +94,18 @@ function mapItem(source: AnimeRssSource, raw: string, module: DiscoverAdapterQue
   const pubDate = readTag(raw, "pubDate");
   const description = readTag(raw, "description");
   const episode = parseEpisodeNumber(title);
+  const episodeNumber = episode ? Number.parseInt(episode, 10) : null;
+  const occurAt = pubDate ? new Date(pubDate) : null;
+  const nextAiringEpisode =
+    occurAt && Number.isFinite(occurAt.getTime())
+      ? {
+          occurAt: occurAt.toISOString(),
+          ...(episodeNumber && Number.isFinite(episodeNumber) ? { episodeNumber } : {}),
+          episodeLabel: episode ? `Episode ${episode}` : title,
+          provider: source,
+          recurrence: `R/${occurAt.toISOString()}/P7D`
+        }
+      : null;
   const tags = splitTags(title);
   const sourceItemId = `${source}-${hashSourceId(link)}`;
 
@@ -80,11 +119,12 @@ function mapItem(source: AnimeRssSource, raw: string, module: DiscoverAdapterQue
     summary: description ?? title,
     tags,
     score: null,
-    releaseDate: pubDate ? new Date(pubDate).toISOString().slice(0, 10) : null,
+    releaseDate: parseDate(pubDate),
     meta: {
       sourceUrl: link,
       rssPubDate: pubDate,
       episode,
+      ...(nextAiringEpisode ? { nextAiringEpisode } : {}),
       origin: source
     }
   };
@@ -99,24 +139,18 @@ abstract class AnimeRssAdapter implements DiscoverSourceAdapter {
       return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "UNSUPPORTED_MODULE" };
     }
 
-    const keyword = input.q?.trim();
-    if (!keyword) {
-      return { source: this.source, healthy: true, latencyMs: Date.now() - start, hits: [] };
-    }
+    const keyword = input.q?.trim() ?? "";
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), getTimeoutMs());
     try {
-      const response = await fetch(buildUrl(this.source, keyword), {
-        headers: { "user-agent": process.env.DISCOVER_USER_AGENT?.trim() || "nizigen-web/1.0" },
-        signal: controller.signal
-      });
+      const text = await fetchRssText(
+        buildUrl(this.source, keyword),
+        { "user-agent": process.env.DISCOVER_USER_AGENT?.trim() || "nizigen-web/1.0" },
+        getTimeoutMs(),
+        controller.signal
+      );
       const latencyMs = Date.now() - start;
-      if (!response.ok) {
-        return { source: this.source, healthy: false, latencyMs, hits: [], errorCode: `HTTP_${response.status}` };
-      }
-
-      const text = await response.text();
       const page = Math.max(1, input.page ?? 1);
       const pageSize = Math.max(1, Math.min(50, input.pageSize ?? 24));
       const allHits = Array.from(text.matchAll(/<item>([\s\S]*?)<\/item>/gi))
@@ -142,4 +176,19 @@ export class MikanAdapter extends AnimeRssAdapter {
 @Injectable()
 export class DmhyAdapter extends AnimeRssAdapter {
   readonly source = "dmhy" as const;
+}
+
+@Injectable()
+export class BangumiMoeAdapter extends AnimeRssAdapter {
+  readonly source = "bangumi-moe" as const;
+}
+
+@Injectable()
+export class NyaaAdapter extends AnimeRssAdapter {
+  readonly source = "nyaa" as const;
+}
+
+@Injectable()
+export class AcgRipAdapter extends AnimeRssAdapter {
+  readonly source = "acg-rip" as const;
 }

@@ -133,5 +133,6 @@ test.describe("/calendar week-grid landing", () => {
     const panel = page.getByTestId("selected-day-panel");
     await expect(panel.getByText("航海王 埃鲁巴夫篇")).toBeVisible();
     await expect(panel.getByText(/bgmlist/).first()).toBeVisible();
+    await expect(panel.getByTestId("week-grid-card").filter({ hasText: "航海王 埃鲁巴夫篇" }).locator("a").first()).toHaveAttribute("href", /#record-progress$/);
   });
 });

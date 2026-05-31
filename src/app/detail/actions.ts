@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { ModuleType } from "@/domain/entities/common";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
 import { createAlbumAsset } from "@/modules/album/api/album-api";
+import { createCirclePost } from "@/modules/circle/api/circle-api";
 import { createDetailMoment, deleteDetailMoment, patchDetailMoment, patchDetailProgress, patchDetailRating } from "@/modules/detail/shared/api/detail-api";
 
 export type DetailFormState = {
@@ -242,9 +243,9 @@ export async function submitDetailProgressAction(_prev: DetailFormState, formDat
       expectedUpdatedAt
     });
     revalidatePath(`/detail/${module}/${id}`);
-    return ok("Progress 已写入");
+    return ok("状态已保存");
   } catch (error) {
-    return fail(`Progress 写入失败: ${formatError(error)}`);
+    return fail(`状态保存失败: ${formatError(error)}`);
   }
 }
 
@@ -278,6 +279,7 @@ export async function submitDetailRatingAction(_prev: DetailFormState, formData:
 export async function submitDetailMomentAction(_prev: DetailFormState, formData: FormData): Promise<DetailFormState> {
   const module = parseModule(formData.get("module"));
   const id = parseId(formData.get("id"));
+  const itemTitle = typeof formData.get("itemTitle") === "string" ? String(formData.get("itemTitle")).trim() : "";
   if (!module || !id) {
     return fail("参数无效");
   }
@@ -291,12 +293,37 @@ export async function submitDetailMomentAction(_prev: DetailFormState, formData:
     const localUploadDrafts = parseLocalUploadDrafts(formData.get("localUploadDrafts"));
     const uploadedAttachments = await uploadLocalMomentFiles(module, id, localUploadDrafts);
     const anchor = parseAnchor(formData.get("anchor"));
+    const allAttachments = [...attachments, ...uploadedAttachments];
+    const finalContent = contentText || `自动记录于 ${new Date().toLocaleString("zh-CN", { hour12: false })}`;
     await createDetailMoment(module, id, {
-      contentText: contentText || `自动记录于 ${new Date().toLocaleString("zh-CN", { hour12: false })}`,
+      contentText: finalContent,
       anchor,
-      attachments: [...attachments, ...uploadedAttachments]
+      attachments: allAttachments
     });
     revalidatePath(`/detail/${module}/${id}`);
+    if (formData.get("syncToCircle") === "on") {
+      try {
+        await createCirclePost({
+          contentText: finalContent,
+          mood: "calm",
+          media: allAttachments.map((attachment) => ({
+            mode: "album_ref" as const,
+            assetId: attachment.assetId
+          })),
+          boundItem: itemTitle
+            ? {
+                module,
+                itemId: id,
+                title: itemTitle
+              }
+            : undefined
+        });
+        revalidatePath("/circle");
+        return ok("感想已保存，并已同步到朋友圈");
+      } catch (error) {
+        return ok(`感想已保存，朋友圈同步失败: ${formatError(error)}`);
+      }
+    }
     return ok("感想已保存");
   } catch (error) {
     return fail(`感想保存失败: ${formatError(error)}`);

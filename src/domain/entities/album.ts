@@ -10,7 +10,7 @@ export type AlbumAsset = AuditedEntity & {
   width: number;
   height: number;
   caption?: string;
-  sourceType: "circle_local_upload" | "circle_album_ref" | "detail_capture" | "album_local_upload" | "external_import";
+  sourceType: "circle_local_upload" | "circle_album_ref" | "detail_capture" | "album_local_upload" | "external_import" | "mine_showcase";
   importedAt: string;
   localFileDeletedAt?: string;
 };

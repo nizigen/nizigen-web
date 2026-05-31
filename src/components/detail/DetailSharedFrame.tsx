@@ -91,8 +91,10 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
   const statusText = statusLabels[vm.status] ?? vm.status;
   const collectionStateText = progressInfo?.state?.label ?? (vm.collectionState ? collectionStateLabels[vm.collectionState.key] ?? vm.collectionState.label : null);
   const airingText = formatNextAiring(airingInfo?.nextEpisode ?? vm.nextAiringEpisode);
+  const summaryText = subjectInfo?.summary ?? vm.summary ?? null;
   const { current: watched, total } = parseProgress(vm.progressSummary);
   const totalCount = total > 0 ? total : animeDetail?.episodeList.total ?? vm.totalEpisodes ?? 0;
+  const nextChapterPage = vm.module === "comic" ? Math.ceil(episodeList.length / 500) + 1 : 1;
   const suggestedEpisodes =
     episodeList.length > 0
       ? episodeList.map((row) => ({
@@ -116,7 +118,7 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
               <div className="overflow-hidden rounded-[28px] bg-slate-900 shadow-[0_18px_44px_-24px_rgba(15,23,42,0.95)]">
                 <div className="aspect-[2/3] w-full">
                   {vm.coverUrl ? (
-                    <img src={vm.coverUrl} alt={vm.title} className="h-full w-full object-cover" />
+                    <img src={vm.coverUrl} alt={vm.title} className="h-full w-full object-cover" decoding="async" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-rose-500/35 via-sky-500/25 to-violet-500/30 text-5xl font-bold text-white/55">
                       {vm.title.charAt(0)}
@@ -176,45 +178,65 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
                 </div>
               ) : null}
 
-              {(subjectInfo?.summary ?? vm.summary) ? (
-                <div className="rounded-[28px] border border-white/8 bg-[#07111f] p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">简介</p>
-                  <p className="mt-3 text-base leading-8 text-slate-100">{subjectInfo?.summary ?? vm.summary}</p>
-                </div>
-              ) : null}
-            </div>
+              <section aria-label="作品简介" className="rounded-[26px] border border-white/8 bg-[#07111f] p-5">
+                <h2 className="text-sm font-semibold text-slate-200">简介</h2>
+                <p className="mt-3 min-h-32 max-h-56 whitespace-pre-line overflow-y-auto pr-1 text-sm leading-7 text-slate-100 [scrollbar-color:rgba(210,214,224,0.44)_rgba(255,255,255,0.08)] [scrollbar-width:thin]">
+                  {summaryText ?? "暂时还没有简介。导入或刷新来源元数据后，这里会显示作品介绍。"}
+                </p>
+              </section>
 
-            <section className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-              <article className="space-y-3 rounded-[30px] bg-[#0d1526]/58 p-5">
-                <div>
-                  <h2 className="text-lg font-semibold text-white">状态</h2>
-                </div>
-                <DetailProgressEditor
-                  module={vm.module}
-                  id={vm.id}
-                  status={vm.status}
-                  progressSummary={vm.progressSummary}
-                  totalEpisodes={progressInfo?.total ?? animeDetail?.episodeList.total ?? vm.totalEpisodes}
-                  expectedUpdatedAt={vm.progressUpdatedAt}
-                />
-              </article>
-
-              <article className="space-y-3 rounded-[30px] bg-[#0d1526]/58 p-5">
-                <div className="flex items-start justify-between gap-3">
+              <section className="grid gap-4 xl:grid-cols-2">
+                <article className="space-y-3 rounded-[26px] bg-[#0d1526]/72 p-4">
                   <div>
-                    <h2 className="text-lg font-semibold text-white">评分</h2>
+                    <p className="text-xs font-semibold text-slate-500">收藏状态</p>
+                    <h2 className="mt-1 text-lg font-semibold text-white">当前状态</h2>
                   </div>
-                  <span className="text-4xl font-semibold text-amber-300">{scoreText}</span>
-                </div>
-                <DetailRatingEditor module={vm.module} id={vm.id} score={vm.score} expectedUpdatedAt={vm.ratingUpdatedAt} />
-              </article>
-            </section>
+                  <DetailProgressEditor
+                    module={vm.module}
+                    id={vm.id}
+                    status={vm.status}
+                    progressSummary={vm.progressSummary}
+                    totalEpisodes={progressInfo?.total ?? animeDetail?.episodeList.total ?? vm.totalEpisodes}
+                    expectedUpdatedAt={vm.progressUpdatedAt}
+                  />
+                </article>
+
+                <article className="space-y-3 rounded-[26px] bg-[#0d1526]/72 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-500">个人评价</p>
+                      <h2 className="mt-1 text-lg font-semibold text-white">我的评分</h2>
+                    </div>
+                    <span className="text-4xl font-semibold text-amber-300">{scoreText}</span>
+                  </div>
+                  <DetailRatingEditor module={vm.module} id={vm.id} score={vm.score} expectedUpdatedAt={vm.ratingUpdatedAt} />
+                </article>
+
+                <article className="rounded-[26px] bg-[#0d1526]/72 p-4 xl:col-span-2">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-500">随手记</p>
+                      <h2 className="mt-1 text-lg font-semibold text-white">私人感想</h2>
+                      <p className="mt-2 text-sm leading-6 text-slate-400">只记录你这一刻的反应，不是评论区。</p>
+                    </div>
+                    <DetailMomentComposer
+                      module={vm.module}
+                      id={vm.id}
+                      title={vm.title}
+                      defaultEpisode={watched > 0 ? watched : null}
+                      episodeOptions={suggestedEpisodes}
+                    />
+                  </div>
+                </article>
+              </section>
+
+            </div>
           </div>
         </div>
       </section>
 
       {(vm.module === "anime" || vm.module === "comic" || vm.module === "novel") ? (
-        <section className="rounded-[30px] bg-[#0b1120]/92 p-5">
+        <section id="record-progress" className="scroll-mt-6 rounded-[30px] bg-[#0b1120]/92 p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-white">{navigationTitle}</h2>
@@ -223,10 +245,10 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
               <span className="text-sm text-slate-400">{animeDetail?.episodeList.total ?? vm.totalEpisodes ? `共 ${animeDetail?.episodeList.total ?? vm.totalEpisodes} ${progressUnit}` : "暂无总数"}</span>
               {vm.module === "comic" ? (
                 <Link
-                  href={`/detail/${vm.module}/${vm.id}?action=sync-chapters`}
+                  href={`/detail/${vm.module}/${vm.id}?action=sync-chapters&target=${nextChapterPage}`}
                   className="focus-ring rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/[0.1]"
                 >
-                  同步章节
+                  {episodeList.length > 0 ? "同步下一页" : "同步章节"}
                 </Link>
               ) : null}
             </div>
@@ -283,7 +305,13 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
                 <li key={ch.id} className="overflow-hidden rounded-[26px] bg-white/[0.03]">
                   {ch.avatarUrl ? (
                     <div className="aspect-[16/9] w-full overflow-hidden bg-slate-900">
-                      <img src={buildImageProxyUrl(ch.avatarUrl) ?? ch.avatarUrl} alt={ch.name} className="h-full w-full object-cover object-top" />
+                      <img
+                        src={buildImageProxyUrl(ch.avatarUrl) ?? ch.avatarUrl}
+                        alt={ch.name}
+                        className="h-full w-full object-cover object-top"
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </div>
                   ) : (
                     <div className="aspect-[16/9] w-full bg-gradient-to-br from-white/10 to-white/4" />
@@ -319,7 +347,15 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
                   {group.items.map((item) => (
                     <div key={item.id} className="overflow-hidden rounded-[24px] bg-white/[0.03]">
                       <div className="aspect-[3/4] bg-slate-900">
-                        {item.coverUrl ? <img src={buildImageProxyUrl(item.coverUrl) ?? item.coverUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
+                        {item.coverUrl ? (
+                          <img
+                            src={buildImageProxyUrl(item.coverUrl) ?? item.coverUrl}
+                            alt={item.title}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : null}
                       </div>
                       <div className="space-y-1 p-3">
                         <p className="line-clamp-2 text-sm font-semibold text-slate-100">{item.title}</p>
@@ -335,7 +371,7 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
         </section>
       ) : null}
 
-      <section className="rounded-[30px] bg-[#0b1120]/92 p-5">
+      <section className="space-y-4 px-1">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-white">这一刻的感想</h2>
@@ -343,19 +379,16 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
         </div>
 
         {vm.moments.length > 0 ? (
-          <ul className="mt-4 space-y-3 text-base text-slate-200/95">
+          <ul className="space-y-1 text-base text-slate-200/95">
             {vm.moments.map((moment) => (
               <DetailMomentCard key={moment.id} module={vm.module} itemId={vm.id} moment={moment} />
             ))}
           </ul>
-        ) : null}
-
-        <DetailMomentComposer
-          module={vm.module}
-          id={vm.id}
-          defaultEpisode={watched > 0 ? watched : null}
-          episodeOptions={suggestedEpisodes}
-        />
+        ) : (
+          <p className="text-sm leading-7 text-slate-400">
+            还没有私人感想。首屏的“私人感想”入口可以随手记一句，也可以附上相册素材或本地图片。
+          </p>
+        )}
       </section>
     </div>
   );

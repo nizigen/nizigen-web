@@ -2,6 +2,8 @@ import { Injectable } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { deriveAnimeCollectionState } from "@/modules/detail/services/anime-collection-state";
+import { readAnimeTotalEpisodes } from "@/modules/detail/services/anime-metadata";
+import { readComicTotalChapters } from "@/modules/detail/services/comic-metadata";
 import { readCalendarScheduleMeta } from "@/modules/discover/services/calendar-schedule-meta";
 import { LibraryRepository } from "@/modules/library/repositories/library.repository";
 
@@ -30,18 +32,6 @@ type LibraryCardRow = {
 
 function isRecord(input: unknown): input is Record<string, unknown> {
   return Boolean(input && typeof input === "object" && !Array.isArray(input));
-}
-
-function readBangumiTotalEpisodes(metadata: unknown): number | null {
-  if (!isRecord(metadata)) {
-    return null;
-  }
-  const bangumi = metadata.bangumi;
-  if (!isRecord(bangumi)) {
-    return null;
-  }
-  const totalEpisodes = bangumi.totalEpisodes;
-  return typeof totalEpisodes === "number" && Number.isFinite(totalEpisodes) ? totalEpisodes : null;
 }
 
 function getNextAiringEpisode(metadata: unknown) {
@@ -73,7 +63,12 @@ function mapLibraryCard(
 ): LibraryCardRow {
   const progressRow = progressMap.get(item.id);
   const current = progressRow?.current ?? 0;
-  const totalEpisodes = module === "anime" ? readBangumiTotalEpisodes(item.metadata) : null;
+  const totalEpisodes =
+    module === "anime"
+      ? readAnimeTotalEpisodes(item.metadata)
+      : module === "comic"
+        ? readComicTotalChapters(item.metadata)
+        : null;
   const nextAiringEpisode = module === "anime" ? getNextAiringEpisode(item.metadata) : null;
   const collectionState = module === "anime"
     ? deriveAnimeCollectionFields({

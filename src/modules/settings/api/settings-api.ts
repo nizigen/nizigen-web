@@ -72,6 +72,18 @@ export async function loginComicSource(payload: ComicSourceLoginPayload): Promis
   });
 }
 
+export type ComicSourceSessionCheckResult = {
+  checked: number;
+  skipped: number;
+  updatedAt: string;
+};
+
+export async function checkComicSourceSessions(): Promise<ComicSourceSessionCheckResult> {
+  return apiRequest<ComicSourceSessionCheckResult>("/api/v1/settings/comic-sources/session-check", {
+    method: "POST"
+  });
+}
+
 export type LibraryBackupPayload = {
   schemaVersion: 1;
   exportedAt: string;

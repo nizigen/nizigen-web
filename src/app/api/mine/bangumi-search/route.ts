@@ -33,7 +33,7 @@ function getBaseUrl() {
 
 function decodeLatin1AsUtf8(value: string): string {
   try {
-    if (!/[ÃÂã]/.test(value)) {
+    if (!/[\u00c3\u00c2\u00e3]/.test(value)) {
       return value;
     }
     const bytes = Uint8Array.from(value, (char) => char.charCodeAt(0));

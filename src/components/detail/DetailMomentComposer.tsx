@@ -38,11 +38,13 @@ function UploadIcon() {
 export function DetailMomentComposer({
   module,
   id,
+  title,
   defaultEpisode,
   episodeOptions
 }: {
   module: ModuleType;
   id: string;
+  title: string;
   defaultEpisode?: number | null;
   episodeOptions: Array<{ value: string; label: string }>;
 }) {
@@ -50,11 +52,16 @@ export function DetailMomentComposer({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [open, setOpen] = useState(false);
   const [contentText, setContentText] = useState("");
+  const [hydrated, setHydrated] = useState(false);
   const [selectedAssets, setSelectedAssets] = useState<CircleSelectedAsset[]>([]);
   const [captions, setCaptions] = useState<Record<string, string>>({});
   const [selectedEpisode, setSelectedEpisode] = useState(defaultEpisode ? String(defaultEpisode) : "");
   const [localDrafts, setLocalDrafts] = useState<LocalDraft[]>([]);
   const [state, action] = useActionState(submitDetailMomentAction, initialState);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   useEffect(() => {
     if (!state.ok) {
@@ -154,8 +161,8 @@ export function DetailMomentComposer({
   }
 
   return (
-    <div className="mt-5 space-y-4">
-      <div className="flex items-center justify-between gap-3">
+    <div className="shrink-0 space-y-2" data-hydrated={hydrated ? "true" : "false"} data-testid="detail-moment-composer">
+      <div className="flex justify-end">
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -167,7 +174,7 @@ export function DetailMomentComposer({
       </div>
 
       {state.message && !open ? (
-        <p className={`text-sm ${state.ok ? "text-emerald-300" : "text-rose-300"}`}>{state.message}</p>
+        <p className={`max-w-28 text-right text-xs leading-5 ${state.ok ? "text-emerald-300" : "text-rose-300"}`}>{state.message}</p>
       ) : null}
 
       {open ? (
@@ -190,6 +197,7 @@ export function DetailMomentComposer({
             <form action={action} className="mt-5 flex min-h-0 flex-1 flex-col">
               <input type="hidden" name="module" value={module} />
               <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="itemTitle" value={title} />
               <input type="hidden" name="attachments" value={attachmentsJson} />
               <input type="hidden" name="anchor" value={anchorJson} />
               <input type="hidden" name="localUploadDrafts" value={localUploadDraftsJson} />
@@ -252,6 +260,20 @@ export function DetailMomentComposer({
                   />
                   <p className="text-xs leading-6 text-slate-500">本地上传的图片会先落到相册，再随这条感想自动挂进当前模块的系统相册。</p>
                 </div>
+
+                <label className="flex items-start gap-3 rounded-[22px] bg-white/[0.03] p-3">
+                  <input
+                    type="checkbox"
+                    name="syncToCircle"
+                    className="mt-1 h-4 w-4 rounded border-white/20 bg-transparent text-sky-300"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-slate-100">同步到朋友圈</span>
+                    <span className="mt-1 block text-xs leading-6 text-slate-500">
+                      会同时生成一条绑定《{title}》的动态，图片会沿用这条感想选择的相册素材。
+                    </span>
+                  </span>
+                </label>
 
                 {localDrafts.length > 0 ? (
                   <div className="grid gap-3 sm:grid-cols-2">

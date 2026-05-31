@@ -1,7 +1,19 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { AniListAdapter } from "@/modules/discover/adapters/anilist-adapter";
-import { DmhyAdapter, MikanAdapter } from "@/modules/discover/adapters/anime-rss-adapters";
+import {
+  AcgRipAdapter,
+  BangumiMoeAdapter,
+  DmhyAdapter,
+  MikanAdapter,
+  NyaaAdapter
+} from "@/modules/discover/adapters/anime-rss-adapters";
+import {
+  AllAnimeAdapter,
+  AnimePaheAdapter,
+  GogoAnimeAdapter,
+  HiAnimeAdapter
+} from "@/modules/discover/adapters/anime-extension-adapters";
 import { BangumiAdapter } from "@/modules/discover/adapters/bangumi-adapter";
 import { ComickAdapter } from "@/modules/discover/adapters/comick-adapter";
 import { DiscoverSourceAdapter } from "@/modules/discover/adapters/discover-adapter.types";
@@ -35,6 +47,13 @@ export class DiscoverService {
     anilist: AniListAdapter,
     mikan: MikanAdapter,
     dmhy: DmhyAdapter,
+    bangumiMoe: BangumiMoeAdapter,
+    nyaa: NyaaAdapter,
+    acgRip: AcgRipAdapter,
+    gogoAnime: GogoAnimeAdapter,
+    animePahe: AnimePaheAdapter,
+    hiAnime: HiAnimeAdapter,
+    allAnime: AllAnimeAdapter,
     mangadex: MangaDexAdapter,
     comick: ComickAdapter,
     comicWalker: ComicWalkerAdapter,
@@ -51,6 +70,13 @@ export class DiscoverService {
       [anilist.source]: anilist,
       [mikan.source]: mikan,
       [dmhy.source]: dmhy,
+      [bangumiMoe.source]: bangumiMoe,
+      [nyaa.source]: nyaa,
+      [acgRip.source]: acgRip,
+      [gogoAnime.source]: gogoAnime,
+      [animePahe.source]: animePahe,
+      [hiAnime.source]: hiAnime,
+      [allAnime.source]: allAnime,
       [mangadex.source]: mangadex,
       [comick.source]: comick,
       [comicWalker.source]: comicWalker,
@@ -62,7 +88,19 @@ export class DiscoverService {
       [imageSearch.source]: imageSearch,
       ...Object.fromEntries(veneraComicAdapters.map((adapter) => [adapter.source, adapter]))
     };
-    this.animeAggregateSources = ["bangumi", "anilist", "mikan", "dmhy"];
+    this.animeAggregateSources = [
+      "bangumi",
+      "anilist",
+      "mikan",
+      "dmhy",
+      "bangumi-moe",
+      "nyaa",
+      "acg-rip",
+      "gogoanime",
+      "animepahe",
+      "hianime",
+      "allanime"
+    ];
     this.comicAggregateSources = [
       "bangumi",
       "anilist",
@@ -70,7 +108,7 @@ export class DiscoverService {
       "comick",
       "comic-walker",
       "shonen-jump-plus",
-      ...veneraComicAdapters.map((adapter) => adapter.source)
+      "baozi"
     ];
   }
 
@@ -96,7 +134,7 @@ export class DiscoverService {
     const shouldForceSourceResults =
       (sourceKey === "bangumi" && hasSourceScopedQuery) ||
       (sourceKey === "anilist" && (module === "anime" || module === "comic")) ||
-      ((sourceKey === "mikan" || sourceKey === "dmhy") && module === "anime") ||
+      (module === "anime" && this.animeAggregateSources.includes(sourceKey)) ||
       (module === "comic" && comicRemoteSources.has(sourceKey)) ||
       (sourceKey === "lightnovelpub" && module === "novel") ||
       ((sourceKey === "steam" || sourceKey === "igdb" || sourceKey === "vndb") && module === "game");
@@ -124,6 +162,7 @@ export class DiscoverService {
         if (!r.healthy) {
           this.observability.increment("discover_failures");
         }
+        await Promise.all(r.hits.map((hit) => this.repo.savePreviewCache(ownerUserId, hit)));
         if (shouldForceSourceResults) {
           return r.hits;
         }
@@ -245,10 +284,19 @@ export class DiscoverService {
   async getPreviewItem(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {
     const adapter = this.adaptersBySource[source];
     if (adapter?.getBySourceItemId) {
-      const hit = await adapter.getBySourceItemId({ ownerUserId, module, sourceItemId });
-      if (hit) {
-        return hit;
+      try {
+        const hit = await adapter.getBySourceItemId({ ownerUserId, module, sourceItemId });
+        if (hit) {
+          return hit;
+        }
+      } catch {
+        this.observability.increment("discover_failures");
       }
+    }
+
+    const cached = await this.repo.getPreviewCache(ownerUserId, module, source, sourceItemId);
+    if (cached) {
+      return cached;
     }
 
     const importedItemId = await this.repo.findImportedItemId(ownerUserId, module, source, sourceItemId);

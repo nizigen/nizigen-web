@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 import {
   DiscoverAdapterQuery,
   DiscoverAdapterResult,
@@ -31,6 +32,15 @@ type BangumiSearchResponse = {
 
 type BangumiBrowseResponse = {
   data?: BangumiSearchResponse["data"];
+};
+
+type BangumiHttpMethod = "GET" | "POST";
+
+type BangumiRequest = {
+  method: BangumiHttpMethod;
+  headers: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
 };
 
 function mapModuleToBangumiType(module: ModuleType): number {
@@ -69,11 +79,15 @@ function getBangumiBaseUrl(): string {
 }
 
 function getBangumiTimeoutMs(): number {
-  const configured = Number.parseInt(process.env.BANGUMI_TIMEOUT_MS ?? "6000", 10);
+  const configured = Number.parseInt(process.env.BANGUMI_TIMEOUT_MS ?? "8000", 10);
   if (Number.isNaN(configured) || configured <= 0) {
-    return 6000;
+    return 8000;
   }
-  return configured;
+  return Math.max(1000, configured);
+}
+
+async function fetchBangumi(url: string, init: BangumiRequest): Promise<Response> {
+  return fetchWithProxyFallback(url, init, getBangumiTimeoutMs());
 }
 
 function normalizeBangumiSort(input?: string): "rank" | "heat" | "score" {
@@ -186,13 +200,15 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
       if (!useSearchApi) {
         const params = new URLSearchParams({
           type: String(type),
-          sort
+          sort,
+          limit: String(pageSize),
+          offset: String(offset)
         });
         if (year) {
           params.set("year", year);
         }
 
-        const response = await fetch(`${getBangumiBaseUrl()}/v0/subjects?${params.toString()}`, {
+        const response = await fetchBangumi(`${getBangumiBaseUrl()}/v0/subjects?${params.toString()}`, {
           method: "GET",
           headers: {
             accept: "application/json",
@@ -231,7 +247,7 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
         limit: pageSize
       };
 
-      const response = await fetch(`${getBangumiBaseUrl()}/v0/search/subjects`, {
+      const response = await fetchBangumi(`${getBangumiBaseUrl()}/v0/search/subjects`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -285,7 +301,7 @@ export class BangumiAdapter implements DiscoverSourceAdapter {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), getBangumiTimeoutMs());
     try {
-      const response = await fetch(`${getBangumiBaseUrl()}/v0/subjects/${subjectIdRaw}`, {
+      const response = await fetchBangumi(`${getBangumiBaseUrl()}/v0/subjects/${subjectIdRaw}`, {
         method: "GET",
         headers: {
           accept: "application/json",

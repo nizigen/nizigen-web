@@ -23,6 +23,20 @@ async function getSystemAlbumTotal(request: Parameters<typeof test>[0]["request"
   return Number(payload.data.meta.total ?? 0);
 }
 
+async function getActiveAlbumAssetSourceType(request: Parameters<typeof test>[0]["request"], assetId: string) {
+  const response = await request.get(`${BACKEND_BASE_URL}/api/v1/album/assets?scope=active&page=1&pageSize=60`, {
+    headers: {
+      "x-user-id": USER_ID
+    }
+  });
+  if (!response.ok()) {
+    throw new Error(`active album probe failed: ${response.status()} ${await response.text()}`);
+  }
+  const payload = await response.json();
+  const item = (payload.data.items as Array<{ id: string; sourceType: string }>).find((asset) => asset.id === assetId);
+  return item?.sourceType ?? null;
+}
+
 test("detail uploads from content modules auto-sync into matching system albums", async ({ page, request }) => {
   test.setTimeout(180000);
 
@@ -65,6 +79,64 @@ test("detail uploads from content modules auto-sync into matching system albums"
     await page.waitForLoadState("networkidle");
     await expect(page.locator("[data-testid='album-masonry-item']").first()).toBeVisible();
   }
+});
+
+test("mine showcase upload enters album and circle post links the asset into circle system album", async ({ request }) => {
+  test.setTimeout(120000);
+
+  const marker = `mine-circle-pipeline-${Date.now()}`;
+  const uploadResponse = await request.post("/api/mine/showcase-upload", {
+    multipart: {
+      file: {
+        name: `${marker}.svg`,
+        mimeType: "image/svg+xml",
+        buffer: Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#22c55e"/><text x="3" y="18" font-size="5" fill="#fff">${marker}</text></svg>`
+        )
+      }
+    }
+  });
+  expect(uploadResponse.ok()).toBeTruthy();
+  const uploadPayload = await uploadResponse.json();
+  const assetId = uploadPayload.data.assetId as string;
+  expect(assetId).toBeTruthy();
+
+  await expect.poll(() => getActiveAlbumAssetSourceType(request, assetId)).toBe("mine_showcase");
+
+  const circleResponse = await request.post(`${BACKEND_BASE_URL}/api/v1/circle/posts`, {
+    headers: {
+      "x-user-id": USER_ID
+    },
+    data: {
+      contentText: marker,
+      mood: "calm",
+      media: [
+        {
+          mode: "album_ref",
+          assetId
+        }
+      ]
+    }
+  });
+  expect(circleResponse.ok()).toBeTruthy();
+  const circlePayload = await circleResponse.json();
+  const postId = circlePayload.data.id as string;
+  expect(postId).toBeTruthy();
+
+  await expect
+    .poll(async () => {
+      const response = await request.get(`${BACKEND_BASE_URL}/api/v1/album/assets/system/circle/${postId}?page=1&pageSize=60`, {
+        headers: {
+          "x-user-id": USER_ID
+        }
+      });
+      if (!response.ok()) {
+        return [];
+      }
+      const payload = await response.json();
+      return (payload.data.items as Array<{ id: string }>).map((item) => item.id);
+    })
+    .toContain(assetId);
 });
 
 test("system album detail exposes a quick trash entry like Google Photos", async ({ page, request }) => {

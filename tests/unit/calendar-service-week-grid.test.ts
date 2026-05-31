@@ -31,7 +31,12 @@ function buildValidPayload(): WeekGridResponse {
         dayOfWeek: dow,
         date: `2026-05-${String(11 + i).padStart(2, "0")}`,
         items: []
-      }))
+      })),
+      notifications: {
+        total: 0,
+        unread: 0,
+        items: []
+      }
     }
   };
 }
@@ -58,6 +63,32 @@ describe("WeekGridResponseSchema", () => {
         scheduleProvider: "anilist"
       }
     ];
+    expect(() => WeekGridResponseSchema.parse(payload)).not.toThrow();
+  });
+
+  test("parses update notifications", () => {
+    const payload = buildValidPayload();
+    payload.data.notifications = {
+      total: 1,
+      unread: 1,
+      items: [
+        {
+          id: "update-item-1-2026-05-14-latest",
+          module: "comic",
+          itemId: "item-1",
+          title: "海贼王",
+          coverUrl: "https://example.test/cover.jpg",
+          source: "copy-manga",
+          occurAt: "2026-05-14T00:00:00.000Z",
+          occurDate: "2026-05-14",
+          episodeLabel: "第1183话",
+          message: "海贼王 更新到 第1183话",
+          mappedDetailPath: "/detail/comic/item-1",
+          read: false
+        }
+      ]
+    };
+
     expect(() => WeekGridResponseSchema.parse(payload)).not.toThrow();
   });
 
@@ -101,6 +132,7 @@ describe("getCalendarWeekGrid (service)", () => {
     const result = await getCalendarWeekGrid("anime", "2026-W20");
     expect(result.data.days).toHaveLength(7);
     expect(result.data.weekMeta.weekKey).toBe("2026-W20");
+    expect(result.data.notifications.total).toBe(0);
   });
 
   test("falls back to seed when shouldUseBackendMainPath is false", async () => {
@@ -120,5 +152,15 @@ describe("getCalendarWeekGrid (service)", () => {
     (fetchCalendarWeekGrid as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("offline"));
     const result = await getCalendarWeekGrid("anime", "2026-W20");
     expect(result.data.days).toHaveLength(7);
+  });
+});
+
+describe("notification settings helpers", () => {
+  test("in-app notifications default to enabled unless explicitly disabled", async () => {
+    const { areInAppNotificationsEnabled } = await import("@/modules/settings/services/settings-service");
+
+    expect(areInAppNotificationsEnabled({})).toBe(true);
+    expect(areInAppNotificationsEnabled({ inAppEnabled: true })).toBe(true);
+    expect(areInAppNotificationsEnabled({ inAppEnabled: false })).toBe(false);
   });
 });

@@ -45,10 +45,7 @@ class ModuleSourceAdapter implements SourceAdapter {
           : this.module === "novel"
             ? getNovelSourceCatalogEntry(this.source)
             : undefined;
-    if (catalog?.capability === "configured") {
-      return [];
-    }
-    if (catalog && catalog.capability !== "metadata-search" && catalog.capability !== "aggregate") {
+    if (catalog && !["metadata-search", "aggregate", "rss-search"].includes(catalog.capability)) {
       return [];
     }
     const items = buildMockItems(this.module, this.source);

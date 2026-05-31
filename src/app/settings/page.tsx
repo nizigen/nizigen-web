@@ -2,13 +2,13 @@ import { SettingsLayout } from "@/components/settings/SettingsLayout";
 import {
   exportSettingsBackupJson,
   getSettingsPageVm,
-  getDiscoverSourceSettings
+  getDiscoverSourceSettingsVm
 } from "@/modules/settings/services/settings-service";
 
 export default async function SettingsPage() {
   const pageVm = await getSettingsPageVm();
   const vm = pageVm.vm;
-  const sourceSettings = getDiscoverSourceSettings();
+  const sourceSettings = await getDiscoverSourceSettingsVm();
   const backupJson = exportSettingsBackupJson();
 
   return (

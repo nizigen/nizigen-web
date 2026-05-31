@@ -87,7 +87,7 @@ export function DetailMomentCard({
   }, [deleteState.ok, router]);
 
   return (
-    <li ref={rootRef} className="rounded-[24px] bg-white/[0.03] p-4">
+    <li ref={rootRef} className="py-4">
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">感想</p>
         <div className="relative">

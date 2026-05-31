@@ -5,7 +5,7 @@ export type AlbumAssetApiFull = {
   hash: string;
   thumbnailUrl: string | null;
   originalFilename: string | null;
-  sourceType: "circle_local_upload" | "circle_album_ref" | "detail_capture" | "album_local_upload" | "external_import";
+  sourceType: "circle_local_upload" | "circle_album_ref" | "detail_capture" | "album_local_upload" | "external_import" | "mine_showcase";
   importedAt: string;
   createdAt: string;
   deletedAt: string | null;

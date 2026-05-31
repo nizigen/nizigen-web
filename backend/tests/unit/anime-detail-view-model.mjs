@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildAnimeDetailLayers } from "../../dist/modules/detail/services/anime-detail-view-model.js";
+import { readAnimeTotalEpisodes } from "../../dist/modules/detail/services/anime-metadata.js";
 
 test("buildAnimeDetailLayers groups anime detail into subject collection progress airing layers", () => {
   const layers = buildAnimeDetailLayers({
@@ -41,4 +42,33 @@ test("buildAnimeDetailLayers groups anime detail into subject collection progres
   assert.equal(layers.episodeList.items.length, 1);
   assert.equal(layers.characters.length, 1);
   assert.equal(layers.relations.length, 1);
+});
+
+test("readAnimeTotalEpisodes provides imported AniList totals to detail layers", () => {
+  const totalEpisodes = readAnimeTotalEpisodes({ totalEpisodes: 28, aniListId: 154587 });
+  const layers = buildAnimeDetailLayers({
+    item: {
+      id: "11111111-1111-4111-8111-111111111111",
+      module: "anime",
+      title: "Frieren",
+      subtitle: null,
+      coverUrl: null,
+      source: "anilist",
+      sourceItemId: "anilist-154587",
+      status: "planned",
+      favorite: false
+    },
+    progress: null,
+    summary: null,
+    totalEpisodes,
+    episodes: [],
+    characters: [],
+    relations: [],
+    collectionState: { key: "planned", label: "想看" },
+    nextAiringEpisode: null
+  });
+
+  assert.equal(layers.subject.totalEpisodes, 28);
+  assert.equal(layers.progressState.total, 28);
+  assert.equal(layers.episodeList.total, 28);
 });

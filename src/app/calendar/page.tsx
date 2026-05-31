@@ -69,6 +69,17 @@ function TodayIcon() {
   );
 }
 
+function UpdateIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
+      <path d="M4.5 12.25a7.5 7.5 0 0 1 12.9-5.2L19.5 9.2" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+      <path d="M19.5 5.5v3.7h-3.7" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+      <path d="M19.5 11.75a7.5 7.5 0 0 1-12.9 5.2L4.5 14.8" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+      <path d="M4.5 18.5v-3.7h3.7" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
 export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
 
@@ -80,7 +91,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   const moduleName = parseModule(query.module);
   const weekKey = query.week ?? getCurrentIsoWeek();
   const payload = await getCalendarWeekGrid(moduleName, weekKey);
-  const { weekMeta, days } = payload.data;
+  const { weekMeta, days, notifications } = payload.data;
   const today = todayIsoDate();
   const isCurrentWeek = weekMeta.weekKey === getCurrentIsoWeek();
   const isWholeWeekEmpty = days.every((d) => d.items.length === 0);
@@ -95,9 +106,16 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
       <section className="relative pb-2">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex flex-wrap items-center gap-8">
-            <MetricCell icon={<WeekIcon />} value={String(totalItems)} label="本周" />
-            <MetricCell icon={<TodayIcon />} value={String(todayItems.length)} label="今天" active />
+          <div className="space-y-4">
+            <div>
+              <h1 className="text-2xl font-semibold leading-tight text-white md:text-3xl">追更中心</h1>
+              <p className="mt-1 text-sm text-slate-400">本周该看的更新都在这里。</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-8">
+              <MetricCell icon={<WeekIcon />} value={String(totalItems)} label="本周" />
+              <MetricCell icon={<TodayIcon />} value={String(todayItems.length)} label="今天" active />
+              <MetricCell icon={<UpdateIcon />} value={String(notifications.unread)} label="未读更新" active={notifications.unread > 0} />
+            </div>
           </div>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <ModuleTab current={moduleName} weekKey={query.week} />
@@ -114,12 +132,22 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
       </section>
 
       {isWholeWeekEmpty ? (
-        <section className="flex flex-wrap items-center gap-2 py-2 text-sm text-slate-400">
-          <span>{formatMonthDay(weekMeta.startDate)}–{formatMonthDay(weekMeta.endDate)}</span>
-          <span className="h-px w-6 bg-white/12" />
-          <span>暂无更新</span>
-          <a className="rounded-full bg-white/[0.04] px-3 py-1.5 text-cyan-100 transition hover:bg-white/[0.08]" href={`/calendar?module=${moduleName}&week=${prevWeekKey}`}>上周</a>
-          <a className="rounded-full bg-white/[0.04] px-3 py-1.5 text-cyan-100 transition hover:bg-white/[0.08]" href={`/discover/${moduleName}`}>发现</a>
+        <section className="rounded-[18px] border border-dashed border-cyan-200/18 bg-cyan-200/[0.035] px-4 py-4 text-sm text-slate-300">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-cyan-100">
+                {formatMonthDay(weekMeta.startDate)}–{formatMonthDay(weekMeta.endDate)} 还没有追更项
+              </p>
+              <p className="mt-1 text-xs leading-5 text-slate-400">
+                先从发现页导入正在追的动画或漫画，有更新来源的作品会出现在这里。
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a className="focus-ring rounded-full bg-white/[0.05] px-3 py-2 text-cyan-100 transition hover:bg-white/[0.09]" href={`/calendar?module=${moduleName}&week=${prevWeekKey}`}>看看上周</a>
+              <a className="focus-ring rounded-full bg-cyan-200 px-3 py-2 text-slate-950 transition hover:bg-cyan-100" href="/discover/anime">导入动画</a>
+              <a className="focus-ring rounded-full bg-pink-200/90 px-3 py-2 text-slate-950 transition hover:bg-pink-100" href="/discover/comic">导入漫画</a>
+            </div>
+          </div>
         </section>
       ) : null}
       <WeekGrid days={days} todayDate={today} />

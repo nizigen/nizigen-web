@@ -1,4 +1,4 @@
-export type AnimeSourceCapability = "aggregate" | "metadata-search" | "rss-config" | "extension-config" | "media-server";
+export type AnimeSourceCapability = "aggregate" | "metadata-search" | "rss-search" | "extension-config" | "media-server";
 
 export type AnimeSourceCatalogEntry = {
   source: string;
@@ -52,7 +52,7 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
     upstream: "animeko",
     upstreamKey: "mikan",
     homepage: "https://mikanani.me",
-    capability: "rss-config",
+    capability: "rss-search",
     enabledByDefault: true,
     features: { search: true, episodes: true, rss: true }
   },
@@ -62,7 +62,7 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
     upstream: "animeko",
     upstreamKey: "dmhy",
     homepage: "https://www.dmhy.org",
-    capability: "rss-config",
+    capability: "rss-search",
     enabledByDefault: true,
     features: { search: true, episodes: true, rss: true }
   },
@@ -72,7 +72,7 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
     upstream: "manual",
     upstreamKey: "bangumi-moe",
     homepage: "https://bangumi.moe",
-    capability: "rss-config",
+    capability: "rss-search",
     enabledByDefault: true,
     features: { search: true, episodes: true, rss: true }
   },
@@ -82,7 +82,7 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
     upstream: "manual",
     upstreamKey: "nyaa",
     homepage: "https://nyaa.si",
-    capability: "rss-config",
+    capability: "rss-search",
     enabledByDefault: false,
     features: { search: true, episodes: true, rss: true }
   },
@@ -92,7 +92,7 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
     upstream: "manual",
     upstreamKey: "acg-rip",
     homepage: "https://acg.rip",
-    capability: "rss-config",
+    capability: "rss-search",
     enabledByDefault: true,
     features: { search: true, episodes: true, rss: true }
   },
@@ -125,8 +125,9 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
     label: "GogoAnime",
     upstream: "aniyomi",
     upstreamKey: "gogoanime",
-    capability: "extension-config",
-    enabledByDefault: false,
+    homepage: "https://www.gogoanimes.app",
+    capability: "metadata-search",
+    enabledByDefault: true,
     features: { search: true, detail: true, episodes: true, streaming: true }
   },
   {
@@ -134,8 +135,9 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
     label: "AnimePahe",
     upstream: "aniyomi",
     upstreamKey: "animepahe",
-    capability: "extension-config",
-    enabledByDefault: false,
+    homepage: "https://animepahe.ru",
+    capability: "metadata-search",
+    enabledByDefault: true,
     features: { search: true, detail: true, episodes: true, streaming: true }
   },
   {
@@ -143,8 +145,9 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
     label: "HiAnime",
     upstream: "aniyomi",
     upstreamKey: "hianime",
-    capability: "extension-config",
-    enabledByDefault: false,
+    homepage: "https://hianime.to",
+    capability: "metadata-search",
+    enabledByDefault: true,
     settingsKeys: ["preferred_domain"],
     features: { search: true, detail: true, episodes: true, streaming: true }
   },
@@ -153,8 +156,9 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
     label: "AllAnime",
     upstream: "aniyomi",
     upstreamKey: "allanime",
-    capability: "extension-config",
-    enabledByDefault: false,
+    homepage: "https://allanime.to",
+    capability: "metadata-search",
+    enabledByDefault: true,
     features: { search: true, detail: true, episodes: true, streaming: true }
   }
 ];
@@ -162,7 +166,7 @@ export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
 export const ANIME_DISCOVER_SOURCE_IDS = ANIME_SOURCE_CATALOG.map((entry) => entry.source);
 
 export const ANIME_SEARCHABLE_SOURCE_IDS = ANIME_SOURCE_CATALOG.filter(
-  (entry) => entry.capability === "aggregate" || entry.capability === "metadata-search"
+  (entry) => entry.capability === "aggregate" || entry.capability === "metadata-search" || entry.capability === "rss-search"
 ).map((entry) => entry.source);
 
 export function getAnimeSourceCatalogEntry(source: string): AnimeSourceCatalogEntry | undefined {

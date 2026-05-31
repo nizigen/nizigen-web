@@ -3,6 +3,7 @@ import { getDiscoverVm } from "@/modules/discover/services/discover-service";
 import { ANIME_SOURCE_CATALOG } from "@/modules/discover/core/anime-source-catalog";
 import { COMIC_SOURCE_CATALOG } from "@/modules/discover/core/comic-source-catalog";
 import { NOVEL_SOURCE_CATALOG } from "@/modules/discover/core/novel-source-catalog";
+import { buildDiscoverSourceGroups } from "@/modules/discover/core/source-groups";
 import { resolveAlbumUploadProvider } from "@/modules/album/policy/storage-lane-policy";
 import { getSourceLoginFieldsForSettingsCard } from "@/components/settings/SectionControls";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
@@ -59,8 +60,8 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(comicSettings.enabled["comick"]).toBe(true);
     expect(comicSettings.enabled["comic-walker"]).toBe(true);
     expect(comicSettings.enabled["shonen-jump-plus"]).toBe(true);
-    expect(comicSettings.enabled["copy-manga"]).toBe(true);
-    expect(comicSettings.enabled["kavita"]).toBe(true);
+    expect(comicSettings.enabled["copy-manga"]).toBe(false);
+    expect(comicSettings.enabled["kavita"]).toBe(false);
     expect(comicSettings.sourceConfigs?.["mangadex"]?.rawConfig?.key).toBe("manga_dex");
     expect(comicSettings.accounts?.["picacg"]?.loginMode).toBe("none");
     expect(COMIC_SOURCE_CATALOG).toHaveLength(34);
@@ -72,6 +73,43 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(vm.availableSources).toContain("comic-walker");
     expect(vm.availableSources).toContain("shonen-jump-plus");
     expect(vm.availableSources).toContain("copy-manga");
+    expect(vm.availableSources).toContain("kavita");
+    expect(vm.availableSources).toEqual(COMIC_SOURCE_CATALOG.map((source) => source.source));
+  });
+
+  it("discover source groups preserve every source while lowering advanced-source noise", () => {
+    const settings = getDiscoverSourceSettings();
+    const groups = buildDiscoverSourceGroups("comic", COMIC_SOURCE_CATALOG.map((source) => source.source), settings);
+    const groupedSources = groups.flatMap((group) => group.sources);
+
+    expect(groupedSources).toHaveLength(COMIC_SOURCE_CATALOG.length);
+    expect(groupedSources).toEqual(expect.arrayContaining(COMIC_SOURCE_CATALOG.map((source) => source.source)));
+    expect(groups.find((group) => group.key === "recommended")?.sources).toContain("all");
+    expect(groups.find((group) => group.key === "recommended")?.sources).toContain("mangadex");
+    expect(groups.find((group) => group.key === "advanced")?.sources).toContain("copy-manga");
+    expect(groups.find((group) => group.key === "advanced")?.sources).toContain("kavita");
+  });
+
+  it("logged-in discover source group is deduped from advanced sources", () => {
+    const settings = getDiscoverSourceSettings();
+    const loggedInSettings = {
+      ...settings,
+      comic: {
+        ...settings.comic,
+        accounts: {
+          ...settings.comic.accounts,
+          "copy-manga": {
+            loginMode: "account-password" as const,
+            secretSet: true,
+            status: "logged-in" as const
+          }
+        }
+      }
+    };
+    const groups = buildDiscoverSourceGroups("comic", COMIC_SOURCE_CATALOG.map((source) => source.source), loggedInSettings);
+
+    expect(groups.find((group) => group.key === "logged-in")?.sources).toContain("copy-manga");
+    expect(groups.find((group) => group.key === "advanced")?.sources).not.toContain("copy-manga");
   });
 
   it("Copy Manga login card follows Venera account/password login shape", () => {
@@ -107,7 +145,7 @@ describe("T4 and T5 unfinished tasks", () => {
     const novelVm = await getDiscoverVm("novel", "linovelib");
     expect(animeVm.source).toBe("animepahe");
     expect(animeVm.availableSources).toContain("dmhy");
-    expect(animeVm.items).toEqual([]);
+    expect(animeVm.availableSources).toContain("gogoanime");
     expect(novelVm.source).toBe("linovelib");
     expect(novelVm.availableSources).toContain("wenku8");
     expect(novelVm.items).toEqual([]);

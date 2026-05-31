@@ -3,9 +3,13 @@ import { notFound } from "next/navigation";
 import { DiscoverResultCard } from "@/components/discover/DiscoverResultCard";
 import { ScrollableFilterRail } from "@/components/discover/ScrollableFilterRail";
 import { ModuleType } from "@/domain/entities/common";
+import { getAnimeSourceCatalogEntry } from "@/modules/discover/core/anime-source-catalog";
 import { getComicSourceCatalogEntry } from "@/modules/discover/core/comic-source-catalog";
+import { getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source-catalog";
+import { buildDiscoverSourceGroups, type DiscoverSourceGroup } from "@/modules/discover/core/source-groups";
 import { DiscoverBangumiSort, DiscoverFilters } from "@/modules/discover/core/types";
 import { buildDiscoverListHref, buildDiscoverPreviewHref, getDiscoverVm, runDiscoverImportAction } from "@/modules/discover/services/discover-service";
+import { getDiscoverSourceSettings } from "@/modules/settings/services/settings-service";
 
 type DiscoverModule = Extract<ModuleType, "anime" | "comic" | "novel" | "game" | "goods">;
 
@@ -120,15 +124,78 @@ const copyMangaRankingDateOptions: FilterOption[] = [
   { value: "total", label: "总榜" }
 ];
 
+const baoziRegionOptions: FilterOption[] = [
+  { value: "cn", label: "国漫" },
+  { value: "jp", label: "日本" },
+  { value: "kr", label: "韩国" },
+  { value: "en", label: "欧美" }
+];
+
+const baoziStateOptions: FilterOption[] = [
+  { value: "serial", label: "连载中" },
+  { value: "pub", label: "已完结" }
+];
+
+const baoziTypeOptions: FilterOption[] = [
+  { value: "lianai", label: "恋爱" },
+  { value: "chunai", label: "纯爱" },
+  { value: "gufeng", label: "古风" },
+  { value: "yineng", label: "异能" },
+  { value: "xuanyi", label: "悬疑" },
+  { value: "juqing", label: "剧情" },
+  { value: "kehuan", label: "科幻" },
+  { value: "qihuan", label: "奇幻" },
+  { value: "xuanhuan", label: "玄幻" },
+  { value: "chuanyue", label: "穿越" },
+  { value: "mouxian", label: "冒险" },
+  { value: "tuili", label: "推理" },
+  { value: "wuxia", label: "武侠" },
+  { value: "gedou", label: "格斗" },
+  { value: "zhanzheng", label: "战争" },
+  { value: "rexie", label: "热血" },
+  { value: "gaoxiao", label: "搞笑" },
+  { value: "danuzhu", label: "大女主" },
+  { value: "dushi", label: "都市" },
+  { value: "zongcai", label: "总裁" },
+  { value: "hougong", label: "后宫" },
+  { value: "richang", label: "日常" },
+  { value: "hanman", label: "韩漫" },
+  { value: "shaonian", label: "少年" },
+  { value: "qita", label: "其它" }
+];
+
+const baoziInitialOptions: FilterOption[] = [
+  { value: "ABCD", label: "ABCD" },
+  { value: "EFGH", label: "EFGH" },
+  { value: "IJKL", label: "IJKL" },
+  { value: "MNOP", label: "MNOP" },
+  { value: "QRST", label: "QRST" },
+  { value: "UVW", label: "UVW" },
+  { value: "XYZ", label: "XYZ" },
+  { value: "0-9", label: "0-9" }
+];
+
 function getCopyMangaFilterGroups(filters: DiscoverFilters, isSearching: boolean): FilterGroup[] {
   if (isSearching) {
     return [{ key: "sort", label: "搜索范围", defaultLabel: "全部", options: copyMangaSearchTypeOptions }];
   }
   const isRanking = filters.tag === "ranking";
   return [
-    { key: "tag", label: "主题", defaultLabel: "全部", options: copyMangaThemeOptions },
+    { key: "tag", label: "主题", defaultLabel: "排行", defaultValue: "ranking", options: copyMangaThemeOptions },
     { key: "form", label: isRanking ? "频道" : "类型", defaultLabel: isRanking ? "男频" : "全部", defaultValue: isRanking ? "male" : undefined, options: isRanking ? copyMangaAudienceOptions : copyMangaTopOptions },
     { key: "sort", label: isRanking ? "榜单" : "排序", defaultLabel: isRanking ? "上升最快" : "更新时间倒序", defaultValue: isRanking ? "day" : "-datetime_updated", options: isRanking ? copyMangaRankingDateOptions : copyMangaCategorySortOptions }
+  ];
+}
+
+function getBaoziFilterGroups(isSearching: boolean): FilterGroup[] {
+  if (isSearching) {
+    return [];
+  }
+  return [
+    { key: "form", label: "地区", defaultLabel: "全部", defaultValue: "all", options: baoziRegionOptions },
+    { key: "sort", label: "状态", defaultLabel: "全部", defaultValue: "all", options: baoziStateOptions },
+    { key: "tag", label: "类型", defaultLabel: "全部", defaultValue: "all", options: baoziTypeOptions },
+    { key: "year", label: "首字母", defaultLabel: "全部", defaultValue: "*", options: baoziInitialOptions }
   ];
 }
 
@@ -138,7 +205,7 @@ function readFilterValue(filters: DiscoverFilters, key: FilterGroup["key"]): str
 
 function writeFilterValue(filters: DiscoverFilters, key: FilterGroup["key"], value?: string): DiscoverFilters {
   const next: DiscoverFilters = { ...filters, page: 1 };
-  if (value) {
+  if (value && value !== "all" && value !== "*") {
     next[key] = value;
   } else {
     delete next[key];
@@ -162,8 +229,28 @@ function labelForCopyMangaFilter(key: FilterGroup["key"], value: string): string
   return options.find((option) => option.value === value)?.label ?? value;
 }
 
+function labelForSourceFilter(source: string, key: FilterGroup["key"], value: string): string {
+  if (source === "copy-manga") {
+    return labelForCopyMangaFilter(key, value);
+  }
+  if (source === "baozi") {
+    const options =
+      key === "tag"
+        ? baoziTypeOptions
+        : key === "form"
+          ? baoziRegionOptions
+          : key === "sort"
+            ? baoziStateOptions
+            : key === "year"
+              ? baoziInitialOptions
+              : [];
+    return options.find((option) => option.value === value)?.label ?? value;
+  }
+  return value;
+}
+
 function filtersForTargetSource(source: string, currentSource: string, filters: DiscoverFilters, pageSize: number): DiscoverFilters {
-  const shouldKeepSourceFilters = source === currentSource && (source === "bangumi" || source === "copy-manga");
+  const shouldKeepSourceFilters = source === currentSource && (source === "bangumi" || source === "copy-manga" || source === "baozi");
   return { ...(shouldKeepSourceFilters ? filters : {}), page: 1, pageSize };
 }
 
@@ -173,6 +260,96 @@ function parsePositiveInt(value: string | undefined, fallback: number, max: numb
     return fallback;
   }
   return Math.min(parsed, max);
+}
+
+function getDiscoverSourceCatalog(module: DiscoverModule, source: string) {
+  if (module === "anime") return getAnimeSourceCatalogEntry(source);
+  if (module === "comic") return getComicSourceCatalogEntry(source);
+  if (module === "novel") return getNovelSourceCatalogEntry(source);
+  return undefined;
+}
+
+function getDiscoverSourceLabel(module: DiscoverModule, source: string): string {
+  return getDiscoverSourceCatalog(module, source)?.label ?? source;
+}
+
+function SourceLink({
+  activeModule,
+  source,
+  activeSource,
+  query,
+  filters,
+  pageSize
+}: {
+  activeModule: DiscoverModule;
+  source: string;
+  activeSource: string;
+  query: Awaited<SearchParams>;
+  filters: DiscoverFilters;
+  pageSize: number;
+}) {
+  return (
+    <Link
+      href={buildDiscoverListHref(activeModule, source, query.q, filtersForTargetSource(source, activeSource, filters, pageSize))}
+      data-active={source === activeSource}
+      className={`focus-ring shrink-0 rounded-full px-3 py-1 text-xs transition ${
+        source === activeSource ? "bg-white text-slate-950" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
+      }`}
+    >
+      {getDiscoverSourceLabel(activeModule, source)}
+    </Link>
+  );
+}
+
+function SourceGroupRail({
+  group,
+  activeModule,
+  activeSource,
+  query,
+  filters,
+  pageSize
+}: {
+  group: DiscoverSourceGroup;
+  activeModule: DiscoverModule;
+  activeSource: string;
+  query: Awaited<SearchParams>;
+  filters: DiscoverFilters;
+  pageSize: number;
+}) {
+  const rail = (
+    <ScrollableFilterRail className="flex-1" ariaLabel={`${group.label}筛选`}>
+      {group.sources.map((source) => (
+        <SourceLink
+          key={source}
+          activeModule={activeModule}
+          source={source}
+          activeSource={activeSource}
+          query={query}
+          filters={filters}
+          pageSize={pageSize}
+        />
+      ))}
+    </ScrollableFilterRail>
+  );
+
+  if (group.key === "recommended") {
+    return (
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="shrink-0 text-xs text-slate-500">{group.label}</span>
+        {rail}
+      </div>
+    );
+  }
+
+  return (
+    <details open={group.sources.includes(activeSource)} className="rounded-2xl bg-white/[0.025] px-3 py-2">
+      <summary className="cursor-pointer list-none text-xs text-slate-400">
+        {group.label}
+        <span className="ml-2 text-slate-600">{group.description}</span>
+      </summary>
+      <div className="mt-2">{rail}</div>
+    </details>
+  );
 }
 
 export default async function DiscoverModulePage({
@@ -197,39 +374,46 @@ export default async function DiscoverModulePage({
     page: parsePositiveInt(query.page, 1, 999),
     pageSize: parsePositiveInt(query.pageSize, 24, 50)
   };
+  if (activeModule === "comic" && query.source === "copy-manga" && !query.q?.trim() && !filters.tag) {
+    filters.tag = "ranking";
+    filters.form = "male";
+    filters.sort = "day";
+  }
   const actionMessage =
     query.action === "import"
       ? await runDiscoverImportAction(activeModule, query.sourceItemId, query.source, query.q, filters)
       : null;
   const vm = await getDiscoverVm(activeModule, query.source, query.q, filters);
+  const sourceGroups = buildDiscoverSourceGroups(activeModule, vm.availableSources, getDiscoverSourceSettings());
   const keyword = query.q?.trim() ?? "";
   const isSearching = keyword.length > 0;
   const hasActiveFilters = Boolean(filters.tag || filters.year || filters.form || filters.sort);
   const isFilteredView = isSearching || hasActiveFilters;
   const showBangumiFilters = vm.source === "bangumi" && (module === "anime" || module === "comic");
-  const sourceFilterGroups = vm.source === "copy-manga" ? getCopyMangaFilterGroups(filters, isSearching) : [];
+  const sourceFilterGroups = vm.source === "copy-manga" ? getCopyMangaFilterGroups(filters, isSearching) : vm.source === "baozi" ? getBaoziFilterGroups(isSearching) : [];
   const currentTagOptions = bangumiTagOptions[activeModule] ?? [];
   const currentFormOptions = bangumiFormOptions[activeModule] ?? [];
-  const sortLabelOptions = [...bangumiSortOptions, ...copyMangaSearchTypeOptions, ...copyMangaCategorySortOptions, ...copyMangaRankingDateOptions];
+  const sortLabelOptions = [...bangumiSortOptions, ...copyMangaSearchTypeOptions, ...copyMangaCategorySortOptions, ...copyMangaRankingDateOptions, ...baoziStateOptions];
   const activeFilterLabels = [
-    filters.tag ? `分类 ${vm.source === "copy-manga" ? labelForCopyMangaFilter("tag", filters.tag) : filters.tag}` : null,
-    filters.form ? `形式 ${vm.source === "copy-manga" ? labelForCopyMangaFilter("form", filters.form) : filters.form}` : null,
-    filters.year ? `年份 ${filters.year}` : null,
+    filters.tag ? `分类 ${labelForSourceFilter(vm.source, "tag", filters.tag)}` : null,
+    filters.form ? `形式 ${labelForSourceFilter(vm.source, "form", filters.form)}` : null,
+    filters.year ? `${vm.source === "baozi" ? "首字母" : "年份"} ${labelForSourceFilter(vm.source, "year", filters.year)}` : null,
     filters.sort ? `排序 ${sortLabelOptions.find((option) => option.value === filters.sort)?.label ?? filters.sort}` : null
   ].filter((entry): entry is string => Boolean(entry));
   const currentPage = filters.page ?? 1;
   const pageSize = filters.pageSize ?? 24;
   const perSourcePageSize = vm.source === "all" ? Math.max(1, Math.min(12, pageSize)) : pageSize;
   const canGoNext = vm.items.length >= perSourcePageSize;
-  const activeComicSource = activeModule === "comic" ? getComicSourceCatalogEntry(vm.source) : undefined;
-  const emptyTitle =
-    activeModule === "comic" && activeComicSource?.capability === "metadata-search"
-      ? "这个来源暂时没有搜到结果"
-      : "这个筛选下暂时没有结果";
-  const emptyDescription =
-    activeModule === "comic" && activeComicSource?.requiresLogin
-      ? "这个来源已经接入真实搜索；如果一直没有结果，先在设置页完成登录，或者检查当前网络是否能访问上游。"
-      : "换一个关键词、筛选，或者切个来源再看一轮。";
+  const activeSource = getDiscoverSourceCatalog(activeModule, vm.source);
+  const sourceCapability = activeSource?.capability;
+  const sourceIsSearchCapable = sourceCapability === "aggregate" || sourceCapability === "metadata-search" || sourceCapability === "rss-search";
+  const sourceRequiresLogin = Boolean(activeSource?.requiresLogin);
+  const emptyTitle = sourceIsSearchCapable ? "这个来源暂时没有搜到结果" : "这个筛选下暂时没有结果";
+  const emptyDescription = sourceRequiresLogin
+    ? "这个来源已经接入真实搜索；如果一直没有结果，先在设置页完成登录，或者检查当前网络是否能访问上游。"
+    : sourceIsSearchCapable
+      ? "这个来源已经接入真实搜索；如果没有结果，通常是关键词、筛选、上游网络或反爬限制导致。"
+      : "这个来源目前只作为配置入口展示，还没有接到可用搜索适配器。";
 
   return (
     <div className="space-y-6 pb-4">
@@ -295,25 +479,21 @@ export default async function DiscoverModulePage({
           ) : null}
           </form>
 
-          <div className="flex min-w-0 items-center gap-3 border-t border-white/8 pt-4">
-            <span className="shrink-0 text-xs text-slate-500">来源</span>
-            <ScrollableFilterRail className="flex-1" ariaLabel="来源筛选">
-              {vm.availableSources.map((source) => (
-                <Link
-                  key={source}
-                  href={buildDiscoverListHref(activeModule, source, query.q, filtersForTargetSource(source, vm.source, filters, pageSize))}
-                  data-active={source === vm.source}
-                  className={`focus-ring shrink-0 rounded-full px-3 py-1 text-xs transition ${
-                    source === vm.source ? "bg-white text-slate-950" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
-                  }`}
-                >
-                  {activeModule === "comic" ? (getComicSourceCatalogEntry(source)?.label ?? source) : source}
-                </Link>
-              ))}
-            </ScrollableFilterRail>
+          <div className="space-y-2 border-t border-white/8 pt-4">
+            {sourceGroups.map((group) => (
+              <SourceGroupRail
+                key={group.key}
+                group={group}
+                activeModule={activeModule}
+                activeSource={vm.source}
+                query={query}
+                filters={filters}
+                pageSize={pageSize}
+              />
+            ))}
           </div>
 
-          {activeComicSource?.capability === "configured" ? (
+          {activeSource && !sourceIsSearchCapable ? (
             <div className="rounded-2xl border border-amber-300/20 bg-amber-300/8 p-4 text-sm text-amber-100">
               这个源已经进入目录，账号和源配置可以在设置页维护；搜索适配器还没接线，所以不会伪造结果。
             </div>

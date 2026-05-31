@@ -56,6 +56,8 @@ const DEFAULT_ALLOWED_HOSTS = [
   "i2.wp.com"
 ];
 
+const DIRECT_IMAGE_HOSTS = new Set(["lain.bgm.tv"]);
+
 function getAllowedHosts(): Set<string> {
   const configured = process.env.NEXT_PUBLIC_IMAGE_PROXY_HOSTS?.trim();
   const hosts = configured ? configured.split(",").map((entry) => entry.trim()).filter(Boolean) : DEFAULT_ALLOWED_HOSTS;
@@ -71,6 +73,9 @@ export function shouldProxyImageUrl(url?: string | null): boolean {
   }
   try {
     const parsed = new URL(url);
+    if (DIRECT_IMAGE_HOSTS.has(parsed.hostname)) {
+      return false;
+    }
     return getAllowedHosts().has(parsed.hostname);
   } catch {
     return false;

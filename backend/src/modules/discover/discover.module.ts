@@ -1,6 +1,18 @@
 import { Module } from "@nestjs/common";
 import { AniListAdapter } from "@/modules/discover/adapters/anilist-adapter";
-import { DmhyAdapter, MikanAdapter } from "@/modules/discover/adapters/anime-rss-adapters";
+import {
+  AcgRipAdapter,
+  BangumiMoeAdapter,
+  DmhyAdapter,
+  MikanAdapter,
+  NyaaAdapter
+} from "@/modules/discover/adapters/anime-rss-adapters";
+import {
+  AllAnimeAdapter,
+  AnimePaheAdapter,
+  GogoAnimeAdapter,
+  HiAnimeAdapter
+} from "@/modules/discover/adapters/anime-extension-adapters";
 import { BangumiAdapter } from "@/modules/discover/adapters/bangumi-adapter";
 import { ComickAdapter } from "@/modules/discover/adapters/comick-adapter";
 import { IgdbAdapter } from "@/modules/discover/adapters/igdb-adapter";
@@ -25,6 +37,13 @@ import { DiscoverRepository } from "@/modules/discover/repositories/discover.rep
     AniListAdapter,
     MikanAdapter,
     DmhyAdapter,
+    BangumiMoeAdapter,
+    NyaaAdapter,
+    AcgRipAdapter,
+    GogoAnimeAdapter,
+    AnimePaheAdapter,
+    HiAnimeAdapter,
+    AllAnimeAdapter,
     MangaDexAdapter,
     ComickAdapter,
     ComicWalkerAdapter,

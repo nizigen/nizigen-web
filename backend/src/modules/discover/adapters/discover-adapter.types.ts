@@ -26,6 +26,15 @@ export type SourceChapter = {
   externalUrl?: string | null;
 };
 
+export type ListChaptersInput = {
+  ownerUserId: string;
+  module: ModuleType;
+  sourceItemId: string;
+  page?: number;
+  pageSize?: number;
+  existingCount?: number;
+};
+
 export type DiscoverAdapterQuery = {
   ownerUserId: string;
   module: ModuleType;
@@ -50,7 +59,7 @@ export interface DiscoverSourceAdapter {
   readonly source: string;
   search(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
   getBySourceItemId?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null>;
-  listChapters?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<SourceChapter[]>;
+  listChapters?(input: ListChaptersInput): Promise<SourceChapter[]>;
   listFavorites?(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
 }
 

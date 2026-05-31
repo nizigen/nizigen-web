@@ -6,9 +6,14 @@ import {
   DiscoverHit,
   DiscoverSourceAdapter
 } from "@/modules/discover/adapters/discover-adapter.types";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 
 type ComickSearchResponse = {
   data?: ComickManga[];
+};
+
+type ComickDetailResponse = {
+  comic?: ComickManga;
 };
 
 type ComickManga = {
@@ -71,7 +76,7 @@ function formatComickDate(value: string | null | undefined): string | null {
 }
 
 function toDiscoverHit(item: ComickManga): DiscoverHit {
-  const slugOrId = item.slug ?? item.hid ?? String(item.id ?? "");
+  const slugOrId = item.hid ?? item.slug ?? String(item.id ?? "");
   const sourceItemId = `comick-${slugOrId}`;
   const status = item.status == null ? null : COMICK_STATUS[String(item.status)] ?? String(item.status);
   const tags = [
@@ -106,6 +111,11 @@ function toDiscoverHit(item: ComickManga): DiscoverHit {
   };
 }
 
+function parseComickSourceItemId(sourceItemId: string): string | null {
+  const raw = sourceItemId.startsWith("comick-") ? sourceItemId.slice("comick-".length) : sourceItemId;
+  return raw.trim() || null;
+}
+
 @Injectable()
 export class ComickAdapter implements DiscoverSourceAdapter {
   readonly source = "comick";
@@ -127,10 +137,10 @@ export class ComickAdapter implements DiscoverSourceAdapter {
     const params = new URLSearchParams({ q: keyword, page: String(page) });
 
     try {
-      const response = await fetch(`${getComickBaseUrl()}/api/search?${params.toString()}`, {
+      const response = await fetchWithProxyFallback(`${getComickBaseUrl()}/api/search?${params.toString()}`, {
         headers: getComickHeaders(),
         signal: controller.signal
-      });
+      }, getComickTimeoutMs());
       const latencyMs = Date.now() - start;
       if (!response.ok) {
         return { source: this.source, healthy: false, latencyMs, hits: [], errorCode: `HTTP_${response.status}` };
@@ -151,6 +161,34 @@ export class ComickAdapter implements DiscoverSourceAdapter {
         hits: [],
         errorCode: error instanceof Error && error.name === "AbortError" ? "TIMEOUT" : "NETWORK_ERROR"
       };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async getBySourceItemId(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null> {
+    if (input.module !== "comic") {
+      return null;
+    }
+    const id = parseComickSourceItemId(input.sourceItemId);
+    if (!id) {
+      return null;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), getComickTimeoutMs());
+    try {
+      const response = await fetchWithProxyFallback(`${getComickBaseUrl()}/api/comic/${encodeURIComponent(id)}`, {
+        headers: getComickHeaders(),
+        signal: controller.signal
+      }, getComickTimeoutMs());
+      if (!response.ok) {
+        return null;
+      }
+      const payload = (await response.json()) as ComickDetailResponse;
+      return payload.comic ? toDiscoverHit(payload.comic) : null;
+    } catch {
+      return null;
     } finally {
       clearTimeout(timeout);
     }

@@ -5,6 +5,7 @@ import {
   DiscoverAdapterResult,
   DiscoverHit,
   DiscoverSourceAdapter,
+  ListChaptersInput,
   SourceChapter
 } from "@/modules/discover/adapters/discover-adapter.types";
 import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
@@ -14,6 +15,7 @@ import {
   buildJmHeaders,
   buildPicacgHeaders
 } from "@/modules/settings/services/settings.service";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 import { createDecipheriv, createHash } from "node:crypto";
 
 type SourceSearcher = (input: DiscoverAdapterQuery, context: SearchContext) => Promise<DiscoverHit[]>;
@@ -62,10 +64,15 @@ function stripTags(value: string): string {
 function decodeHtml(value: string): string {
   return value
     .replace(/&amp;/g, "&")
+    .replace(/&#x27;/g, "'")
     .replace(/&quot;/g, "\"")
     .replace(/&#39;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">");
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function absoluteUrl(url: string | null, base: string): string | null {
@@ -117,6 +124,24 @@ function makeHit(source: string, item: {
   };
 }
 
+function dedupeHits(hits: DiscoverHit[]): DiscoverHit[] {
+  const seen = new Set<string>();
+  return hits.filter((hit) => {
+    if (seen.has(hit.sourceItemId)) {
+      return false;
+    }
+    seen.add(hit.sourceItemId);
+    return true;
+  });
+}
+
+function slicePage<T>(items: T[], input: DiscoverAdapterQuery): T[] {
+  const page = Math.max(1, input.page ?? 1);
+  const pageSize = Math.max(1, Math.min(50, input.pageSize ?? 24));
+  const offset = (page - 1) * pageSize;
+  return items.slice(offset, offset + pageSize);
+}
+
 function parseCopyLike(source: string, items: unknown[]): DiscoverHit[] {
   return items
     .map((raw) => object(object(raw).comic ?? raw))
@@ -128,7 +153,9 @@ function parseCopyLike(source: string, items: unknown[]): DiscoverHit[] {
         subtitle: author,
         cover: comic.cover,
         summary: comic.datetime_updated,
+        releaseDate: comic.datetime_updated,
         tags: uniqueText(list(comic.theme).map((entry) => text(object(entry).name))),
+        sourceUrl: text(comic.path_word) ? `https://www.copy20.com/comic/${text(comic.path_word)}` : null,
         meta: {
           uuid: comic.uuid ?? null,
           pathWord: comic.path_word ?? null
@@ -142,10 +169,57 @@ function parseCopyChapterGroups(input: Record<string, unknown>): Array<{ key: st
   return Object.entries(input)
     .map(([key, raw]) => {
       const group = object(raw);
-      const pathWord = text(group.path_word);
+      const pathWord = text(group.path_word) ?? key;
       return pathWord ? { key, name: text(group.name) ?? key, pathWord } : null;
     })
     .filter((group): group is { key: string; name: string; pathWord: string } => Boolean(group));
+}
+
+function parseCopyChapterTotal(input: Record<string, unknown>, group: { key: string; pathWord: string }): number | null {
+  const candidates = [
+    object(input[group.key]).count,
+    object(input[group.key]).total,
+    object(input[group.key]).chapter_count,
+    list(object(input[group.key]).chapters).length,
+    object(input[group.pathWord]).count,
+    object(input[group.pathWord]).total,
+    object(input[group.pathWord]).chapter_count,
+    list(object(input[group.pathWord]).chapters).length
+  ];
+  const total = candidates.find((value) => typeof value === "number" && Number.isFinite(value) && value >= 0);
+  return typeof total === "number" ? total : null;
+}
+
+function readCopyGroups(payload: Record<string, unknown>): Record<string, unknown> {
+  const results = object(payload.results);
+  const groups = object(results.groups);
+  return Object.keys(groups).length > 0 ? groups : object(object(results.comic).groups);
+}
+
+function parseCopyEmbeddedChapters(groupsRaw: Record<string, unknown>, page: number, pageSize: number): SourceChapter[] {
+  const groups = parseCopyChapterGroups(groupsRaw);
+  const chapters: SourceChapter[] = [];
+  for (const group of groups) {
+    const rows = list(object(groupsRaw[group.key]).chapters).length > 0
+      ? list(object(groupsRaw[group.key]).chapters)
+      : list(object(groupsRaw[group.pathWord]).chapters);
+    for (const raw of rows) {
+      const chapter = object(raw);
+      const sort = chapters.length + 1;
+      chapters.push({
+        id: text(chapter.uuid) ?? text(chapter.path_word) ?? `${group.pathWord}-${sort}`,
+        sort,
+        title: text(chapter.name) ?? `Chapter ${sort}`,
+        number: text(chapter.index) ?? text(chapter.chapter) ?? String(sort),
+        group: group.name,
+        updatedAt: text(chapter.datetime_created) ?? text(chapter.datetime_updated),
+        externalUrl: null
+      });
+    }
+  }
+  const safePageSize = Math.max(1, pageSize);
+  const offset = (Math.max(1, page) - 1) * safePageSize;
+  return chapters.slice(offset, offset + safePageSize);
 }
 
 function parseCopySourceItemId(sourceItemId: string): string {
@@ -154,12 +228,58 @@ function parseCopySourceItemId(sourceItemId: string): string {
     : sourceItemId;
 }
 
-function parseCopyMangaDetail(comic: Record<string, unknown>, fallbackPathWord: string): DiscoverHit | null {
+function parseVeneraSourceItemId(source: string, sourceItemId: string): string {
+  const prefix = `${source}-`;
+  return sourceItemId.startsWith(prefix) ? sourceItemId.slice(prefix.length) : sourceItemId;
+}
+
+function apiBaseCandidates(account: Record<string, unknown> | null, fallback: string, alternates: string[] = []): string[] {
+  const preferred = normalizeBaseUrl(accountString(account, "baseUrl"), fallback);
+  return Array.from(new Set([preferred, fallback, ...alternates].map((base) => normalizeBaseUrl(base, fallback))));
+}
+
+function parseBaoziSourceItemId(sourceItemId: string): string {
+  return sourceItemId.startsWith("baozi-")
+    ? sourceItemId.slice("baozi-".length)
+    : sourceItemId;
+}
+
+function metaContent(html: string, key: string): string | null {
+  for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const tag = match[0];
+    const name = tag.match(/\b(?:name|property)=["']([^"']+)["']/i)?.[1];
+    if (name !== key) continue;
+    const value = tag.match(/\bcontent=["']([^"']*)["']/i)?.[1];
+    return value ? decodeHtml(value.trim()) : null;
+  }
+  return null;
+}
+
+function parseChineseDate(value: string | null): string | null {
+  if (!value) return null;
+  const match = value.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (!match) return null;
+  return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+}
+
+function unixTimestampToIso(value: unknown): string | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    return null;
+  }
+  const milliseconds = value > 10_000_000_000 ? value : value * 1000;
+  return new Date(milliseconds).toISOString();
+}
+
+function parseCopyLikeDetail(source: string, comic: Record<string, unknown>, fallbackPathWord: string, groupsRaw: Record<string, unknown> = {}): DiscoverHit | null {
   const authors = list(comic.author).map((entry) => text(object(entry).name)).filter(Boolean);
   const themes = list(comic.theme).map((entry) => text(object(entry).name)).filter(Boolean);
   const status = object(comic.status);
   const statusLabel = text(status.display) ?? text(status.name);
-  return makeHit("copy-manga", {
+  const chapterCount = parseCopyChapterGroups(groupsRaw)
+    .map((group) => parseCopyChapterTotal(groupsRaw, group) ?? 0)
+    .reduce((sum, total) => sum + total, 0);
+  const publicBase = source === "hot-manga" ? "https://www.2024manga.com" : "https://www.copy20.com";
+  return makeHit(source, {
     id: comic.path_word ?? fallbackPathWord,
     title: comic.name,
     subtitle: authors[0] ?? null,
@@ -167,17 +287,28 @@ function parseCopyMangaDetail(comic: Record<string, unknown>, fallbackPathWord: 
     summary: comic.brief,
     tags: uniqueText([...themes, statusLabel]),
     releaseDate: comic.datetime_updated,
+    sourceUrl: `${publicBase}/comic/${text(comic.path_word) ?? fallbackPathWord}`,
     meta: {
       uuid: comic.uuid ?? null,
       pathWord: comic.path_word ?? fallbackPathWord,
       authors,
       status: statusLabel,
+      chapterCount: chapterCount > 0 ? chapterCount : null,
+      totalChapters: chapterCount > 0 ? chapterCount : null,
       popular: comic.popular ?? null,
       region: comic.region ?? null,
       datetimeUpdated: comic.datetime_updated ?? null,
       lastChapter: object(comic.last_chapter).name ?? null
     }
   });
+}
+
+function parseCopyMangaDetail(comic: Record<string, unknown>, fallbackPathWord: string, groupsRaw: Record<string, unknown> = {}): DiscoverHit | null {
+  return parseCopyLikeDetail("copy-manga", comic, fallbackPathWord, groupsRaw);
+}
+
+function parseHotMangaDetail(comic: Record<string, unknown>, fallbackPathWord: string, groupsRaw: Record<string, unknown> = {}): DiscoverHit | null {
+  return parseCopyLikeDetail("hot-manga", comic, fallbackPathWord, groupsRaw);
 }
 
 const COPY_MANGA_SEARCH_TYPES = new Set(["name", "author", "local"]);
@@ -193,15 +324,19 @@ function normalizeCopyMangaSort(input: string | undefined, fallback: string): st
 }
 
 function buildCopyMangaHeaders(token?: string) {
+  return buildCopyMangaHeadersForAccount(null, token);
+}
+
+function buildCopyMangaHeadersForAccount(account: Record<string, unknown> | null, token = accountToken(account)) {
   const headers = buildCopyMangaLoginRequest({
     username: "",
     password: "",
     salt: "0000",
     timestamp: Math.floor(Date.now() / 1000).toString(),
     date: new Date(),
-    device: "discover-search",
-    deviceInfo: "1234567V-0000",
-    pseudoId: "discover"
+    device: accountString(account, "device") ?? "discover-search",
+    deviceInfo: accountString(account, "deviceInfo") ?? "1234567V-0000",
+    pseudoId: accountString(account, "pseudoId") ?? "discover"
   }).headers;
   return token ? { ...headers, authorization: `Token ${token}` } : headers;
 }
@@ -211,16 +346,25 @@ function parseKomiicComics(items: unknown[]): DiscoverHit[] {
     .map((raw) => object(raw))
     .map((comic) => {
       const author = list(comic.authors).map((entry) => text(object(entry).name)).find(Boolean) ?? null;
+      const dateUpdated = text(comic.dateUpdated);
+      const lastBookUpdate = text(comic.lastBookUpdate);
+      const lastChapterUpdate = text(comic.lastChapterUpdate);
+      const updatedAt = dateUpdated ?? lastChapterUpdate ?? lastBookUpdate;
       return makeHit("komiic", {
         id: comic.id,
         title: comic.title,
         subtitle: author,
         cover: comic.imageUrl,
-        summary: comic.dateUpdated,
+        summary: dateUpdated,
         tags: uniqueText(list(comic.categories).map((entry) => text(object(entry).name))),
-        releaseDate: text(comic.year) ? `${text(comic.year)}-01-01` : null,
+        releaseDate: updatedAt ?? (text(comic.year) ? `${text(comic.year)}-01-01` : null),
+        sourceUrl: text(comic.id) ? `https://komiic.com/comic/${text(comic.id)}` : null,
         meta: {
           status: comic.status ?? null,
+          updatedAt,
+          dateUpdated: dateUpdated ?? null,
+          lastBookUpdate: lastBookUpdate ?? null,
+          lastChapterUpdate: lastChapterUpdate ?? null,
           views: comic.views ?? null,
           favoriteCount: comic.favoriteCount ?? null
         }
@@ -230,18 +374,104 @@ function parseKomiicComics(items: unknown[]): DiscoverHit[] {
 }
 
 function parseBaoziCards(html: string, base: string): DiscoverHit[] {
-  return [...html.matchAll(/<div[^>]*class=["'][^"']*comics-card[^"']*["'][\s\S]*?<\/div>\s*<\/div>/gi)]
-    .map((match) => match[0])
-    .map((card) => {
-      const href = card.match(/<a[^>]+href=["']([^"']+)["']/i)?.[1] ?? null;
+  return dedupeHits([...html.matchAll(/<a[^>]+href=["']([^"']*\/comic\/[^"']+)["'][^>]*class=["'][^"']*comics-card__poster[^"']*["'][\s\S]*?<\/a>\s*<a[^>]+href=["']\1["'][^>]*class=["'][^"']*comics-card__info[^"']*["'][\s\S]*?<\/a>/gi)]
+    .map((match) => ({ href: match[1], card: match[0] }))
+    .map(({ href, card }) => {
       const id = href?.split("/").filter(Boolean).pop();
-      const title = decodeHtml(stripTags(card.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)?.[1] ?? ""));
-      const cover = card.match(/<(?:amp-img|img)[^>]+(?:src|data-src)=["']([^"']+)["']/i)?.[1] ?? null;
+      const title =
+        decodeHtml(stripTags(card.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)?.[1] ?? "")) ||
+        decodeHtml(card.match(/aria-label=["']([^"']+)["']/i)?.[1] ?? "") ||
+        decodeHtml(card.match(/title=["']([^"']+)["']/i)?.[1] ?? "");
+      const cover =
+        card.match(/<(?:amp-img|img)[^>]+[^>]*(?:src|data-src)=["']([^"']+)["']/i)?.[1]?.replace(/&amp;/g, "&") ??
+        null;
       const summary = decodeHtml(stripTags(card.match(/<small[^>]*>([\s\S]*?)<\/small>/i)?.[1] ?? ""));
       const tags = uniqueText([...card.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/gi)].map((tag) => decodeHtml(stripTags(tag[1]))));
       return makeHit("baozi", { id, title, cover: absoluteUrl(cover, base), summary, tags, sourceUrl: absoluteUrl(href, base) });
     })
-    .filter((hit): hit is DiscoverHit => Boolean(hit));
+    .filter((hit): hit is DiscoverHit => Boolean(hit)));
+}
+
+function cleanupBaoziSummary(summary: string | null, title: string | null): string | null {
+  if (!summary) return null;
+  let next = summary.replace(/\s+/g, " ").trim();
+  if (title) {
+    next = next.replace(new RegExp(`^《${escapeRegExp(title)}》[^,，]*[,，]?(《${escapeRegExp(title)}》全集[,，]?)?`), "");
+  }
+  return next.trim() || summary;
+}
+
+function parseBaoziDetail(html: string, base: string, slug: string): DiscoverHit | null {
+  const title =
+    decodeHtml(stripTags(html.match(/<h1[^>]*class=["'][^"']*comics-detail__title[^"']*["'][^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "")) ||
+    metaContent(html, "og:novel:book_name") ||
+    metaContent(html, "og:title")?.replace(/\s*漫画\s*-\s*包子漫画\s*$/u, "") ||
+    null;
+  const author =
+    decodeHtml(stripTags(html.match(/<h2[^>]*class=["'][^"']*comics-detail__author[^"']*["'][^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? "")) ||
+    metaContent(html, "og:novel:author");
+  const status = metaContent(html, "og:novel:status");
+  const categories = uniqueText((metaContent(html, "og:novel:category") ?? "").split(","));
+  const tagList = uniqueText([...html.matchAll(/<span[^>]+class=["'][^"']*tag[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi)].map((tag) => decodeHtml(stripTags(tag[1]))));
+  const description =
+    decodeHtml(stripTags(html.match(/<p[^>]*class=["'][^"']*comics-detail__desc[^"']*["'][^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? "")) ||
+    metaContent(html, "og:description") ||
+    metaContent(html, "description");
+  const latestChapterName = metaContent(html, "og:novel:latest_chapter_name");
+  const latestChapterUrl = metaContent(html, "og:novel:latest_chapter_url");
+  const updateDate = parseChineseDate(decodeHtml(stripTags(html.match(/最新：[\s\S]*?<em[^>]*>([\s\S]*?)<\/em>/i)?.[1] ?? "")));
+  return makeHit("baozi", {
+    id: slug,
+    title,
+    subtitle: author,
+    cover: metaContent(html, "og:image"),
+    summary: cleanupBaoziSummary(description, title),
+    tags: uniqueText([...tagList, ...categories].filter((tag) => tag !== status), 12),
+    releaseDate: updateDate,
+    sourceUrl: `${base}/comic/${slug}`,
+    meta: {
+      author,
+      status,
+      categories,
+      latestChapterName,
+      latestChapterUrl,
+      pathWord: slug
+    }
+  });
+}
+
+function parseBaoziChapters(html: string, base: string, slug: string, page = 1, pageSize = 500): SourceChapter[] {
+  const chapters = new Map<string, SourceChapter>();
+  for (const match of html.matchAll(/<a\b[^>]*class=["'][^"']*comics-chapters__item[^"']*["'][^>]*>[\s\S]*?<\/a>/gi)) {
+    const anchor = match[0];
+    const href = decodeHtml(anchor.match(/\bhref=["']([^"']+)["']/i)?.[1] ?? "");
+    if (!href) continue;
+    let url: URL;
+    try {
+      url = new URL(absoluteUrl(href, base) ?? href);
+    } catch {
+      continue;
+    }
+    const comicId = url.searchParams.get("comic_id");
+    const sectionSlot = url.searchParams.get("section_slot") ?? "0";
+    const chapterSlot = url.searchParams.get("chapter_slot");
+    if (comicId !== slug || chapterSlot === null) continue;
+    const slot = Number.parseInt(chapterSlot, 10);
+    if (!Number.isFinite(slot)) continue;
+    const title = decodeHtml(stripTags(anchor.match(/<span[^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? "")) || `Chapter ${slot + 1}`;
+    const key = `${sectionSlot}:${slot}`;
+    if (chapters.has(key)) continue;
+    chapters.set(key, {
+      id: key,
+      sort: slot + 1,
+      title,
+      number: title.match(/^\d+(?:\.\d+)?/)?.[0] ?? String(slot + 1),
+      group: sectionSlot === "0" ? null : `section ${sectionSlot}`,
+      externalUrl: url.toString()
+    });
+  }
+  const offset = Math.max(0, (Math.max(1, page) - 1) * Math.max(1, pageSize));
+  return [...chapters.values()].sort((left, right) => left.sort - right.sort).slice(offset, offset + Math.max(1, pageSize));
 }
 
 function parseAnchorCards(source: string, html: string, base: string, itemPattern: RegExp): DiscoverHit[] {
@@ -262,6 +492,27 @@ function parseAnchorCards(source: string, html: string, base: string, itemPatter
 }
 
 function parseYkmhSearch(html: string, base: string): DiscoverHit[] {
+  const cards = [...html.matchAll(/<li[^>]+class=["'][^"']*list-comic[^"']*["'][^>]*data-key=["']([^"']+)["'][\s\S]*?<\/li>/gi)]
+    .map((match) => ({ id: match[1], card: match[0] }))
+    .map(({ id, card }) => {
+      const href = card.match(/<a[^>]+href=["']([^"']*\/manhua\/[^"']+)["'][^>]*title=["']([^"']+)["']/i);
+      const image = card.match(/<img[^>]+(?:data-src|src)=["']([^"']+)["']/i)?.[1] ?? null;
+      const author = decodeHtml(stripTags(card.match(/<p[^>]+class=["']auth["'][^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? ""));
+      const latest = decodeHtml(stripTags(card.match(/<p[^>]+class=["']newPage["'][^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? ""));
+      return makeHit("ykmh", {
+        id,
+        title: href?.[2],
+        subtitle: author,
+        cover: absoluteUrl(image, base),
+        summary: latest,
+        sourceUrl: absoluteUrl(href?.[1] ?? null, base)
+      });
+    })
+    .filter((hit): hit is DiscoverHit => Boolean(hit));
+  if (cards.length > 0) {
+    return dedupeHits(cards);
+  }
+
   return [...html.matchAll(/<li\s+data-key=["']([^"']+)["'][\s\S]*?<a[^>]+href=["']([^"']*\/manhua\/[^"']+)["'][^>]*>([\s\S]*?)<\/a><\/li>/gi)]
     .map((match) => makeHit("ykmh", {
       id: match[1],
@@ -274,15 +525,29 @@ function parseYkmhSearch(html: string, base: string): DiscoverHit[] {
 function parseZaimanhua(items: unknown[]): DiscoverHit[] {
   return items
     .map((raw) => object(raw))
-    .map((comic) => makeHit("zaimanhua", {
-      id: [comic.comic_id, comic.id].find((id) => text(id) && text(id) !== "0"),
-      title: comic.title ?? comic.name,
-      subtitle: comic.authors ?? comic.author,
-      cover: comic.cover ?? comic.cover_url ?? comic.vertical_cover,
-      summary: comic.description ?? comic.desc ?? comic.last_update_chapter_name ?? comic.last_name,
-      tags: uniqueText([...splitCsv(comic.types), comic.status]),
-      meta: { rawId: comic.comic_id ?? comic.id ?? null }
-    }))
+    .map((comic) => {
+      const id = [comic.comic_id, comic.id].find((candidate) => text(candidate) && text(candidate) !== "0");
+      const latestChapter = text(comic.last_update_chapter_name) ?? text(comic.last_name);
+      const updatedAt = unixTimestampToIso(comic.last_updatetime);
+      return makeHit("zaimanhua", {
+        id,
+        title: comic.title ?? comic.name,
+        subtitle: comic.authors ?? comic.author,
+        cover: comic.cover ?? comic.cover_url ?? comic.vertical_cover,
+        summary: comic.description ?? comic.desc ?? latestChapter,
+        tags: uniqueText([...splitCsv(comic.types), comic.status]),
+        releaseDate: updatedAt,
+        sourceUrl: text(comic.comic_py) ? `https://www.zaimanhua.com/comic/${text(comic.comic_py)}/` : null,
+        meta: {
+          rawId: comic.comic_id ?? comic.id ?? null,
+          pathWord: comic.comic_py ?? null,
+          aliasName: comic.alias_name ?? null,
+          latestChapter,
+          latestChapterId: comic.last_update_chapter_id ?? null,
+          updatedAt
+        }
+      });
+    })
     .filter((hit): hit is DiscoverHit => Boolean(hit));
 }
 
@@ -381,19 +646,116 @@ function splitCsv(value: unknown): string[] {
   return text(value)?.split(",").map((item) => item.trim()).filter(Boolean) ?? [];
 }
 
+function keywordTokens(value: string | undefined): string[] {
+  return value?.toLowerCase().split(/\s+/).map((item) => item.trim()).filter((item) => item.length >= 2) ?? [];
+}
+
+function matchesKeyword(hit: DiscoverHit, tokens: string[]): boolean {
+  if (tokens.length === 0) {
+    return true;
+  }
+  const haystack = [hit.title, hit.subtitle, hit.summary, ...(hit.tags ?? [])].filter(Boolean).join(" ").toLowerCase();
+  return tokens.some((token) => haystack.includes(token));
+}
+
+function parseManwabaStatus(value: unknown): string | null {
+  if (value === 0 || value === "0") {
+    return "连载中";
+  }
+  if (value === 1 || value === "1") {
+    return "已完结";
+  }
+  return text(value);
+}
+
+function parseManwabaDetail(comic: Record<string, unknown>, base: string, fallbackId: string): DiscoverHit | null {
+  const id = text(comic.id) ?? fallbackId;
+  const updatedAt = unixTimestampToIso(comic.editTime);
+  const status = parseManwabaStatus(comic.status);
+  return makeHit("manwaba", {
+    id,
+    title: comic.title,
+    subtitle: comic.author,
+    cover: comic.cover ?? comic.pic,
+    summary: comic.intro ?? comic.description,
+    tags: uniqueText([...splitCsv(comic.tags), status]),
+    releaseDate: updatedAt,
+    sourceUrl: `${base.replace(/\/api$/, "")}/comic/${id}`,
+    meta: {
+      status,
+      updatedAt,
+      editTime: comic.editTime ?? null
+    }
+  });
+}
+
 function parseManwaba(items: unknown[]): DiscoverHit[] {
   return items
     .map((raw) => object(raw))
-    .map((comic) => makeHit("manwaba", {
-      id: comic.id,
-      title: comic.title,
-      subtitle: comic.author,
-      cover: comic.cover ?? comic.pic,
-      summary: comic.description ?? comic.intro,
-      tags: splitCsv(comic.tags),
-      meta: { status: comic.status ?? null }
-    }))
+    .map((comic) => parseManwabaDetail(comic, "https://www.mhtmh.org/api", text(comic.id) ?? ""))
     .filter((hit): hit is DiscoverHit => Boolean(hit));
+}
+
+function parseManwabaChapters(items: unknown[], page = 1, pageSize = 500): SourceChapter[] {
+  const chapters: SourceChapter[] = [];
+  for (const [index, raw] of items.entries()) {
+    const chapter = object(raw);
+    const id = text(chapter.id);
+    if (!id) continue;
+    const sort = typeof chapter.sort === "number" && Number.isFinite(chapter.sort)
+      ? chapter.sort
+      : index + 1;
+    const title = text(chapter.title) ?? `Chapter ${sort}`;
+    chapters.push({
+      id,
+      sort,
+      title,
+      number: title.match(/\d+(?:\.\d+)?/)?.[0] ?? String(sort),
+      updatedAt: unixTimestampToIso(chapter.editTime)
+    });
+  }
+  chapters.sort((left, right) => left.sort - right.sort);
+  const offset = (Math.max(1, page) - 1) * Math.max(1, pageSize);
+  return chapters.slice(offset, offset + Math.max(1, pageSize));
+}
+
+function parseManhuaGuiDetail(html: string, base: string, id: string): DiscoverHit | null {
+  const title = decodeHtml(stripTags(html.match(/<div[^>]+class=["']book-title["'][\s\S]*?<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "")) ||
+    metaContent(html, "og:title") ||
+    decodeHtml(stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "")).replace(/\s*漫画[\s\S]*$/u, "");
+  const subtitle = decodeHtml(stripTags(html.match(/<div[^>]+class=["']book-title["'][\s\S]*?<h2[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? "")) ||
+    decodeHtml(stripTags(html.match(/漫画别名：[\s\S]*?<span[^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? ""));
+  const cover = html.match(/<p[^>]+class=["']hcover["'][\s\S]*?<img[^>]+src=["']([^"']+)["']/i)?.[1] ??
+    html.match(/<img[^>]+src=["']([^"']+)["'][^>]+alt=["'][^"']*["'][\s\S]*?<span[^>]+class=["']status["']/i)?.[1] ??
+    metaContent(html, "og:image");
+  const author = decodeHtml(stripTags(html.match(/漫画作者：[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i)?.[1] ?? ""));
+  const status = decodeHtml(stripTags(html.match(/漫画状态：[\s\S]*?<span[^>]+class=["']red["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? ""));
+  const updateDate = html.match(/最近于\s*\[<span[^>]*>(\d{4}-\d{2}-\d{2})<\/span>\]/i)?.[1] ?? null;
+  const latestChapter = decodeHtml(stripTags(html.match(/更新至\s*\[\s*<a[^>]*>([\s\S]*?)<\/a>/i)?.[1] ?? ""));
+  const summary =
+    decodeHtml(stripTags(html.match(/<div[^>]+id=["']intro-cut["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "")) ||
+    metaContent(html, "description");
+  const tags = uniqueText([
+    ...html.matchAll(/<div[^>]+class=["']crumb[^"']*["'][\s\S]*?<a[^>]+title=["']([^"']+)["'][^>]*>/gi)
+  ].map((match) => decodeHtml(match[1])));
+  const chapterCount = [...html.matchAll(/<a[^>]+href=["']\/comic\/\d+\/\d+\.html["'][^>]*title=["']([^"']+)["']/gi)].length;
+  return makeHit("manhuagui", {
+    id,
+    title,
+    subtitle: subtitle || author,
+    cover: absoluteUrl(cover, base),
+    summary,
+    tags: uniqueText([author, status, ...tags].filter(Boolean), 12),
+    releaseDate: updateDate,
+    sourceUrl: `${base}/comic/${id}/`,
+    meta: {
+      author: author || null,
+      status: status || null,
+      latestChapter: latestChapter || null,
+      chapterCount: chapterCount > 0 ? chapterCount : null,
+      totalChapters: chapterCount > 0 ? chapterCount : null
+    }
+  });
 }
 
 function parseNhentai(items: unknown[]): DiscoverHit[] {
@@ -449,6 +811,26 @@ function parseNhentaiHtml(html: string, base: string): DiscoverHit[] {
           }
         : hit;
     });
+}
+
+function parseHitomiSearch(html: string, base: string): DiscoverHit[] {
+  return [
+    ...parseAnchorCards("hitomi", html, base, /<div[^>]+class=["'][^"']*gallery-content[^"']*["'][\s\S]*?<\/div>\s*<\/div>/gi),
+    ...parseAnchorCards("hitomi", html, base, /<li[\s\S]*?<\/li>/gi)
+  ].map((hit) => {
+    const sourceUrl = text(hit.meta?.sourceUrl);
+    const id = sourceUrl?.match(/\/(?:reader|manga|cg|doujinshi|gamecg|imageset|artistcg)\/([^/?#]+)/i)?.[1];
+    return id
+      ? {
+          ...hit,
+          sourceItemId: `hitomi-${id}`,
+          meta: {
+            ...(hit.meta ?? {}),
+            sourceUrl
+          }
+        }
+      : hit;
+  });
 }
 
 function codeForSearchError(error: unknown): string {
@@ -549,13 +931,13 @@ const SEARCHERS: Record<string, SourceSearcher> = {
   "copy-manga": async (input, context) => {
     const page = Math.max(1, input.page ?? 1);
     const apiBase = context.baseUrl("https://api.copy2000.online");
-    const headers = buildCopyMangaHeaders();
+    const headers = buildCopyMangaHeadersForAccount(context.account);
     const limit = Math.max(1, Math.min(30, input.pageSize ?? 24));
     const offset = (page - 1) * limit;
     const keyword = input.q?.trim() ?? "";
     const tag = input.tag?.trim();
-    if (!keyword && tag) {
-      const isRanking = tag === "ranking";
+    if (!keyword) {
+      const isRanking = !tag || tag === "ranking";
       const url = isRanking
         ? `${apiBase}/api/v3/ranks?limit=${limit}&offset=${offset}&_update=true&type=1&audience_type=${COPY_MANGA_RANK_AUDIENCES.has(input.form ?? "") ? input.form : "male"}&date_type=${COPY_MANGA_RANK_DATES.has(input.sort ?? "") ? input.sort : "day"}`
         : `${apiBase}/api/v3/comics?limit=${limit}&offset=${offset}&ordering=${encodeURIComponent(COPY_MANGA_CATEGORY_ORDERING.has(normalizeCopyMangaSort(input.sort, "-datetime_updated")) ? normalizeCopyMangaSort(input.sort, "-datetime_updated") : "-datetime_updated")}&theme=${encodeURIComponent(tag)}&top=${COPY_MANGA_CATEGORY_TOPS.has(input.form ?? "") ? input.form : ""}`;
@@ -571,12 +953,13 @@ const SEARCHERS: Record<string, SourceSearcher> = {
   },
   "hot-manga": async (input, context) => {
     const page = Math.max(1, input.page ?? 1);
+    const limit = Math.max(1, Math.min(30, input.pageSize ?? 24));
     const request = buildHotMangaLoginRequest({ username: "", password: "", salt: "0000" });
     const payload = await context.fetchJson<Record<string, unknown>>(
-      `https://api.2024manga.com/api/v3/search/comic?platform=3&q=${encodeURIComponent(input.q?.trim() ?? "")}&limit=20&offset=${(page - 1) * 20}&free_type=1&_update=true`,
+      `https://api.2024manga.com/api/v3/search/comic?platform=3&q=${encodeURIComponent(input.q?.trim() ?? "")}&limit=${limit}&offset=${(page - 1) * limit}&free_type=1&_update=true`,
       { headers: request.headers }
     );
-    return parseCopyLike("hot-manga", list(object(payload.results).list)).slice(0, input.pageSize ?? 24);
+    return parseCopyLike("hot-manga", list(object(payload.results).list));
   },
   komiic: async (input, context) => {
     const token = accountToken(context.account);
@@ -596,23 +979,53 @@ const SEARCHERS: Record<string, SourceSearcher> = {
       })
     });
     const comics = list(object(object(payload.data).searchComicsAndAuthors).comics);
-    return parseKomiicComics(comics).slice(0, input.pageSize ?? 24);
+    return slicePage(parseKomiicComics(comics), input);
   },
   baozi: async (input, context) => {
-    const base = context.baseUrl("https://cn.bzmgcn.com");
-    const html = await context.fetchText(`${base}/search?q=${encodeURIComponent(input.q?.trim() ?? "")}`);
-    return parseBaoziCards(html, base).slice(0, input.pageSize ?? 24);
+    const base = context.baseUrl("https://cn.baozimh.com");
+    const keyword = input.q?.trim() ?? "";
+    const type = input.tag?.trim() || "all";
+    const region = input.form?.trim() || "all";
+    const state = input.sort?.trim() || "all";
+    const initial = input.year?.trim() || "*";
+    const page = Math.max(1, input.page ?? 1);
+    const classifyUrl = `${base}/classify?${new URLSearchParams({
+      type,
+      region,
+      state,
+      filter: initial,
+      page: String(page)
+    }).toString()}`;
+    const searchUrl = `${base}/search?${new URLSearchParams({
+      q: keyword,
+      page: String(page)
+    }).toString()}`;
+    const url = keyword ? searchUrl : classifyUrl;
+    const html = await context.fetchText(url, {
+      headers: { referer: `${base}/`, "user-agent": DESKTOP_UA, accept: "text/html,application/xhtml+xml" }
+    });
+    const hits = parseBaoziCards(html, base);
+    return (keyword ? hits.filter((hit) => matchesKeyword(hit, keywordTokens(keyword))) : hits).slice(0, input.pageSize ?? 24);
   },
   ikmmh: async (input, context) => {
     const base = "https://www.ikmmh.com";
     const html = await context.fetchText(`${base}/search?searchkey=${encodeURIComponent(input.q?.trim() ?? "")}`, {
       headers: { "user-agent": DESKTOP_UA, referer: `${base}/` }
     });
-    return parseAnchorCards("ikmmh", html, base, /<div[^>]+class=["'][^"']*(?:book|comic|mh)[^"']*["'][\s\S]*?<\/div>/gi).slice(0, input.pageSize ?? 24);
+    return slicePage(parseAnchorCards("ikmmh", html, base, /<div[^>]+class=["'][^"']*(?:book|comic|mh)[^"']*["'][\s\S]*?<\/div>/gi), input);
+  },
+  hitomi: async (input, context) => {
+    const base = "https://hitomi.la";
+    const keyword = encodeURIComponent(input.q?.trim() ?? "");
+    const page = Math.max(1, input.page ?? 1);
+    const html = await context.fetchText(`${base}/search.html?${keyword}${page > 1 ? `&page=${page}` : ""}`, {
+      headers: { referer: `${base}/`, "user-agent": DESKTOP_UA, accept: "text/html,application/xhtml+xml" }
+    });
+    return parseHitomiSearch(html, base).slice(0, input.pageSize ?? 24);
   },
   wnacg: async (input, context) => {
     const base = context.baseUrl("https://www.wnacg.com");
-    const html = await context.fetchText(`${base}/search/?q=${encodeURIComponent(input.q?.trim() ?? "")}&f=_all&s=create_time_DESC&syn=yes`, {
+    const html = await context.fetchText(`${base}/search/?q=${encodeURIComponent(input.q?.trim() ?? "")}&f=_all&s=create_time_DESC&syn=yes&page=${Math.max(1, input.page ?? 1)}`, {
       headers: { cookie: accountCookie(context.account) ?? "", "user-agent": DESKTOP_UA }
     });
     return parseAnchorCards("wnacg", html, base, /<div[^>]+class=["'][^"']*(?:pic_box|pic_box tb|gallary_item)[^"']*["'][\s\S]*?<\/div>/gi).slice(0, input.pageSize ?? 24);
@@ -654,7 +1067,7 @@ const SEARCHERS: Record<string, SourceSearcher> = {
   },
   mxs: async (input, context) => {
     const base = context.baseUrl("https://www.mxs.co");
-    const html = await context.fetchText(`${base}/search?keyword=${encodeURIComponent(input.q?.trim() ?? "")}`, { headers: { "user-agent": DESKTOP_UA } });
+    const html = await context.fetchText(`${base}/search?keyword=${encodeURIComponent(input.q?.trim() ?? "")}&page=${Math.max(1, input.page ?? 1)}`, { headers: { "user-agent": DESKTOP_UA } });
     return parseAnchorCards("mxs", html, base, /<div[^>]+class=["'][^"']*mh-item[^"']*["'][\s\S]*?<\/div>/gi).slice(0, input.pageSize ?? 24);
   },
   "mh1234": async (input, context) => {
@@ -689,13 +1102,14 @@ const SEARCHERS: Record<string, SourceSearcher> = {
       headers: { referer: `${base}/sssearch`, "content-type": "application/x-www-form-urlencoded" },
       body: `searchkey=${encodeURIComponent(input.q?.trim() ?? "")}&v=v2.13`
     });
-    return list(payload.data ?? object(payload).list).map((comic) => object(comic)).map((comic) => makeHit("happy", {
+    const hits = list(payload.data ?? object(payload).list).map((comic) => object(comic)).map((comic) => makeHit("happy", {
       id: comic.code ?? comic.id,
       title: comic.name ?? comic.title,
       cover: comic.cover ?? comic.cover_url,
       summary: comic.author,
       tags: uniqueText(list(comic.tags))
-    })).filter((hit): hit is DiscoverHit => Boolean(hit)).slice(0, input.pageSize ?? 24);
+    })).filter((hit): hit is DiscoverHit => Boolean(hit));
+    return slicePage(hits, input);
   },
   nhentai: async (input, context) => {
     const sort = input.sort ?? "date";
@@ -778,10 +1192,18 @@ const SEARCHERS: Record<string, SourceSearcher> = {
     if (!token) throw new Error("LOGIN_REQUIRED");
     const page = Math.max(1, input.page ?? 1);
     const url = new URL(base);
-    const payload = await context.fetchJson<Record<string, unknown>>(`${base}/comics/advanced-search?page=${page}`, {
+    const keyword = input.q?.trim();
+    const sort = input.sort ?? "dd";
+    const path = keyword
+      ? `comics/advanced-search?page=${page}`
+      : `comics?page=${page}&s=${encodeURIComponent(sort)}`;
+    const payload = await context.fetchJson<Record<string, unknown>>(`${base}/${path}`, keyword ? {
       method: "POST",
-      headers: buildPicacgHeaders({ method: "POST", path: `comics/advanced-search?page=${page}`, token, host: url.host }),
-      body: JSON.stringify({ keyword: input.q?.trim() ?? "", sort: input.sort ?? "dd" })
+      headers: buildPicacgHeaders({ method: "POST", path, token, host: url.host }),
+      body: JSON.stringify({ keyword, sort })
+    } : {
+      method: "GET",
+      headers: buildPicacgHeaders({ method: "GET", path, token, host: url.host })
     });
     return parsePicacg(list(object(object(payload.data).comics).docs), base).slice(0, input.pageSize ?? 24);
   },
@@ -807,7 +1229,7 @@ const SEARCHERS: Record<string, SourceSearcher> = {
     const payload = await context.fetchJson<Record<string, unknown>>(`${base}/api/Search/search?queryString=${encodeURIComponent(input.q?.trim() ?? "")}&includeChapterAndFiles=false`, {
       headers: { accept: "application/json", authorization: `Bearer ${token}` }
     });
-    return parseKavita(list(payload.series), base).slice(0, input.pageSize ?? 24);
+    return slicePage(parseKavita(list(payload.series), base), input);
   },
   lanraragi: async (input, context) => {
     const base = context.baseUrl("http://127.0.0.1:3000");
@@ -842,7 +1264,8 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
     if (input.module !== "comic") {
       return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "UNSUPPORTED_MODULE" };
     }
-    if (!input.q?.trim() && !(this.source === "copy-manga" && input.tag?.trim())) {
+    const supportsBrowseWithoutKeyword = this.source === "baozi" || this.source === "picacg" || this.source === "copy-manga";
+    if (!input.q?.trim() && !(this.source === "copy-manga" && input.tag?.trim()) && !supportsBrowseWithoutKeyword) {
       return { source: this.source, healthy: true, latencyMs: Date.now() - start, hits: [] };
     }
     const searcher = SEARCHERS[this.source];
@@ -857,7 +1280,7 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
       baseUrl: (fallback) => normalizeBaseUrl(accountString(account, "baseUrl"), fallback)
     };
     try {
-      const hits = await searcher(input, context);
+      const hits = dedupeHits(await searcher(input, context));
       return { source: this.source, healthy: true, latencyMs: Date.now() - start, hits };
     } catch (error) {
       return {
@@ -891,7 +1314,7 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
       const ordering = input.sort?.trim() || "-datetime_updated";
       const payload = await this.fetchJson<Record<string, unknown>>(
         `${apiBase}/api/v3/member/collect/comics?limit=${pageSize}&offset=${(page - 1) * pageSize}&free_type=1&ordering=${encodeURIComponent(ordering)}`,
-        { headers: buildCopyMangaHeaders(token) }
+        { headers: buildCopyMangaHeadersForAccount(account, token) }
       );
       const hits = parseCopyLike("copy-manga", list(object(payload.results).list));
       return { source: this.source, healthy: true, latencyMs: Date.now() - start, hits };
@@ -907,7 +1330,84 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
   }
 
   async getBySourceItemId(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null> {
-    if (this.source !== "copy-manga" || input.module !== "comic") {
+    if (input.module !== "comic") {
+      return null;
+    }
+    if (this.source === "baozi") {
+      const slug = parseBaoziSourceItemId(input.sourceItemId);
+      if (!slug) {
+        return null;
+      }
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const base = normalizeBaseUrl(accountString(account, "baseUrl"), "https://cn.baozimh.com");
+      const html = await this.fetchText(`${base}/comic/${encodeURIComponent(slug)}`, {
+        headers: { referer: `${base}/`, "user-agent": DESKTOP_UA, accept: "text/html,application/xhtml+xml" }
+      });
+      return parseBaoziDetail(html, base, slug);
+    }
+    if (this.source === "ehentai") {
+      const raw = parseVeneraSourceItemId("ehentai", input.sourceItemId);
+      const url = decodeURIComponent(raw);
+      if (!/^https:\/\/e-hentai\.org\/g\//i.test(url)) {
+        return null;
+      }
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const html = await this.fetchText(url, {
+        headers: {
+          ...(accountCookie(account) ? { cookie: accountCookie(account) ?? "" } : {}),
+          referer: "https://e-hentai.org/",
+          "user-agent": DESKTOP_UA,
+          accept: "text/html,application/xhtml+xml"
+        }
+      });
+      const title =
+        decodeHtml(stripTags(html.match(/<h1[^>]+id=["']gn["'][^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "")) ||
+        decodeHtml(stripTags(html.match(/<h1[^>]+id=["']gj["'][^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? ""));
+      return makeHit("ehentai", {
+        id: url,
+        title,
+        subtitle: decodeHtml(stripTags(html.match(/<div[^>]+id=["']gdn["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "")),
+        cover: html.match(/<div[^>]+id=["']gd1["'][\s\S]*?<img[^>]+src=["']([^"']+)["']/i)?.[1],
+        summary: decodeHtml(stripTags(html.match(/<div[^>]+id=["']gd5["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] ?? "")),
+        tags: uniqueText([...html.matchAll(/<div[^>]+class=["']gt[^"']*["'][^>]*>([\s\S]*?)<\/div>/gi)].map((tag) => decodeHtml(stripTags(tag[1]))), 16),
+        sourceUrl: url,
+        meta: { sourceUrl: url }
+      });
+    }
+    if (this.source === "hot-manga") {
+      const pathWord = parseVeneraSourceItemId("hot-manga", input.sourceItemId);
+      if (!pathWord) {
+        return null;
+      }
+      const request = buildHotMangaLoginRequest({ username: "", password: "", salt: "0000" });
+      const detail = await this.fetchJson<Record<string, unknown>>(
+        `https://api.2024manga.com/api/v3/comic2/${encodeURIComponent(pathWord)}?in_mainland=true&platform=3`,
+        { headers: request.headers }
+      );
+      return parseHotMangaDetail(object(object(detail.results).comic), pathWord, readCopyGroups(detail));
+    }
+    if (this.source === "manhuagui") {
+      const id = parseVeneraSourceItemId("manhuagui", input.sourceItemId);
+      if (!id) {
+        return null;
+      }
+      const base = "https://www.manhuagui.com";
+      const html = await this.fetchText(`${base}/comic/${encodeURIComponent(id)}/`, {
+        headers: { "user-agent": DESKTOP_UA, referer: `${base}/`, accept: "text/html,application/xhtml+xml" }
+      });
+      return parseManhuaGuiDetail(html, base, id);
+    }
+    if (this.source === "manwaba") {
+      const id = parseVeneraSourceItemId("manwaba", input.sourceItemId);
+      if (!id) {
+        return null;
+      }
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const base = normalizeBaseUrl(accountString(account, "baseUrl"), "https://www.mhtmh.org/api");
+      const detail = await this.fetchJson<Record<string, unknown>>(`${base}/comic/${encodeURIComponent(id)}`);
+      return parseManwabaDetail(object(detail.data), base, id);
+    }
+    if (this.source !== "copy-manga") {
       return null;
     }
     const pathWord = parseCopySourceItemId(input.sourceItemId);
@@ -916,13 +1416,25 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
     }
 
     const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
-    const apiBase = normalizeBaseUrl(accountString(account, "baseUrl"), "https://api.copy2000.online");
     const token = accountToken(account);
-    const detail = await this.fetchJson<Record<string, unknown>>(
-      `${apiBase}/api/v3/comic2/${encodeURIComponent(pathWord)}?in_mainland=true&platform=3`,
-      { headers: buildCopyMangaHeaders(token) }
+    const detail = await this.fetchFirstJson<Record<string, unknown>>(
+      apiBaseCandidates(account, "https://api.copy2000.online", ["https://api.copy-manga.com"]),
+      (apiBase) => `${apiBase}/api/v3/comic2/${encodeURIComponent(pathWord)}?in_mainland=true&platform=3`,
+      { headers: buildCopyMangaHeadersForAccount(account, token) }
     );
-    return parseCopyMangaDetail(object(object(detail.results).comic), pathWord);
+    return parseCopyMangaDetail(object(object(detail.results).comic), pathWord, readCopyGroups(detail));
+  }
+
+  private async fetchFirstJson<T>(bases: string[], buildUrl: (base: string) => string, init?: RequestInit): Promise<T> {
+    let lastError: unknown = null;
+    for (const base of bases) {
+      try {
+        return await this.fetchJson<T>(buildUrl(base), init);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError instanceof Error ? lastError : new Error("SOURCE_REQUEST_FAILED");
   }
 
   private async fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -937,8 +1449,37 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
     return await response.text();
   }
 
-  async listChapters(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<SourceChapter[]> {
-    if (this.source !== "copy-manga" || input.module !== "comic") {
+  async listChapters(input: ListChaptersInput): Promise<SourceChapter[]> {
+    if (input.module !== "comic") {
+      return [];
+    }
+    if (this.source === "baozi") {
+      const slug = parseBaoziSourceItemId(input.sourceItemId);
+      if (!slug) {
+        return [];
+      }
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const base = normalizeBaseUrl(accountString(account, "baseUrl"), "https://cn.baozimh.com");
+      const html = await this.fetchText(`${base}/comic/${encodeURIComponent(slug)}`, {
+        headers: { referer: `${base}/`, "user-agent": DESKTOP_UA, accept: "text/html,application/xhtml+xml" }
+      });
+      return parseBaoziChapters(html, base, slug, input.page, input.pageSize);
+    }
+    if (this.source === "manwaba") {
+      const id = parseVeneraSourceItemId("manwaba", input.sourceItemId);
+      if (!id) {
+        return [];
+      }
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const base = normalizeBaseUrl(accountString(account, "baseUrl"), "https://www.mhtmh.org/api");
+      const page = Math.max(1, input.page ?? 1);
+      const pageSize = Math.max(1, Math.min(500, input.pageSize ?? 500));
+      const payload = await this.fetchJson<Record<string, unknown>>(
+        `${base}/comic/chapter?comicId=${encodeURIComponent(id)}&page=${page}&pageSize=${pageSize}`
+      );
+      return parseManwabaChapters(list(payload.data), page, pageSize);
+    }
+    if (this.source !== "copy-manga") {
       return [];
     }
     const pathWord = parseCopySourceItemId(input.sourceItemId);
@@ -947,29 +1488,49 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
     }
 
     const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
-    const apiBase = normalizeBaseUrl(accountString(account, "baseUrl"), "https://api.copy2000.online");
-    const headers = buildCopyMangaHeaders(accountToken(account));
-    const detail = await this.fetchJson<Record<string, unknown>>(
-      `${apiBase}/api/v3/comic2/${encodeURIComponent(pathWord)}?in_mainland=true&platform=3`,
+    const headers = buildCopyMangaHeadersForAccount(account);
+    const bases = apiBaseCandidates(account, "https://api.copy2000.online", ["https://api.copy-manga.com"]);
+    const detail = await this.fetchFirstJson<Record<string, unknown>>(
+      bases,
+      (apiBase) => `${apiBase}/api/v3/comic2/${encodeURIComponent(pathWord)}?in_mainland=true&platform=3&_update=true`,
       { headers }
     );
-    const groups = parseCopyChapterGroups(object(object(detail.results).groups));
+    const groupsRaw = readCopyGroups(detail);
+    const embeddedChapters = parseCopyEmbeddedChapters(groupsRaw, input.page ?? 1, input.pageSize ?? 500);
+    if (embeddedChapters.length > 0) {
+      return embeddedChapters;
+    }
+    const groups = parseCopyChapterGroups(groupsRaw);
     const chapters: SourceChapter[] = [];
+    const requestedPage = Math.max(1, input.page ?? 1);
+    const requestedPageSize = Math.max(1, Math.min(500, input.pageSize ?? 500));
+    const requestedStart = (requestedPage - 1) * requestedPageSize;
+    const requestedEnd = requestedStart + requestedPageSize;
+    let skipped = 0;
 
     for (const group of groups) {
-      let offset = 0;
-      let total = Number.POSITIVE_INFINITY;
-      while (offset < total && chapters.length < 500) {
-        const payload = await this.fetchJson<Record<string, unknown>>(
-          `${apiBase}/api/v3/comic/${encodeURIComponent(pathWord)}/group/${encodeURIComponent(group.pathWord)}/chapters?limit=100&offset=${offset}&in_mainland=true`,
+      const groupTotal = parseCopyChapterTotal(groupsRaw, group);
+      if (groupTotal !== null && skipped + groupTotal <= requestedStart) {
+        skipped += groupTotal;
+        continue;
+      }
+
+      let offset = groupTotal === null ? 0 : Math.max(0, requestedStart - skipped);
+      let total = groupTotal ?? Number.POSITIVE_INFINITY;
+      while (skipped + offset < requestedEnd && offset < total && chapters.length < requestedPageSize) {
+        const limit = Math.min(100, requestedPageSize - chapters.length);
+        const payload = await this.fetchFirstJson<Record<string, unknown>>(
+          bases,
+          (apiBase) => `${apiBase}/api/v3/comic/${encodeURIComponent(pathWord)}/group/${encodeURIComponent(group.pathWord)}/chapters?limit=${limit}&offset=${offset}&in_mainland=true`,
           { headers }
         );
         const result = object(payload.results);
         const rows = list(result.list);
         total = typeof result.total === "number" ? result.total : rows.length;
-        for (const raw of rows) {
+        const baseSort = skipped + offset + 1;
+        for (const [index, raw] of rows.slice(0, requestedPageSize - chapters.length).entries()) {
           const chapter = object(raw);
-          const sort = chapters.length + 1;
+          const sort = baseSort + index;
           chapters.push({
             id: text(chapter.uuid) ?? text(chapter.path_word) ?? `${group.pathWord}-${sort}`,
             sort,
@@ -980,9 +1541,11 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
             externalUrl: null
           });
         }
-        offset += 100;
+        offset += rows.length;
         if (rows.length === 0) break;
       }
+      skipped += total === Number.POSITIVE_INFINITY ? offset : total;
+      if (chapters.length >= requestedPageSize) break;
     }
 
     return chapters;
@@ -992,18 +1555,22 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), Number(process.env.VENERA_COMIC_TIMEOUT_MS ?? 8000));
     try {
-      return await fetch(url, {
+      return await fetchWithProxyFallback(url, {
         ...init,
-        headers: {
-          "user-agent": DESKTOP_UA,
-          accept: "application/json, text/html;q=0.9,*/*;q=0.8",
-          ...(init?.headers ?? {})
-        },
+        headers: this.requestHeaders(init),
         signal: controller.signal
-      });
+      }, Number(process.env.VENERA_COMIC_TIMEOUT_MS ?? 8000));
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  private requestHeaders(init?: RequestInit): Record<string, string> {
+    return {
+      "user-agent": DESKTOP_UA,
+      accept: "application/json, text/html;q=0.9,*/*;q=0.8",
+      ...Object.fromEntries(new Headers(init?.headers).entries())
+    };
   }
 }
 

@@ -6,6 +6,7 @@ import {
   DiscoverHit,
   DiscoverSourceAdapter
 } from "@/modules/discover/adapters/discover-adapter.types";
+import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
 
 type AniListMediaType = "ANIME" | "MANGA";
 
@@ -14,6 +15,7 @@ type AniListResponse = {
     Page?: {
       media?: AniListMedia[];
     };
+    Media?: AniListMedia | null;
   };
   errors?: Array<{ message?: string; status?: number }>;
 };
@@ -48,6 +50,9 @@ type AniListMedia = {
     episode?: number | null;
     timeUntilAiring?: number | null;
   } | null;
+  episodes?: number | null;
+  chapters?: number | null;
+  volumes?: number | null;
   siteUrl?: string | null;
 };
 
@@ -91,8 +96,51 @@ const ANILIST_QUERY = `
           episode
           timeUntilAiring
         }
+        episodes
+        chapters
+        volumes
         siteUrl
       }
+    }
+  }
+`;
+
+const ANILIST_BY_ID_QUERY = `
+  query DiscoverMediaById($id: Int!, $type: MediaType!) {
+    Media(id: $id, type: $type) {
+      id
+      title {
+        romaji
+        english
+        native
+      }
+      description(asHtml: false)
+      coverImage {
+        extraLarge
+        large
+        medium
+      }
+      bannerImage
+      genres
+      averageScore
+      popularity
+      trending
+      status
+      format
+      startDate {
+        year
+        month
+        day
+      }
+      nextAiringEpisode {
+        airingAt
+        episode
+        timeUntilAiring
+      }
+      episodes
+      chapters
+      volumes
+      siteUrl
     }
   }
 `;
@@ -180,10 +228,27 @@ function toDiscoverHit(module: ModuleType, media: AniListMedia): DiscoverHit {
       trending: media.trending ?? null,
       status: media.status ?? null,
       format: media.format ?? null,
+      ...(module === "anime" ? { totalEpisodes: media.episodes ?? null } : {}),
+      ...(module === "comic"
+        ? {
+            totalChapters: media.chapters ?? null,
+            chapterCount: media.chapters ?? null,
+            volumes: media.volumes ?? null
+          }
+        : {}),
       nextAiringEpisode: buildNextAiringMeta(media),
       siteUrl: media.siteUrl ?? null
     }
   };
+}
+
+function parseAniListSourceItemId(sourceItemId: string): number | null {
+  const raw = sourceItemId.startsWith("anilist-") ? sourceItemId.slice("anilist-".length) : sourceItemId;
+  if (!/^\d+$/.test(raw)) {
+    return null;
+  }
+  const id = Number.parseInt(raw, 10);
+  return Number.isFinite(id) && id > 0 ? id : null;
 }
 
 @Injectable()
@@ -210,7 +275,7 @@ export class AniListAdapter implements DiscoverSourceAdapter {
     const timeout = setTimeout(() => controller.abort(), getAniListTimeoutMs());
 
     try {
-      const response = await fetch(getAniListBaseUrl(), {
+      const response = await fetchWithProxyFallback(getAniListBaseUrl(), {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -228,7 +293,7 @@ export class AniListAdapter implements DiscoverSourceAdapter {
           }
         }),
         signal: controller.signal
-      });
+      }, getAniListTimeoutMs());
 
       const latencyMs = Date.now() - start;
       const payload = (await response.json()) as AniListResponse;
@@ -261,6 +326,40 @@ export class AniListAdapter implements DiscoverSourceAdapter {
         hits: [],
         errorCode
       };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async getBySourceItemId(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null> {
+    const type = mapModuleToAniListType(input.module);
+    const id = parseAniListSourceItemId(input.sourceItemId);
+    if (!type || !id) {
+      return null;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), getAniListTimeoutMs());
+    try {
+      const response = await fetchWithProxyFallback(getAniListBaseUrl(), {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json"
+        },
+        body: JSON.stringify({
+          query: ANILIST_BY_ID_QUERY,
+          variables: { id, type }
+        }),
+        signal: controller.signal
+      }, getAniListTimeoutMs());
+      const payload = (await response.json()) as AniListResponse;
+      if (!response.ok || payload.errors?.length || !payload.data?.Media) {
+        return null;
+      }
+      return toDiscoverHit(input.module, payload.data.Media);
+    } catch {
+      return null;
     } finally {
       clearTimeout(timeout);
     }

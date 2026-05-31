@@ -1,26 +1,19 @@
 import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
+
 import { dashboardModules, type DashboardVm } from "@/modules/dashboard/services/dashboard-service";
 
 type Props = {
   vm: DashboardVm;
 };
 
+type ContinueEntry = DashboardVm["recentAnime"][number];
+
 function ClockIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
       <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.8" />
       <path d="M12 7.8v4.7l3.2 1.9" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
-    </svg>
-  );
-}
-
-function MonthWatchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
-      <path d="M7 3.75v2.5M17 3.75v2.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
-      <rect x="4.25" y="5.25" width="15.5" height="14.5" rx="2.25" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M4.25 9.5h15.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M7.4 12.8h2.2M11 12.8h2.2M14.6 12.8h2.2M7.4 16h2.2M11 16h2.2M14.6 16h2.2" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.55" />
     </svg>
   );
 }
@@ -43,48 +36,11 @@ function LibraryIcon() {
   );
 }
 
-function AnimeIcon() {
+function NoteIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
-      <rect x="4.5" y="6" width="15" height="12" rx="2.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="m10.2 9.4 4.6 2.6-4.6 2.6V9.4Z" fill="currentColor" />
-      <path d="M7 4.5 9 6M17 4.5 15 6" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.6" opacity=".6" />
-    </svg>
-  );
-}
-
-function ComicIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
-      <path d="M5.2 5.5h13.6v13H5.2z" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.8" />
-      <path d="M5.2 11h13.6M12 5.5v13M8 8.3h1.5M14.5 14.8h2" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.45" opacity=".7" />
-    </svg>
-  );
-}
-
-function NovelIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
-      <path d="M6 5.2h6.2A3.2 3.2 0 0 1 15.4 8.4v10.4H9.2A3.2 3.2 0 0 0 6 22V5.2Z" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.8" />
-      <path d="M15.4 7h2.8v11.8h-2.8M9 9.2h3M9 12h3" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.45" opacity=".75" />
-    </svg>
-  );
-}
-
-function GameIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
-      <path d="M7.8 9.2h8.4a4.2 4.2 0 0 1 4 3l.8 3.1a2.7 2.7 0 0 1-4.4 2.7l-1.7-1.5H9.1L7.4 18A2.7 2.7 0 0 1 3 15.3l.8-3.1a4.2 4.2 0 0 1 4-3Z" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.8" />
-      <path d="M8.2 12.3v3M6.7 13.8h3M15.8 13.1h.01M18 15h.01" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
-    </svg>
-  );
-}
-
-function GoodsIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
-      <path d="M5.5 9.2 12 5.8l6.5 3.4v7.2L12 20.1l-6.5-3.7V9.2Z" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.8" />
-      <path d="m5.8 9.4 6.2 3.5 6.2-3.5M12 12.9v7" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.45" opacity=".75" />
+      <path d="M6.5 4.8h8.7l2.3 2.3v12.1H6.5V4.8Z" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.8" />
+      <path d="M14.8 4.9v2.7h2.7M8.8 11h6.4M8.8 14.4h5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.55" />
     </svg>
   );
 }
@@ -98,21 +54,17 @@ function SearchIcon() {
   );
 }
 
-function ModuleIcon({ moduleKey }: { moduleKey: (typeof dashboardModules)[number]["key"] }) {
-  switch (moduleKey) {
-    case "anime":
-      return <AnimeIcon />;
-    case "comic":
-      return <ComicIcon />;
-    case "novel":
-      return <NovelIcon />;
-    case "game":
-      return <GameIcon />;
-    case "goods":
-      return <GoodsIcon />;
-    default:
-      return <LibraryIcon />;
-  }
+function SparkIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
+      <path d="M12 3.8 13.7 9l5.2 1.7-5.2 1.7L12 17.6l-1.7-5.2-5.2-1.7L10.3 9 12 3.8Z" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.8" />
+      <path d="m18.4 15.6.6 1.7 1.6.5-1.6.6-.6 1.8-.6-1.8-1.7-.6 1.7-.5.6-1.7Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ModuleIcon({ label }: { label: string }) {
+  return <span className="text-sm font-semibold">{label.slice(0, 1)}</span>;
 }
 
 function formatMinutes(minutes: number) {
@@ -126,141 +78,158 @@ function formatMinutes(minutes: number) {
 
 function progressPercent(entry: { progress: string }) {
   const match = entry.progress.match(/(\d+)(?:\/(\d+))?/);
-  if (!match) return 6;
+  if (!match) return 8;
   const current = Number(match[1]);
   const total = Number(match[2]);
-  if (!Number.isFinite(current) || current <= 0) return 6;
+  if (!Number.isFinite(current) || current <= 0) return 8;
   if (!Number.isFinite(total) || total <= 0) return Math.min(100, current * 8);
-  return Math.min(100, Math.max(6, Math.round((current / total) * 100)));
+  return Math.min(100, Math.max(8, Math.round((current / total) * 100)));
 }
 
-function MetricTile({
-  icon,
-  value,
-  label,
-  meta,
-  progress
-}: {
-  icon: React.ReactNode;
-  value: string;
-  label: string;
-  meta?: string;
-  progress?: number;
-}) {
+function coverStyle(coverUrl?: string): CSSProperties | undefined {
+  if (!coverUrl) return undefined;
+  if (coverUrl.includes("placehold") || coverUrl.includes("placeholder")) return undefined;
+  return {
+    backgroundImage: `url("${coverUrl}")`
+  };
+}
+
+function CoverTile({ title, coverUrl, className = "" }: { title: string; coverUrl?: string; className?: string }) {
   return (
-    <article className="grid min-h-[132px] grid-cols-[42px_minmax(0,1fr)] items-center gap-3 rounded-[18px] border border-white/[0.08] bg-white/[0.035] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-      <span className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.055] text-sky-200">{icon}</span>
-      <span className="min-w-0">
-        <span className="block text-[30px] font-semibold leading-none tracking-[0] text-slate-50">{value}</span>
-        <span className="mt-2 block text-xs text-slate-400">{label}</span>
-        {typeof progress === "number" ? (
-          <span className="mt-4 block">
-            <span className="mb-1 flex items-center justify-between text-[11px] text-slate-500">
-              <span>近期关注度</span>
-              <span>{progress}%</span>
-            </span>
-            <span className="block h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
-              <span className="block h-full rounded-full bg-sky-200/70" style={{ width: `${progress}%` }} />
-            </span>
-          </span>
-        ) : null}
-        {meta ? <span className="mt-3 block text-[11px] text-slate-500">{meta}</span> : null}
-      </span>
-    </article>
+    <div
+      className={`grid place-items-center overflow-hidden bg-[linear-gradient(135deg,rgba(142,161,255,0.34),rgba(117,216,255,0.16))] bg-cover bg-center text-lg font-semibold text-white/70 ${className}`}
+      style={coverStyle(coverUrl)}
+      aria-label={title}
+    >
+      <span className="rounded-full bg-black/28 px-3 py-1 text-sm backdrop-blur-sm">{title.slice(0, 1)}</span>
+    </div>
   );
 }
 
-function WatchPulse({ stats }: { stats: DashboardVm["stats"] }) {
-  const month = Math.max(0, Math.round(stats.monthlyWatchDuration));
-  const total = Math.max(month, Math.round(stats.totalWatchDuration));
-  const monthShare = total > 0 ? Math.min(100, Math.max(8, Math.round((month / total) * 100))) : 8;
-
-  return (
-    <section className="grid gap-3 md:grid-cols-2">
-      <MetricTile icon={<MonthWatchIcon />} value={formatMinutes(month)} label="本月观看时长" progress={monthShare} />
-      <MetricTile icon={<ClockIcon />} value={formatMinutes(total)} label="总观看时长" />
-    </section>
-  );
+function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <section className={`rounded-[22px] border border-white/[0.07] bg-[#0b101a]/74 p-4 ${className}`}>{children}</section>;
 }
 
-function IconLink({ href, label, icon }: { href: string; label: string; icon: React.ReactNode }) {
+function ActionLink({ href, icon, label, meta }: { href: string; icon: ReactNode; label: string; meta: string }) {
   return (
     <Link
       href={href}
-      aria-label={label}
-      title={label}
-      className="focus-ring grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-white/[0.05] text-slate-200 transition hover:border-sky-200/30 hover:bg-white/[0.09] hover:text-white"
+      className="focus-ring grid min-h-[92px] grid-cols-[38px_minmax(0,1fr)] items-center gap-3 rounded-[18px] border border-white/[0.07] bg-white/[0.035] p-3 transition hover:border-sky-200/25 hover:bg-white/[0.07]"
     >
-      {icon}
+      <span className="grid h-9 w-9 place-items-center rounded-full bg-sky-300/10 text-sky-100">{icon}</span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-slate-100">{label}</span>
+        <span className="mt-1 block text-xs leading-5 text-slate-400">{meta}</span>
+      </span>
     </Link>
   );
 }
 
-function ContinueCard({ entry }: { entry: DashboardVm["recentAnime"][number] }) {
-  const percent = progressPercent(entry);
+function StatPill({ label, value }: { label: string; value: string }) {
   return (
-    <Link
-      href={`/detail/anime/${entry.id}`}
-      className="focus-ring group grid grid-cols-[64px_minmax(0,1fr)] gap-3 rounded-[18px] border border-white/[0.07] bg-white/[0.035] p-2.5 transition hover:border-sky-200/20 hover:bg-white/[0.06]"
-    >
-      <div className="overflow-hidden rounded-[12px] bg-slate-900/60">
-        {entry.coverUrl ? (
-          <img src={entry.coverUrl} alt={entry.title} className="aspect-[3/4] h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]" />
-        ) : (
-          <div className="grid aspect-[3/4] place-items-center text-sm font-semibold text-slate-500">N</div>
-        )}
-      </div>
-      <div className="min-w-0 py-1">
-        <p className="truncate text-sm font-semibold text-slate-100">{entry.title}</p>
-        <p className="mt-1 text-xs text-slate-500">{entry.progress}</p>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
-          <div className="h-full rounded-full bg-[linear-gradient(90deg,#8ea1ff,#75d8ff)]" style={{ width: `${percent}%` }} />
+    <div className="rounded-[16px] border border-white/[0.07] bg-white/[0.035] px-4 py-3">
+      <p className="text-[11px] text-slate-500">{label}</p>
+      <p className="mt-1 text-xl font-semibold leading-none text-slate-50">{value}</p>
+    </div>
+  );
+}
+
+function ContinueHero({ entry }: { entry?: ContinueEntry }) {
+  if (!entry) {
+    return (
+      <Panel className="grid min-h-[260px] place-items-center text-center">
+        <div className="max-w-md">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sky-300">Start today</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-[0] text-white sm:text-4xl">先收进第一部作品</h1>
+          <p className="mt-3 text-sm leading-7 text-slate-400">从发现页导入想看、在看或刚看完的作品，首页就会变成你的每日继续入口。</p>
+          <Link href="/discover/anime" className="btn-primary mt-5 inline-flex h-11 items-center justify-center px-5 text-sm">
+            去发现作品
+          </Link>
         </div>
-      </div>
-    </Link>
-  );
-}
+      </Panel>
+    );
+  }
 
-function ModuleGrid({ snapshots }: { snapshots: DashboardVm["snapshots"] }) {
+  const percent = progressPercent(entry);
+
   return (
-    <section className="rounded-[22px] border border-white/[0.07] bg-[#0b101a]/74 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-slate-100">分区</h2>
-        <IconLink href="/library" label="内容库" icon={<LibraryIcon />} />
-      </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {dashboardModules.map((module) => {
-          const count = snapshots[module.key]?.length ?? 0;
-          return (
-            <Link
-              key={module.key}
-              href={`/library/${module.key}`}
-              className="focus-ring rounded-[16px] border border-white/[0.06] bg-white/[0.03] p-3 text-center transition hover:bg-white/[0.06]"
-            >
-              <span className="mx-auto grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] text-sky-100">
-                <ModuleIcon moduleKey={module.key} />
-              </span>
-              <span className="mt-2 block text-xs text-slate-400">{module.label}</span>
-              <span className="mt-1 block text-lg font-semibold text-slate-100">{count}</span>
-            </Link>
-          );
-        })}
+    <section className="relative min-h-[310px] overflow-hidden rounded-[26px] border border-white/[0.08] bg-[#080d17] shadow-[0_24px_80px_-48px_rgba(15,23,42,0.95)]">
+      <div className="absolute inset-0 bg-cover bg-center opacity-42" style={coverStyle(entry.coverUrl)} />
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(8,13,23,0.94)_0%,rgba(8,13,23,0.74)_44%,rgba(8,13,23,0.35)_100%)]" />
+      <div className="relative z-10 flex min-h-[310px] flex-col justify-between p-5 sm:p-7">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sky-300">Today</p>
+          <h1 className="mt-3 max-w-2xl text-3xl font-semibold tracking-[0] text-white sm:text-5xl">今天继续哪一部？</h1>
+          <p className="mt-3 max-w-xl text-sm leading-7 text-slate-300">先把最近在看的进度往前推一点。记录越轻，Nizigen 才越像每天会打开的空间。</p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px] lg:items-end">
+          <Link href={`/detail/anime/${entry.id}`} className="focus-ring group grid grid-cols-[72px_minmax(0,1fr)] gap-4 rounded-[20px] border border-white/[0.09] bg-black/24 p-3 transition hover:border-sky-200/30 hover:bg-black/34">
+            <CoverTile title={entry.title} coverUrl={entry.coverUrl} className="aspect-[3/4] rounded-[14px] transition duration-300 group-hover:scale-[1.04]" />
+            <div className="min-w-0 py-1">
+              <p className="truncate text-lg font-semibold text-white">{entry.title}</p>
+              <p className="mt-1 text-sm text-slate-400">{entry.progress}</p>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/[0.09]">
+                <div className="h-full rounded-full bg-[linear-gradient(90deg,#8ea1ff,#75d8ff)]" style={{ width: `${percent}%` }} />
+              </div>
+            </div>
+          </Link>
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+            <StatPill label="今日任务" value="继续" />
+            <StatPill label="当前进度" value={`${percent}%`} />
+          </div>
+        </div>
       </div>
     </section>
   );
 }
 
-function TodayList({ items }: { items: DashboardVm["todayTimeline"] }) {
+function ContinueList({ items }: { items: DashboardVm["recentAnime"] }) {
   return (
-    <section className="rounded-[22px] border border-white/[0.07] bg-[#0b101a]/74 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-slate-100">今天</h2>
-        <IconLink href="/calendar" label="日历" icon={<CalendarIcon />} />
+    <Panel>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-slate-100">继续看</h2>
+        <Link href="/library/anime" className="text-xs text-sky-200 hover:text-sky-100">
+          动画库
+        </Link>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {items.length > 0 ? (
+          items.slice(0, 4).map((entry) => {
+            const percent = progressPercent(entry);
+            return (
+              <Link key={entry.id} href={`/detail/anime/${entry.id}`} className="focus-ring grid grid-cols-[54px_minmax(0,1fr)] gap-3 rounded-[16px] bg-white/[0.035] p-2.5 transition hover:bg-white/[0.07]">
+                <CoverTile title={entry.title} coverUrl={entry.coverUrl} className="aspect-[3/4] rounded-[12px] text-sm" />
+                <div className="min-w-0 py-1">
+                  <p className="truncate text-sm font-semibold text-slate-100">{entry.title}</p>
+                  <p className="mt-1 text-xs text-slate-500">{entry.progress}</p>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+                    <div className="h-full rounded-full bg-sky-200/70" style={{ width: `${percent}%` }} />
+                  </div>
+                </div>
+              </Link>
+            );
+          })
+        ) : (
+          <div className="rounded-[16px] bg-white/[0.03] p-5 text-sm text-slate-500">还没有正在看的动画。</div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function TodayUpdates({ items }: { items: DashboardVm["todayTimeline"] }) {
+  return (
+    <Panel>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-slate-100">今日更新</h2>
+        <Link href="/calendar" className="text-xs text-sky-200 hover:text-sky-100">
+          追更中心
+        </Link>
       </div>
       <div className="space-y-2">
         {items.length > 0 ? (
-          items.map((entry) => (
-            <Link key={`${entry.time}-${entry.title}`} href="/calendar" className="focus-ring grid grid-cols-[54px_minmax(0,1fr)] gap-3 rounded-[14px] bg-white/[0.035] p-3">
+          items.slice(0, 5).map((entry) => (
+            <Link key={`${entry.time}-${entry.title}`} href="/calendar" className="focus-ring grid grid-cols-[52px_minmax(0,1fr)] gap-3 rounded-[14px] bg-white/[0.035] p-3 transition hover:bg-white/[0.07]">
               <span className="text-xs font-semibold text-sky-200">{entry.time}</span>
               <span className="min-w-0">
                 <span className="block truncate text-sm text-slate-100">{entry.title}</span>
@@ -269,46 +238,140 @@ function TodayList({ items }: { items: DashboardVm["todayTimeline"] }) {
             </Link>
           ))
         ) : (
-          <div className="grid min-h-[92px] place-items-center rounded-[14px] bg-white/[0.03] text-center text-sm text-slate-500">
-            暂无更新
+          <div className="rounded-[16px] bg-white/[0.03] p-5 text-sm leading-6 text-slate-500">
+            今天还没有更新。去发现页收进正在追的作品后，这里会变成你的每日提醒。
           </div>
         )}
       </div>
+    </Panel>
+  );
+}
+
+function ThoughtPrompt({ firstEntry }: { firstEntry?: ContinueEntry }) {
+  const href = firstEntry ? `/detail/anime/${firstEntry.id}` : "/discover/anime";
+  const title = firstEntry ? `给「${firstEntry.title}」记一句` : "先导入一部作品";
+
+  return (
+    <Panel>
+      <div className="mb-3 flex items-center gap-2">
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.055] text-sky-100">
+          <NoteIcon />
+        </span>
+        <h2 className="text-base font-semibold text-slate-100">最近感想</h2>
+      </div>
+      <p className="text-sm leading-7 text-slate-400">感想是 Nizigen 和纯收藏站最大的差异。今天不用写长评，留一句就够。</p>
+      <Link href={href} className="btn-secondary mt-4 inline-flex h-10 items-center justify-center px-4 text-sm">
+        {title}
+      </Link>
+    </Panel>
+  );
+}
+
+function QuickActions({ firstEntry }: { firstEntry?: ContinueEntry }) {
+  return (
+    <section className="grid gap-3 md:grid-cols-3">
+      <ActionLink href={firstEntry ? `/detail/anime/${firstEntry.id}` : "/discover/anime"} icon={<ClockIcon />} label="继续记录" meta="更新进度、评分或感想" />
+      <ActionLink href="/calendar" icon={<CalendarIcon />} label="看今日更新" meta="查看本周追更和未读更新" />
+      <ActionLink href="/discover/anime" icon={<SearchIcon />} label="发现新作品" meta="从可靠来源收进内容库" />
     </section>
   );
 }
 
+function ModuleGrid({ snapshots }: { snapshots: DashboardVm["snapshots"] }) {
+  return (
+    <Panel>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-slate-100">收藏分区</h2>
+        <Link href="/library" className="text-xs text-sky-200 hover:text-sky-100">
+          内容库
+        </Link>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {dashboardModules.map((module) => {
+          const count = snapshots[module.key]?.length ?? 0;
+          return (
+            <Link key={module.key} href={`/library/${module.key}`} className="focus-ring rounded-[16px] border border-white/[0.06] bg-white/[0.03] p-3 transition hover:bg-white/[0.07]">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] text-sky-100">
+                <ModuleIcon label={module.label} />
+              </span>
+              <span className="mt-3 block text-sm font-semibold text-slate-100">{module.label}</span>
+              <span className="mt-1 block text-xs text-slate-500">{count > 0 ? `${count} 条记录` : "还没有记录"}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </Panel>
+  );
+}
+
+function ActivityStats({ stats }: { stats: DashboardVm["stats"] }) {
+  return (
+    <section className="grid gap-3 sm:grid-cols-3">
+      <StatPill label="本周观看" value={formatMinutes(stats.weeklyWatchDuration)} />
+      <StatPill label="本月观看" value={formatMinutes(stats.monthlyWatchDuration)} />
+      <StatPill label="本月集数" value={`${stats.monthlyEpisodes} 集`} />
+    </section>
+  );
+}
+
+function SummaryCell({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-[14px] bg-white/[0.035] px-3 py-3">
+      <p className="text-[11px] text-slate-500">{label}</p>
+      <p className="mt-1 text-base font-semibold text-slate-100">{value}</p>
+    </div>
+  );
+}
+
+function RecordSummary({ summary }: { summary: DashboardVm["recordSummary"] }) {
+  return (
+    <Panel>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-slate-100">记录摘要</h2>
+        <span className="text-xs text-slate-500">最近 7 天 / 30 天</span>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <SummaryCell label="本周进度" value={`${summary.weeklyProgressRecords} 次`} />
+        <SummaryCell label="本周感想" value={`${summary.weeklyMoments} 条`} />
+        <SummaryCell label="本月更新" value={`${summary.monthlyUpdates} 次`} />
+        <SummaryCell label="本月高分" value={summary.highestRating ? `${summary.highestRating.score} · ${summary.highestRating.title}` : "暂无"} />
+      </div>
+      <p className="mt-3 text-xs leading-5 text-slate-500">
+        本月已记录 {summary.monthlyProgressRecords} 次进度、{summary.monthlyMoments} 条感想；更新来源命中 {summary.weeklyUpdates} 次。
+      </p>
+    </Panel>
+  );
+}
+
 export function DashboardHome({ vm }: Props) {
+  const firstEntry = vm.recentAnime[0];
+
   return (
     <div className="space-y-5">
-      <section className="overflow-hidden rounded-[18px] bg-transparent">
-        <img src="/dashboard-hero-brand.jpg" alt="" className="block aspect-video w-full object-contain" />
-      </section>
+      <ContinueHero entry={firstEntry} />
+      <QuickActions firstEntry={firstEntry} />
+      <ActivityStats stats={vm.stats} />
+      <RecordSummary summary={vm.recordSummary} />
 
-      <WatchPulse stats={vm.stats} />
-
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
-        <div className="rounded-[22px] border border-white/[0.07] bg-[#0b101a]/74 p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-slate-100">继续</h2>
-            <div className="flex items-center gap-2">
-              <IconLink href="/discover/anime" label="发现动画" icon={<SearchIcon />} />
-              <IconLink href="/library/anime" label="动画书架" icon={<LibraryIcon />} />
-            </div>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {vm.recentAnime.length > 0 ? (
-              vm.recentAnime.slice(0, 6).map((entry) => <ContinueCard key={entry.id} entry={entry} />)
-            ) : (
-              <div className="rounded-[16px] bg-white/[0.03] p-5 text-sm text-slate-500">还没有在看的动画</div>
-            )}
-          </div>
+      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.12fr)_minmax(320px,0.88fr)]">
+        <ContinueList items={vm.recentAnime} />
+        <div className="grid gap-5">
+          <TodayUpdates items={vm.todayTimeline} />
+          <ThoughtPrompt firstEntry={firstEntry} />
         </div>
-
-        <TodayList items={vm.todayTimeline} />
       </section>
 
       <ModuleGrid snapshots={vm.snapshots} />
+
+      <Panel className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-slate-100">把今天的记录留下来</p>
+          <p className="mt-1 text-xs leading-5 text-slate-500">进度、感想、截图和更新会一起沉淀，慢慢长成你的 ACGN 数据资产。</p>
+        </div>
+        <Link href="/discover/anime" className="btn-primary inline-flex h-10 shrink-0 items-center justify-center px-4 text-sm">
+          收进新作品
+        </Link>
+      </Panel>
     </div>
   );
 }

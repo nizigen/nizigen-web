@@ -8,10 +8,20 @@ export class DashboardService {
   constructor(private readonly repo: DashboardRepository) {}
 
   async getDashboard(ownerUserId: string): Promise<DashboardResponseDto> {
-    const [items, durationItems, progress] = await Promise.all([
+    const now = Date.now();
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+    const monthAgo = now - 30 * 24 * 60 * 60 * 1000;
+    const weekAgoDate = new Date(weekAgo);
+    const monthAgoDate = new Date(monthAgo);
+    const [items, durationItems, progress, weeklyMoments, monthlyMoments, weeklyUpdates, monthlyUpdates, highestRating] = await Promise.all([
       this.repo.getRecentItems(ownerUserId),
       this.repo.getItemsForDuration(ownerUserId),
-      this.repo.getProgressRecords(ownerUserId)
+      this.repo.getProgressRecords(ownerUserId),
+      this.repo.countMomentsSince(ownerUserId, weekAgoDate),
+      this.repo.countMomentsSince(ownerUserId, monthAgoDate),
+      this.repo.countCalendarUpdatesSince(ownerUserId, weekAgoDate),
+      this.repo.countCalendarUpdatesSince(ownerUserId, monthAgoDate),
+      this.repo.getHighestRatingSince(ownerUserId, monthAgoDate)
     ]);
 
     const progressMap = new Map(
@@ -22,9 +32,6 @@ export class DashboardService {
     );
 
     const anime = items.filter((item: { module: string }) => item.module === "anime");
-    const now = Date.now();
-    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
-    const monthAgo = now - 30 * 24 * 60 * 60 * 1000;
     const durationRows = durationItems.map((item) => {
       const progressRow = item.progressRecords?.[0] ?? null;
       return {
@@ -56,6 +63,20 @@ export class DashboardService {
         totalWatchDuration,
         weeklyEpisodes,
         monthlyEpisodes
+      },
+      recordSummary: {
+        weeklyProgressRecords: weeklyEpisodes,
+        weeklyMoments,
+        weeklyUpdates,
+        monthlyProgressRecords: monthlyEpisodes,
+        monthlyMoments,
+        monthlyUpdates,
+        highestRating: highestRating
+          ? {
+              score: Number(highestRating.score),
+              title: highestRating.item.title
+            }
+          : null
       },
       snapshots: {
         anime: items.filter((item: { module: string }) => item.module === "anime").slice(0, 3).map((item: { id: string; title: string }) => ({ id: item.id, title: item.title })),
