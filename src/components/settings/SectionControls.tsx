@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useEffect, useRef } from "react";
 import type { SettingsVm, DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
-import type { LibraryBackupPayload } from "@/modules/settings/api/settings-api";
+import type { LibraryBackupPayload, LibraryImportResult } from "@/modules/settings/api/settings-api";
 import { getAnimeSourceCatalogEntry } from "@/modules/discover/core/anime-source-catalog";
 import { getComicSourceCatalogEntry } from "@/modules/discover/core/comic-source-catalog";
 import { getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source-catalog";
@@ -411,6 +411,7 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
   const [cacheState, cacheFormAction] = useActionState(cacheAdapter, { ok: true, message: "" });
   const cacheFeedback = useActionFeedback(cacheState);
   const lastLibraryOperation = vm.dataBackup.lastLibraryBackupOperation;
+  const lastLibraryAttempt = vm.dataBackup.lastLibraryBackupAttempt;
 
   return (
     <section className="space-y-5">
@@ -430,6 +431,20 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
           </div>
           <p className="mt-2 text-xs leading-5 text-slate-300">{lastLibraryOperation.message}</p>
           <p className="mt-1 truncate text-[11px] text-slate-500">{lastLibraryOperation.target}</p>
+        </div>
+      ) : null}
+
+      {lastLibraryAttempt ? (
+        <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-sm font-medium text-amber-100">最近一次失败恢复尝试</p>
+            <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[11px] text-amber-200">
+              {libraryBackupOperationLabel(lastLibraryAttempt.kind)}
+            </span>
+            <span className="text-xs text-amber-200/75">{formatBackupOperationTime(lastLibraryAttempt.completedAt)}</span>
+          </div>
+          <p className="mt-2 text-xs leading-5 text-slate-300">{lastLibraryAttempt.message}</p>
+          <p className="mt-1 truncate text-[11px] text-slate-500">{lastLibraryAttempt.target}</p>
         </div>
       ) : null}
 
@@ -1049,35 +1064,47 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
           return;
         }
         const sourceLabel = "Google Drive 中的内容库备份文件";
+        const target = "Google Drive:/apps/nizigen/library-backup.json";
+        const failPull = async (message: string) => {
+          await actions.recordLibraryBackupAttemptAction({
+            kind: "cloud_pull",
+            target,
+            message
+          });
+          setSyncMsg({ ok: false, message });
+        };
         let content: string;
         try {
           content = await googleDrive.downloadGoogleDriveBrowserText("/apps/nizigen/library-backup.json");
         } catch (error) {
           const code = error instanceof Error ? error.message : "UNKNOWN_ERROR";
-          setSyncMsg({
-            ok: false,
-            message: formatLibraryBackupRemoteAccessFailure(code, sourceLabel) ?? `Google Drive 同步失败：${code}`
-          });
+          await failPull(formatLibraryBackupRemoteAccessFailure(code, sourceLabel) ?? `Google Drive 同步失败：${code}`);
           return;
         }
         let parsed: unknown;
         try {
           parsed = JSON.parse(content);
         } catch {
-          setSyncMsg({ ok: false, message: formatLibraryBackupJsonParseFailure(sourceLabel) });
+          await failPull(formatLibraryBackupJsonParseFailure(sourceLabel));
           return;
         }
         const summary = summarizeLibraryBackupPayload(parsed);
         if (!summary.valid) {
-          setSyncMsg({ ok: false, message: formatLibraryBackupValidationFailure(summary, sourceLabel) });
+          await failPull(formatLibraryBackupValidationFailure(summary, sourceLabel));
           return;
         }
-        const result = await importLibraryBackup(parsed as LibraryBackupPayload);
+        let result: LibraryImportResult;
+        try {
+          result = await importLibraryBackup(parsed as LibraryBackupPayload);
+        } catch (error) {
+          await failPull(`Google Drive 同步失败：${error instanceof Error ? error.message : "UNKNOWN_ERROR"}`);
+          return;
+        }
         const restoreMessage = formatLibraryRestoreResult(summary, result);
         const message = `${restoreMessage}（${formatLibraryBackupMetadata(summary)}）`;
         await actions.recordLibraryBackupOperationAction({
           kind: "cloud_pull",
-          target: "Google Drive:/apps/nizigen/library-backup.json",
+          target,
           message
         });
         setSyncMsg({ ok: true, message: `已从 Google Drive 恢复：${message}` });

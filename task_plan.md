@@ -249,7 +249,11 @@ Status: In progress
   - Cloud restore now distinguishes missing remote backup, unbound/expired provider access, and remote permission errors before parsing JSON.
   - WebDAV restore uses the same download-stage classification for missing path and permission failures.
   - Google Drive browser-direct restore reuses the same missing-file/auth/permission feedback while leaving other errors raw.
+- [x] Failed restore attempt visibility.
+  - Failed cloud/WebDAV restore attempts now write a separate latest-attempt snapshot.
+  - Google Drive browser-direct restore records failed pull attempts through the same settings action.
+  - The Settings backup UI shows failed restore attempts separately from the latest successful operation.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: make failed restore attempts visible without overwriting the latest successful backup operation status.
+Continue Phase 5 with the next Local First trust slice: add a small recovery affordance for clearing stale failed-attempt feedback after the user acknowledges it.

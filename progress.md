@@ -3105,3 +3105,17 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow.
+
+# 2026-05-31 - Phase 5 ninth slice: Failed restore attempt visibility
+
+- Kept the failure-status slice narrow: no attempt history table, no retry scheduler, and no change to the success snapshot semantics.
+- Added a separate `lastLibraryBackupAttempt` snapshot under Settings `dataBackup`.
+- Server-side cloud restore and WebDAV restore now record failed pull attempts for download, JSON parse, validation, and import failures.
+- Google Drive browser-direct restore records failed pull attempts through a new settings action.
+- The Settings backup UI shows the latest failed restore attempt in its own warning panel, leaving the latest successful operation panel intact.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow.

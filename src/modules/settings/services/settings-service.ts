@@ -106,6 +106,12 @@ export type SettingsDataBackupVm = Record<string, unknown> & {
     completedAt: string;
     message: string;
   };
+  lastLibraryBackupAttempt?: {
+    kind: string;
+    target: string;
+    completedAt: string;
+    message: string;
+  };
 };
 
 export type SettingsUpdateNotificationsVm = {
