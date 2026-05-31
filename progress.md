@@ -2919,3 +2919,18 @@ Verification:
 ## Verification
 
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -NoScreenshot` reached opencli execution but could not complete because the current Browser Bridge was disconnected: `Browser Bridge extension not connected`.
+
+# 2026-05-31 - Phase 4 second slice: Title normalization metadata
+
+- Kept the title-normalization slice backend-only: no AI service call, no new UI surface, and no cross-source merge model.
+- Added Discover import title metadata normalization so incoming title/subtitle/source candidates are deduped into `metadata.aliases` while the stored primary `title` remains unchanged.
+- Applied the same normalized payload path to both first import and duplicate-refresh imports.
+- Extended Bangumi and AniList adapters to pass their existing multilingual title candidates through `meta.titleCandidates`.
+- Added a backend unit test proving aliases are stored without changing the primary title.
+- Updated `task_plan.md` to mark title normalization complete and move the next slice to Moment tag suggestions.
+
+## Verification
+
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (99/99).

@@ -141,7 +141,11 @@ function toDiscoverHit(module: ModuleType, subject: NonNullable<BangumiSearchRes
       bgmId: subject.id,
       bgmType: subject.type,
       rank: subject.rank ?? null,
-      platform: subject.platform ?? null
+      platform: subject.platform ?? null,
+      titleCandidates: {
+        ...(subject.name_cn?.trim() ? { zh: subject.name_cn.trim() } : {}),
+        ...(subject.name?.trim() ? { ja: subject.name.trim() } : {})
+      }
     }
   };
 }

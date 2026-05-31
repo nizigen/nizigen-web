@@ -33,6 +33,7 @@ import { DiscoverRepository } from "@/modules/discover/repositories/discover.rep
 import { ObservabilityService } from "@/common/observability/observability.service";
 import { buildBangumiDetailCache, fetchBangumiSubjectExtract, parseBangumiSubjectId } from "@/modules/detail/services/bangumi-detail-fetcher";
 import { fetchBgmListScheduleByBangumiSubject } from "@/modules/discover/services/bgmlist-schedule-fetcher";
+import { normalizeImportTitleMetadata } from "@/modules/discover/services/title-normalization";
 
 @Injectable()
 export class DiscoverService {
@@ -377,6 +378,7 @@ export class DiscoverService {
         'UNSUPPORTED_MODULE_FOR_DISCOVERY: "circle" is a timeline module, not importable content'
       );
     }
+    const normalizedImportPayload = normalizeImportTitleMetadata(dto.payload);
     const conflict = await this.repo.findImportConflict(ownerUserId, dto.module as ModuleType, dto.source, dto.sourceItemId);
     if (conflict) {
       const bangumiSchedule =
@@ -385,13 +387,13 @@ export class DiscoverService {
           : null;
       const payload = bangumiSchedule
         ? {
-            ...dto.payload,
+            ...normalizedImportPayload,
             meta: {
-              ...(dto.payload.meta ?? {}),
+              ...(normalizedImportPayload.meta ?? {}),
               ...bangumiSchedule
             }
           }
-        : dto.payload;
+        : normalizedImportPayload;
       if (dto.source === "bangumi" && dto.module === "anime" && conflict.importedItemId) {
         if (bangumiSchedule) {
           await this.repo.enqueueCalendarScheduleForImportedItem(ownerUserId, {
@@ -399,8 +401,8 @@ export class DiscoverService {
             source: dto.source,
             sourceItemId: dto.sourceItemId,
             importedItemId: conflict.importedItemId,
-            title: dto.payload.title,
-            coverUrl: dto.payload.coverUrl,
+            title: normalizedImportPayload.title,
+            coverUrl: normalizedImportPayload.coverUrl,
             meta: payload.meta
           });
         }
@@ -431,13 +433,13 @@ export class DiscoverService {
         : null;
     const payload = bangumiSchedule
       ? {
-          ...dto.payload,
+          ...normalizedImportPayload,
           meta: {
-            ...(dto.payload.meta ?? {}),
+            ...(normalizedImportPayload.meta ?? {}),
             ...bangumiSchedule
           }
         }
-      : dto.payload;
+      : normalizedImportPayload;
 
     const result = await this.repo.importWithOutbox(ownerUserId, {
       module: dto.module as ModuleType,

@@ -624,6 +624,12 @@
 2. 右栏的“分享卡”更像工具命名，容易让用户以为只是生成链接；“公开身份预览”更准确，因为它展示的是对外身份会怎样出现。
 3. Mine 这刀不需要改头像上传方式或后端字段。当前已有文件上传、预览和 autosave，产品缺口主要是身份同步心智没有被第一屏说清楚。
 
+# 2026-05-31 - Title normalization findings
+
+1. Title normalization should start as metadata capture, not automatic renaming. The primary `content_items.title` remains the source/import title, while alternate names are stored in metadata for later matching and user-facing merge decisions.
+2. Bangumi and AniList already expose multilingual title fields, so the smallest useful slice is to preserve those fields as `meta.titleCandidates` and normalize them into `metadata.aliases` during import.
+3. Duplicate import refresh must run through the same title-normalization path as first import; otherwise a refreshed item can lose aliases even though the initial import stored them.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

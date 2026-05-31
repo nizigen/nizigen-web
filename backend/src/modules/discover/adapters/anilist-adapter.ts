@@ -237,7 +237,12 @@ function toDiscoverHit(module: ModuleType, media: AniListMedia): DiscoverHit {
           }
         : {}),
       nextAiringEpisode: buildNextAiringMeta(media),
-      siteUrl: media.siteUrl ?? null
+      siteUrl: media.siteUrl ?? null,
+      titleCandidates: {
+        ...(media.title?.english?.trim() ? { en: media.title.english.trim() } : {}),
+        ...(media.title?.native?.trim() ? { ja: media.title.native.trim() } : {}),
+        ...(media.title?.romaji?.trim() ? { romaji: media.title.romaji.trim() } : {})
+      }
     }
   };
 }

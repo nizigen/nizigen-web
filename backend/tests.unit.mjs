@@ -2,6 +2,7 @@ import "./tests/unit/guards.mjs";
 import "./tests/unit/observability.mjs";
 import "./tests/unit/parse-module.mjs";
 import "./tests/unit/discover-defaults.mjs";
+import "./tests/unit/discover-title-normalization.mjs";
 import "./tests/unit/proxy-fetch.mjs";
 import "./tests/unit/calendar-schedule-meta.mjs";
 import "./tests/unit/bgmlist-schedule-fetcher.mjs";
