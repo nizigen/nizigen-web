@@ -374,7 +374,7 @@ export async function runDiscoverImportAction(
         meta: target.meta
       }
     });
-    return `导入成功: ${result.importedItemId}`;
+    return result.updatedExisting ? `已在内容库，已刷新信息: ${result.importedItemId}` : `导入成功: ${result.importedItemId}`;
   } catch (error) {
     return formatDiscoverImportError(error);
   }

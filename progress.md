@@ -2886,3 +2886,22 @@ Verification:
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "mine"` passed (1/1).
 - opencli browser checked `/mine`: new sync copy and `公开身份预览` rendered, console error count was 0.
 - 390px Playwright CLI probe for `/mine` returned `bodyWidth=390`, `viewport=390`, `hasHeroSync=true`, and `hasPublicIdentity=true`; screenshot saved to `test-results/mine-public-identity-mobile.png`.
+
+# 2026-05-31 - Phase 4 first slice: Import dedupe message alignment
+
+- Kept the import dedupe slice narrow: no new duplicate-matching model and no backend behavior change.
+- Updated the Discover list import action to show `已在内容库，已刷新信息` when the backend returns `updatedExisting=true`.
+- Updated the backend integration expectation so duplicate imports are treated as refreshing the existing item, matching current service behavior.
+- Stabilized `api-write-coverage.spec.ts` around the current Discover flow:
+  - list cards now open preview, so the test extracts `sourceItemId` from the preview href and triggers the existing `action=import` route,
+  - the settings write assertion accepts the current `ok` action feedback,
+  - stale Album `create-demo-asset` query-action coverage was removed because the Album page no longer handles that demo action.
+- Updated `task_plan.md` to mark import dedupe complete and move the next slice to title normalization.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run typecheck:backend` passed.
+- `npm run test:backend:unit` passed (98/98).
+- `npx playwright test tests/e2e/api-write-coverage.spec.ts --project=chromium` passed (1/1).
+- `npm run test:backend:integration` did not reach the dedupe scenario: after escalation, it failed earlier on the existing `/discover/anime` no-keyword baseline returning `{"data":[]}`.

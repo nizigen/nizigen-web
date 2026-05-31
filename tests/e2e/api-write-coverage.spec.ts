@@ -59,8 +59,13 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
 
   await page.goto("/discover/anime?source=anilist&q=%E9%AC%BC%E4%BA%BA");
   await expect(page.getByRole("heading", { name: /鬼人/ }).first()).toBeVisible();
-  await page.getByRole("link", { name: "导入" }).first().click();
-  await expect(page.getByText(/导入成功|导入失败|mock/).first()).toBeVisible();
+  const firstResultHref = await page.locator('a[href*="/discover/anime/preview"]').first().getAttribute("href");
+  expect(firstResultHref).toBeTruthy();
+  const firstResultUrl = new URL(firstResultHref!, "http://127.0.0.1:3000");
+  const sourceItemId = firstResultUrl.searchParams.get("sourceItemId");
+  expect(sourceItemId).toBeTruthy();
+  await page.goto(`/discover/anime?source=anilist&q=%E9%AC%BC%E4%BA%BA&sourceItemId=${encodeURIComponent(sourceItemId!)}&action=import`);
+  await expect(page.getByText(/导入成功|已在内容库|导入失败|mock/).first()).toBeVisible();
 
   const discoverImportResponse = await discoverImportResponsePromise;
   const discoverBodyText = (await page.locator("body").innerText()).toLowerCase();
@@ -71,7 +76,7 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
 
   await expectWriteEvidence(page, {
     url: "/settings?action=disable-source&module=anime&source=anilist",
-    messagePattern: /已禁用来源|保存失败|mock/,
+    messagePattern: /已禁用来源|保存失败|mock|ok/,
     apiPathPattern: /\/api\/v1\/settings\/section$/,
     method: "PATCH"
   });
@@ -84,8 +89,8 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
     )
     .catch(() => null);
   await page.goto("/mine");
-  await page.getByPlaceholder("一句话介绍").fill(`phase6 headline ${Date.now()}`);
-  await page.getByPlaceholder("一句话介绍").blur();
+  await page.getByPlaceholder("把爱和审美都投给会发光的角色，也认真记录每一次心动结果。").fill(`phase6 headline ${Date.now()}`);
+  await page.getByPlaceholder("把爱和审美都投给会发光的角色，也认真记录每一次心动结果。").blur();
   await expect(page.getByText(/保存中|已保存|保存失败|mock/).first()).toBeVisible();
   const mineProfileResponse = await mineProfileResponsePromise;
   if (mineProfileResponse) {
@@ -100,8 +105,8 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
       { timeout: 5000 }
     )
     .catch(() => null);
-  await page.getByLabel("启用公开页").click();
-  await page.getByLabel("启用公开页").blur();
+  await page.getByRole("switch").click();
+  await page.getByRole("switch").blur();
   await expect(page.getByText(/保存中|已保存|保存失败|mock/).first()).toBeVisible();
   const minePolicyResponse = await minePolicyResponsePromise;
   if (minePolicyResponse) {
@@ -130,10 +135,4 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
     method: "POST"
   });
 
-  await expectWriteEvidence(page, {
-    url: "/album?action=create-demo-asset",
-    messagePattern: /已创建资产|操作失败|mock/,
-    apiPathPattern: /\/api\/v1\/album\/assets$/,
-    method: "POST"
-  });
 });

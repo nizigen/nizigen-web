@@ -186,13 +186,16 @@ Status: In progress
 
 ## Phase 4: AI Task Assistance
 
-Status: Pending
+Status: In progress
 
-- Import dedupe.
+- [x] Import dedupe.
+  - Duplicate discover imports now surface as "already in library, refreshed" instead of a generic import success.
+  - Backend integration expectations now match the existing refresh-on-duplicate behavior.
+  - The API write E2E uses the current Discover preview/action route instead of the removed list-card import link.
 - Title normalization.
 - Moment tag suggestions.
 - Screenshot OCR.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 4 with the next smallest slice: Import dedupe.
+Continue Phase 4 with the next smallest slice: Title normalization.

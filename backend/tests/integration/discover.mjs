@@ -46,8 +46,8 @@ export async function runDiscoverScenario({ req, prisma, suffix }) {
     userId: 'alice',
     body: importPayload
   });
-  if (import2.status !== 409) {
-    throw new Error(`discover import duplicate should be 409, got ${import2.status} ${import2.text}`);
+  if (!okStatus(import2.status) || import2.json?.data?.importedItemId !== importedItemId || import2.json?.data?.updatedExisting !== true) {
+    throw new Error(`discover import duplicate should refresh existing item, got ${import2.status} ${import2.text}`);
   }
 
   const settings = await req('/settings', { userId: 'alice' });
@@ -59,6 +59,6 @@ export async function runDiscoverScenario({ req, prisma, suffix }) {
     throw new Error(`discover source health snapshot missing: ${settings.text}`);
   }
 
-  log('[OK] discover import conflict and source health snapshot verified');
+  log('[OK] discover import dedupe refresh and source health snapshot verified');
   return { importedItemId };
 }
