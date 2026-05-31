@@ -205,7 +205,11 @@ Status: In progress
   - Uploaded/attached screenshots do not block moment saving when OCR is unavailable.
   - Provided trusted OCR text can be archived into the moment anchor and bound to the selected episode/chapter.
   - The frontend success message distinguishes saved screenshots from unavailable OCR instead of fabricating text.
+- [x] Chapter/section name normalization.
+  - Comic chapter sync now adds `titleNormalized` metadata to each synced source chapter.
+  - Original source `title` values remain unchanged for existing UI and source debugging.
+  - The normalizer derives stable chapter numbers, Chinese labels, normalized display titles, and aliases without adding an AI provider dependency.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 4 with the next smallest slice: chapter/section name normalization.
+Pause before AI provider configuration unless the user explicitly reopens that work.

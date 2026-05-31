@@ -643,6 +643,13 @@
 3. OCR text should only be archived when it comes from a trusted extractor path. For this slice, provided `ocrText` metadata is normalized and stored under `anchor.screenshotOcr`; plain image captions are not treated as OCR.
 4. Episode/chapter binding already exists in the Detail moment anchor, so OCR results should attach to that anchor instead of creating a separate AI workspace or standalone OCR page.
 
+# 2026-05-31 - Chapter title normalization findings
+
+1. Chapter/section normalization should be additive metadata, not a rewrite of the source chapter title. Raw `title` values remain useful for source debugging and existing UI behavior.
+2. The smallest safe metadata shape is `number`, `label`, `normalizedTitle`, and `aliases`; this supports later matching/search without introducing merge behavior now.
+3. Existing comic chapter sync already rewrites the whole cached `metadata.chapters.items[]` batch on each sync, so adding normalization at that boundary keeps page-2 syncs and cached rows consistent.
+4. Keep Chinese labels in source files as Unicode escapes when touching this workspace's long-lived logs/helpers; it avoids reintroducing visible mojibake after the UTF-8 cleanup.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

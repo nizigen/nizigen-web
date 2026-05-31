@@ -19,6 +19,12 @@ export type SourceChapter = {
   sort: number;
   title: string;
   number?: string | null;
+  titleNormalized?: {
+    number: string | null;
+    label: string | null;
+    normalizedTitle: string;
+    aliases: string[];
+  };
   group?: string | null;
   volume?: string | null;
   language?: string | null;

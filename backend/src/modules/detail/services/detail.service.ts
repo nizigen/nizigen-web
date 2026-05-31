@@ -14,6 +14,7 @@ import { readAnimeTotalEpisodes } from "@/modules/detail/services/anime-metadata
 import { buildAnimeDetailLayers } from "@/modules/detail/services/anime-detail-view-model";
 import { deriveAnimeCollectionState } from "@/modules/detail/services/anime-collection-state";
 import { readComicTotalChapters } from "@/modules/detail/services/comic-metadata";
+import { normalizeChapterTitle } from "@/modules/detail/services/chapter-title-normalization";
 import { readCalendarScheduleMeta } from "@/modules/discover/services/calendar-schedule-meta";
 import { MangaDexAdapter } from "@/modules/discover/adapters/mangadex-adapter";
 import { createVeneraComicSearchAdapters } from "@/modules/discover/adapters/venera-comic-search-adapter";
@@ -73,6 +74,14 @@ function normalizeSourceChapters(chapters: SourceChapter[]): SourceChapter[] {
       ...chapter,
       sort: Number.isFinite(chapter.sort) ? chapter.sort : index + 1,
       title: chapter.title?.trim() || `Chapter ${index + 1}`
+    }))
+    .map((chapter) => ({
+      ...chapter,
+      titleNormalized: normalizeChapterTitle({
+        title: chapter.title,
+        number: chapter.number,
+        sort: chapter.sort
+      })
     }))
     .sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title, "zh-CN"));
   const seen = new Set<string>();

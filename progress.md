@@ -2969,3 +2969,22 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm --prefix backend run build` passed.
 - `npm run test:backend:unit` passed (103/103).
+
+# 2026-05-31 - Phase 4 fifth slice: Chapter title normalization
+
+- Kept the chapter/section normalization slice backend-only: no UI change, no source title replacement, and no AI provider dependency.
+- Added a small Detail helper that derives chapter normalization metadata from source chapter `title`, `number`, and `sort`.
+- Comic chapter sync now writes `titleNormalized` beside each synced `metadata.chapters.items[]` row, while preserving the raw source `title`.
+- The normalized metadata includes:
+  - `number`
+  - `label`
+  - `normalizedTitle`
+  - `aliases`
+- Added backend unit coverage for English chapter prefixes and Chinese chapter prefixes.
+- Left AI provider configuration paused per the user's instruction.
+
+## Verification
+
+- `npm run typecheck:backend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (105/105).
