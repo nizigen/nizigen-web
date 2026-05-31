@@ -2833,3 +2833,20 @@ Verification:
 - `npm --prefix backend run build` passed.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard"` passed (2/2).
 - opencli browser extracted `/dashboard` text containing `记录摘要`, `本周进度`, `本月高分`; console error count was 0.
+
+# 2026-05-31 - Phase 3 first slice: Settings normal/advanced layering
+
+- Kept the Phase 3 slice narrow: only the Settings navigation layer changed, and existing settings forms/actions were left intact.
+- Split the Settings tabs into two visible groups:
+  - `日常设置`: 通用、外观、通知、备份与导入。
+  - `高级能力`: 发现来源、账号与安全、云存储。
+- Fixed the new group summary line so it wraps correctly on a 390px mobile viewport.
+- Updated `task_plan.md` to mark the Settings layering slice complete and move the next slice to Library heavy organization.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (9/9).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings"` passed (1/1).
+- opencli browser checked `/settings`: both `日常设置` and `高级能力` groups rendered, all seven entries remained visible, console error count was 0.
+- opencli browser 390x844 screenshot `C:\tmp\settings-layering-mobile-fixed.png` showed no text clipping; DOM check returned `bodyWidth=375` with `viewport=390`.

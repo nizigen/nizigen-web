@@ -605,3 +605,9 @@
 2. Current progress data is a latest-state record per item, not an event ledger. Therefore weekly/monthly progress counts mean "items whose progress row changed in the period"; watch duration is an estimate from current progress and metadata, not a historical delta.
 3. Highest-rating summary should use `ItemRating.updatedAt` and the related item title so the UI can display a human-readable highlight without exposing IDs.
 4. Calendar update counts are useful as context, but they count events by `occurAt`; they should not be described as user actions.
+
+# 2026-05-31 - Settings layering findings
+
+1. Settings 的第一层 IA 不应该把日常偏好和来源/云/安全放成同一排平级 tab；用户更容易先处理语言、外观、通知、备份，再进入高级连接能力。
+2. “高级能力”不等于隐藏功能。发现来源、账号安全、云存储仍要一眼可达，只是需要视觉上与日常设置分区，降低误触高影响设置的概率。
+3. 390px 下分组说明必须允许换行；否则看起来只是轻微文案，但会制造横向溢出，破坏 Settings 作为控制中心的安定感。

@@ -169,9 +169,12 @@ Status: In progress
 
 ## Phase 3: Advanced Capability Productization
 
-Status: Pending
+Status: In progress
 
-- Settings normal/advanced layering.
+- [x] Settings normal/advanced layering.
+  - Settings navigation now separates daily preferences from advanced source/account/cloud controls.
+  - All existing settings sections remain directly reachable.
+  - 390px mobile layout avoids horizontal overflow.
 - Library heavy organization.
 - Mine public identity card refinement.
 
@@ -186,4 +189,4 @@ Status: Pending
 
 ## Immediate Next Coding Slice
 
-Continue Phase 3 with the next smallest slice: Settings normal/advanced layering.
+Continue Phase 3 with the next smallest slice: Library heavy organization.
