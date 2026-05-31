@@ -20,6 +20,7 @@ import { createVeneraComicSearchAdapters } from "@/modules/discover/adapters/ven
 import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
 import { ListChaptersInput, SourceChapter } from "@/modules/discover/adapters/discover-adapter.types";
 import { suggestMomentTags } from "@/modules/detail/services/moment-suggestions";
+import { buildScreenshotOcrSuggestion, mergeScreenshotOcrIntoAnchor } from "@/modules/detail/services/screenshot-ocr";
 import {
   CreateDetailMomentDto,
   PatchDetailFavoriteDto,
@@ -363,7 +364,14 @@ export class DetailService {
       throw new NotFoundException("NOT_FOUND");
     }
 
-    const created = await this.repo.createMoment(ownerUserId, item, dto);
+    const ocr = buildScreenshotOcrSuggestion({
+      attachments: dto.attachments,
+      anchor: dto.anchor
+    });
+    const created = await this.repo.createMoment(ownerUserId, item, {
+      ...dto,
+      anchor: mergeScreenshotOcrIntoAnchor(dto.anchor, ocr)
+    });
     const suggestions = suggestMomentTags({
       contentText: created.contentText,
       attachments: dto.attachments
@@ -372,7 +380,10 @@ export class DetailService {
       id: created.id,
       text: created.contentText,
       anchor: created.anchorJson,
-      suggestions
+      suggestions: {
+        ...suggestions,
+        ocr
+      }
     };
   }
 

@@ -200,8 +200,12 @@ Status: In progress
   - Detail moment creation now returns non-persisted mood/tag suggestions.
   - Suggestions are generated from saved text and attachment presence, but do not write `moodTag`.
   - Frontend API types now expose the optional suggestions response for a later confirmation UI.
-- Screenshot OCR.
+- [x] Screenshot OCR.
+  - Detail moment creation now returns an honest screenshot OCR suggestion status.
+  - Uploaded/attached screenshots do not block moment saving when OCR is unavailable.
+  - Provided trusted OCR text can be archived into the moment anchor and bound to the selected episode/chapter.
+  - The frontend success message distinguishes saved screenshots from unavailable OCR instead of fabricating text.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 4 with the next smallest slice: Screenshot OCR.
+Continue Phase 4 with the next smallest slice: chapter/section name normalization.

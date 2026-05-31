@@ -16,6 +16,7 @@ import "./tests/unit/venera-comic-source-fields.mjs";
 import "./tests/unit/picacg-discover-source.mjs";
 import "./tests/unit/detail-next-airing-meta.mjs";
 import "./tests/unit/detail-moment-suggestions.mjs";
+import "./tests/unit/detail-screenshot-ocr.mjs";
 import "./tests/unit/anime-metadata.mjs";
 import "./tests/unit/comic-metadata.mjs";
 import "./tests/unit/anime-collection-state.mjs";

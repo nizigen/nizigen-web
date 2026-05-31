@@ -45,6 +45,7 @@ export class CreateDetailMomentDto {
     assetId: string;
     thumbnailUrl: string;
     caption?: string;
+    ocrText?: string;
   }>;
 }
 

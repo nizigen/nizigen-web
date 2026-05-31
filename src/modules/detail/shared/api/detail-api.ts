@@ -39,6 +39,14 @@ export type DetailApiMomentAttachment = {
 export type DetailApiMomentSuggestions = {
   mood: "happy" | "calm" | "sad" | "excited" | "tired";
   tags: string[];
+  ocr?: {
+    status: "no_screenshot" | "not_available" | "text_detected";
+    attachmentCount: number;
+    text: string | null;
+    boundEpisode?: number | null;
+    reason?: "OCR_ENGINE_NOT_CONFIGURED";
+    source?: "provided-metadata";
+  };
 };
 
 export type DetailApiCollectionState = {
@@ -153,6 +161,7 @@ export type CreateDetailMomentPayload = {
     assetId: string;
     thumbnailUrl: string;
     caption?: string;
+    ocrText?: string;
   }>;
 };
 

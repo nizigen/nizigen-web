@@ -636,6 +636,13 @@
 2. A local rules fallback is useful even before an AI provider exists, but it must not pretend to be authoritative. It should produce editable candidates and leave the user's saved text untouched.
 3. Attachment-aware suggestions can add a screenshot/material tag from existing request context without reading image contents. OCR belongs to the next slice.
 
+# 2026-05-31 - Screenshot OCR findings
+
+1. The current stack has no declared OCR engine or AI vision provider, so the safe first slice is an explicit OCR contract and honest unavailable state, not fake extracted text.
+2. Screenshot saving and OCR are separate reliability domains. Detail moments must persist images through the existing Album pipeline even when OCR is unavailable.
+3. OCR text should only be archived when it comes from a trusted extractor path. For this slice, provided `ocrText` metadata is normalized and stored under `anchor.screenshotOcr`; plain image captions are not treated as OCR.
+4. Episode/chapter binding already exists in the Detail moment anchor, so OCR results should attach to that anchor instead of creating a separate AI workspace or standalone OCR page.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

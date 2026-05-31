@@ -8,7 +8,14 @@ import { ModuleType } from "@/domain/entities/common";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
 import { createAlbumAsset } from "@/modules/album/api/album-api";
 import { createCirclePost } from "@/modules/circle/api/circle-api";
-import { createDetailMoment, deleteDetailMoment, patchDetailMoment, patchDetailProgress, patchDetailRating } from "@/modules/detail/shared/api/detail-api";
+import {
+  createDetailMoment,
+  deleteDetailMoment,
+  patchDetailMoment,
+  patchDetailProgress,
+  patchDetailRating,
+  type DetailApiMomentSuggestions
+} from "@/modules/detail/shared/api/detail-api";
 
 export type DetailFormState = {
   ok: boolean;
@@ -19,6 +26,7 @@ type MomentAttachmentDraft = {
   assetId: string;
   thumbnailUrl: string;
   caption?: string;
+  ocrText?: string;
 };
 
 type LocalUploadDraft = {
@@ -89,7 +97,8 @@ function parseJsonAttachments(value: FormDataEntryValue | null): MomentAttachmen
       normalized.push({
         assetId: row.assetId,
         thumbnailUrl: row.thumbnailUrl,
-        caption: typeof row.caption === "string" ? row.caption : undefined
+        caption: typeof row.caption === "string" ? row.caption : undefined,
+        ocrText: typeof row.ocrText === "string" ? row.ocrText : undefined
       });
     }
     return normalized;
@@ -111,6 +120,18 @@ function parseAnchor(value: FormDataEntryValue | null): Record<string, unknown> 
   } catch {
     return undefined;
   }
+}
+
+function formatScreenshotOcrFeedback(suggestions?: DetailApiMomentSuggestions): string {
+  const ocr = suggestions?.ocr;
+  if (!ocr || ocr.status === "no_screenshot") {
+    return "";
+  }
+  if (ocr.status === "text_detected" && ocr.text) {
+    const snippet = ocr.text.length > 24 ? `${ocr.text.slice(0, 24)}...` : ocr.text;
+    return `截图文字已归档：${snippet}`;
+  }
+  return "截图已保存；当前环境未接入 OCR，未生成台词文字";
 }
 
 function parseLocalUploadDrafts(value: FormDataEntryValue | null): LocalUploadDraft[] {
@@ -295,11 +316,13 @@ export async function submitDetailMomentAction(_prev: DetailFormState, formData:
     const anchor = parseAnchor(formData.get("anchor"));
     const allAttachments = [...attachments, ...uploadedAttachments];
     const finalContent = contentText || `自动记录于 ${new Date().toLocaleString("zh-CN", { hour12: false })}`;
-    await createDetailMoment(module, id, {
+    const createdMoment = await createDetailMoment(module, id, {
       contentText: finalContent,
       anchor,
       attachments: allAttachments
     });
+    const ocrFeedback = formatScreenshotOcrFeedback(createdMoment.suggestions);
+    const savedMessage = ocrFeedback ? `感想已保存，${ocrFeedback}` : "感想已保存";
     revalidatePath(`/detail/${module}/${id}`);
     if (formData.get("syncToCircle") === "on") {
       try {
@@ -319,12 +342,12 @@ export async function submitDetailMomentAction(_prev: DetailFormState, formData:
             : undefined
         });
         revalidatePath("/circle");
-        return ok("感想已保存，并已同步到朋友圈");
+        return ok(`${savedMessage}，并已同步到朋友圈`);
       } catch (error) {
-        return ok(`感想已保存，朋友圈同步失败: ${formatError(error)}`);
+        return ok(`${savedMessage}，朋友圈同步失败: ${formatError(error)}`);
       }
     }
-    return ok("感想已保存");
+    return ok(savedMessage);
   } catch (error) {
     return fail(`感想保存失败: ${formatError(error)}`);
   }

@@ -2950,3 +2950,22 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm --prefix backend run build` passed.
 - `npm run test:backend:unit` passed (101/101).
+
+# 2026-05-31 - Phase 4 fourth slice: Screenshot OCR contract
+
+- Kept the Screenshot OCR slice honest and dependency-free: no OCR engine was added, and the app does not fabricate text from images.
+- Added a Detail screenshot OCR suggestion contract:
+  - no attachments return `no_screenshot`,
+  - screenshot attachments without an OCR engine return `not_available` with `OCR_ENGINE_NOT_CONFIGURED`,
+  - trusted provided OCR text is normalized, returned, and archived into the moment anchor with the selected episode binding.
+- Detail moment creation now returns the OCR suggestion alongside existing mood/tag suggestions.
+- Detail moment save feedback now tells the user when screenshots were saved but OCR is not configured.
+- Added backend unit coverage for both the unavailable/no-fake path and the provided-text archive path.
+- Updated `task_plan.md` to mark Screenshot OCR complete and move the next slice to chapter/section name normalization.
+
+## Verification
+
+- `npm run typecheck:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (103/103).
