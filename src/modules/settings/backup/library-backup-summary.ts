@@ -109,6 +109,40 @@ export function formatLibraryBackupJsonParseFailure(sourceLabel = "内容库备�
   return `${sourceLabel}不是有效 JSON，无法恢复`;
 }
 
+export function formatLibraryBackupMissingFailure(sourceLabel = "内容库备份文件"): string {
+  return sourceLabel.includes("内容库备份文件") ? `${sourceLabel}没有找到` : `${sourceLabel}没有找到内容库备份文件`;
+}
+
+export function formatLibraryBackupRemoteAccessFailure(errorCode: string, sourceLabel = "内容库备份文件"): string | null {
+  const code = errorCode.toUpperCase();
+  if (
+    code.includes("BACKUP_NOT_FOUND") ||
+    code.includes("DOWNLOAD_FAILED:404") ||
+    code.includes("NOT_FOUND:404")
+  ) {
+    return formatLibraryBackupMissingFailure(sourceLabel);
+  }
+  if (
+    code.includes("PROVIDER_ACCOUNT_NOT_FOUND") ||
+    code.includes("NO_TOKEN") ||
+    code.includes("REFRESH_TOKEN_MISSING") ||
+    code.includes("REFRESH_FAILED") ||
+    code.includes("TOKEN_MISSING")
+  ) {
+    return `${sourceLabel}暂时无法访问：网盘还没有绑定，或授权已经失效，请先重新连接后再恢复`;
+  }
+  if (
+    code.includes("PERMISSION") ||
+    code.includes("UNAUTHORIZED") ||
+    code.includes("FORBIDDEN") ||
+    code.includes("DOWNLOAD_FAILED:401") ||
+    code.includes("DOWNLOAD_FAILED:403")
+  ) {
+    return `${sourceLabel}没有读取权限，请检查授权范围、账号权限或 WebDAV 路径权限`;
+  }
+  return null;
+}
+
 export function formatLibraryBackupMetadata(summary: LibraryBackupSummary): string {
   const version = summary.schemaVersion === null ? "未知版本" : `schemaVersion=${summary.schemaVersion}`;
   return summary.exportedAt ? `${version}，导出时间 ${summary.exportedAt}` : version;

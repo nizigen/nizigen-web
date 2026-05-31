@@ -11,6 +11,7 @@ import {
   formatLibraryBackupSummary,
   formatLibraryBackupMetadata,
   formatLibraryBackupJsonParseFailure,
+  formatLibraryBackupRemoteAccessFailure,
   formatLibraryBackupValidationFailure,
   formatLibraryImportScope,
   formatLibraryRestoreResult,
@@ -1047,17 +1048,28 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
           setSyncMsg({ ok: true, message: `已同步到 Google Drive：${uploaded.driveName}（${message}）` });
           return;
         }
-        const content = await googleDrive.downloadGoogleDriveBrowserText("/apps/nizigen/library-backup.json");
+        const sourceLabel = "Google Drive 中的内容库备份文件";
+        let content: string;
+        try {
+          content = await googleDrive.downloadGoogleDriveBrowserText("/apps/nizigen/library-backup.json");
+        } catch (error) {
+          const code = error instanceof Error ? error.message : "UNKNOWN_ERROR";
+          setSyncMsg({
+            ok: false,
+            message: formatLibraryBackupRemoteAccessFailure(code, sourceLabel) ?? `Google Drive 同步失败：${code}`
+          });
+          return;
+        }
         let parsed: unknown;
         try {
           parsed = JSON.parse(content);
         } catch {
-          setSyncMsg({ ok: false, message: formatLibraryBackupJsonParseFailure("Google Drive 中的内容库备份文件") });
+          setSyncMsg({ ok: false, message: formatLibraryBackupJsonParseFailure(sourceLabel) });
           return;
         }
         const summary = summarizeLibraryBackupPayload(parsed);
         if (!summary.valid) {
-          setSyncMsg({ ok: false, message: formatLibraryBackupValidationFailure(summary, "Google Drive 中的内容库备份文件") });
+          setSyncMsg({ ok: false, message: formatLibraryBackupValidationFailure(summary, sourceLabel) });
           return;
         }
         const result = await importLibraryBackup(parsed as LibraryBackupPayload);

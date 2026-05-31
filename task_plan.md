@@ -245,7 +245,11 @@ Status: In progress
   - Cloud, Google Drive browser restore, and WebDAV restore now distinguish invalid JSON from unsupported backup schema.
   - Invalid JSON feedback happens before any import attempt.
   - The latest successful backup operation status is not overwritten by invalid JSON failures.
+- [x] Remote restore access failure feedback.
+  - Cloud restore now distinguishes missing remote backup, unbound/expired provider access, and remote permission errors before parsing JSON.
+  - WebDAV restore uses the same download-stage classification for missing path and permission failures.
+  - Google Drive browser-direct restore reuses the same missing-file/auth/permission feedback while leaving other errors raw.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: improve remote backup missing-file and unavailable-provider feedback without adding new storage providers.
+Continue Phase 5 with the next Local First trust slice: make failed restore attempts visible without overwriting the latest successful backup operation status.

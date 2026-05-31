@@ -3091,3 +3091,17 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
+
+# 2026-05-31 - Phase 5 eighth slice: Remote restore access failure feedback
+
+- Kept the restore feedback slice narrow: no new provider, no retry flow, and no change to successful import behavior.
+- Added a shared remote-access classifier for content-library backup restore failures.
+- Server-side cloud restore now gives specific feedback when the backup is missing, the provider is not bound or authorization has expired, or the remote read is denied.
+- WebDAV restore uses the same download-stage classification before JSON parsing/import.
+- Google Drive browser-direct restore now reuses the same missing-file/auth/permission messages while preserving raw codes for other failures.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow.

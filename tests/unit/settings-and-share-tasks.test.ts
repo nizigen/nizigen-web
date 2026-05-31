@@ -10,6 +10,7 @@ import {
   formatLibraryBackupMetadata,
   formatLibraryBackupJsonParseFailure,
   formatLibraryImportScope,
+  formatLibraryBackupRemoteAccessFailure,
   formatLibraryBackupValidationFailure,
   formatLibraryRestoreResult,
   isLibraryBackupOlderThan,
@@ -200,6 +201,16 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(formatLibraryBackupJsonParseFailure("Google Drive 中的内容库备份文件")).toBe(
       "Google Drive 中的内容库备份文件不是有效 JSON，无法恢复"
     );
+    expect(formatLibraryBackupRemoteAccessFailure("GOOGLE_DRIVE_BACKUP_NOT_FOUND", "Google Drive 中的内容库备份文件")).toBe(
+      "Google Drive 中的内容库备份文件没有找到"
+    );
+    expect(formatLibraryBackupRemoteAccessFailure("PROVIDER_ACCOUNT_NOT_FOUND", "Baidu Netdisk 中的内容库备份文件")).toBe(
+      "Baidu Netdisk 中的内容库备份文件暂时无法访问：网盘还没有绑定，或授权已经失效，请先重新连接后再恢复"
+    );
+    expect(formatLibraryBackupRemoteAccessFailure("WEBDAV_DOWNLOAD_FAILED:403", "WebDAV 中的内容库备份文件")).toBe(
+      "WebDAV 中的内容库备份文件没有读取权限，请检查授权范围、账号权限或 WebDAV 路径权限"
+    );
+    expect(formatLibraryBackupRemoteAccessFailure("SOMETHING_ELSE", "WebDAV 中的内容库备份文件")).toBeNull();
     expect(formatLibraryBackupValidationFailure(summarizeLibraryBackupPayload({ schemaVersion: 2, data: {} }))).toBe(
       "内容库备份文件版本不支持：schemaVersion=2"
     );

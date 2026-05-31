@@ -694,6 +694,12 @@
 2. Invalid JSON should return before calling the library import API; otherwise the failure looks like a backend restore problem instead of a wrong remote file.
 3. A failed remote restore should not overwrite the latest successful backup status, because the status snapshot is a completion record rather than an attempt log.
 
+# 2026-05-31 - Remote restore access failure findings
+
+1. Remote restore failures should be classified at the download boundary. Missing files, expired authorization, and permission denial happen before JSON parsing and should not be mixed with backup schema validation.
+2. The same access classifier can serve server-side cloud restore, WebDAV restore, and browser-direct Google Drive restore as long as unknown errors fall back to the original code/message.
+3. Missing-file and permission failures should remain immediate action feedback only. They should not overwrite the latest successful backup operation snapshot.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。
