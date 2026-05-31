@@ -6,6 +6,7 @@ import { checkComicSourceSessions, fetchSettingsPayload, loginComicSource, patch
 import type { SettingsApiPayload } from "@/modules/settings/api/settings-api";
 import {
   formatLibraryBackupSummary,
+  formatLibraryBackupValidationFailure,
   formatLibraryRestoreResult,
   summarizeLibraryBackupPayload
 } from "@/modules/settings/backup/library-backup-summary";
@@ -417,7 +418,7 @@ export async function importLibraryAction(backupJson: string): Promise<SettingsF
     const parsed = JSON.parse(backupJson);
     const summary = summarizeLibraryBackupPayload(parsed);
     if (!summary.valid) {
-      return fail("内容库备份文件不完整或版本不支持");
+      return fail(formatLibraryBackupValidationFailure(summary));
     }
     const result = await importLibraryBackup(parsed);
     const message = formatLibraryRestoreResult(summary, result);
@@ -475,7 +476,7 @@ export async function pullLibraryCloudBackupAction(providerInput?: CloudProvider
     const parsed = JSON.parse(downloaded.content);
     const summary = summarizeLibraryBackupPayload(parsed);
     if (!summary.valid) {
-      return fail("网盘中的内容库备份文件不完整或版本不支持");
+      return fail(formatLibraryBackupValidationFailure(summary, `${cloudProviderLabel(providerType)} 中的内容库备份文件`));
     }
     const result = await importLibraryBackup(parsed);
     const message = formatLibraryRestoreResult(summary, result);
@@ -540,7 +541,7 @@ export async function pullLibraryWebDavBackupAction(_prev: SettingsFormState, fo
     const parsed = JSON.parse(downloaded.content);
     const summary = summarizeLibraryBackupPayload(parsed);
     if (!summary.valid) {
-      return fail("WebDAV 中的内容库备份文件不完整或版本不支持");
+      return fail(formatLibraryBackupValidationFailure(summary, "WebDAV 中的内容库备份文件"));
     }
     const result = await importLibraryBackup(parsed);
     const message = formatLibraryRestoreResult(summary, result);

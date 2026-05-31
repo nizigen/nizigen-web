@@ -229,7 +229,11 @@ Status: In progress
   - Successful content-library export/import/sync/restore operations now record a latest status snapshot in the existing settings `dataBackup` section.
   - Settings backup UI shows the latest content-library operation, target, time, and result message when present.
   - Google Drive browser-direct sync/restore records the same status snapshot as server-side cloud and WebDAV paths.
+- [x] Unsupported backup recovery feedback.
+  - Invalid content-library backups now distinguish missing `schemaVersion`, unsupported schema versions, and missing `data`.
+  - Local import, cloud restore, Google Drive browser restore, and WebDAV restore use the same validation feedback.
+  - Failed validation does not mutate the library or overwrite the latest successful backup operation status.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: tighten backup failure/unsupported-file feedback around recoverability without adding new storage providers.
+Continue Phase 5 with the next Local First trust slice: improve sync conflict safety around backup import without adding new storage providers.

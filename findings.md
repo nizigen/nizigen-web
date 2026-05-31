@@ -670,6 +670,12 @@
 3. Browser-direct Google Drive sync needs the same status affordance as server-side cloud/WebDAV actions; otherwise the app gives different trust feedback depending on which cloud path the user chose.
 4. Failed restore attempts should not overwrite the last successful backup state. Failure messages can remain immediate action feedback until there is a real attempt history.
 
+# 2026-05-31 - Unsupported backup feedback findings
+
+1. "文件不完整或版本不支持" is too broad for recovery. A user needs to know whether they selected the wrong JSON, an older/newer backup format, or a damaged file.
+2. Validation should happen before import across every restore path, including browser-direct Google Drive restore; otherwise remote restore can still feel riskier than local import.
+3. Unsupported backup feedback should not update the latest successful operation snapshot. That snapshot is a trust signal for completed recovery, not a failed-attempt log.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

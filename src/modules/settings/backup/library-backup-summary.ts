@@ -1,6 +1,7 @@
 export type LibraryBackupSummary = {
   schemaVersion: number | null;
   exportedAt: string | null;
+  hasData: boolean;
   valid: boolean;
   itemCount: number;
   progressCount: number;
@@ -34,11 +35,13 @@ export function summarizeLibraryBackupPayload(input: unknown): LibraryBackupSumm
   const payload = input && typeof input === "object" && !Array.isArray(input) ? (input as Record<string, unknown>) : null;
   const data = readBackupData(input);
   const schemaVersion = typeof payload?.schemaVersion === "number" ? payload.schemaVersion : null;
+  const hasData = Boolean(data);
 
   return {
     schemaVersion,
     exportedAt: typeof payload?.exportedAt === "string" ? payload.exportedAt : null,
-    valid: schemaVersion === 1 && Boolean(data),
+    hasData,
+    valid: schemaVersion === 1 && hasData,
     itemCount: countArray(data?.items),
     progressCount: countArray(data?.progressRecords),
     ratingCount: countArray(data?.ratings),
@@ -87,6 +90,19 @@ export function formatLibraryRestoreResult(summary: LibraryBackupSummary, result
   }
 
   return `已写回 ${restored}；${formatLibraryAlbumRetention(summary)}`;
+}
+
+export function formatLibraryBackupValidationFailure(summary: LibraryBackupSummary, sourceLabel = "内容库备份文件"): string {
+  if (summary.schemaVersion === null) {
+    return `${sourceLabel}不是可恢复的内容库备份：缺少 schemaVersion`;
+  }
+  if (summary.schemaVersion !== 1) {
+    return `${sourceLabel}版本不支持：schemaVersion=${summary.schemaVersion}`;
+  }
+  if (!summary.hasData) {
+    return `${sourceLabel}不完整：缺少 data 内容`;
+  }
+  return `${sourceLabel}不完整或暂不支持恢复`;
 }
 
 function hasAlbumMetadata(summary: LibraryBackupSummary): boolean {

@@ -8,6 +8,7 @@ import { getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source
 import { getSourceIconPath } from "@/modules/settings/source-icon-assets";
 import {
   formatLibraryBackupSummary,
+  formatLibraryBackupValidationFailure,
   formatLibraryImportScope,
   formatLibraryRestoreResult,
   summarizeLibraryBackupPayload,
@@ -542,7 +543,7 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
                 const summary = summarizeLibraryBackupPayload(parsed);
                 if (!summary.valid) {
                   setLibraryImportDraft(null);
-                  setLibraryImportMsg({ ok: false, message: "内容库备份文件不完整或版本不支持" });
+                  setLibraryImportMsg({ ok: false, message: formatLibraryBackupValidationFailure(summary) });
                   e.target.value = "";
                   return;
                 }
@@ -1041,7 +1042,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
         const parsed = JSON.parse(content);
         const summary = summarizeLibraryBackupPayload(parsed);
         if (!summary.valid) {
-          setSyncMsg({ ok: false, message: "Google Drive 中的内容库备份文件不完整或版本不支持" });
+          setSyncMsg({ ok: false, message: formatLibraryBackupValidationFailure(summary, "Google Drive 中的内容库备份文件") });
           return;
         }
         const result = await importLibraryBackup(parsed);

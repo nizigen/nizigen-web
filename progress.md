@@ -3033,3 +3033,19 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
+
+# 2026-05-31 - Phase 5 fourth slice: Unsupported backup feedback
+
+- Kept the recovery-safety slice narrow: no provider changes, no storage rewrite, and no library mutation on validation failure.
+- Added shared validation feedback for content-library backup payloads.
+- Local import, server-side cloud restore, Google Drive browser restore, and WebDAV restore now distinguish:
+  - missing `schemaVersion`,
+  - unsupported schema version,
+  - missing `data` payload.
+- Validation failures remain immediate action feedback and do not overwrite the latest successful backup operation status.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
