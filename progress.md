@@ -2905,3 +2905,17 @@ Verification:
 - `npm run test:backend:unit` passed (98/98).
 - `npx playwright test tests/e2e/api-write-coverage.spec.ts --project=chromium` passed (1/1).
 - `npm run test:backend:integration` did not reach the dedupe scenario: after escalation, it failed earlier on the existing `/discover/anime` no-keyword baseline returning `{"data":[]}`.
+
+# 2026-05-31 - OpenCLI page smoke script
+
+- Added `scripts/opencli/page-smoke.ps1` as the reusable place for manual opencli browser checks.
+- Seeded the script with the current repeated checks:
+  - `settings-layering`
+  - `library-organization`
+  - `mine-public-identity`
+- The script opens each page, evaluates page-specific text/overflow assertions, checks opencli console errors, and optionally saves screenshots.
+- Documented usage in `scripts/opencli/README.md`.
+
+## Verification
+
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -NoScreenshot` reached opencli execution but could not complete because the current Browser Bridge was disconnected: `Browser Bridge extension not connected`.

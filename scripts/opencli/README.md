@@ -73,6 +73,29 @@ cd backend && npm run dev
 npm run dev
 ```
 
+## Browser page smoke
+
+Use `page-smoke.ps1` for repeatable opencli browser checks. Keep new visual/manual checks in the `$cases` array inside that script, so future runs do not require rewriting ad hoc `opencli browser ...` commands.
+
+```powershell
+# Run every stored page smoke case without screenshots
+powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -NoScreenshot
+
+# Run one case and save screenshots under C:\tmp\opencli-smoke
+powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case mine-public-identity
+
+# Override the frontend URL
+powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -BaseUrl http://127.0.0.1:3001
+```
+
+Current cases:
+
+- `settings-layering`
+- `library-organization`
+- `mine-public-identity`
+
+If the script reports `Browser Bridge extension not connected`, open Chrome with the OpenCLI Browser Bridge enabled, or run `opencli doctor` before retrying.
+
 ## Quick usage
 
 ```bash
