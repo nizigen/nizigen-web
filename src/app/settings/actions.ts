@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ApiClientError } from "@/lib/api/client";
 import { checkComicSourceSessions, fetchSettingsPayload, loginComicSource, patchSettingsSection } from "@/modules/settings/api/settings-api";
 import type { SettingsApiPayload } from "@/modules/settings/api/settings-api";
+import { formatLibraryBackupSummary, formatLibraryImportScope, summarizeLibraryBackupPayload } from "@/modules/settings/backup/library-backup-summary";
 
 // ── Helpers ──
 
@@ -354,10 +355,14 @@ export async function importLibraryAction(backupJson: string): Promise<SettingsF
   try {
     const { importLibraryBackup } = await import("@/modules/settings/api/settings-api");
     const parsed = JSON.parse(backupJson);
+    const summary = summarizeLibraryBackupPayload(parsed);
+    if (!summary.valid) {
+      return fail("内容库备份文件不完整或版本不支持");
+    }
     const result = await importLibraryBackup(parsed);
     revalidatePath("/library");
     revalidatePath("/settings");
-    return ok(`内容库导入完成：${result.itemCount} 个条目，${result.progressCount} 条进度，${result.ratingCount} 条评分`);
+    return ok(`内容库导入完成：${result.itemCount} 个条目，${result.progressCount} 条进度，${result.ratingCount} 条评分，${result.momentCount} 条感想`);
   } catch (error) {
     return fail(`导入内容库失败：${formatError(error)}`);
   }
@@ -380,7 +385,7 @@ export async function pushLibraryCloudBackupAction(providerInput?: CloudProvider
     const providerType = readCloudProviderType(providerInput);
     const payload = await exportLibraryBackup();
     const uploaded = await uploadCloudText(providerType, LIBRARY_SYNC_PATH, JSON.stringify(payload, null, 2));
-    return ok(`已同步到 ${cloudProviderLabel(providerType)}：${uploaded.path}`);
+    return ok(`已同步到 ${cloudProviderLabel(providerType)}：${uploaded.path}（${formatLibraryBackupSummary(summarizeLibraryBackupPayload(payload))}）`);
   } catch (error) {
     return fail(`同步到网盘失败：${formatError(error)}`);
   }
@@ -392,10 +397,14 @@ export async function pullLibraryCloudBackupAction(providerInput?: CloudProvider
     const providerType = readCloudProviderType(providerInput);
     const downloaded = await downloadCloudText(providerType, LIBRARY_SYNC_PATH);
     const parsed = JSON.parse(downloaded.content);
-    const result = await importLibraryBackup(parsed);
+    const summary = summarizeLibraryBackupPayload(parsed);
+    if (!summary.valid) {
+      return fail("网盘中的内容库备份文件不完整或版本不支持");
+    }
+    await importLibraryBackup(parsed);
     revalidatePath("/library");
     revalidatePath("/settings");
-    return ok(`已从 ${cloudProviderLabel(providerType)} 恢复：${result.itemCount} 个条目，${result.progressCount} 条进度，${result.ratingCount} 条评分`);
+    return ok(`已从 ${cloudProviderLabel(providerType)} 恢复：${formatLibraryImportScope(summary)}`);
   } catch (error) {
     return fail(`从网盘恢复失败：${formatError(error)}`);
   }
@@ -419,7 +428,7 @@ export async function pushLibraryWebDavBackupAction(_prev: SettingsFormState, fo
       path,
       content: JSON.stringify(payload, null, 2)
     });
-    return ok(`已同步到 WebDAV：${uploaded.path}`);
+    return ok(`已同步到 WebDAV：${uploaded.path}（${formatLibraryBackupSummary(summarizeLibraryBackupPayload(payload))}）`);
   } catch (error) {
     return fail(`WebDAV 同步失败：${formatError(error)}`);
   }
@@ -436,10 +445,15 @@ export async function pullLibraryWebDavBackupAction(_prev: SettingsFormState, fo
     }
     const { downloadWebDavText, importLibraryBackup } = await import("@/modules/settings/api/settings-api");
     const downloaded = await downloadWebDavText({ endpoint, username, password, path });
-    const result = await importLibraryBackup(JSON.parse(downloaded.content));
+    const parsed = JSON.parse(downloaded.content);
+    const summary = summarizeLibraryBackupPayload(parsed);
+    if (!summary.valid) {
+      return fail("WebDAV 中的内容库备份文件不完整或版本不支持");
+    }
+    await importLibraryBackup(parsed);
     revalidatePath("/library");
     revalidatePath("/settings");
-    return ok(`已从 WebDAV 恢复：${result.itemCount} 个条目，${result.progressCount} 条进度，${result.ratingCount} 条评分`);
+    return ok(`已从 WebDAV 恢复：${formatLibraryImportScope(summary)}`);
   } catch (error) {
     return fail(`WebDAV 恢复失败：${formatError(error)}`);
   }

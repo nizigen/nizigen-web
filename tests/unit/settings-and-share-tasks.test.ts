@@ -6,6 +6,7 @@ import { NOVEL_SOURCE_CATALOG } from "@/modules/discover/core/novel-source-catal
 import { buildDiscoverSourceGroups } from "@/modules/discover/core/source-groups";
 import { resolveAlbumUploadProvider } from "@/modules/album/policy/storage-lane-policy";
 import { getSourceLoginFieldsForSettingsCard } from "@/components/settings/SectionControls";
+import { formatLibraryImportScope, summarizeLibraryBackupPayload } from "@/modules/settings/backup/library-backup-summary";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import { getPublicShareProjection, resetPublicShareStateForTests } from "@/modules/share/services/share-service";
 import {
@@ -163,6 +164,27 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(summary.skipped).toBe(0);
     expect(getDiscoverSourceSettings().novel.priority.slice(0, 2)).toEqual(["vndb", "bangumi"]);
     expect(getDiscoverSourceSettings().novel.priority).toContain("linovelib");
+  });
+
+  it("library backup preflight summarizes restorable data and album metadata", () => {
+    const summary = summarizeLibraryBackupPayload({
+      schemaVersion: 1,
+      exportedAt: "2026-05-31T00:00:00.000Z",
+      data: {
+        items: [{ id: "item-1" }, { id: "item-2" }],
+        progressRecords: [{ id: "progress-1" }],
+        ratings: [{ id: "rating-1" }],
+        moments: [{ id: "moment-1" }],
+        albumAssets: [{ id: "asset-1" }],
+        albumFolders: [{ id: "folder-1" }],
+        albumReferences: [{ id: "ref-1" }]
+      }
+    });
+
+    expect(summary.valid).toBe(true);
+    expect(summary.itemCount).toBe(2);
+    expect(summary.albumAssetCount).toBe(1);
+    expect(formatLibraryImportScope(summary)).toContain("当前导入先不写回相册资产");
   });
 
   it("T4-06: nsfw lane never falls back to normal provider", () => {

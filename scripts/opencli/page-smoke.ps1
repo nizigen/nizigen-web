@@ -14,12 +14,13 @@ $cases = @(
     Path = "/settings"
     Eval = @"
 (() => {
+  const u = (codes) => String.fromCodePoint(...codes);
   const text = document.body.innerText;
   const bodyWidth = document.body.scrollWidth;
   const viewport = innerWidth;
   return {
-    hasDailySettings: text.includes("日常设置"),
-    hasAdvanced: text.includes("高级能力"),
+    hasDailySettings: text.includes(u([0x65e5, 0x5e38, 0x8bbe, 0x7f6e])),
+    hasAdvanced: text.includes(u([0x9ad8, 0x7ea7, 0x80fd, 0x529b])),
     noHorizontalOverflow: bodyWidth <= viewport,
     bodyWidth,
     viewport
@@ -32,13 +33,15 @@ $cases = @(
     Path = "/library/anime"
     Eval = @"
 (() => {
+  const u = (codes) => String.fromCodePoint(...codes);
   const text = document.body.innerText;
   const bodyWidth = document.body.scrollWidth;
   const viewport = innerWidth;
+  const filterCountPattern = new RegExp(`${u([0x5f53, 0x524d, 0x7b5b, 0x9009])}\\s*\\d+\\s*\\/\\s*${u([0x603b, 0x8ba1])}\\s*\\d+`);
   return {
-    hasOrganizationCenter: text.includes("整理中心"),
-    hasFilterCount: /当前筛选\s*\d+\s*\/\s*总计\s*\d+/.test(text),
-    hasCreateFolder: text.includes("新建目录"),
+    hasOrganizationCenter: text.includes(u([0x6574, 0x7406, 0x4e2d, 0x5fc3])),
+    hasFilterCount: filterCountPattern.test(text),
+    hasCreateFolder: text.includes(u([0x65b0, 0x5efa, 0x76ee, 0x5f55])),
     noHorizontalOverflow: bodyWidth <= viewport,
     bodyWidth,
     viewport
@@ -51,13 +54,14 @@ $cases = @(
     Path = "/mine"
     Eval = @"
 (() => {
+  const u = (codes) => String.fromCodePoint(...codes);
   const text = document.body.innerText;
   const bodyWidth = document.body.scrollWidth;
   const viewport = innerWidth;
   return {
-    hasCircleSync: text.includes("同步到朋友圈身份"),
-    hasPublicProfileSync: text.includes("同步到公开资料页"),
-    hasPublicIdentityPreview: text.includes("公开身份预览"),
+    hasCircleSync: text.includes(u([0x540c, 0x6b65, 0x5230, 0x670b, 0x53cb, 0x5708, 0x8eab, 0x4efd])),
+    hasPublicProfileSync: text.includes(u([0x540c, 0x6b65, 0x5230, 0x516c, 0x5f00, 0x8d44, 0x6599, 0x9875])),
+    hasPublicIdentityPreview: text.includes(u([0x516c, 0x5f00, 0x8eab, 0x4efd, 0x9884, 0x89c8])),
     noHorizontalOverflow: bodyWidth <= viewport,
     bodyWidth,
     viewport
@@ -136,7 +140,8 @@ function Test-OpenCliCase {
   Write-Host "PASS $summary" -ForegroundColor Green
 }
 
-$selectedCases = if ($Case -contains "all") {
+$selectedCases = @(
+if ($Case -contains "all") {
   $cases
 } else {
   $wanted = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -145,6 +150,7 @@ $selectedCases = if ($Case -contains "all") {
   }
   $cases | Where-Object { $wanted.Contains($_.Name) }
 }
+)
 
 if ($selectedCases.Count -eq 0) {
   $available = ($cases | ForEach-Object { $_.Name }) -join ", "

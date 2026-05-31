@@ -7,6 +7,12 @@ import { getComicSourceCatalogEntry } from "@/modules/discover/core/comic-source
 import { getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source-catalog";
 import { getSourceIconPath } from "@/modules/settings/source-icon-assets";
 import {
+  formatLibraryBackupSummary,
+  formatLibraryImportScope,
+  summarizeLibraryBackupPayload,
+  type LibraryBackupSummary
+} from "@/modules/settings/backup/library-backup-summary";
+import {
   saveLanguageAction,
   saveThemeAction,
   saveNotificationToggleAction,
@@ -364,6 +370,11 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
   const [importMsg, setImportMsg] = useState<SettingsFormState | null>(null);
   const [libraryExportMsg, setLibraryExportMsg] = useState<SettingsFormState | null>(null);
   const [libraryImportMsg, setLibraryImportMsg] = useState<SettingsFormState | null>(null);
+  const [libraryImportDraft, setLibraryImportDraft] = useState<{
+    fileName: string;
+    text: string;
+    summary: LibraryBackupSummary;
+  } | null>(null);
   const cacheAdapter = async (_prev: SettingsFormState, _fd: FormData) => clearCacheAction();
   const [cacheState, cacheFormAction] = useActionState(cacheAdapter, { ok: true, message: "" });
   const cacheFeedback = useActionFeedback(cacheState);
@@ -451,12 +462,13 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
                 const { exportLibraryAction } = await import("@/app/settings/actions");
                 const result = await exportLibraryAction();
                 if (!result.ok) { setLibraryExportMsg(result); return; }
+                const summary = summarizeLibraryBackupPayload(JSON.parse(result.message));
                 const blob = new Blob([result.message], { type: "application/json" });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url; a.download = `nizigen-library-${new Date().toISOString().slice(0, 10)}.json`;
                 a.click(); URL.revokeObjectURL(url);
-                setLibraryExportMsg({ ok: true, message: "内容库备份已下载" });
+                setLibraryExportMsg({ ok: true, message: `内容库备份已下载：${formatLibraryBackupSummary(summary)}` });
               } catch (err) {
                 setLibraryExportMsg({ ok: false, message: `导出失败：${err}` });
               }
@@ -485,16 +497,56 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
               if (!file) return;
               try {
                 const text = await file.text();
-                const { importLibraryAction } = await import("@/app/settings/actions");
-                const result = await importLibraryAction(text);
-                setLibraryImportMsg(result);
+                const parsed = JSON.parse(text);
+                const summary = summarizeLibraryBackupPayload(parsed);
+                if (!summary.valid) {
+                  setLibraryImportDraft(null);
+                  setLibraryImportMsg({ ok: false, message: "内容库备份文件不完整或版本不支持" });
+                  e.target.value = "";
+                  return;
+                }
+                setLibraryImportDraft({ fileName: file.name, text, summary });
+                setLibraryImportMsg(null);
                 e.target.value = "";
               } catch (err) {
+                setLibraryImportDraft(null);
                 setLibraryImportMsg({ ok: false, message: `导入失败：${err}` });
               }
             }}
             className="block w-full max-w-xs text-xs text-slate-400 file:mr-3 file:rounded-xl file:border file:border-white/10 file:bg-white/[0.06] file:px-4 file:py-2 file:text-xs file:font-medium file:text-slate-200 file:transition hover:file:bg-white/[0.10]"
           />
+          {libraryImportDraft ? (
+            <div className="mt-3 max-w-2xl rounded-xl border border-white/10 bg-white/[0.035] p-4">
+              <p className="text-xs font-medium text-slate-200">{libraryImportDraft.fileName}</p>
+              <p className="mt-1 text-xs leading-5 text-slate-400">{formatLibraryImportScope(libraryImportDraft.summary)}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={btnPrimary}
+                  onClick={async () => {
+                    const { importLibraryAction } = await import("@/app/settings/actions");
+                    const result = await importLibraryAction(libraryImportDraft.text);
+                    setLibraryImportMsg(result);
+                    if (result.ok) {
+                      setLibraryImportDraft(null);
+                    }
+                  }}
+                >
+                  确认导入
+                </button>
+                <button
+                  type="button"
+                  className="rounded-xl border border-white/10 bg-white/[0.03] px-5 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/[0.07]"
+                  onClick={() => {
+                    setLibraryImportDraft(null);
+                    setLibraryImportMsg(null);
+                  }}
+                >
+                  取消
+                </button>
+              </div>
+            </div>
+          ) : null}
           {libraryImportMsg && (
             <p className={`text-xs mt-2 ${libraryImportMsg.ok ? "text-emerald-400" : "text-rose-400"}`}>
               {libraryImportMsg.ok ? "✓" : "✗"} {libraryImportMsg.message}

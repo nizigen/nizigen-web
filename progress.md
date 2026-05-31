@@ -2988,3 +2988,20 @@ Verification:
 - `npm run typecheck:backend` passed.
 - `npm --prefix backend run build` passed.
 - `npm run test:backend:unit` passed (105/105).
+
+# 2026-05-31 - Phase 5 first slice: Library backup preflight summary
+
+- Continued the full-product optimization plan into Phase 5 without reopening AI provider configuration.
+- Kept the Local First slice narrow: no new storage provider, no schema migration, and no change to the backend import contract.
+- Added a shared library-backup summary helper that reads backup schema version, export time, content counts, moment counts, and album metadata counts.
+- Settings content-library export now reports the downloaded package contents after the JSON file is saved.
+- Settings content-library import now parses a selected JSON file first, shows a preflight summary, and only imports after the user confirms.
+- The preflight makes the current boundary honest: items, progress, ratings, and moments are restorable now; album asset/folder/reference metadata stays in the backup JSON and is not written back by the current import path.
+- Cloud and WebDAV restore actions now reject unsupported library backup payloads before import and return summary-based recovery feedback.
+- Fixed `scripts/opencli/page-smoke.ps1` so eval checks use Unicode code points instead of fragile non-ASCII command-line string literals, and so single-case runs report the correct case count.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.

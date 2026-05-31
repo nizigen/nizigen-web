@@ -650,6 +650,13 @@
 3. Existing comic chapter sync already rewrites the whole cached `metadata.chapters.items[]` batch on each sync, so adding normalization at that boundary keeps page-2 syncs and cached rows consistent.
 4. Keep Chinese labels in source files as Unicode escapes when touching this workspace's long-lived logs/helpers; it avoids reintroducing visible mojibake after the UTF-8 cleanup.
 
+# 2026-05-31 - Library backup preflight findings
+
+1. The existing library backup export already includes album asset/folder/reference metadata, but the current backend import path restores only items, progress, ratings, and moments. Settings must say this honestly before import.
+2. File selection should not immediately mutate the library. A local preflight summary creates a safer Local First recovery step without adding a new backend endpoint.
+3. Cloud/WebDAV restore should validate the downloaded JSON shape before calling import; otherwise a wrong file at the configured path can look like a partial restore failure.
+4. `opencli browser eval` is fragile with non-ASCII string literals passed through PowerShell arguments. For reusable smoke scripts, construct expected Chinese strings with `String.fromCodePoint(...)`.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

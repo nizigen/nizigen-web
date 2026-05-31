@@ -212,4 +212,16 @@ Status: In progress
 
 ## Immediate Next Coding Slice
 
-Pause before AI provider configuration unless the user explicitly reopens that work.
+## Phase 5: Local First And Sync Trust
+
+Status: In progress
+
+- [x] Library backup preflight summary.
+  - Settings content-library export now reports the backup package counts after download.
+  - Settings content-library import now previews the selected JSON file before writing.
+  - The preview distinguishes currently restorable records from album asset metadata that remains in the backup file.
+  - Cloud/WebDAV restore paths reject unsupported backup payloads before importing and return summary-based feedback.
+
+## Immediate Next Coding Slice
+
+Continue Phase 5 with the next Local First trust slice: make cloud restore and local import recovery states more explicit without adding new storage providers.
