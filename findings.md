@@ -630,6 +630,12 @@
 2. Bangumi and AniList already expose multilingual title fields, so the smallest useful slice is to preserve those fields as `meta.titleCandidates` and normalize them into `metadata.aliases` during import.
 3. Duplicate import refresh must run through the same title-normalization path as first import; otherwise a refreshed item can lose aliases even though the initial import stored them.
 
+# 2026-05-31 - Moment tag suggestion findings
+
+1. The current `item_moments` table has `moodTag` but no confirmed tags field. The safest first slice is therefore response-only suggestions, not automatic persistence.
+2. A local rules fallback is useful even before an AI provider exists, but it must not pretend to be authoritative. It should produce editable candidates and leave the user's saved text untouched.
+3. Attachment-aware suggestions can add a screenshot/material tag from existing request context without reading image contents. OCR belongs to the next slice.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

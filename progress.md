@@ -2934,3 +2934,19 @@ Verification:
 - `npm run typecheck:backend` passed.
 - `npm --prefix backend run build` passed.
 - `npm run test:backend:unit` passed (99/99).
+
+# 2026-05-31 - Phase 4 third slice: Moment tag suggestions
+
+- Kept the Moment tag suggestions slice narrow: no database schema change, no automatic `moodTag` write, and no new AI provider dependency.
+- Added a local suggestion helper for Detail moments that derives a suggested mood and up to five tags from the saved text plus attachment presence.
+- Detail moment creation now returns `suggestions` beside the saved moment id/text/anchor, so a later UI confirmation step can decide whether to apply them.
+- Updated the frontend Detail API type to expose optional moment suggestions.
+- Added backend unit coverage for mood/tag suggestions and the calm/no-tag fallback.
+- Updated `task_plan.md` to mark Moment tag suggestions complete and move the next slice to Screenshot OCR.
+
+## Verification
+
+- `npm run typecheck:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `npm --prefix backend run build` passed.
+- `npm run test:backend:unit` passed (101/101).

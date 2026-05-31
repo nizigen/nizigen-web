@@ -36,6 +36,11 @@ export type DetailApiMomentAttachment = {
   caption?: string | null;
 };
 
+export type DetailApiMomentSuggestions = {
+  mood: "happy" | "calm" | "sad" | "excited" | "tired";
+  tags: string[];
+};
+
 export type DetailApiCollectionState = {
   key: string;
   label: string;
@@ -182,8 +187,8 @@ export async function patchDetailRating(module: ModuleType, id: string, payload:
   });
 }
 
-export async function createDetailMoment(module: ModuleType, id: string, payload: CreateDetailMomentPayload): Promise<{ id: string; text?: string; anchor?: unknown }> {
-  return apiRequest<{ id: string; text?: string; anchor?: unknown }>(`/api/v1/detail/${module}/${id}/moments`, {
+export async function createDetailMoment(module: ModuleType, id: string, payload: CreateDetailMomentPayload): Promise<{ id: string; text?: string; anchor?: unknown; suggestions?: DetailApiMomentSuggestions }> {
+  return apiRequest<{ id: string; text?: string; anchor?: unknown; suggestions?: DetailApiMomentSuggestions }>(`/api/v1/detail/${module}/${id}/moments`, {
     method: "POST",
     body: payload
   });

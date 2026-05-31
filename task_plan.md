@@ -196,9 +196,12 @@ Status: In progress
   - Bangumi and AniList preview/import metadata now carries source-provided title candidates.
   - Discover import normalizes title candidates into `metadata.aliases` without changing the stored primary title.
   - Duplicate import refresh uses the same normalized payload path.
-- Moment tag suggestions.
+- [x] Moment tag suggestions.
+  - Detail moment creation now returns non-persisted mood/tag suggestions.
+  - Suggestions are generated from saved text and attachment presence, but do not write `moodTag`.
+  - Frontend API types now expose the optional suggestions response for a later confirmation UI.
 - Screenshot OCR.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 4 with the next smallest slice: Moment tag suggestions.
+Continue Phase 4 with the next smallest slice: Screenshot OCR.

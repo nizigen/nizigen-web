@@ -19,6 +19,7 @@ import { MangaDexAdapter } from "@/modules/discover/adapters/mangadex-adapter";
 import { createVeneraComicSearchAdapters } from "@/modules/discover/adapters/venera-comic-search-adapter";
 import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
 import { ListChaptersInput, SourceChapter } from "@/modules/discover/adapters/discover-adapter.types";
+import { suggestMomentTags } from "@/modules/detail/services/moment-suggestions";
 import {
   CreateDetailMomentDto,
   PatchDetailFavoriteDto,
@@ -363,10 +364,15 @@ export class DetailService {
     }
 
     const created = await this.repo.createMoment(ownerUserId, item, dto);
+    const suggestions = suggestMomentTags({
+      contentText: created.contentText,
+      attachments: dto.attachments
+    });
     return {
       id: created.id,
       text: created.contentText,
-      anchor: created.anchorJson
+      anchor: created.anchorJson,
+      suggestions
     };
   }
 
