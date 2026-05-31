@@ -657,6 +657,12 @@
 3. Cloud/WebDAV restore should validate the downloaded JSON shape before calling import; otherwise a wrong file at the configured path can look like a partial restore failure.
 4. `opencli browser eval` is fragile with non-ASCII string literals passed through PowerShell arguments. For reusable smoke scripts, construct expected Chinese strings with `String.fromCodePoint(...)`.
 
+# 2026-05-31 - Restore result clarity findings
+
+1. A backup preview and a restore result are different states. Preview should describe what is inside the file; final feedback should describe what the backend actually wrote back.
+2. Cloud and WebDAV restore must use the same recovery language as local import; otherwise users can trust the local path but still misread remote restore as a full Album restore.
+3. Album metadata counts should stay visible after a successful restore, not only before confirmation. Success copy that omits retained album metadata makes a partial restore look complete.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

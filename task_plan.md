@@ -221,7 +221,11 @@ Status: In progress
   - Settings content-library import now previews the selected JSON file before writing.
   - The preview distinguishes currently restorable records from album asset metadata that remains in the backup file.
   - Cloud/WebDAV restore paths reject unsupported backup payloads before importing and return summary-based feedback.
+- [x] Local import and cloud restore result clarity.
+  - Settings content-library import now reports the actual records written back after backend import.
+  - Cloud and WebDAV restore feedback now includes the same write-back result instead of only repeating the backup preview.
+  - Album asset, album folder, and album reference metadata counts remain explicit as retained-in-backup data that is not currently written back.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: make cloud restore and local import recovery states more explicit without adding new storage providers.
+Continue Phase 5 with the next Local First trust slice: add a small recovery history/status affordance for backup operations without adding new storage providers.

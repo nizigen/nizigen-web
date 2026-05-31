@@ -6,7 +6,11 @@ import { NOVEL_SOURCE_CATALOG } from "@/modules/discover/core/novel-source-catal
 import { buildDiscoverSourceGroups } from "@/modules/discover/core/source-groups";
 import { resolveAlbumUploadProvider } from "@/modules/album/policy/storage-lane-policy";
 import { getSourceLoginFieldsForSettingsCard } from "@/components/settings/SectionControls";
-import { formatLibraryImportScope, summarizeLibraryBackupPayload } from "@/modules/settings/backup/library-backup-summary";
+import {
+  formatLibraryImportScope,
+  formatLibraryRestoreResult,
+  summarizeLibraryBackupPayload
+} from "@/modules/settings/backup/library-backup-summary";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import { getPublicShareProjection, resetPublicShareStateForTests } from "@/modules/share/services/share-service";
 import {
@@ -185,6 +189,9 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(summary.itemCount).toBe(2);
     expect(summary.albumAssetCount).toBe(1);
     expect(formatLibraryImportScope(summary)).toContain("当前导入先不写回相册资产");
+    expect(formatLibraryRestoreResult(summary, { itemCount: 2, progressCount: 1, ratingCount: 1, momentCount: 1 })).toBe(
+      "已写回 2 个条目，1 条进度，1 条评分，1 条感想；1 个图片资产记录，1 个相册，1 条相册引用仍保留在备份文件中，当前导入先不写回相册资产"
+    );
   });
 
   it("T4-06: nsfw lane never falls back to normal provider", () => {

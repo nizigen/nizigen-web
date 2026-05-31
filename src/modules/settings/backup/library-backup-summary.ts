@@ -11,6 +11,13 @@ export type LibraryBackupSummary = {
   albumReferenceCount: number;
 };
 
+export type LibraryRestoreResult = {
+  itemCount: number;
+  progressCount: number;
+  ratingCount: number;
+  momentCount: number;
+};
+
 function countArray(value: unknown): number {
   return Array.isArray(value) ? value.length : 0;
 }
@@ -60,9 +67,38 @@ export function formatLibraryImportScope(summary: LibraryBackupSummary): string 
     `${summary.momentCount} 条感想`
   ].join("，");
 
-  if (summary.albumAssetCount === 0 && summary.albumFolderCount === 0 && summary.albumReferenceCount === 0) {
+  if (!hasAlbumMetadata(summary)) {
     return scope;
   }
 
-  return `${scope}；图片资产记录会保留在备份文件中，当前导入先不写回相册资产`;
+  return `${scope}；${formatLibraryAlbumRetention(summary)}`;
+}
+
+export function formatLibraryRestoreResult(summary: LibraryBackupSummary, result: LibraryRestoreResult): string {
+  const restored = [
+    `${result.itemCount} 个条目`,
+    `${result.progressCount} 条进度`,
+    `${result.ratingCount} 条评分`,
+    `${result.momentCount} 条感想`
+  ].join("，");
+
+  if (!hasAlbumMetadata(summary)) {
+    return `已写回 ${restored}`;
+  }
+
+  return `已写回 ${restored}；${formatLibraryAlbumRetention(summary)}`;
+}
+
+function hasAlbumMetadata(summary: LibraryBackupSummary): boolean {
+  return summary.albumAssetCount > 0 || summary.albumFolderCount > 0 || summary.albumReferenceCount > 0;
+}
+
+function formatLibraryAlbumRetention(summary: LibraryBackupSummary): string {
+  const albumParts = [
+    `${summary.albumAssetCount} 个图片资产记录`,
+    `${summary.albumFolderCount} 个相册`,
+    `${summary.albumReferenceCount} 条相册引用`
+  ];
+
+  return `${albumParts.join("，")}仍保留在备份文件中，当前导入先不写回相册资产`;
 }

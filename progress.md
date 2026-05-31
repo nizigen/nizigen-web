@@ -3005,3 +3005,17 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
+
+# 2026-05-31 - Phase 5 second slice: Restore result clarity
+
+- Kept the Local First trust slice narrow: no new storage provider, no schema change, and no backend import contract change.
+- Added a shared restore-result formatter for content-library backups so final recovery feedback uses the actual backend import result.
+- Local content-library import now reports what was written back after confirmation instead of only listing what was present in the selected JSON.
+- Cloud and WebDAV restore now use the same write-back feedback after import succeeds.
+- The result message explicitly keeps the current boundary visible: album asset records, album folders, and album references remain retained in the backup file and are not currently written back into Album.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
