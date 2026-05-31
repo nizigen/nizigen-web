@@ -36,6 +36,7 @@ import {
   testProviderConnectionAction,
   pushLibraryWebDavBackupAction,
   pullLibraryWebDavBackupAction,
+  clearLibraryBackupAttemptAction,
   type SettingsFormState,
   type ProviderAccountInfo
 } from "@/app/settings/actions";
@@ -412,6 +413,7 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
   const cacheFeedback = useActionFeedback(cacheState);
   const lastLibraryOperation = vm.dataBackup.lastLibraryBackupOperation;
   const lastLibraryAttempt = vm.dataBackup.lastLibraryBackupAttempt;
+  const [attemptDismissed, setAttemptDismissed] = useState(false);
 
   return (
     <section className="space-y-5">
@@ -434,7 +436,7 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         </div>
       ) : null}
 
-      {lastLibraryAttempt ? (
+      {lastLibraryAttempt && !attemptDismissed ? (
         <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="text-sm font-medium text-amber-100">最近一次失败恢复尝试</p>
@@ -444,7 +446,19 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
             <span className="text-xs text-amber-200/75">{formatBackupOperationTime(lastLibraryAttempt.completedAt)}</span>
           </div>
           <p className="mt-2 text-xs leading-5 text-slate-300">{lastLibraryAttempt.message}</p>
-          <p className="mt-1 truncate text-[11px] text-slate-500">{lastLibraryAttempt.target}</p>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+            <p className="truncate text-[11px] text-slate-500">{lastLibraryAttempt.target}</p>
+            <button
+              type="button"
+              onClick={async () => {
+                const result = await clearLibraryBackupAttemptAction();
+                if (result.ok) setAttemptDismissed(true);
+              }}
+              className="rounded-lg border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[11px] text-amber-100 transition hover:bg-amber-300/15"
+            >
+              知道了
+            </button>
+          </div>
         </div>
       ) : null}
 

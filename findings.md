@@ -706,6 +706,12 @@
 2. Failed attempts are useful even without a full history table. The first safe slice only needs the latest failed pull target, time, and message.
 3. Browser-direct Google Drive restore needs a server action to record failed attempts; otherwise failed browser-only restore paths remain invisible after page reload.
 
+# 2026-05-31 - Failed restore attempt acknowledgement findings
+
+1. A failed restore attempt panel can become stale after the user reads it, so a lightweight acknowledgement action is enough before building any full attempt-history product.
+2. Acknowledging a failed attempt must remove only the failed-attempt field. It should not mutate the latest successful backup operation, because that remains the trust anchor for the last completed recovery/sync action.
+3. The client can optimistically hide the acknowledgement panel after the server action succeeds, avoiding an extra page reload for a simple status cleanup.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

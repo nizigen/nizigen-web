@@ -132,6 +132,19 @@ export async function recordLibraryBackupAttemptAction(input: {
   return ok("内容库失败尝试状态已记录");
 }
 
+export async function clearLibraryBackupAttemptAction(): Promise<SettingsFormState> {
+  try {
+    const full = await fetchSettingsPayload();
+    const current = (full.dataBackup && typeof full.dataBackup === "object" ? full.dataBackup : {}) as Record<string, unknown>;
+    const { lastLibraryBackupAttempt: _removed, ...next } = current;
+    await patchSettingsSection({ section: "dataBackup", payload: next });
+    revalidatePath("/settings");
+    return ok("已清除失败恢复提示");
+  } catch (error) {
+    return fail(`清除失败恢复提示失败：${formatError(error)}`);
+  }
+}
+
 async function failLibraryRestoreAttempt(input: {
   kind: LibraryBackupAttemptKind;
   target: string;

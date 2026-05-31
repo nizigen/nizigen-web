@@ -253,7 +253,11 @@ Status: In progress
   - Failed cloud/WebDAV restore attempts now write a separate latest-attempt snapshot.
   - Google Drive browser-direct restore records failed pull attempts through the same settings action.
   - The Settings backup UI shows failed restore attempts separately from the latest successful operation.
+- [x] Failed restore attempt acknowledgement.
+  - Settings backup UI now lets the user clear the stale failed-attempt feedback after reading it.
+  - Clearing the failed-attempt feedback removes only `lastLibraryBackupAttempt`.
+  - Latest successful operation status remains intact.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: add a small recovery affordance for clearing stale failed-attempt feedback after the user acknowledges it.
+Continue Phase 5 with the next Local First trust slice: tighten backup status display copy so success and failed-attempt panels are clearly distinguished on small screens.

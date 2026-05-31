@@ -3119,3 +3119,16 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow.
+
+# 2026-05-31 - Phase 5 tenth slice: Failed restore attempt acknowledgement
+
+- Kept the acknowledgement slice small: no history deletion flow and no success-status mutation.
+- Added a `clearLibraryBackupAttemptAction` that removes only `lastLibraryBackupAttempt` from Settings `dataBackup`.
+- Added a `知道了` action on the failed restore attempt panel so stale failure feedback can be dismissed after it has been read.
+- The latest successful backup operation panel remains unchanged when the failed-attempt hint is cleared.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow.
