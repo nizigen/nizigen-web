@@ -105,6 +105,10 @@ export function formatLibraryBackupValidationFailure(summary: LibraryBackupSumma
   return `${sourceLabel}不完整或暂不支持恢复`;
 }
 
+export function formatLibraryBackupJsonParseFailure(sourceLabel = "内容库备份文件"): string {
+  return `${sourceLabel}不是有效 JSON，无法恢复`;
+}
+
 export function formatLibraryBackupMetadata(summary: LibraryBackupSummary): string {
   const version = summary.schemaVersion === null ? "未知版本" : `schemaVersion=${summary.schemaVersion}`;
   return summary.exportedAt ? `${version}，导出时间 ${summary.exportedAt}` : version;

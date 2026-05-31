@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { ApiClientError } from "@/lib/api/client";
 import { checkComicSourceSessions, fetchSettingsPayload, loginComicSource, patchSettingsSection } from "@/modules/settings/api/settings-api";
-import type { SettingsApiPayload } from "@/modules/settings/api/settings-api";
+import type { LibraryBackupPayload, SettingsApiPayload } from "@/modules/settings/api/settings-api";
 import {
   formatLibraryBackupSummary,
   formatLibraryBackupMetadata,
+  formatLibraryBackupJsonParseFailure,
   formatLibraryBackupValidationFailure,
   formatLibraryRestoreResult,
   summarizeLibraryBackupPayload
@@ -421,7 +422,7 @@ export async function importLibraryAction(backupJson: string): Promise<SettingsF
     if (!summary.valid) {
       return fail(formatLibraryBackupValidationFailure(summary));
     }
-    const result = await importLibraryBackup(parsed);
+    const result = await importLibraryBackup(parsed as LibraryBackupPayload);
     const message = formatLibraryRestoreResult(summary, result);
     await rememberLibraryBackupOperation({
       kind: "local_import",
@@ -474,12 +475,17 @@ export async function pullLibraryCloudBackupAction(providerInput?: CloudProvider
     const { downloadCloudText, importLibraryBackup } = await import("@/modules/settings/api/settings-api");
     const providerType = readCloudProviderType(providerInput);
     const downloaded = await downloadCloudText(providerType, LIBRARY_SYNC_PATH);
-    const parsed = JSON.parse(downloaded.content);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(downloaded.content);
+    } catch {
+      return fail(formatLibraryBackupJsonParseFailure(`${cloudProviderLabel(providerType)} 中的内容库备份文件`));
+    }
     const summary = summarizeLibraryBackupPayload(parsed);
     if (!summary.valid) {
       return fail(formatLibraryBackupValidationFailure(summary, `${cloudProviderLabel(providerType)} 中的内容库备份文件`));
     }
-    const result = await importLibraryBackup(parsed);
+    const result = await importLibraryBackup(parsed as LibraryBackupPayload);
     const restoreMessage = formatLibraryRestoreResult(summary, result);
     const message = `${restoreMessage}（${formatLibraryBackupMetadata(summary)}）`;
     await rememberLibraryBackupOperation({
@@ -540,12 +546,17 @@ export async function pullLibraryWebDavBackupAction(_prev: SettingsFormState, fo
     }
     const { downloadWebDavText, importLibraryBackup } = await import("@/modules/settings/api/settings-api");
     const downloaded = await downloadWebDavText({ endpoint, username, password, path });
-    const parsed = JSON.parse(downloaded.content);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(downloaded.content);
+    } catch {
+      return fail(formatLibraryBackupJsonParseFailure("WebDAV 中的内容库备份文件"));
+    }
     const summary = summarizeLibraryBackupPayload(parsed);
     if (!summary.valid) {
       return fail(formatLibraryBackupValidationFailure(summary, "WebDAV 中的内容库备份文件"));
     }
-    const result = await importLibraryBackup(parsed);
+    const result = await importLibraryBackup(parsed as LibraryBackupPayload);
     const restoreMessage = formatLibraryRestoreResult(summary, result);
     const message = `${restoreMessage}（${formatLibraryBackupMetadata(summary)}）`;
     await rememberLibraryBackupOperation({

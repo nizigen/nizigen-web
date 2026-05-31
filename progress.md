@@ -3078,3 +3078,16 @@ Verification:
 - Restarted frontend on port 3000 and confirmed `http://127.0.0.1:3000/` returns 200.
 - `opencli doctor` passed after Chrome was opened and Browser Bridge reconnected.
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
+
+# 2026-05-31 - Phase 5 seventh slice: Remote restore invalid JSON feedback
+
+- Kept the remote failure slice narrow: no provider changes, no retry scheduler, and no import behavior change.
+- Added a shared invalid-JSON feedback helper for content-library backups.
+- Server-side cloud restore, Google Drive browser-direct restore, and WebDAV restore now distinguish "downloaded content is not JSON" from "JSON is a backup but unsupported/incomplete".
+- Invalid JSON feedback returns before any import attempt and does not overwrite the latest successful backup operation status.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.

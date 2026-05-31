@@ -688,6 +688,12 @@
 2. The latest successful operation status should retain the same metadata as the immediate success message; otherwise the status snapshot cannot answer which remote backup was restored.
 3. opencli failures after a frontend restart can be Browser Bridge connection failures rather than page regressions. `opencli doctor` distinguishes daemon, extension, and connectivity state; opening Chrome can reconnect the extension.
 
+# 2026-05-31 - Remote restore invalid JSON findings
+
+1. Remote restore can fail after a successful download because the remote path contains a non-JSON file. That should be reported separately from unsupported backup schema.
+2. Invalid JSON should return before calling the library import API; otherwise the failure looks like a backend restore problem instead of a wrong remote file.
+3. A failed remote restore should not overwrite the latest successful backup status, because the status snapshot is a completion record rather than an attempt log.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useEffect, useRef } from "react";
 import type { SettingsVm, DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
+import type { LibraryBackupPayload } from "@/modules/settings/api/settings-api";
 import { getAnimeSourceCatalogEntry } from "@/modules/discover/core/anime-source-catalog";
 import { getComicSourceCatalogEntry } from "@/modules/discover/core/comic-source-catalog";
 import { getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source-catalog";
@@ -9,6 +10,7 @@ import { getSourceIconPath } from "@/modules/settings/source-icon-assets";
 import {
   formatLibraryBackupSummary,
   formatLibraryBackupMetadata,
+  formatLibraryBackupJsonParseFailure,
   formatLibraryBackupValidationFailure,
   formatLibraryImportScope,
   formatLibraryRestoreResult,
@@ -1046,13 +1048,19 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
           return;
         }
         const content = await googleDrive.downloadGoogleDriveBrowserText("/apps/nizigen/library-backup.json");
-        const parsed = JSON.parse(content);
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(content);
+        } catch {
+          setSyncMsg({ ok: false, message: formatLibraryBackupJsonParseFailure("Google Drive 中的内容库备份文件") });
+          return;
+        }
         const summary = summarizeLibraryBackupPayload(parsed);
         if (!summary.valid) {
           setSyncMsg({ ok: false, message: formatLibraryBackupValidationFailure(summary, "Google Drive 中的内容库备份文件") });
           return;
         }
-        const result = await importLibraryBackup(parsed);
+        const result = await importLibraryBackup(parsed as LibraryBackupPayload);
         const restoreMessage = formatLibraryRestoreResult(summary, result);
         const message = `${restoreMessage}（${formatLibraryBackupMetadata(summary)}）`;
         await actions.recordLibraryBackupOperationAction({

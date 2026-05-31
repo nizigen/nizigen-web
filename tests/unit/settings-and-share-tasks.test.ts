@@ -8,6 +8,7 @@ import { resolveAlbumUploadProvider } from "@/modules/album/policy/storage-lane-
 import { getSourceLoginFieldsForSettingsCard } from "@/components/settings/SectionControls";
 import {
   formatLibraryBackupMetadata,
+  formatLibraryBackupJsonParseFailure,
   formatLibraryImportScope,
   formatLibraryBackupValidationFailure,
   formatLibraryRestoreResult,
@@ -196,6 +197,9 @@ describe("T4 and T5 unfinished tasks", () => {
       "已写回 2 个条目，1 条进度，1 条评分，1 条感想；1 个图片资产记录，1 个相册，1 条相册引用仍保留在备份文件中，当前导入先不写回相册资产"
     );
     expect(formatLibraryBackupMetadata(summary)).toBe("schemaVersion=1，导出时间 2026-05-31T00:00:00.000Z");
+    expect(formatLibraryBackupJsonParseFailure("Google Drive 中的内容库备份文件")).toBe(
+      "Google Drive 中的内容库备份文件不是有效 JSON，无法恢复"
+    );
     expect(formatLibraryBackupValidationFailure(summarizeLibraryBackupPayload({ schemaVersion: 2, data: {} }))).toBe(
       "内容库备份文件版本不支持：schemaVersion=2"
     );

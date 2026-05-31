@@ -241,7 +241,11 @@ Status: In progress
   - Cloud, Google Drive browser restore, and WebDAV restore success feedback now includes backup schema version and export time.
   - Latest backup operation status records the same remote-restore metadata after successful restore.
   - Remote restore metadata is additive and does not change backup payload shape or provider behavior.
+- [x] Remote restore invalid JSON feedback.
+  - Cloud, Google Drive browser restore, and WebDAV restore now distinguish invalid JSON from unsupported backup schema.
+  - Invalid JSON feedback happens before any import attempt.
+  - The latest successful backup operation status is not overwritten by invalid JSON failures.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: tighten backup operation feedback around remote restore failures without adding new storage providers.
+Continue Phase 5 with the next Local First trust slice: improve remote backup missing-file and unavailable-provider feedback without adding new storage providers.
