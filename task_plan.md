@@ -237,7 +237,11 @@ Status: In progress
   - Local import preflight now compares backup `exportedAt` with the latest successful backup operation.
   - Older backup files show an overwrite-risk warning before confirmation.
   - The warning remains informational and does not block import.
+- [x] Remote restore metadata visibility.
+  - Cloud, Google Drive browser restore, and WebDAV restore success feedback now includes backup schema version and export time.
+  - Latest backup operation status records the same remote-restore metadata after successful restore.
+  - Remote restore metadata is additive and does not change backup payload shape or provider behavior.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: improve backup metadata visibility in remote restore paths without adding new storage providers.
+Continue Phase 5 with the next Local First trust slice: tighten backup operation feedback around remote restore failures without adding new storage providers.

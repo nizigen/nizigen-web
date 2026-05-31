@@ -8,6 +8,7 @@ import { getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source
 import { getSourceIconPath } from "@/modules/settings/source-icon-assets";
 import {
   formatLibraryBackupSummary,
+  formatLibraryBackupMetadata,
   formatLibraryBackupValidationFailure,
   formatLibraryImportScope,
   formatLibraryRestoreResult,
@@ -1052,7 +1053,8 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
           return;
         }
         const result = await importLibraryBackup(parsed);
-        const message = formatLibraryRestoreResult(summary, result);
+        const restoreMessage = formatLibraryRestoreResult(summary, result);
+        const message = `${restoreMessage}（${formatLibraryBackupMetadata(summary)}）`;
         await actions.recordLibraryBackupOperationAction({
           kind: "cloud_pull",
           target: "Google Drive:/apps/nizigen/library-backup.json",

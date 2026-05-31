@@ -6,6 +6,7 @@ import { checkComicSourceSessions, fetchSettingsPayload, loginComicSource, patch
 import type { SettingsApiPayload } from "@/modules/settings/api/settings-api";
 import {
   formatLibraryBackupSummary,
+  formatLibraryBackupMetadata,
   formatLibraryBackupValidationFailure,
   formatLibraryRestoreResult,
   summarizeLibraryBackupPayload
@@ -479,7 +480,8 @@ export async function pullLibraryCloudBackupAction(providerInput?: CloudProvider
       return fail(formatLibraryBackupValidationFailure(summary, `${cloudProviderLabel(providerType)} 中的内容库备份文件`));
     }
     const result = await importLibraryBackup(parsed);
-    const message = formatLibraryRestoreResult(summary, result);
+    const restoreMessage = formatLibraryRestoreResult(summary, result);
+    const message = `${restoreMessage}（${formatLibraryBackupMetadata(summary)}）`;
     await rememberLibraryBackupOperation({
       kind: "cloud_pull",
       target: `${cloudProviderLabel(providerType)}:${LIBRARY_SYNC_PATH}`,
@@ -544,7 +546,8 @@ export async function pullLibraryWebDavBackupAction(_prev: SettingsFormState, fo
       return fail(formatLibraryBackupValidationFailure(summary, "WebDAV 中的内容库备份文件"));
     }
     const result = await importLibraryBackup(parsed);
-    const message = formatLibraryRestoreResult(summary, result);
+    const restoreMessage = formatLibraryRestoreResult(summary, result);
+    const message = `${restoreMessage}（${formatLibraryBackupMetadata(summary)}）`;
     await rememberLibraryBackupOperation({
       kind: "webdav_pull",
       target: `WebDAV:${path}`,

@@ -105,6 +105,11 @@ export function formatLibraryBackupValidationFailure(summary: LibraryBackupSumma
   return `${sourceLabel}不完整或暂不支持恢复`;
 }
 
+export function formatLibraryBackupMetadata(summary: LibraryBackupSummary): string {
+  const version = summary.schemaVersion === null ? "未知版本" : `schemaVersion=${summary.schemaVersion}`;
+  return summary.exportedAt ? `${version}，导出时间 ${summary.exportedAt}` : version;
+}
+
 export function isLibraryBackupOlderThan(summary: LibraryBackupSummary, completedAt?: string): boolean {
   if (!summary.exportedAt || !completedAt) {
     return false;

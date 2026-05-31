@@ -3062,3 +3062,19 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
+
+# 2026-05-31 - Phase 5 sixth slice: Remote restore metadata visibility
+
+- Kept the remote-restore metadata slice additive: no backup payload shape change, no provider behavior change, and no new storage provider.
+- Added a shared backup metadata formatter for schema version and export time.
+- Server-side cloud restore and WebDAV restore success messages now include the remote backup's schema version and `exportedAt`.
+- Google Drive browser-direct restore now uses the same metadata feedback.
+- The latest backup operation status records the same metadata after successful remote restore, so the Settings status snapshot identifies which remote backup was restored.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
+- Restarted frontend on port 3000 and confirmed `http://127.0.0.1:3000/` returns 200.
+- `opencli doctor` passed after Chrome was opened and Browser Bridge reconnected.
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
