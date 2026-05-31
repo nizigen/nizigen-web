@@ -97,6 +97,11 @@ export function MineHeroSection({ displayName, avatarUrl, headline, bio }: Props
           onSelectFile={handleAvatarSelect}
         />
 
+        <div className="flex flex-wrap items-center justify-center gap-2 text-[12px] text-[#d0d6e0]">
+          <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">同步到朋友圈身份</span>
+          <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5">同步到公开资料页</span>
+        </div>
+
         <InlineField
           value={nameField.value}
           onChange={(value) => {

@@ -74,6 +74,8 @@ test("mine private/share views", async ({ page }) => {
   await page.goto("/mine", gotoOptions);
   await expect(page.getByRole("heading", { name: "测试结果橱窗" })).toBeVisible();
   await expect(page.getByRole("button", { name: "选择头像文件" })).toBeVisible();
+  await expect(page.getByText("同步到朋友圈身份")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "公开身份预览" })).toBeVisible();
   await page.goto("/mine/share", gotoOptions);
   await expect(page.getByText("Characters / 角色")).toBeVisible();
   await expect(page.getByText("IP / 作品")).toBeVisible();

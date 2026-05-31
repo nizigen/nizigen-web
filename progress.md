@@ -2871,3 +2871,18 @@ Verification:
 - opencli browser checked `/library/anime`: `整理中心` rendered with `当前筛选 15 / 总计 17`, console error count was 0.
 - opencli browser 390x844 screenshot `C:\tmp\library-organization-mobile.png` showed no horizontal overflow; DOM check returned `bodyWidth=375` with `viewport=390`.
 - opencli browser desktop screenshot `C:\tmp\library-organization-desktop.png` confirmed the organization panel sits above the cover grid without hiding the existing card flow.
+
+# 2026-05-31 - Phase 3 third slice: Mine public identity refinement
+
+- Kept the Mine slice narrow: no backend contract changes, no avatar storage rewrite, and no public-profile layout rebuild.
+- Added explicit identity sync copy to the Mine hero so avatar/name/profile edits state they sync to Circle identity and the public profile page.
+- Reframed the right rail from a generic share card to `公开身份预览`, keeping existing preview, autosave, and public-section controls intact.
+- Updated the Mine route smoke test to assert the new identity-sync and public-preview wording.
+- Updated `task_plan.md` to mark Phase 3 complete and move the next slice to Phase 4 import dedupe.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "mine"` passed (1/1).
+- opencli browser checked `/mine`: new sync copy and `公开身份预览` rendered, console error count was 0.
+- 390px Playwright CLI probe for `/mine` returned `bodyWidth=390`, `viewport=390`, `hasHeroSync=true`, and `hasPublicIdentity=true`; screenshot saved to `test-results/mine-public-identity-mobile.png`.

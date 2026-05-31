@@ -428,7 +428,10 @@ export function MineRightRail({
   return (
     <>
       <section className="rounded-[28px] border border-white/[0.055] bg-[linear-gradient(180deg,rgba(255,255,255,0.035),rgba(255,255,255,0.018))] p-[18px] shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_24px_80px_rgba(0,0,0,0.34)] backdrop-blur-[18px]">
-        <div className="mb-3 text-[20px] font-semibold tracking-[-0.02em] text-[#f7f8ff]">公开分享卡</div>
+        <div className="mb-3">
+          <h3 className="text-[20px] font-semibold tracking-[-0.02em] text-[#f7f8ff]">公开身份预览</h3>
+          <p className="mt-1 text-[12px] leading-5 text-[#8a8f98]">头像、昵称和简介会同步到朋友圈与公开资料页。</p>
+        </div>
 
         <div className="overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(180deg,rgba(10,12,18,0.08),rgba(10,12,18,0.34)),radial-gradient(circle_at_22%_18%,rgba(159,164,255,0.34),transparent_22%),radial-gradient(circle_at_76%_18%,rgba(136,198,255,0.26),transparent_24%),radial-gradient(circle_at_58%_78%,rgba(229,183,255,0.18),transparent_18%),linear-gradient(145deg,#171B2A_0%,#111725_42%,#0C1118_100%)] p-4">
           <div className="flex h-full flex-col gap-5">
@@ -462,6 +465,7 @@ export function MineRightRail({
       <section className="rounded-[28px] border border-white/[0.055] bg-[linear-gradient(180deg,rgba(255,255,255,0.035),rgba(255,255,255,0.018))] p-[18px] shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_24px_80px_rgba(0,0,0,0.34)] backdrop-blur-[18px]">
         <div>
           <h3 className="text-[20px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#f7f8ff]">公开展示设置</h3>
+          <p className="mt-1 text-[12px] leading-5 text-[#8a8f98]">控制公开资料页展示哪些身份片段，不影响私人记录。</p>
         </div>
 
         <div className="mt-5 flex items-center justify-between gap-4 rounded-[16px] border border-white/10 bg-white/[0.03] px-4 py-3">

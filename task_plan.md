@@ -179,7 +179,10 @@ Status: In progress
   - Local category shelves now keep an always-visible organization center.
   - The organization center shows filtered/total counts, folder count, folder chips, and the create-folder action.
   - Empty filtered states no longer hide folder organization controls.
-- Mine public identity card refinement.
+- [x] Mine public identity card refinement.
+  - Mine identity editing now states that avatar/name/profile copy sync to Circle identity and the public profile page.
+  - The right rail share card is reframed as a public identity preview.
+  - Existing avatar upload, autosave, and public section controls remain unchanged.
 
 ## Phase 4: AI Task Assistance
 
@@ -192,4 +195,4 @@ Status: Pending
 
 ## Immediate Next Coding Slice
 
-Continue Phase 3 with the next smallest slice: Mine public identity card refinement.
+Continue Phase 4 with the next smallest slice: Import dedupe.
