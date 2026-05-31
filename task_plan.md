@@ -225,7 +225,11 @@ Status: In progress
   - Settings content-library import now reports the actual records written back after backend import.
   - Cloud and WebDAV restore feedback now includes the same write-back result instead of only repeating the backup preview.
   - Album asset, album folder, and album reference metadata counts remain explicit as retained-in-backup data that is not currently written back.
+- [x] Backup operation status snapshot.
+  - Successful content-library export/import/sync/restore operations now record a latest status snapshot in the existing settings `dataBackup` section.
+  - Settings backup UI shows the latest content-library operation, target, time, and result message when present.
+  - Google Drive browser-direct sync/restore records the same status snapshot as server-side cloud and WebDAV paths.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: add a small recovery history/status affordance for backup operations without adding new storage providers.
+Continue Phase 5 with the next Local First trust slice: tighten backup failure/unsupported-file feedback around recoverability without adding new storage providers.

@@ -95,7 +95,17 @@ export type SettingsVm = {
   general: Record<string, unknown>;
   appearance: Record<string, unknown>;
   notifications: Record<string, unknown>;
+  dataBackup: SettingsDataBackupVm;
   updateNotifications: SettingsUpdateNotificationsVm;
+};
+
+export type SettingsDataBackupVm = Record<string, unknown> & {
+  lastLibraryBackupOperation?: {
+    kind: string;
+    target: string;
+    completedAt: string;
+    message: string;
+  };
 };
 
 export type SettingsUpdateNotificationsVm = {
@@ -461,6 +471,7 @@ export function getSettingsVm(): SettingsVm {
     general: {},
     appearance: {},
     notifications: {},
+    dataBackup: {},
     updateNotifications: emptyUpdateNotifications()
   };
 }
@@ -591,6 +602,7 @@ export async function getSettingsPageVm(): Promise<SettingsPageVm> {
       general: (remoteSettings?.general ?? {}) as Record<string, unknown>,
       appearance: (remoteSettings?.appearance ?? {}) as Record<string, unknown>,
       notifications: (remoteSettings?.notifications ?? {}) as Record<string, unknown>,
+      dataBackup: (remoteSettings?.dataBackup ?? {}) as SettingsDataBackupVm,
       updateNotifications
     };
 

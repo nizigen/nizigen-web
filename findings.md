@@ -663,6 +663,13 @@
 2. Cloud and WebDAV restore must use the same recovery language as local import; otherwise users can trust the local path but still misread remote restore as a full Album restore.
 3. Album metadata counts should stay visible after a successful restore, not only before confirmation. Success copy that omits retained album metadata makes a partial restore look complete.
 
+# 2026-05-31 - Backup operation status findings
+
+1. A latest successful operation snapshot is more useful than a full noisy log for the current Settings surface. It answers "what did I last do successfully?" without inventing an audit-history product.
+2. The status snapshot belongs in the existing `dataBackup` settings section because it is UI recovery context, not content-library domain data and not a new sync provider model.
+3. Browser-direct Google Drive sync needs the same status affordance as server-side cloud/WebDAV actions; otherwise the app gives different trust feedback depending on which cloud path the user chose.
+4. Failed restore attempts should not overwrite the last successful backup state. Failure messages can remain immediate action feedback until there is a real attempt history.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

@@ -32,6 +32,55 @@ function formatError(error: unknown): string {
   return "UNKNOWN_ERROR";
 }
 
+type LibraryBackupOperationKind =
+  | "local_export"
+  | "local_import"
+  | "cloud_push"
+  | "cloud_pull"
+  | "webdav_push"
+  | "webdav_pull";
+
+async function rememberLibraryBackupOperation(input: {
+  kind: LibraryBackupOperationKind;
+  target: string;
+  message: string;
+  summary?: Record<string, unknown>;
+  result?: Record<string, unknown>;
+}) {
+  try {
+    const full = await fetchSettingsPayload();
+    const current = (full.dataBackup && typeof full.dataBackup === "object" ? full.dataBackup : {}) as Record<string, unknown>;
+    await patchSettingsSection({
+      section: "dataBackup",
+      payload: {
+        ...current,
+        lastLibraryBackupOperation: {
+          ...input,
+          completedAt: new Date().toISOString()
+        }
+      }
+    });
+  } catch {
+    // Backup work should not fail just because the optional status snapshot could not be recorded.
+  }
+}
+
+export async function recordLibraryBackupOperationAction(input: {
+  kind: "cloud_push" | "cloud_pull";
+  target: string;
+  message: string;
+}): Promise<SettingsFormState> {
+  const kind = input.kind === "cloud_push" || input.kind === "cloud_pull" ? input.kind : null;
+  const target = typeof input.target === "string" ? input.target.trim().slice(0, 180) : "";
+  const message = typeof input.message === "string" ? input.message.trim().slice(0, 500) : "";
+  if (!kind || !target || !message) {
+    return fail("内容库操作状态不完整");
+  }
+  await rememberLibraryBackupOperation({ kind, target, message });
+  revalidatePath("/settings");
+  return ok("内容库操作状态已记录");
+}
+
 async function patchSectionField<T extends Record<string, unknown>>(
   section: string,
   merge: (current: Record<string, unknown>) => T
@@ -349,6 +398,13 @@ export async function exportLibraryAction(): Promise<SettingsFormState> {
   try {
     const { exportLibraryBackup } = await import("@/modules/settings/api/settings-api");
     const payload = await exportLibraryBackup();
+    const summary = summarizeLibraryBackupPayload(payload);
+    await rememberLibraryBackupOperation({
+      kind: "local_export",
+      target: "本机下载",
+      message: formatLibraryBackupSummary(summary),
+      summary: summary as unknown as Record<string, unknown>
+    });
     return ok(JSON.stringify(payload, null, 2));
   } catch (error) {
     return fail(`导出内容库失败：${formatError(error)}`);
@@ -364,9 +420,17 @@ export async function importLibraryAction(backupJson: string): Promise<SettingsF
       return fail("内容库备份文件不完整或版本不支持");
     }
     const result = await importLibraryBackup(parsed);
+    const message = formatLibraryRestoreResult(summary, result);
+    await rememberLibraryBackupOperation({
+      kind: "local_import",
+      target: "本机文件",
+      message,
+      summary: summary as unknown as Record<string, unknown>,
+      result: result as unknown as Record<string, unknown>
+    });
     revalidatePath("/library");
     revalidatePath("/settings");
-    return ok(`内容库导入完成：${formatLibraryRestoreResult(summary, result)}`);
+    return ok(`内容库导入完成：${message}`);
   } catch (error) {
     return fail(`导入内容库失败：${formatError(error)}`);
   }
@@ -389,7 +453,15 @@ export async function pushLibraryCloudBackupAction(providerInput?: CloudProvider
     const providerType = readCloudProviderType(providerInput);
     const payload = await exportLibraryBackup();
     const uploaded = await uploadCloudText(providerType, LIBRARY_SYNC_PATH, JSON.stringify(payload, null, 2));
-    return ok(`已同步到 ${cloudProviderLabel(providerType)}：${uploaded.path}（${formatLibraryBackupSummary(summarizeLibraryBackupPayload(payload))}）`);
+    const summary = summarizeLibraryBackupPayload(payload);
+    const message = formatLibraryBackupSummary(summary);
+    await rememberLibraryBackupOperation({
+      kind: "cloud_push",
+      target: `${cloudProviderLabel(providerType)}:${uploaded.path}`,
+      message,
+      summary: summary as unknown as Record<string, unknown>
+    });
+    return ok(`已同步到 ${cloudProviderLabel(providerType)}：${uploaded.path}（${message}）`);
   } catch (error) {
     return fail(`同步到网盘失败：${formatError(error)}`);
   }
@@ -406,9 +478,17 @@ export async function pullLibraryCloudBackupAction(providerInput?: CloudProvider
       return fail("网盘中的内容库备份文件不完整或版本不支持");
     }
     const result = await importLibraryBackup(parsed);
+    const message = formatLibraryRestoreResult(summary, result);
+    await rememberLibraryBackupOperation({
+      kind: "cloud_pull",
+      target: `${cloudProviderLabel(providerType)}:${LIBRARY_SYNC_PATH}`,
+      message,
+      summary: summary as unknown as Record<string, unknown>,
+      result: result as unknown as Record<string, unknown>
+    });
     revalidatePath("/library");
     revalidatePath("/settings");
-    return ok(`已从 ${cloudProviderLabel(providerType)} 恢复：${formatLibraryRestoreResult(summary, result)}`);
+    return ok(`已从 ${cloudProviderLabel(providerType)} 恢复：${message}`);
   } catch (error) {
     return fail(`从网盘恢复失败：${formatError(error)}`);
   }
@@ -432,7 +512,15 @@ export async function pushLibraryWebDavBackupAction(_prev: SettingsFormState, fo
       path,
       content: JSON.stringify(payload, null, 2)
     });
-    return ok(`已同步到 WebDAV：${uploaded.path}（${formatLibraryBackupSummary(summarizeLibraryBackupPayload(payload))}）`);
+    const summary = summarizeLibraryBackupPayload(payload);
+    const message = formatLibraryBackupSummary(summary);
+    await rememberLibraryBackupOperation({
+      kind: "webdav_push",
+      target: `WebDAV:${uploaded.path}`,
+      message,
+      summary: summary as unknown as Record<string, unknown>
+    });
+    return ok(`已同步到 WebDAV：${uploaded.path}（${message}）`);
   } catch (error) {
     return fail(`WebDAV 同步失败：${formatError(error)}`);
   }
@@ -455,9 +543,17 @@ export async function pullLibraryWebDavBackupAction(_prev: SettingsFormState, fo
       return fail("WebDAV 中的内容库备份文件不完整或版本不支持");
     }
     const result = await importLibraryBackup(parsed);
+    const message = formatLibraryRestoreResult(summary, result);
+    await rememberLibraryBackupOperation({
+      kind: "webdav_pull",
+      target: `WebDAV:${path}`,
+      message,
+      summary: summary as unknown as Record<string, unknown>,
+      result: result as unknown as Record<string, unknown>
+    });
     revalidatePath("/library");
     revalidatePath("/settings");
-    return ok(`已从 WebDAV 恢复：${formatLibraryRestoreResult(summary, result)}`);
+    return ok(`已从 WebDAV 恢复：${message}`);
   } catch (error) {
     return fail(`WebDAV 恢复失败：${formatError(error)}`);
   }

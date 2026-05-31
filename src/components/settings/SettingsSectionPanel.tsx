@@ -35,7 +35,7 @@ export function SettingsSectionPanel({
     case "notifications":
       return <NotificationsControls vm={vm} />;
     case "dataBackup":
-      return <DataBackupControls backupJson={backupJson} />;
+      return <DataBackupControls vm={vm} backupJson={backupJson} />;
     case "discoverSources":
       return <DiscoverSourcesControls vm={vm} sourceSettings={sourceSettings} />;
     case "accountSecurity":

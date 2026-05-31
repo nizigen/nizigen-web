@@ -9,6 +9,7 @@ import { getSourceIconPath } from "@/modules/settings/source-icon-assets";
 import {
   formatLibraryBackupSummary,
   formatLibraryImportScope,
+  formatLibraryRestoreResult,
   summarizeLibraryBackupPayload,
   type LibraryBackupSummary
 } from "@/modules/settings/backup/library-backup-summary";
@@ -365,7 +366,32 @@ export function NotificationsControls({ vm }: { vm: SettingsVm }) {
 
 // ── Data & Backup ──
 
-export function DataBackupControls({ backupJson: _unused }: { backupJson: string }) {
+function libraryBackupOperationLabel(kind: string): string {
+  const labels: Record<string, string> = {
+    local_export: "本机导出",
+    local_import: "本机导入",
+    cloud_push: "网盘同步",
+    cloud_pull: "网盘恢复",
+    webdav_push: "WebDAV 同步",
+    webdav_pull: "WebDAV 恢复"
+  };
+  return labels[kind] ?? "内容库备份";
+}
+
+function formatBackupOperationTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return date.toLocaleString("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm; backupJson: string }) {
   const [exportMsg, setExportMsg] = useState<SettingsFormState | null>(null);
   const [importMsg, setImportMsg] = useState<SettingsFormState | null>(null);
   const [libraryExportMsg, setLibraryExportMsg] = useState<SettingsFormState | null>(null);
@@ -378,6 +404,7 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
   const cacheAdapter = async (_prev: SettingsFormState, _fd: FormData) => clearCacheAction();
   const [cacheState, cacheFormAction] = useActionState(cacheAdapter, { ok: true, message: "" });
   const cacheFeedback = useActionFeedback(cacheState);
+  const lastLibraryOperation = vm.dataBackup.lastLibraryBackupOperation;
 
   return (
     <section className="space-y-5">
@@ -385,6 +412,20 @@ export function DataBackupControls({ backupJson: _unused }: { backupJson: string
         <h3 className="text-lg font-semibold text-white">备份与导入</h3>
         <p className="text-sm text-slate-400 mt-1">把当前设置备份出来，或者把已有备份重新导回来。</p>
       </div>
+
+      {lastLibraryOperation ? (
+        <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-sm font-medium text-emerald-100">最近一次内容库操作</p>
+            <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[11px] text-emerald-200">
+              {libraryBackupOperationLabel(lastLibraryOperation.kind)}
+            </span>
+            <span className="text-xs text-emerald-200/75">{formatBackupOperationTime(lastLibraryOperation.completedAt)}</span>
+          </div>
+          <p className="mt-2 text-xs leading-5 text-slate-300">{lastLibraryOperation.message}</p>
+          <p className="mt-1 truncate text-[11px] text-slate-500">{lastLibraryOperation.target}</p>
+        </div>
+      ) : null}
 
       <div className={sectionCard + " space-y-6"}>
         <div>
@@ -979,19 +1020,38 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
     setSyncMsg(null);
     if (providerType === "google-drive") {
       try {
-        const [{ exportLibraryBackup, importLibraryBackup }, googleDrive] = await Promise.all([
+        const [{ exportLibraryBackup, importLibraryBackup }, googleDrive, actions] = await Promise.all([
           import("@/modules/settings/api/settings-api"),
-          import("@/modules/settings/cloud/google-drive-browser-sync")
+          import("@/modules/settings/cloud/google-drive-browser-sync"),
+          import("@/app/settings/actions")
         ]);
         if (direction === "push") {
           const payload = await exportLibraryBackup();
           const uploaded = await googleDrive.uploadGoogleDriveBrowserText("/apps/nizigen/library-backup.json", JSON.stringify(payload, null, 2));
-          setSyncMsg({ ok: true, message: `已同步到 Google Drive：${uploaded.driveName}` });
+          const message = formatLibraryBackupSummary(summarizeLibraryBackupPayload(payload));
+          await actions.recordLibraryBackupOperationAction({
+            kind: "cloud_push",
+            target: `Google Drive:${uploaded.driveName}`,
+            message
+          });
+          setSyncMsg({ ok: true, message: `已同步到 Google Drive：${uploaded.driveName}（${message}）` });
           return;
         }
         const content = await googleDrive.downloadGoogleDriveBrowserText("/apps/nizigen/library-backup.json");
-        const result = await importLibraryBackup(JSON.parse(content));
-        setSyncMsg({ ok: true, message: `已从 Google Drive 恢复：${result.itemCount} 个条目` });
+        const parsed = JSON.parse(content);
+        const summary = summarizeLibraryBackupPayload(parsed);
+        if (!summary.valid) {
+          setSyncMsg({ ok: false, message: "Google Drive 中的内容库备份文件不完整或版本不支持" });
+          return;
+        }
+        const result = await importLibraryBackup(parsed);
+        const message = formatLibraryRestoreResult(summary, result);
+        await actions.recordLibraryBackupOperationAction({
+          kind: "cloud_pull",
+          target: "Google Drive:/apps/nizigen/library-backup.json",
+          message
+        });
+        setSyncMsg({ ok: true, message: `已从 Google Drive 恢复：${message}` });
       } catch (error) {
         setSyncMsg({ ok: false, message: `Google Drive 同步失败：${error instanceof Error ? error.message : "UNKNOWN_ERROR"}` });
       }

@@ -3019,3 +3019,17 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
+
+# 2026-05-31 - Phase 5 third slice: Backup operation status snapshot
+
+- Kept the backup history slice small: no new provider, no database table, and no backup file format change.
+- Successful content-library export, import, cloud sync, cloud restore, WebDAV sync, and WebDAV restore now record the latest operation into the existing Settings `dataBackup` section.
+- `/settings` backup UI now shows the latest content-library operation when present, including operation type, target, time, and result message.
+- Google Drive browser-direct sync/restore now records the same latest-operation status as the server-side Baidu/cloud and WebDAV paths.
+- Failure paths do not overwrite the last successful operation, so the status snapshot remains a trusted success record instead of a noisy attempt log.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed; `/settings` rendered daily/advanced settings groups, no horizontal overflow, and 0 console errors.
