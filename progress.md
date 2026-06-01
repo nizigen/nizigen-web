@@ -3158,3 +3158,15 @@ Verification:
 
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (11/11).
+
+# 2026-06-01 - Phase 5 thirteenth slice: Backup status recording validation
+
+- Kept this slice validation-only: no status history product, no provider behavior change, and no backup payload shape change.
+- Added pure normalization helpers for backup operation and failed-attempt status recording input.
+- Server actions now reuse the shared helpers for kind allowlists, whitespace trimming, target/message length bounds, and empty-value rejection.
+- Added unit coverage for operation/attempt kind scoping, 180-character target bounds, 500-character message bounds, and invalid empty input.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (12/12).

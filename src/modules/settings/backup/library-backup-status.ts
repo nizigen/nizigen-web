@@ -22,6 +22,49 @@ export type LibraryBackupStatusInput = {
   lastLibraryBackupAttempt?: LibraryBackupStatusRecord;
 };
 
+export type LibraryBackupOperationKind =
+  | "local_export"
+  | "local_import"
+  | "cloud_push"
+  | "cloud_pull"
+  | "webdav_push"
+  | "webdav_pull";
+
+export type LibraryBackupAttemptKind = "cloud_pull" | "webdav_pull";
+
+export type LibraryBackupOperationStatusInput = {
+  kind: unknown;
+  target: unknown;
+  message: unknown;
+};
+
+export type NormalizedLibraryBackupOperationStatus = {
+  kind: LibraryBackupOperationKind;
+  target: string;
+  message: string;
+};
+
+export type NormalizedLibraryBackupAttemptStatus = {
+  kind: LibraryBackupAttemptKind;
+  target: string;
+  message: string;
+};
+
+const operationKinds = ["local_export", "local_import", "cloud_push", "cloud_pull", "webdav_push", "webdav_pull"] as const;
+const attemptKinds = ["cloud_pull", "webdav_pull"] as const;
+
+function normalizeStatusText(value: unknown, limit: number): string {
+  return typeof value === "string" ? value.trim().slice(0, limit) : "";
+}
+
+function isLibraryBackupOperationKind(value: unknown): value is LibraryBackupOperationKind {
+  return typeof value === "string" && operationKinds.includes(value as LibraryBackupOperationKind);
+}
+
+function isLibraryBackupAttemptKind(value: unknown): value is LibraryBackupAttemptKind {
+  return typeof value === "string" && attemptKinds.includes(value as LibraryBackupAttemptKind);
+}
+
 export function formatLibraryBackupOperationLabel(kind: string): string {
   const labels: Record<string, string> = {
     local_export: "本机导出",
@@ -75,5 +118,41 @@ export function getLibraryBackupStatusPanels(
     failedAttempt: dataBackup.lastLibraryBackupAttempt && !options.hideFailedAttempt
       ? buildLibraryBackupStatusPanel("failed-attempt", dataBackup.lastLibraryBackupAttempt)
       : null
+  };
+}
+
+export function normalizeLibraryBackupOperationStatusInput(
+  input: LibraryBackupOperationStatusInput
+): NormalizedLibraryBackupOperationStatus | null {
+  if (!isLibraryBackupOperationKind(input.kind)) {
+    return null;
+  }
+  const target = normalizeStatusText(input.target, 180);
+  const message = normalizeStatusText(input.message, 500);
+  if (!target || !message) {
+    return null;
+  }
+  return {
+    kind: input.kind,
+    target,
+    message
+  };
+}
+
+export function normalizeLibraryBackupAttemptStatusInput(
+  input: LibraryBackupOperationStatusInput
+): NormalizedLibraryBackupAttemptStatus | null {
+  if (!isLibraryBackupAttemptKind(input.kind)) {
+    return null;
+  }
+  const target = normalizeStatusText(input.target, 180);
+  const message = normalizeStatusText(input.message, 500);
+  if (!target || !message) {
+    return null;
+  }
+  return {
+    kind: input.kind,
+    target,
+    message
   };
 }

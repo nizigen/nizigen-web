@@ -13,6 +13,12 @@ import {
   formatLibraryRestoreResult,
   summarizeLibraryBackupPayload
 } from "@/modules/settings/backup/library-backup-summary";
+import {
+  normalizeLibraryBackupAttemptStatusInput,
+  normalizeLibraryBackupOperationStatusInput,
+  type LibraryBackupAttemptKind,
+  type LibraryBackupOperationKind
+} from "@/modules/settings/backup/library-backup-status";
 
 // ── Helpers ──
 
@@ -41,16 +47,6 @@ function formatDownloadAccessFailure(error: unknown, sourceLabel: string, fallba
   const accessMessage = formatLibraryBackupRemoteAccessFailure(code, sourceLabel);
   return fail(accessMessage ?? `${fallbackPrefix}：${formatError(error)}`);
 }
-
-type LibraryBackupOperationKind =
-  | "local_export"
-  | "local_import"
-  | "cloud_push"
-  | "cloud_pull"
-  | "webdav_push"
-  | "webdav_pull";
-
-type LibraryBackupAttemptKind = "cloud_pull" | "webdav_pull";
 
 async function rememberLibraryBackupOperation(input: {
   kind: LibraryBackupOperationKind;
@@ -105,13 +101,11 @@ export async function recordLibraryBackupOperationAction(input: {
   target: string;
   message: string;
 }): Promise<SettingsFormState> {
-  const kind = input.kind === "cloud_push" || input.kind === "cloud_pull" ? input.kind : null;
-  const target = typeof input.target === "string" ? input.target.trim().slice(0, 180) : "";
-  const message = typeof input.message === "string" ? input.message.trim().slice(0, 500) : "";
-  if (!kind || !target || !message) {
+  const normalized = normalizeLibraryBackupOperationStatusInput(input);
+  if (!normalized || (normalized.kind !== "cloud_push" && normalized.kind !== "cloud_pull")) {
     return fail("内容库操作状态不完整");
   }
-  await rememberLibraryBackupOperation({ kind, target, message });
+  await rememberLibraryBackupOperation(normalized);
   revalidatePath("/settings");
   return ok("内容库操作状态已记录");
 }
@@ -121,13 +115,11 @@ export async function recordLibraryBackupAttemptAction(input: {
   target: string;
   message: string;
 }): Promise<SettingsFormState> {
-  const kind = input.kind === "cloud_pull" || input.kind === "webdav_pull" ? input.kind : null;
-  const target = typeof input.target === "string" ? input.target.trim().slice(0, 180) : "";
-  const message = typeof input.message === "string" ? input.message.trim().slice(0, 500) : "";
-  if (!kind || !target || !message) {
+  const normalized = normalizeLibraryBackupAttemptStatusInput(input);
+  if (!normalized) {
     return fail("内容库失败尝试状态不完整");
   }
-  await rememberLibraryBackupAttempt({ kind, target, message });
+  await rememberLibraryBackupAttempt(normalized);
   revalidatePath("/settings");
   return ok("内容库失败尝试状态已记录");
 }

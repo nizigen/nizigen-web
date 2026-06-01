@@ -16,7 +16,13 @@ import {
   isLibraryBackupOlderThan,
   summarizeLibraryBackupPayload
 } from "@/modules/settings/backup/library-backup-summary";
-import { formatLibraryBackupOperationLabel, getLibraryBackupStatusCopy, getLibraryBackupStatusPanels } from "@/modules/settings/backup/library-backup-status";
+import {
+  formatLibraryBackupOperationLabel,
+  getLibraryBackupStatusCopy,
+  getLibraryBackupStatusPanels,
+  normalizeLibraryBackupAttemptStatusInput,
+  normalizeLibraryBackupOperationStatusInput
+} from "@/modules/settings/backup/library-backup-status";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import { getPublicShareProjection, resetPublicShareStateForTests } from "@/modules/share/services/share-service";
 import {
@@ -266,6 +272,34 @@ describe("T4 and T5 unfinished tasks", () => {
     });
 
     expect(getLibraryBackupStatusPanels(dataBackup, { hideFailedAttempt: true }).failedAttempt).toBeNull();
+  });
+
+  it("library backup status recording input is trimmed, bounded, and kind-scoped", () => {
+    const longTarget = `  ${"target/".repeat(40)}  `;
+    const longMessage = `  ${"restore-result-".repeat(60)}  `;
+    const normalizedOperation = normalizeLibraryBackupOperationStatusInput({
+      kind: "cloud_pull",
+      target: longTarget,
+      message: longMessage
+    });
+    const normalizedAttempt = normalizeLibraryBackupAttemptStatusInput({
+      kind: "webdav_pull",
+      target: longTarget,
+      message: longMessage
+    });
+
+    expect(normalizedOperation).toMatchObject({
+      kind: "cloud_pull",
+      target: "target/".repeat(40).slice(0, 180),
+      message: "restore-result-".repeat(60).slice(0, 500)
+    });
+    expect(normalizedOperation?.target).toHaveLength(180);
+    expect(normalizedOperation?.message).toHaveLength(500);
+    expect(normalizedAttempt?.kind).toBe("webdav_pull");
+    expect(normalizeLibraryBackupOperationStatusInput({ kind: "webdav_delete", target: "x", message: "y" })).toBeNull();
+    expect(normalizeLibraryBackupAttemptStatusInput({ kind: "cloud_push", target: "x", message: "y" })).toBeNull();
+    expect(normalizeLibraryBackupOperationStatusInput({ kind: "cloud_pull", target: " ", message: "y" })).toBeNull();
+    expect(normalizeLibraryBackupOperationStatusInput({ kind: "cloud_pull", target: "x", message: "" })).toBeNull();
   });
 
   it("T4-06: nsfw lane never falls back to normal provider", () => {

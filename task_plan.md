@@ -265,7 +265,11 @@ Status: In progress
   - Backup status display rules now have a pure view-model helper.
   - Unit coverage verifies completed-operation and failed-attempt panels remain separate.
   - Unit coverage verifies dismissed failed attempts hide without mutating the completed-operation status.
+- [x] Backup status recording validation.
+  - Backup operation/attempt status recording inputs now share pure normalization helpers.
+  - Unit coverage verifies kind allowlists, trim behavior, target/message length bounds, and empty-value rejection.
+  - Server actions reuse the helper instead of duplicating ad hoc validation.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: harden backup status recording validation without adding a new status-history product.
+Continue Phase 5 with the next Local First trust slice: extend route-level Settings backup status smoke coverage only if it can stay deterministic.

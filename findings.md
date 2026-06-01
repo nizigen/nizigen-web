@@ -724,6 +724,12 @@
 2. Failed-attempt acknowledgement is a local visibility rule in the component plus a server clear action. Unit coverage should protect the local hide behavior separately from backend mutation semantics.
 3. Long remote targets are trust context, not decoration. Tests should assert the full target survives the view-model layer, while CSS handles wrapping.
 
+# 2026-06-01 - Backup status recording validation findings
+
+1. Browser-direct cloud restore calls server actions with client-supplied status text, so target/message trimming and kind allowlists should live in a shared pure helper instead of only inside server action bodies.
+2. Successful operation status and failed-attempt status have overlapping but different kind scopes: `cloud_pull` is valid for both, `cloud_push` is only a completed operation, and `webdav_pull` is only recorded internally as a failed attempt.
+3. Length bounds are display safety, not data recovery logic. Trimming status text before persistence protects Settings UI without changing backup files or provider behavior.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。
