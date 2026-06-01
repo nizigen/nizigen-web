@@ -297,7 +297,11 @@ Status: In progress
   - Detail moment composer now saves text, selected episode, and Circle sync intent into the browser local store while the composer is open.
   - Successful publish clears the saved draft.
   - Unit coverage verifies draft save/read/clear behavior.
+- [x] Detail core offline snapshot persistence.
+  - Detail page visits now save a compact core-record snapshot into the browser local store.
+  - The snapshot includes title, optional cover/summary, status, progress, score, favorite state, and update time.
+  - Unit coverage verifies snapshot normalization, recency ordering, and local-store visibility.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing offline snapshot and conflict-resolution scope.
+Continue Phase 5 with the next Local First trust slice after reviewing offline snapshot UI surfacing and conflict-resolution scope.

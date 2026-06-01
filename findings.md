@@ -778,6 +778,12 @@
 2. File uploads should not be persisted in this slice; browser file handles and data URLs have different security and size concerns from text draft state.
 3. Draft clearing should happen only after successful publish. Closing the modal should preserve the text draft so users can resume.
 
+# 2026-06-01 - Detail offline snapshot findings
+
+1. A compact Detail snapshot should store only fields needed to recognize and review a record offline: identity, title, optional visual/summary context, status, progress, rating, favorite state, and freshness.
+2. Snapshot recording belongs in the existing client hydration hook because the server-rendered Detail VM already contains the trusted core data and the browser local store only exists client-side.
+3. This slice intentionally does not create an offline Detail route or queue writes; those require separate stale-data and conflict-resolution UI.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

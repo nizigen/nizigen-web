@@ -5,6 +5,12 @@ import {
   getDetailMomentDraftKey,
   saveDetailMomentDraft
 } from "@/modules/detail/local/detail-moment-drafts";
+import {
+  detailOfflineSnapshotsKey,
+  getDetailOfflineSnapshot,
+  getDetailOfflineSnapshots,
+  recordDetailOfflineSnapshot
+} from "@/modules/detail/local/detail-offline-snapshots";
 import { getRecentDetailVisits, recordRecentDetailVisit } from "@/modules/detail/local/recent-detail-visits";
 import { clearLocalStore, getLocalStoreSnapshot, getLocalValue, removeLocalValue, setLocalValue } from "@/storage/local/local-store";
 
@@ -110,5 +116,61 @@ describe("local store", () => {
 
     clearDetailMomentDraft("anime", "anime-1");
     expect(getDetailMomentDraft("anime", "anime-1")).toBeNull();
+  });
+
+  it("records detail offline snapshots in recency order", () => {
+    recordDetailOfflineSnapshot(
+      {
+        id: "anime-1",
+        module: "anime",
+        title: "  First Anime  ",
+        subtitle: "  副标题  ",
+        coverUrl: "  https://example.test/cover.jpg  ",
+        status: "in_progress",
+        progressSummary: "  6/12 episode  ",
+        score: 8.5,
+        favorite: true,
+        summary: "  核心简介  "
+      },
+      new Date("2026-06-01T05:00:00.000Z")
+    );
+    recordDetailOfflineSnapshot(
+      {
+        id: "comic-1",
+        module: "comic",
+        title: "Comic",
+        status: "",
+        progressSummary: "",
+        favorite: false
+      },
+      new Date("2026-06-01T06:00:00.000Z")
+    );
+
+    expect(getDetailOfflineSnapshots()).toEqual([
+      {
+        id: "comic-1",
+        module: "comic",
+        title: "Comic",
+        status: "unknown",
+        progressSummary: "未记录",
+        favorite: false,
+        updatedAt: "2026-06-01T06:00:00.000Z"
+      },
+      {
+        id: "anime-1",
+        module: "anime",
+        title: "First Anime",
+        subtitle: "副标题",
+        coverUrl: "https://example.test/cover.jpg",
+        status: "in_progress",
+        progressSummary: "6/12 episode",
+        score: 8.5,
+        favorite: true,
+        summary: "核心简介",
+        updatedAt: "2026-06-01T05:00:00.000Z"
+      }
+    ]);
+    expect(getDetailOfflineSnapshot("anime", "anime-1")?.summary).toBe("核心简介");
+    expect(getLocalStoreSnapshot()).toHaveProperty(detailOfflineSnapshotsKey);
   });
 });

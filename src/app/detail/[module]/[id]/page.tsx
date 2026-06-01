@@ -49,7 +49,23 @@ export default async function DetailPage({
 
   return (
     <div className="space-y-3">
-      <DetailAnchorScroll id={vm.id} module={detailModule} title={vm.title} />
+      <DetailAnchorScroll
+        id={vm.id}
+        module={detailModule}
+        title={vm.title}
+        snapshot={{
+          id: vm.id,
+          module: detailModule,
+          title: vm.title,
+          subtitle: vm.subtitle,
+          coverUrl: vm.coverUrl,
+          status: vm.status,
+          progressSummary: vm.progressSummary,
+          score: vm.score,
+          favorite: vm.favorite,
+          summary: vm.animeDetail?.subject.summary ?? vm.summary
+        }}
+      />
       <div className="flex justify-end">
         <Link
           href={`/library/${detailModule}`}

@@ -3289,3 +3289,18 @@ Verification:
 - Started frontend and backend dev services, confirmed `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
 - `npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium --grep "inline feedback"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case detail-conflict -NoScreenshot` passed, including conflict copy and no horizontal overflow.
+
+# 2026-06-01 - Phase 5 twenty-second slice: Detail offline snapshot persistence
+
+- Kept this slice to compact Detail core-record snapshots, not a full offline page or write queue.
+- Added a Detail offline snapshot helper that stores title, optional subtitle/cover/summary, status, progress, score, favorite state, and update time in the browser local store.
+- Detail page visits now record both recent-visit metadata and the richer offline snapshot from the same client hydration hook.
+- Unit coverage verifies snapshot normalization, recency ordering, and local-store snapshot visibility.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/local-store.test.ts` passed (5/5).
+- Started frontend and backend dev services, confirmed `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "detail page"` passed (1/1), including browser `localStorage` snapshot assertion.
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case detail-conflict -NoScreenshot` passed, including conflict copy and no horizontal overflow.

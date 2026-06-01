@@ -46,6 +46,15 @@ test("detail page renders shared frame and module semantics", async ({ page }) =
   await expect(page.getByRole("heading", { name: "这一刻的感想", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "添加感想" })).toBeVisible();
   await expect(page.getByRole("link", { name: "取消收藏" })).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate((path) => {
+        const raw = window.localStorage.getItem("detail:offline-snapshots");
+        const snapshots = raw ? (JSON.parse(raw) as Array<{ id?: string; module?: string; title?: string; progressSummary?: string }>) : [];
+        return snapshots.some((snapshot) => snapshot.module === "anime" && path.endsWith(String(snapshot.id)) && Boolean(snapshot.title) && Boolean(snapshot.progressSummary));
+      }, realAnimeDetailPath)
+    )
+    .toBe(true);
 });
 
 test("discover module/source controls render", async ({ page }) => {
