@@ -313,7 +313,11 @@ Status: In progress
   - Backend cloud provider accounts now encrypt `appSecret`, `accessToken`, and `refreshToken` before database upsert.
   - Repository reads decrypt encrypted envelopes while remaining compatible with legacy plaintext rows.
   - Backend unit coverage verifies encrypted storage envelopes and decrypted service-facing values.
+- [x] Restore skipped-fresh-entity feedback.
+  - Content-library restore result now reports item/progress/rating/moment rows skipped because current local rows are newer.
+  - Settings restore feedback explains those protected skips instead of only showing write-back counts.
+  - Unit coverage verifies the restore result copy used by local, cloud, Google Drive, and WebDAV restore paths.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing remaining restore rehearsal scope.
+Continue Phase 5 with the next Local First trust slice after reviewing the remaining restore rehearsal/export completeness scope.

@@ -17,6 +17,10 @@ export type LibraryRestoreResult = {
   progressCount: number;
   ratingCount: number;
   momentCount: number;
+  skippedItemCount?: number;
+  skippedProgressCount?: number;
+  skippedRatingCount?: number;
+  skippedMomentCount?: number;
 };
 
 function countArray(value: unknown): number {
@@ -84,12 +88,14 @@ export function formatLibraryRestoreResult(summary: LibraryBackupSummary, result
     `${result.ratingCount} 条评分`,
     `${result.momentCount} 条感想`
   ].join("，");
+  const skipped = formatLibraryRestoreSkipped(result);
+  const writeBack = skipped ? `已写回 ${restored}；${skipped}` : `已写回 ${restored}`;
 
   if (!hasAlbumMetadata(summary)) {
-    return `已写回 ${restored}`;
+    return writeBack;
   }
 
-  return `已写回 ${restored}；${formatLibraryAlbumRetention(summary)}`;
+  return `${writeBack}；${formatLibraryAlbumRetention(summary)}`;
 }
 
 export function formatLibraryBackupValidationFailure(summary: LibraryBackupSummary, sourceLabel = "内容库备份文件"): string {
@@ -172,4 +178,22 @@ function formatLibraryAlbumRetention(summary: LibraryBackupSummary): string {
   ];
 
   return `${albumParts.join("，")}仍保留在备份文件中，当前导入先不写回相册资产`;
+}
+
+function formatLibraryRestoreSkipped(result: LibraryRestoreResult): string {
+  const skippedParts: Array<[number, string]> = [
+    [result.skippedItemCount ?? 0, "个条目"],
+    [result.skippedProgressCount ?? 0, "条进度"],
+    [result.skippedRatingCount ?? 0, "条评分"],
+    [result.skippedMomentCount ?? 0, "条感想"]
+  ];
+  const skipped = skippedParts
+    .filter(([count]) => count > 0)
+    .map(([count, label]) => `${count} ${label}`);
+
+  if (skipped.length === 0) {
+    return "";
+  }
+
+  return `已保护跳过较新的现有数据：${skipped.join("，")}`;
 }

@@ -195,6 +195,10 @@ export class LibraryRepository {
       let progressCount = 0;
       let ratingCount = 0;
       let momentCount = 0;
+      let skippedItemCount = 0;
+      let skippedProgressCount = 0;
+      let skippedRatingCount = 0;
+      let skippedMomentCount = 0;
 
       for (const item of payload.items) {
         const sourceId = String(item.id ?? "");
@@ -225,6 +229,8 @@ export class LibraryRepository {
           if (shouldApplyImportedEntity(existing.updatedAt, item.updatedAt)) {
             await tx.contentItem.update({ where: { id }, data });
             itemCount += 1;
+          } else {
+            skippedItemCount += 1;
           }
         } else {
           await tx.contentItem.create({ data: { id, ...data } });
@@ -253,6 +259,8 @@ export class LibraryRepository {
               data
             });
             progressCount += 1;
+          } else {
+            skippedProgressCount += 1;
           }
         } else {
           await tx.progressRecord.create({
@@ -284,6 +292,8 @@ export class LibraryRepository {
               data
             });
             ratingCount += 1;
+          } else {
+            skippedRatingCount += 1;
           }
         } else {
           await tx.itemRating.create({
@@ -319,6 +329,8 @@ export class LibraryRepository {
           if (shouldApplyImportedEntity(existing.updatedAt, moment.updatedAt)) {
             await tx.itemMoment.update({ where: { id }, data });
             momentCount += 1;
+          } else {
+            skippedMomentCount += 1;
           }
         } else if (!existing) {
           await tx.itemMoment.create({ data: { id, ...data } });
@@ -326,7 +338,16 @@ export class LibraryRepository {
         }
       }
 
-      return { itemCount, progressCount, ratingCount, momentCount };
+      return {
+        itemCount,
+        progressCount,
+        ratingCount,
+        momentCount,
+        skippedItemCount,
+        skippedProgressCount,
+        skippedRatingCount,
+        skippedMomentCount
+      };
     });
   }
 }

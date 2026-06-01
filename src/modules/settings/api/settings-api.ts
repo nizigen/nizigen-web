@@ -104,6 +104,10 @@ export type LibraryImportResult = {
   progressCount: number;
   ratingCount: number;
   momentCount: number;
+  skippedItemCount?: number;
+  skippedProgressCount?: number;
+  skippedRatingCount?: number;
+  skippedMomentCount?: number;
 };
 
 export async function exportLibraryBackup(): Promise<LibraryBackupPayload> {

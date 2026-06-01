@@ -3345,3 +3345,20 @@ Verification:
 - `npm run test:backend:unit` passed (109/109).
 - Reused the resident frontend and backend dev services; `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed, including browser-local temporary-state copy and no horizontal overflow.
+
+# 2026-06-01 - Phase 5 twenty-sixth slice: Restore skipped-fresh-entity feedback
+
+- Kept this slice to restore-result clarity: no merge UI, no backup payload shape change, and no provider behavior change.
+- Content-library restore now returns separate skipped counts for item, progress, rating, and moment rows that were not overwritten because the current local row is newer.
+- Settings restore feedback now says when newer existing data was protected and skipped, so a restore drill can distinguish "nothing written" from "newer local data kept".
+- Unit coverage verifies the shared restore-result copy used by local import, cloud restore, Google Drive browser restore, and WebDAV restore.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (12/12).
+- `npm run build:backend` passed.
+- `npm run test:backend:unit` passed (109/109).
+- Reused the resident frontend and backend dev services; `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` were already returning 200 before verification.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed, including backup trust copy and no horizontal overflow.

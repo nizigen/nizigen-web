@@ -802,6 +802,12 @@
 2. A versioned encrypted envelope lets new writes stop storing raw secrets while still allowing legacy plaintext rows to be read until a migration is added.
 3. Browser-direct Google Drive tokens remain a separate local-browser concern; this slice hardens backend-stored provider accounts.
 
+# 2026-06-01 - Restore skipped entity feedback findings
+
+1. Entity-level merge protection is only trustworthy if the restore result exposes what it skipped; otherwise a safe restore can look like a silent partial failure.
+2. Skipped-fresh-entity counts belong in the import result, not the backup file, because they are about the target library state at restore time.
+3. The same restore-result formatter is reused by local import, cloud restore, Google Drive browser restore, and WebDAV restore, so one copy test protects all restore surfaces.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。
