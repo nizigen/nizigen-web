@@ -834,6 +834,12 @@
 2. Failed restore attempts should outrank older successful sync/export records in the drill-status panel, because they are the user's most recent evidence about recovery reliability.
 3. The restore-drill status can stay as a pure view model over `dataBackup` snapshots; it does not need a new backend table until the product stores multi-step drill history.
 
+# 2026-06-01 - Browser-local Detail snapshot visibility findings
+
+1. Counting offline Detail snapshots is not enough for user trust; Settings should show a small preview so users can recognize which records are actually present in the current browser.
+2. The preview should stay scoped to module, title, progress, and saved time. Showing raw localStorage payloads would turn the trust panel into a debugging console.
+3. Client state can survive Fast Refresh with an older object shape, so Settings render code should tolerate optional arrays from newly extended view models.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

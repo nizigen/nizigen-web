@@ -262,7 +262,15 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(formatLibraryBackupOperationLabel("unknown")).toBe("内容库备份");
     expect(
       getBrowserLocalSummary({
-        "detail:offline-snapshots": [{ id: "anime-1" }],
+        "detail:offline-snapshots": [
+          {
+            id: "anime-1",
+            module: "anime",
+            title: "  First Anime  ",
+            progressSummary: "  6/12 episode  ",
+            updatedAt: "2026-06-01T05:00:00.000Z"
+          }
+        ],
         "detail:recent-visits": [{ id: "anime-1" }, { id: "comic-1" }],
         "detail:moment-draft:anime:anime-1": { contentText: "draft" },
         "settings.discover.sources": {}
@@ -272,6 +280,15 @@ describe("T4 and T5 unfinished tasks", () => {
       detailSnapshotCount: 1,
       recentVisitCount: 2,
       momentDraftCount: 1,
+      detailSnapshotPreviews: [
+        {
+          key: "anime:anime-1",
+          module: "anime",
+          title: "First Anime",
+          progressSummary: "6/12 episode",
+          updatedAt: "2026-06-01T05:00:00.000Z"
+        }
+      ],
       summaryText: "当前浏览器已保存：详情快照 1 条，最近访问 2 条，感想草稿 1 条。"
     });
     expect(getBrowserLocalSummary({}).summaryText).toBe("当前浏览器还没有保存可展示的临时状态。");

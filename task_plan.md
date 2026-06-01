@@ -334,7 +334,11 @@ Status: In progress
   - Settings backup tab now distinguishes generated backups from successful restore drills.
   - The restore drill status prioritizes the latest failed restore attempt when one exists.
   - Unit, route, and OpenCLI checks cover the new trust signal.
+- [x] Browser-local Detail snapshot visibility.
+  - Settings backup tab now lists the current browser's recent Detail offline snapshot previews.
+  - The preview shows module, title, progress summary, and saved time without introducing a full offline route.
+  - Rendering tolerates older in-memory client state that does not yet include the preview array.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing remaining offline core-record viewing gaps and album image restore drill scope.
+Continue Phase 5 with the next Local First trust slice after reviewing album image restore drill scope and remaining migration confidence gaps.

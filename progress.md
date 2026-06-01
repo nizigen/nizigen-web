@@ -3424,3 +3424,19 @@ Verification:
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed.
 - OpenCLI direct check on `/settings?tab=dataBackup` passed for restore-drill copy, backup-only guidance, no horizontal overflow, and 0 browser console errors.
+
+# 2026-06-01 - Phase 5 thirty-first slice: Browser-local Detail snapshot visibility
+
+- Kept this slice to Settings visibility: no new offline route, no offline write queue, and no claim that browser-local snapshots are complete backups.
+- Browser-local summary now extracts up to three recent Detail offline snapshot previews from the managed local-store snapshot.
+- Settings backup tab now shows `离线详情快照` with module, title, progress summary, and saved time so the user can see which core records exist in the current browser.
+- The Settings render path tolerates older hot-reload client state where `detailSnapshotPreviews` is still undefined.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (13/13).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
+- First OpenCLI smoke caught `Cannot read properties of undefined (reading 'length')`; the component now normalizes the preview array before rendering.
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed after the fix.
+- OpenCLI direct check on `/settings?tab=dataBackup` passed for `离线详情快照`, temporary-state boundary copy, no horizontal overflow, and 0 browser console errors.

@@ -420,6 +420,7 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
       : restoreDrillPanel.state === "attention"
         ? "border-amber-300/20 bg-amber-300/10 text-amber-200"
         : "border-white/10 bg-white/[0.04] text-slate-400";
+  const detailSnapshotPreviews = browserLocalSummary.detailSnapshotPreviews ?? [];
 
   useEffect(() => {
     setBrowserLocalSummary(getBrowserLocalSummary(getLocalStoreSnapshot()));
@@ -479,6 +480,32 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         <p className="mt-1 text-[11px] leading-5 text-slate-500">
           这些状态用于离线回看、最近入口和续写草稿；清理浏览器数据会移除它们，完整迁移仍以内容库导出为准。
         </p>
+        <div className="mt-3 rounded-xl border border-white/[0.055] bg-white/[0.02] px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-medium text-slate-200">离线详情快照</p>
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-400">
+              {browserLocalSummary.detailSnapshotCount} 条
+            </span>
+          </div>
+          {detailSnapshotPreviews.length > 0 ? (
+            <div className="mt-2 grid gap-2">
+              {detailSnapshotPreviews.map((item) => (
+                <div key={item.key} className="grid gap-1 rounded-lg bg-white/[0.025] px-3 py-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-cyan-300/15 bg-cyan-300/10 px-2 py-0.5 text-[10px] text-cyan-100">
+                      {item.module}
+                    </span>
+                    <span className="min-w-0 truncate text-xs font-medium text-slate-100">{item.title}</span>
+                  </div>
+                  <p className="text-[11px] leading-5 text-slate-400">{item.progressSummary}</p>
+                  {item.updatedAt ? <p className="text-[10px] text-slate-500">{formatBackupOperationTime(item.updatedAt)}</p> : null}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 text-xs leading-5 text-slate-500">访问作品详情页后，这里会列出最近保存的核心快照。</p>
+          )}
+        </div>
       </div>
 
       {completedStatus ? (
