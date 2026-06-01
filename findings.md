@@ -906,6 +906,12 @@
 2. The summary must be derived from `publicSections` so disabling a public section also removes its evidence from the generated material.
 3. Keeping the summary as evidence chips prevents it from looking like an opaque AI judgment and makes private-field leaks easier to test.
 
+# 2026-06-01 - Share card template preset findings
+
+1. Share-card templates can start as URL-addressable presentation presets before a template marketplace exists.
+2. A text-only preset is useful for cross-app editing because it keeps the share material copy-forward without claiming a WeChat/QQ/Douyin/Xiaohongshu SDK integration.
+3. Template selection should leave the public projection unchanged; raw/card safety and internal-field filtering stay in the share projection layer.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

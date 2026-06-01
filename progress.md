@@ -3602,3 +3602,16 @@ Verification:
 - `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (19/19).
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "mine private/share views"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case mine-share-public -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 tenth slice: Share card template presets
+
+- Kept this slice to presentation presets: no generated image pipeline, no template marketplace, and no platform-specific export integration.
+- Public Circle share card now supports `classic`, `poster`, and `text` templates through the card URL.
+- The `text` template hides media while retaining public text, tags, and bound-work context for copy-forward usage.
+- OpenCLI smoke now checks the template preset controls on the share card page.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.

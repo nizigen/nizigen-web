@@ -415,10 +415,20 @@ Status: In progress
 
 ## Phase 6: Mine Public Taste Summary Material
 
-Status: In progress
+Status: Completed
 
 - [x] Add a pure public taste summary helper from public identity tags, scope tags, favorite characters, and favorite works.
 - [x] Render `公开口味摘要素材` on `/mine/share` without adding an AI provider or private-field access.
 - [x] Extend unit, route, and OpenCLI checks for the taste-summary material.
 - [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
+- [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
+
+## Phase 6: Share Card Template Presets
+
+Status: In progress
+
+- [x] Add classic, poster, and text template presets to the public share card route.
+- [x] Keep template switching as presentation-only without generated images, template marketplace, or platform-specific export.
+- [x] Extend route and OpenCLI checks for the template preset controls.
+- [x] Run typecheck, route E2E, and OpenCLI smoke.
 - [x] Commit this slice while keeping the user's existing plan-line addition unstaged.

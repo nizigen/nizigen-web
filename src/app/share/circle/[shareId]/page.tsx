@@ -8,7 +8,14 @@ import {
   toPublicCircleShareRaw
 } from "@/modules/share/services/share-service";
 
-type SearchParams = Promise<{ mode?: string; revoke?: string; reset?: string }>;
+type ShareCardTemplate = "classic" | "poster" | "text";
+type SearchParams = Promise<{ mode?: string; revoke?: string; reset?: string; template?: string }>;
+
+const shareCardTemplates: Array<{ key: ShareCardTemplate; label: string; note: string }> = [
+  { key: "classic", label: "经典", note: "图文卡片" },
+  { key: "poster", label: "海报", note: "突出作品与图片" },
+  { key: "text", label: "纯文", note: "适合复制转发" }
+];
 
 function formatShareDate(value: string): string {
   const parsed = new Date(value);
@@ -33,6 +40,10 @@ function moduleLabel(module?: string): string {
   return "作品";
 }
 
+function resolveShareCardTemplate(value?: string): ShareCardTemplate {
+  return value === "poster" || value === "text" ? value : "classic";
+}
+
 export default async function CircleSharePage({
   params,
   searchParams
@@ -52,6 +63,7 @@ export default async function CircleSharePage({
     preferLocal: query.revoke === "1" || query.reset === "1"
   });
   const mode = query.mode === "raw" ? "raw" : "card";
+  const template = resolveShareCardTemplate(query.template);
 
   if (!vm) {
     return (
@@ -63,10 +75,17 @@ export default async function CircleSharePage({
   }
 
   const rawProjection = toPublicCircleShareRaw(vm);
-  const cardHref = `/share/circle/${shareId}?mode=card`;
+  const cardHref = `/share/circle/${shareId}?mode=card&template=${template}`;
   const rawHref = `/share/circle/${shareId}?mode=raw`;
+  const templateHref = (nextTemplate: ShareCardTemplate) => `/share/circle/${shareId}?mode=card&template=${nextTemplate}`;
   const shareText = vm.contentText.length > 80 ? `${vm.contentText.slice(0, 80)}...` : vm.contentText;
   const copyVariants = buildPublicCircleShareCopyVariants(vm);
+  const cardShellClass =
+    template === "poster"
+      ? "surface-base overflow-hidden rounded-[24px] border border-fuchsia-200/[0.12] bg-[#120d1a]"
+      : template === "text"
+        ? "surface-base overflow-hidden rounded-[18px] border border-white/[0.08] bg-[#0b0f12]"
+        : "surface-base overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#0d111a]";
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-3 py-4 md:px-0">
@@ -91,6 +110,31 @@ export default async function CircleSharePage({
       <ShareLandingActions title="一条来自 Nizigen 的分享" text={shareText} path={cardHref} />
       <ShareCopyVariants variants={copyVariants} />
 
+      {mode === "card" ? (
+        <section className="surface-base rounded-card p-4" aria-label="分享卡模板预设">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-white">分享卡模板预设</h2>
+              <p className="mt-1 text-xs text-slate-500">当前只切换公开卡片版式，不生成模板图片。</p>
+            </div>
+            <div className="flex flex-wrap rounded-full border border-white/10 bg-white/[0.04] p-1">
+              {shareCardTemplates.map((item) => (
+                <a
+                  key={item.key}
+                  href={templateHref(item.key)}
+                  className={`focus-ring rounded-full px-3 py-1.5 text-xs transition ${
+                    template === item.key ? "bg-fuchsia-100 text-slate-950" : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                  }`}
+                  title={item.note}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       {mode === "raw" ? (
         <section className="surface-base overflow-hidden rounded-card p-5" aria-label="公开 Raw 数据">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -102,7 +146,7 @@ export default async function CircleSharePage({
           </pre>
         </section>
       ) : (
-        <article className="surface-base overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#0d111a]">
+        <article className={cardShellClass}>
           <div className="border-b border-white/[0.06] px-5 py-4 md:px-6">
             <p className="text-[11px] uppercase tracking-[0.22em] text-slate-400">Nizigen Share Card</p>
             <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
@@ -131,7 +175,7 @@ export default async function CircleSharePage({
               </div>
             ) : null}
 
-            {vm.media.length > 0 ? (
+            {template !== "text" && vm.media.length > 0 ? (
               <div className={`grid gap-2.5 ${vm.media.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
                 {vm.media.map((entry, index) => (
                   <figure key={`${entry.url}-${index}`} className="overflow-hidden rounded-[8px] bg-black/30">
@@ -149,6 +193,7 @@ export default async function CircleSharePage({
 
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-5 py-3 text-xs text-slate-500 md:px-6">
             <span>shareId: {vm.shareId}</span>
+            <span>template: {shareCardTemplates.find((item) => item.key === template)?.label}</span>
             <span>generated: {formatShareDate(vm.generatedAt)}</span>
           </footer>
         </article>
