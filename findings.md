@@ -882,6 +882,12 @@
 2. Annual review copy should name the boundary explicitly: accumulated watch time, current-month momentum, and highest-rating evidence are real inputs, while AI prose, generated images, and full-year conclusions remain future work.
 3. The same deterministic report-builder pattern used for the monthly card keeps the annual preview testable and avoids fabricated narrative.
 
+# 2026-06-01 - Mine public identity readiness findings
+
+1. `/mine/share` can become more trustworthy without a new public-token route by showing a share-precheck over the fields already rendered on the public identity page.
+2. The readiness check must stay tied to public sections and profile fields; it should not inspect account IDs, storage paths, internal share IDs, or editing state.
+3. A pure readiness helper keeps the public-page copy testable and prevents future UI changes from drifting into private-field exposure.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

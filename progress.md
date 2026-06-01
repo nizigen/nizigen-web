@@ -3544,3 +3544,18 @@ Verification:
 - First Playwright command with backslash path reported `No tests found`; reran with `tests/e2e/routes.spec.ts`.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard renders module sections"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case dashboard-report -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 sixth slice: Mine public identity readiness
+
+- Kept this slice to the existing `/mine/share` surface: no tokenized external route, no backend share-policy schema change, and no private-account inspection.
+- Added a pure public readiness helper that evaluates only public-page fields: enabled state, identity profile, identity tags, showcase cards, favorites, and scope tags.
+- `/mine/share` now shows `公开资料完整度`, the number of passed share-precheck items, and copy stating the check does not include account, storage-path, or editing-state details.
+- OpenCLI smoke now checks the readiness and share-precheck text on the public identity page.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (16/16).
+- First E2E run caught an ambiguous `身份资料` locator after the readiness chip introduced a second matching label; the test now uses an exact first match.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "mine private/share views"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case mine-share-public -NoScreenshot` passed.

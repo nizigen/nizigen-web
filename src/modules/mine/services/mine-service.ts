@@ -59,6 +59,20 @@ export type MineVm = {
   };
 };
 
+export type MinePublicReadinessCheck = {
+  label: string;
+  ok: boolean;
+  detail: string;
+};
+
+export type MinePublicReadiness = {
+  title: string;
+  summary: string;
+  completedCount: number;
+  totalCount: number;
+  checks: MinePublicReadinessCheck[];
+};
+
 const MINE_SECTIONS: MineSection[] = ["hero", "persona", "external", "favorites", "scope", "share"];
 
 const MINE_SECTION_LABELS: Record<MineSection, string> = {
@@ -72,6 +86,61 @@ const MINE_SECTION_LABELS: Record<MineSection, string> = {
 
 export function getMinePublicSectionLabels(sections: MineSection[]): string[] {
   return sections.map((section) => MINE_SECTION_LABELS[section]).filter(Boolean);
+}
+
+function createReadinessCheck(label: string, ok: boolean, detail: string): MinePublicReadinessCheck {
+  return { label, ok, detail };
+}
+
+export function buildMinePublicReadiness(vm: MineVm): MinePublicReadiness {
+  const sections = new Set(vm.share.publicSections);
+  const checks = [
+    createReadinessCheck("公开页状态", vm.share.enabled, vm.share.enabled ? "公开身份页已启用" : "公开身份页未启用"),
+    sections.has("hero")
+      ? createReadinessCheck(
+          "身份资料",
+          Boolean(vm.displayName && vm.headline && vm.bio),
+          vm.avatarUrl ? "昵称、头像和简介会展示在公开页" : "昵称和简介会展示，头像仍可补充"
+        )
+      : null,
+    sections.has("persona")
+      ? createReadinessCheck(
+          "身份标签",
+          vm.identityTags.length > 0,
+          vm.identityTags.length > 0 ? `已公开 ${vm.identityTags.length} 个身份标签` : "还没有公开身份标签"
+        )
+      : null,
+    sections.has("external")
+      ? createReadinessCheck(
+          "测试结果橱窗",
+          vm.showcaseCards.length > 0,
+          vm.showcaseCards.length > 0 ? `已配置 ${vm.showcaseCards.length} 张结果卡` : "还没有公开测试结果"
+        )
+      : null,
+    sections.has("favorites")
+      ? createReadinessCheck(
+          "偏好信息",
+          vm.favorites.characters.length + vm.favorites.ips.length > 0,
+          `角色 ${vm.favorites.characters.length} 个，作品 ${vm.favorites.ips.length} 个`
+        )
+      : null,
+    sections.has("scope")
+      ? createReadinessCheck(
+          "内容范围",
+          vm.scope.scopeTags.length > 0,
+          vm.scope.scopeTags.length > 0 ? `已公开 ${vm.scope.scopeTags.length} 个范围标签` : "还没有公开范围标签"
+        )
+      : null
+  ].filter((check): check is MinePublicReadinessCheck => Boolean(check));
+  const completedCount = checks.filter((check) => check.ok).length;
+
+  return {
+    title: "公开资料完整度",
+    summary: `已通过 ${completedCount}/${checks.length} 项分享前检查`,
+    completedCount,
+    totalCount: checks.length,
+    checks
+  };
 }
 
 export function getMineVm(): MineVm {

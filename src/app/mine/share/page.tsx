@@ -1,5 +1,11 @@
 import { notFound } from "next/navigation";
-import { getMinePublicSectionLabels, getMineVmForPage, type MineFavoriteItem, type MineShowcaseCard } from "@/modules/mine/services/mine-service";
+import {
+  buildMinePublicReadiness,
+  getMinePublicSectionLabels,
+  getMineVmForPage,
+  type MineFavoriteItem,
+  type MineShowcaseCard
+} from "@/modules/mine/services/mine-service";
 
 type MineVm = Awaited<ReturnType<typeof getMineVmForPage>>;
 
@@ -99,6 +105,7 @@ export default async function MineSharePage() {
   const radarRows = Object.entries(vm.scope.radarScores).sort((a, b) => b[1] - a[1]);
   const strongestModule = radarRows[0]?.[0] || "anime";
   const publicSectionLabels = getMinePublicSectionLabels(vm.share.publicSections);
+  const readiness = buildMinePublicReadiness(vm);
 
   return (
     <div className="min-h-screen bg-[#07090f] px-3 py-5 text-[#f7f8ff] md:px-6">
@@ -118,6 +125,30 @@ export default async function MineSharePage() {
                   {label}
                 </span>
               ))}
+            </div>
+          </div>
+          <div className="mt-5 grid gap-3 border-t border-white/10 pt-5 md:grid-cols-[260px_minmax(0,1fr)]">
+            <div>
+              <p className="text-[12px] font-black uppercase tracking-[0.24em] text-[#39d7e8]">share check</p>
+              <h2 className="mt-2 text-[20px] font-black tracking-[0] text-white">{readiness.title}</h2>
+              <p className="mt-2 text-[13px] font-semibold leading-6 text-[#aeb8d4]">{readiness.summary}</p>
+            </div>
+            <div>
+              <div className="flex flex-wrap gap-2">
+                {readiness.checks.map((check) => (
+                  <span
+                    key={check.label}
+                    className={`rounded-full border px-3 py-1.5 text-[12px] font-black ${
+                      check.ok ? "border-[#a8ffd8]/35 bg-[#a8ffd8]/12 text-[#d8ffea]" : "border-[#fff36d]/35 bg-[#fff36d]/12 text-[#fff6a5]"
+                    }`}
+                  >
+                    {check.label}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-3 text-[12px] font-semibold leading-6 text-[#8e98b5]">
+                分享前检查只读取公开页面正在展示的资料，不包含账号、存储路径或编辑状态。
+              </p>
             </div>
           </div>
         </section>

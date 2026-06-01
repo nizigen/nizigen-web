@@ -39,7 +39,7 @@ import {
   setDiscoverSourceEnabled,
   updateDiscoverSourcePriority
 } from "@/modules/settings/services/settings-service";
-import { getMinePublicSectionLabels } from "@/modules/mine/services/mine-service";
+import { buildMinePublicReadiness, getMinePublicSectionLabels, getMineVm } from "@/modules/mine/services/mine-service";
 
 describe("T4 and T5 unfinished tasks", () => {
   const originalUseBackendMainPath = process.env.USE_BACKEND_MAIN_PATH;
@@ -475,5 +475,25 @@ describe("T4 and T5 unfinished tasks", () => {
       "偏好信息",
       "内容范围"
     ]);
+  });
+
+  it("Mine public identity readiness uses only public profile fields", () => {
+    const readiness = buildMinePublicReadiness(getMineVm());
+
+    expect(readiness).toMatchObject({
+      title: "公开资料完整度",
+      summary: "已通过 6/6 项分享前检查",
+      completedCount: 6,
+      totalCount: 6
+    });
+    expect(readiness.checks.map((check) => check.label)).toEqual([
+      "公开页状态",
+      "身份资料",
+      "身份标签",
+      "测试结果橱窗",
+      "偏好信息",
+      "内容范围"
+    ]);
+    expect(readiness.checks.map((check) => check.detail).join(" ")).not.toContain("shareId");
   });
 });

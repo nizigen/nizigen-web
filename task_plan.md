@@ -375,10 +375,20 @@ Status: In progress
 
 ## Phase 6: Dashboard Annual Review Preview
 
-Status: In progress
+Status: Completed
 
 - [x] Add a pure annual review preview builder that uses current accumulated watch time, monthly records, and highest-rating evidence.
 - [x] Render `年度 ACGN 回顾预览` beside the monthly report while clearly labeling it as real-record material, not AI prose or a complete annual conclusion.
 - [x] Extend route and OpenCLI smoke checks for the annual review preview and material-boundary copy.
 - [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
 - [x] Commit this slice without staging the user's existing plan-line addition about exporting to WeChat/QQ/Douyin/Xiaohongshu.
+
+## Phase 6: Mine Public Identity Readiness
+
+Status: In progress
+
+- [x] Add a pure public identity readiness helper that checks only fields already eligible for `/mine/share`.
+- [x] Render `公开资料完整度` and share-precheck copy on `/mine/share` without adding tokenized external access.
+- [x] Extend unit, route, and OpenCLI checks for readiness and privacy-boundary copy.
+- [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
+- [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
