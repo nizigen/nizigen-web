@@ -894,6 +894,12 @@
 2. Browser-local state should be a migration warning, not an export promise. The checklist should keep pointing users back to content-library JSON and verified restore evidence.
 3. Computing the checklist from existing backup status keeps it honest; it does not imply that cloud providers or browser caches are automatically included in a complete migration.
 
+# 2026-06-01 - Share card copy variants findings
+
+1. Share-card copy polishing can be deterministic before introducing AI: short and long variants are useful as long as they only reuse the public projection.
+2. Copy variants should not include share IDs, post IDs, item IDs, owner IDs, or storage details; those belong to raw/debug surfaces only when explicitly public-safe.
+3. A client copy component is enough for the current browser surface and avoids claiming platform-specific app editing integrations.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

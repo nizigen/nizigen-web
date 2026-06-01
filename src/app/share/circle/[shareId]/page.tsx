@@ -1,6 +1,12 @@
 import { ShareLandingActions } from "@/components/share/ShareLandingActions";
+import { ShareCopyVariants } from "@/components/share/ShareCopyVariants";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
-import { getPublicShareProjectionForPage, resetPublicShareStateForTests, toPublicCircleShareRaw } from "@/modules/share/services/share-service";
+import {
+  buildPublicCircleShareCopyVariants,
+  getPublicShareProjectionForPage,
+  resetPublicShareStateForTests,
+  toPublicCircleShareRaw
+} from "@/modules/share/services/share-service";
 
 type SearchParams = Promise<{ mode?: string; revoke?: string; reset?: string }>;
 
@@ -60,6 +66,7 @@ export default async function CircleSharePage({
   const cardHref = `/share/circle/${shareId}?mode=card`;
   const rawHref = `/share/circle/${shareId}?mode=raw`;
   const shareText = vm.contentText.length > 80 ? `${vm.contentText.slice(0, 80)}...` : vm.contentText;
+  const copyVariants = buildPublicCircleShareCopyVariants(vm);
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-3 py-4 md:px-0">
@@ -82,6 +89,7 @@ export default async function CircleSharePage({
       </nav>
 
       <ShareLandingActions title="一条来自 Nizigen 的分享" text={shareText} path={cardHref} />
+      <ShareCopyVariants variants={copyVariants} />
 
       {mode === "raw" ? (
         <section className="surface-base overflow-hidden rounded-card p-5" aria-label="公开 Raw 数据">

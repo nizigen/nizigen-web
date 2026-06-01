@@ -3573,3 +3573,18 @@ Verification:
 - `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (17/17).
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 eighth slice: Share card public copy variants
+
+- Kept this slice to public text reuse: no platform-specific SDK, no generated image pipeline, and no template marketplace.
+- Added a pure copy-variant builder that creates short and long share text from the public Circle projection.
+- Share landing now renders `分享文案变体` with copy buttons, using only content text, public tags, and public bound-work title.
+- OpenCLI smoke now checks short/long copy variants on the share card page.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (18/18).
+- First E2E run caught an ambiguous `公开白名单` locator after copy-variant boundary copy reused the phrase; the test now asserts the full whitelist sentence.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.

@@ -395,10 +395,20 @@ Status: Completed
 
 ## Phase 6: Settings Migration Readiness
 
-Status: In progress
+Status: Completed
 
 - [x] Add a pure migration-readiness helper over existing backup status and browser-local summary counts.
 - [x] Render `迁移前检查` on `/settings?tab=dataBackup` without changing backup schema or creating fake migration jobs.
 - [x] Extend unit, route, and OpenCLI checks for migration package, restore drill, and browser-local state readiness.
+- [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
+- [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
+
+## Phase 6: Share Card Copy Variants
+
+Status: In progress
+
+- [x] Add a pure public copy-variant builder for short and long share text from the public Circle projection.
+- [x] Render `分享文案变体` on `/share/circle/:shareId` with copy buttons.
+- [x] Extend unit, route, and OpenCLI checks for copy variants and internal-ID absence.
 - [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
 - [x] Commit this slice while keeping the user's existing plan-line addition unstaged.

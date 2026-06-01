@@ -28,7 +28,12 @@ import {
   normalizeLibraryBackupOperationStatusInput
 } from "@/modules/settings/backup/library-backup-status";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
-import { getPublicShareProjection, resetPublicShareStateForTests, toPublicCircleShareRaw } from "@/modules/share/services/share-service";
+import {
+  buildPublicCircleShareCopyVariants,
+  getPublicShareProjection,
+  resetPublicShareStateForTests,
+  toPublicCircleShareRaw
+} from "@/modules/share/services/share-service";
 import {
   clearSettingsCache,
   exportSettingsBackupJson,
@@ -491,6 +496,21 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(rawText).not.toContain("postId");
     expect(rawText).not.toContain("itemId");
     expect(rawText).not.toContain("deletedAt");
+  });
+
+  it("public Circle share copy variants use only public share fields", () => {
+    const projection = getPublicShareProjection("share-11111111-1111-4111-8111-111111111199");
+    expect(projection).not.toBeNull();
+
+    const variants = buildPublicCircleShareCopyVariants(projection!);
+    const copyText = variants.map((variant) => variant.text).join("\n");
+
+    expect(variants.map((variant) => variant.label)).toEqual(["短句文案", "长文文案"]);
+    expect(copyText).toContain(projection!.contentText.slice(0, 8));
+    expect(copyText).toContain(projection!.boundItem?.itemTitleSnapshot);
+    expect(copyText).not.toContain("ownerUserId");
+    expect(copyText).not.toContain("postId");
+    expect(copyText).not.toContain("itemId");
   });
 
   it("Mine public identity section labels match the share policy projection", () => {

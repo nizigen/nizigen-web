@@ -38,6 +38,46 @@ export function toPublicCircleShareRaw(vm: PublicCircleShareVm) {
   };
 }
 
+export type PublicCircleShareCopyVariant = {
+  key: "short" | "long";
+  label: string;
+  text: string;
+};
+
+function truncateShareText(value: string, limit: number): string {
+  const trimmed = value.trim();
+  if (trimmed.length <= limit) {
+    return trimmed;
+  }
+  return `${trimmed.slice(0, limit)}...`;
+}
+
+export function buildPublicCircleShareCopyVariants(vm: PublicCircleShareVm): PublicCircleShareCopyVariant[] {
+  const title = vm.boundItem?.itemTitleSnapshot?.trim();
+  const tags = vm.tags.slice(0, 3).map((tag) => `#${tag}`);
+  const shortBody = truncateShareText(vm.contentText, 72);
+  const shortText = [title ? `关于「${title}」` : "Nizigen 手帐", shortBody, ...tags].filter(Boolean).join(" · ");
+  const longParts = [
+    "我在 Nizigen 记录了一条 ACGN 手帐。",
+    title ? `关联作品：${title}` : null,
+    vm.contentText.trim(),
+    tags.length > 0 ? `标签：${tags.join(" ")}` : null
+  ].filter((part): part is string => Boolean(part));
+
+  return [
+    {
+      key: "short",
+      label: "短句文案",
+      text: shortText
+    },
+    {
+      key: "long",
+      label: "长文文案",
+      text: longParts.join("\n")
+    }
+  ];
+}
+
 type ShareRecord = {
   shareId: string;
   postId: string;
