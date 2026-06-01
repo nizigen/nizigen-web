@@ -104,6 +104,8 @@ test("settings data backup tab deep-link renders backup controls", async ({ page
   await expect(page.getByText("后端主记录", { exact: true })).toBeVisible();
   await expect(page.getByText("用户备份", { exact: true })).toBeVisible();
   await expect(page.getByText("离线与恢复边界", { exact: true })).toBeVisible();
+  await expect(page.getByText("浏览器本机临时状态", { exact: true })).toBeVisible();
+  await expect(page.getByText("当前浏览器还没有保存可展示的临时状态。", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "导出备份" })).toBeVisible();
   await expect(page.getByRole("button", { name: "导出内容库" })).toBeVisible();
 });

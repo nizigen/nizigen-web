@@ -19,7 +19,9 @@ import {
   summarizeLibraryBackupPayload,
   type LibraryBackupSummary
 } from "@/modules/settings/backup/library-backup-summary";
+import { getBrowserLocalSummary, type BrowserLocalSummary } from "@/modules/settings/backup/browser-local-summary";
 import { getLibraryBackupStatusPanels } from "@/modules/settings/backup/library-backup-status";
+import { getLocalStoreSnapshot } from "@/storage/local/local-store";
 import {
   saveLanguageAction,
   saveThemeAction,
@@ -401,9 +403,14 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
   const [cacheState, cacheFormAction] = useActionState(cacheAdapter, { ok: true, message: "" });
   const cacheFeedback = useActionFeedback(cacheState);
   const [attemptDismissed, setAttemptDismissed] = useState(false);
+  const [browserLocalSummary, setBrowserLocalSummary] = useState<BrowserLocalSummary>(() => getBrowserLocalSummary({}));
   const backupStatusPanels = getLibraryBackupStatusPanels(vm.dataBackup, { hideFailedAttempt: attemptDismissed });
   const completedStatus = backupStatusPanels.completed;
   const failedAttemptStatus = backupStatusPanels.failedAttempt;
+
+  useEffect(() => {
+    setBrowserLocalSummary(getBrowserLocalSummary(getLocalStoreSnapshot()));
+  }, []);
 
   return (
     <section className="space-y-5">
@@ -429,6 +436,19 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         <p className="text-xs font-medium text-cyan-100">离线与恢复边界</p>
         <p className="mt-1 text-xs leading-5 text-slate-400">
           核心记录以后端主记录和已导出的可校验备份为准；浏览器本机状态只保存临时体验，不等同于完整内容库备份。
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs font-medium text-slate-200">浏览器本机临时状态</p>
+          <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-400">
+            已管理 {browserLocalSummary.managedKeyCount} 项
+          </span>
+        </div>
+        <p className="mt-1 text-xs leading-5 text-slate-400">{browserLocalSummary.summaryText}</p>
+        <p className="mt-1 text-[11px] leading-5 text-slate-500">
+          这些状态用于离线回看、最近入口和续写草稿；清理浏览器数据会移除它们，完整迁移仍以内容库导出为准。
         </p>
       </div>
 

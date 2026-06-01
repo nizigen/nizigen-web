@@ -784,6 +784,12 @@
 2. Snapshot recording belongs in the existing client hydration hook because the server-rendered Detail VM already contains the trusted core data and the browser local store only exists client-side.
 3. This slice intentionally does not create an offline Detail route or queue writes; those require separate stale-data and conflict-resolution UI.
 
+# 2026-06-01 - Settings browser-local summary findings
+
+1. Settings can inspect browser-local state only after client hydration, so the backup tab needs a client-side summary rather than a server VM field.
+2. The summary should aggregate counts, not expose raw localStorage payloads, because the trust task is to explain boundaries rather than create a debugging console.
+3. Empty browser state needs explicit copy so first-time users understand that absence of local snapshots is normal before they visit Detail or draft a moment.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

@@ -3304,3 +3304,17 @@ Verification:
 - Started frontend and backend dev services, confirmed `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "detail page"` passed (1/1), including browser `localStorage` snapshot assertion.
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case detail-conflict -NoScreenshot` passed, including conflict copy and no horizontal overflow.
+
+# 2026-06-01 - Phase 5 twenty-third slice: Settings browser-local state summary
+
+- Added a pure browser-local summary helper for managed local-store keys, recent Detail visits, Detail offline snapshots, and Detail moment drafts.
+- Settings backup tab now surfaces the current browser's temporary local state without presenting it as full backup data.
+- The backup boundary copy now has route and OpenCLI coverage for the browser-local temporary-state panel.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts tests/unit/local-store.test.ts` passed (17/17).
+- Reused the resident frontend and backend dev services; `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed, including browser-local temporary-state copy and no horizontal overflow.

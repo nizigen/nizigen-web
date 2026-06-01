@@ -301,7 +301,11 @@ Status: In progress
   - Detail page visits now save a compact core-record snapshot into the browser local store.
   - The snapshot includes title, optional cover/summary, status, progress, score, favorite state, and update time.
   - Unit coverage verifies snapshot normalization, recency ordering, and local-store visibility.
+- [x] Settings browser-local state summary.
+  - Backup tab now surfaces whether the current browser has recent visits, Detail snapshots, or Detail moment drafts.
+  - The summary keeps browser-local state framed as temporary/offline experience state instead of complete backup data.
+  - Unit, route, and OpenCLI smoke coverage verify the new trust copy.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing offline snapshot UI surfacing and conflict-resolution scope.
+Continue Phase 5 with the next Local First trust slice after reviewing conflict-resolution scope.

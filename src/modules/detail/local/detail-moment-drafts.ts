@@ -2,6 +2,7 @@ import type { ModuleType } from "@/domain/entities/common";
 import { getLocalValue, removeLocalValue, setLocalValue } from "@/storage/local/local-store";
 
 type DetailModule = Exclude<ModuleType, "circle">;
+export const detailMomentDraftKeyPrefix = "detail:moment-draft:";
 
 export type DetailMomentDraft = {
   contentText: string;
@@ -11,7 +12,7 @@ export type DetailMomentDraft = {
 };
 
 export function getDetailMomentDraftKey(module: DetailModule, id: string): string {
-  return `detail:moment-draft:${module}:${id}`;
+  return `${detailMomentDraftKeyPrefix}${module}:${id}`;
 }
 
 export function getDetailMomentDraft(module: DetailModule, id: string): DetailMomentDraft | null {

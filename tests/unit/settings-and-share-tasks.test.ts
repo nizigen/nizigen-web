@@ -16,6 +16,7 @@ import {
   isLibraryBackupOlderThan,
   summarizeLibraryBackupPayload
 } from "@/modules/settings/backup/library-backup-summary";
+import { getBrowserLocalSummary } from "@/modules/settings/backup/browser-local-summary";
 import {
   formatLibraryBackupOperationLabel,
   getLibraryBackupStatusCopy,
@@ -228,6 +229,21 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(isLibraryBackupOlderThan(summary, "2026-05-30T00:00:00.000Z")).toBe(false);
     expect(formatLibraryBackupOperationLabel("cloud_pull")).toBe("网盘恢复");
     expect(formatLibraryBackupOperationLabel("unknown")).toBe("内容库备份");
+    expect(
+      getBrowserLocalSummary({
+        "detail:offline-snapshots": [{ id: "anime-1" }],
+        "detail:recent-visits": [{ id: "anime-1" }, { id: "comic-1" }],
+        "detail:moment-draft:anime:anime-1": { contentText: "draft" },
+        "settings.discover.sources": {}
+      })
+    ).toMatchObject({
+      managedKeyCount: 4,
+      detailSnapshotCount: 1,
+      recentVisitCount: 2,
+      momentDraftCount: 1,
+      summaryText: "当前浏览器已保存：详情快照 1 条，最近访问 2 条，感想草稿 1 条。"
+    });
+    expect(getBrowserLocalSummary({}).summaryText).toBe("当前浏览器还没有保存可展示的临时状态。");
     expect(getLibraryBackupStatusCopy("completed")).toEqual({
       title: "最近一次已完成操作",
       note: "只记录已经完成的内容库导出、导入、同步或恢复。"
