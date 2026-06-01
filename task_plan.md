@@ -342,7 +342,11 @@ Status: In progress
   - Library backup summary now counts album asset records with `storageKey` and records marked as locally deleted.
   - Settings content-library import explains that JSON backups do not embed image binaries.
   - Unit, route, and OpenCLI checks cover the new migration-risk copy.
+- [x] Production auth boundary clarity.
+  - Backend production mode now rejects dev `x-user-id` auth unless `ALLOW_DEV_AUTH_HEADER=true`.
+  - Settings account-security tab explains the dev-header identity boundary and production login requirement.
+  - Backend unit and OpenCLI checks cover the new trust boundary.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing remaining migration confidence gaps and production-auth trust work.
+Continue with the next product-optimization slice after reviewing the remaining Phase 5/technical-governance gaps against the plan.

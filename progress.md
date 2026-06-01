@@ -3455,3 +3455,17 @@ Verification:
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed.
 - OpenCLI direct check on `/settings?tab=dataBackup` passed for `JSON 不内嵌图片文件`, `图片 storageKey 覆盖情况`, no horizontal overflow, and 0 browser console errors.
+
+# 2026-06-01 - Phase 5 thirty-third slice: Production auth boundary clarity
+
+- Kept this slice to the trust boundary: no full login implementation, no session issuing flow, and no frontend auth rewrite.
+- Backend `AuthGuard` now rejects the development `x-user-id` identity header when `NODE_ENV=production` unless `ALLOW_DEV_AUTH_HEADER=true` is explicitly set.
+- Settings account-security tab now states that the current local identity is a development header and production must use a real login/session path or an explicit temporary dev-header override.
+- Backend unit coverage verifies production rejection and the explicit override path.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run build:backend` passed.
+- `npm run test:backend:unit` passed (110/110).
+- OpenCLI direct check on `/settings?tab=accountSecurity` passed for `认证边界`, `x-user-id`, `生产环境默认禁用`, no horizontal overflow, and 0 browser console errors.

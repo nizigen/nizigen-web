@@ -846,6 +846,12 @@
 2. `localFileDeletedAt` is a migration-risk signal, not a restore blocker. It should be visible in preflight copy while preserving the current metadata-only restore behavior.
 3. The backup summary helper is the right place for file-scope counts because local import, cloud restore, Google Drive restore, and WebDAV restore all use the same summary path.
 
+# 2026-06-01 - Production auth boundary findings
+
+1. The current `x-user-id` path is useful for local development and tests, but it must not be silently accepted in production. A production deny-by-default guard is a safer bridge before full auth is built.
+2. An explicit `ALLOW_DEV_AUTH_HEADER=true` override keeps self-hosted/dev deployments unblocked while making the unsafe path visible in environment configuration.
+3. Settings should name this boundary because "reset other sessions" is misleading if the current identity is still a development header rather than a real session-backed login.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

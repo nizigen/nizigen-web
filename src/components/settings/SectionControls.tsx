@@ -1112,6 +1112,12 @@ export function AccountSecurityControls() {
         <h3 className="text-lg font-semibold text-white">账号与安全</h3>
         <p className="text-sm text-slate-400 mt-1">如果你想让别的设备重新登录，这里可以一键清掉它们的会话。</p>
       </div>
+      <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-4 py-3">
+        <p className="text-xs font-medium text-amber-100">认证边界</p>
+        <p className="mt-1 text-xs leading-5 text-slate-400">
+          当前开发环境使用 `x-user-id` 作为本机调试身份；生产环境默认禁用这个 Header，必须接入真实登录或显式配置临时开发身份开关。
+        </p>
+      </div>
       <form action={formAction} className={sectionCard}>
         <p className="text-sm font-medium text-slate-200 mb-2">会话管理</p>
         <p className="text-xs text-slate-500 mb-4">重置除当前设备外的所有活跃会话</p>
