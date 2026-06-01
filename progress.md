@@ -3515,3 +3515,17 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 fourth slice: Dashboard monthly ACGN report MVP
+
+- Kept this slice to a non-AI monthly report: no yearly report, no generated images, and no AI prose.
+- Added a pure monthly report builder from existing Dashboard `recordSummary` and monthly watch stats.
+- Dashboard now renders `本月 ACGN 报告` with records, watch time, episodes, moments, updates, a monthly highlight, and a shareable summary line.
+- OpenCLI smoke now has a `dashboard-report` case for the report card, non-AI badge, share summary, overflow, and console checks.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/dashboard-report.test.ts` passed (1/1).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard renders module sections"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case dashboard-report -NoScreenshot` passed.

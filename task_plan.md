@@ -366,6 +366,10 @@ Status: In progress
   - Circle share card landing now exposes system share and copy-link actions.
   - The system share action uses the browser Web Share API and falls back to copying when unavailable.
   - Route and OpenCLI checks cover the share action controls without claiming platform-specific SDK export.
+- [x] Dashboard monthly ACGN report MVP.
+  - Dashboard now renders a non-AI monthly ACGN report from `recordSummary` and monthly watch stats.
+  - The report includes records, watch time, episodes, moments, updates, highlight, and a shareable summary line.
+  - Unit, route, and OpenCLI checks cover the report card.
 
 ## Immediate Next Coding Slice
 

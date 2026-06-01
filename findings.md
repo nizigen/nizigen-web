@@ -870,6 +870,12 @@
 2. Share actions should use the canonical card URL even from Raw mode because external recipients should land on the user-facing card by default.
 3. E2E coverage should assert the controls exist, while OpenCLI checks the real rendered card page for overflow and console errors; invoking native share dialogs is environment-dependent and should not be a hard automated requirement.
 
+# 2026-06-01 - Dashboard monthly report findings
+
+1. The Dashboard already has enough real monthly summary inputs for a non-AI report MVP, so the next useful Phase 6 report step does not need a new backend endpoint.
+2. A report card should label itself as non-AI until there is an editable AI layer; otherwise users may infer generated prose or fabricated insight.
+3. The shareable report line should be deterministic from counts and watch time so it remains testable and does not drift from the underlying record summary.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

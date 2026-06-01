@@ -10,6 +10,26 @@ $ErrorActionPreference = "Stop"
 
 $cases = @(
   @{
+    Name = "dashboard-report"
+    Path = "/dashboard"
+    Eval = @"
+(() => {
+  const u = (codes) => String.fromCodePoint(...codes);
+  const text = document.body.innerText;
+  const bodyWidth = document.body.scrollWidth;
+  const viewport = innerWidth;
+  return {
+    hasMonthlyReport: text.includes(u([0x672c, 0x6708, 0x20, 0x41, 0x43, 0x47, 0x4e, 0x20, 0x62a5, 0x544a])),
+    hasNonAiBadge: text.includes(u([0x975e, 0x20, 0x41, 0x49])),
+    hasShareSummary: text.includes(u([0x53ef, 0x5206, 0x4eab, 0x6458, 0x8981])),
+    noHorizontalOverflow: bodyWidth <= viewport,
+    bodyWidth,
+    viewport
+  };
+})()
+"@
+  },
+  @{
     Name = "settings-layering"
     Path = "/settings"
     Eval = @"
