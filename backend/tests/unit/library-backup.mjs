@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createLibraryItemIdAllocator, LibraryService } from "../../dist/modules/library/services/library.service.js";
+import { shouldApplyImportedEntity } from "../../dist/modules/library/services/library-import-merge.js";
 
 test("library backup id allocator remaps an imported item id after owner conflict", () => {
   const allocator = createLibraryItemIdAllocator(["foreign-item"]);
@@ -10,6 +11,23 @@ test("library backup id allocator remaps an imported item id after owner conflic
 
   assert.equal(allocator.allocateItemId("foreign-item"), "new-owned-item");
   assert.equal(allocator.readItemId("foreign-item"), "new-owned-item");
+});
+
+test("library backup entity merge applies only fresh imported entities over existing records", () => {
+  assert.equal(
+    shouldApplyImportedEntity(new Date("2026-06-01T00:00:00.000Z"), "2026-06-01T00:00:00.000Z"),
+    true
+  );
+  assert.equal(
+    shouldApplyImportedEntity(new Date("2026-06-01T00:00:00.000Z"), "2026-06-02T00:00:00.000Z"),
+    true
+  );
+  assert.equal(
+    shouldApplyImportedEntity(new Date("2026-06-02T00:00:00.000Z"), "2026-06-01T00:00:00.000Z"),
+    false
+  );
+  assert.equal(shouldApplyImportedEntity(new Date("2026-06-02T00:00:00.000Z"), undefined), false);
+  assert.equal(shouldApplyImportedEntity(null, undefined), true);
 });
 
 test("library backup export carries album metadata alongside content library data", async () => {

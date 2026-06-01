@@ -3318,3 +3318,16 @@ Verification:
 - Reused the resident frontend and backend dev services; `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed, including browser-local temporary-state copy and no horizontal overflow.
+
+# 2026-06-01 - Phase 5 twenty-fourth slice: Library backup entity merge guard
+
+- Added a backend merge-decision helper for content-library restore entities.
+- Content-library restore now applies imported item, progress, rating, and moment rows only when the backup row is at least as fresh as the existing row.
+- Older or timestamp-less imported rows no longer overwrite newer existing rows; new rows still restore normally.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run test:backend:unit` passed (106/106).
+- Reused the resident frontend and backend dev services; `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed, including browser-local temporary-state copy and no horizontal overflow.

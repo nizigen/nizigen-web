@@ -305,7 +305,11 @@ Status: In progress
   - Backup tab now surfaces whether the current browser has recent visits, Detail snapshots, or Detail moment drafts.
   - The summary keeps browser-local state framed as temporary/offline experience state instead of complete backup data.
   - Unit, route, and OpenCLI smoke coverage verify the new trust copy.
+- [x] Library backup entity-level merge guard.
+  - Content-library restore now compares imported `updatedAt` with existing item/progress/rating/moment rows before overwriting.
+  - Older or timestamp-less imported entities no longer overwrite newer existing rows.
+  - Backend unit coverage verifies the merge decision helper.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing conflict-resolution scope.
+Continue Phase 5 with the next Local First trust slice after reviewing remaining restore rehearsal and credential security scope.

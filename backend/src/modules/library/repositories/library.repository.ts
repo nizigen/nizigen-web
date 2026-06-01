@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ModuleType, Prisma } from "@prisma/client";
 import { PrismaService } from "@/infra/prisma/prisma.service";
+import { shouldApplyImportedEntity } from "@/modules/library/services/library-import-merge";
 
 @Injectable()
 export class LibraryRepository {
@@ -221,63 +222,80 @@ export class LibraryRepository {
         };
 
         if (existing && existing.ownerUserId === ownerUserId) {
-          await tx.contentItem.update({ where: { id }, data });
+          if (shouldApplyImportedEntity(existing.updatedAt, item.updatedAt)) {
+            await tx.contentItem.update({ where: { id }, data });
+            itemCount += 1;
+          }
         } else {
           await tx.contentItem.create({ data: { id, ...data } });
+          itemCount += 1;
         }
-        itemCount += 1;
       }
 
       for (const progress of payload.progressRecords) {
         const originalItemId = String(progress.itemId ?? "");
         const itemId = allocateItemId(originalItemId);
         if (!itemId) continue;
-        await tx.progressRecord.upsert({
-          where: { ownerUserId_itemId: { ownerUserId, itemId } },
-          update: {
-            current: Number(progress.current ?? 0),
-            total: typeof progress.total === "number" ? progress.total : null,
-            unit: String(progress.unit ?? "episode"),
-            status: String(progress.status ?? "planned"),
-            lastProgressAt: typeof progress.lastProgressAt === "string" ? new Date(progress.lastProgressAt) : null,
-            updatedByUserId: ownerUserId,
-            deletedAt: null
-          },
-          create: {
-            ownerUserId,
-            createdByUserId: ownerUserId,
-            updatedByUserId: ownerUserId,
-            itemId,
-            current: Number(progress.current ?? 0),
-            total: typeof progress.total === "number" ? progress.total : null,
-            unit: String(progress.unit ?? "episode"),
-            status: String(progress.status ?? "planned"),
-            lastProgressAt: typeof progress.lastProgressAt === "string" ? new Date(progress.lastProgressAt) : null
+        const data = {
+          current: Number(progress.current ?? 0),
+          total: typeof progress.total === "number" ? progress.total : null,
+          unit: String(progress.unit ?? "episode"),
+          status: String(progress.status ?? "planned"),
+          lastProgressAt: typeof progress.lastProgressAt === "string" ? new Date(progress.lastProgressAt) : null,
+          updatedByUserId: ownerUserId,
+          deletedAt: null
+        };
+        const existing = await tx.progressRecord.findUnique({ where: { ownerUserId_itemId: { ownerUserId, itemId } } });
+        if (existing) {
+          if (shouldApplyImportedEntity(existing.updatedAt, progress.updatedAt)) {
+            await tx.progressRecord.update({
+              where: { ownerUserId_itemId: { ownerUserId, itemId } },
+              data
+            });
+            progressCount += 1;
           }
-        });
-        progressCount += 1;
+        } else {
+          await tx.progressRecord.create({
+            data: {
+              ownerUserId,
+              createdByUserId: ownerUserId,
+              ...data,
+              itemId
+            }
+          });
+          progressCount += 1;
+        }
       }
 
       for (const rating of payload.ratings) {
         const originalItemId = String(rating.itemId ?? "");
         const itemId = allocateItemId(originalItemId);
         if (!itemId) continue;
-        await tx.itemRating.upsert({
-          where: { ownerUserId_itemId: { ownerUserId, itemId } },
-          update: {
-            score: Number(rating.score ?? 0),
-            updatedByUserId: ownerUserId,
-            deletedAt: null
-          },
-          create: {
-            ownerUserId,
-            createdByUserId: ownerUserId,
-            updatedByUserId: ownerUserId,
-            itemId,
-            score: Number(rating.score ?? 0)
+        const data = {
+          score: Number(rating.score ?? 0),
+          updatedByUserId: ownerUserId,
+          deletedAt: null
+        };
+        const existing = await tx.itemRating.findUnique({ where: { ownerUserId_itemId: { ownerUserId, itemId } } });
+        if (existing) {
+          if (shouldApplyImportedEntity(existing.updatedAt, rating.updatedAt)) {
+            await tx.itemRating.update({
+              where: { ownerUserId_itemId: { ownerUserId, itemId } },
+              data
+            });
+            ratingCount += 1;
           }
-        });
-        ratingCount += 1;
+        } else {
+          await tx.itemRating.create({
+            data: {
+              ownerUserId,
+              createdByUserId: ownerUserId,
+              ...data,
+              itemId
+            }
+          });
+          ratingCount += 1;
+        }
       }
 
       for (const moment of payload.moments) {
@@ -298,11 +316,14 @@ export class LibraryRepository {
           deletedAt: null
         };
         if (existing && existing.ownerUserId === ownerUserId) {
-          await tx.itemMoment.update({ where: { id }, data });
+          if (shouldApplyImportedEntity(existing.updatedAt, moment.updatedAt)) {
+            await tx.itemMoment.update({ where: { id }, data });
+            momentCount += 1;
+          }
         } else if (!existing) {
           await tx.itemMoment.create({ data: { id, ...data } });
+          momentCount += 1;
         }
-        momentCount += 1;
       }
 
       return { itemCount, progressCount, ratingCount, momentCount };

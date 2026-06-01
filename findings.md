@@ -790,6 +790,12 @@
 2. The summary should aggregate counts, not expose raw localStorage payloads, because the trust task is to explain boundaries rather than create a debugging console.
 3. Empty browser state needs explicit copy so first-time users understand that absence of local snapshots is normal before they visit Detail or draft a moment.
 
+# 2026-06-01 - Library backup entity merge findings
+
+1. Restore should not treat the entire content library as one last-write-wins blob; item, progress, rating, and moment rows can be compared independently by their exported `updatedAt`.
+2. Existing rows with newer timestamps should survive older backup imports, while new rows should still be created so restore remains useful after device migration.
+3. Backup rows without usable `updatedAt` are safe for creates but too weak to overwrite an existing row with a known freshness timestamp.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。
