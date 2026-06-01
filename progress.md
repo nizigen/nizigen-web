@@ -3213,3 +3213,17 @@ Verification:
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings"` initially failed because no service was listening on `127.0.0.1:3000`.
 - Started `npm run dev -- --port 3000`, confirmed `http://127.0.0.1:3000/` returned 200, then reran the settings route smoke successfully (2/2).
 - Stopped the manual dev server and confirmed port 3000 was released.
+
+# 2026-06-01 - Phase 5 seventeenth slice: Settings offline/recovery boundary
+
+- Kept this slice UI-copy and smoke-test only: no storage model change, no offline cache implementation, and no backup payload change.
+- Added a backup-tab boundary note that browser-local state is temporary experience state, while complete recovery depends on backend primary records and exported, validated backups.
+- Added a dedicated OpenCLI `settings-backup` smoke case for `/settings?tab=dataBackup`, checking backup trust copy and horizontal overflow.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (12/12).
+- Started `npm run dev -- --port 3000`, confirmed `http://127.0.0.1:3000/` returned 200, then ran `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` successfully.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings"` initially found a strict selector ambiguity after the new boundary note reused `浏览器本机`.
+- Tightened the route smoke assertions to exact text matches, then reran the Settings route smoke successfully (2/2).

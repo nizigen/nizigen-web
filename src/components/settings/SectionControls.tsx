@@ -425,6 +425,13 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         ))}
       </div>
 
+      <div className="rounded-xl border border-cyan-300/15 bg-cyan-300/[0.04] px-4 py-3">
+        <p className="text-xs font-medium text-cyan-100">离线与恢复边界</p>
+        <p className="mt-1 text-xs leading-5 text-slate-400">
+          核心记录以后端主记录和已导出的可校验备份为准；浏览器本机状态只保存临时体验，不等同于完整内容库备份。
+        </p>
+      </div>
+
       {completedStatus ? (
         <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

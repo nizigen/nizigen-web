@@ -278,6 +278,9 @@ Status: In progress
 - [x] Settings data-location explanation.
   - Backup tab now explains browser-local state, backend primary records, and user-controlled backup files.
   - Route smoke verifies the explanation remains reachable from `/settings?tab=dataBackup`.
+- [x] Settings offline/recovery boundary explanation.
+  - Backup tab now states that browser-local state is temporary experience state, not a complete content-library backup.
+  - OpenCLI page smoke has a dedicated `/settings?tab=dataBackup` case for backup trust copy and overflow checks.
 
 ## Immediate Next Coding Slice
 

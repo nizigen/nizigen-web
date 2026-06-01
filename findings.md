@@ -748,6 +748,12 @@
 2. This explanation belongs on the backup tab, not a separate docs page, because import/export/restore are where users make recovery decisions.
 3. A route smoke assertion is enough for this copy slice; it should not require cloud state or actual backup files.
 
+# 2026-06-01 - Settings offline/recovery boundary findings
+
+1. Until a full offline snapshot layer exists, Settings should not let users infer that browser-local cache is a complete content-library backup.
+2. The backup tab can carry this boundary without introducing a new docs surface: users see it next to export/import/restore actions.
+3. OpenCLI smoke coverage is useful for this page because it checks the real rendered copy and viewport overflow separately from Playwright route assertions.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

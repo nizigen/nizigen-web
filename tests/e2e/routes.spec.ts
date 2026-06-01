@@ -91,9 +91,10 @@ test("settings renders seven categories", async ({ page }) => {
 test("settings data backup tab deep-link renders backup controls", async ({ page }) => {
   await page.goto("/settings?tab=dataBackup", gotoOptions);
   await expect(page.getByRole("heading", { name: "备份与导入", exact: true })).toBeVisible();
-  await expect(page.getByText("浏览器本机")).toBeVisible();
-  await expect(page.getByText("后端主记录")).toBeVisible();
-  await expect(page.getByText("用户备份")).toBeVisible();
+  await expect(page.getByText("浏览器本机", { exact: true })).toBeVisible();
+  await expect(page.getByText("后端主记录", { exact: true })).toBeVisible();
+  await expect(page.getByText("用户备份", { exact: true })).toBeVisible();
+  await expect(page.getByText("离线与恢复边界", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "导出备份" })).toBeVisible();
   await expect(page.getByRole("button", { name: "导出内容库" })).toBeVisible();
 });

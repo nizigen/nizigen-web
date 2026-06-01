@@ -29,6 +29,28 @@ $cases = @(
 "@
   },
   @{
+    Name = "settings-backup"
+    Path = "/settings?tab=dataBackup"
+    Eval = @"
+(() => {
+  const u = (codes) => String.fromCodePoint(...codes);
+  const text = document.body.innerText;
+  const bodyWidth = document.body.scrollWidth;
+  const viewport = innerWidth;
+  return {
+    hasBackupHeading: text.includes(u([0x5907, 0x4efd, 0x4e0e, 0x5bfc, 0x5165])),
+    hasBrowserLocal: text.includes(u([0x6d4f, 0x89c8, 0x5668, 0x672c, 0x673a])),
+    hasBackendPrimary: text.includes(u([0x540e, 0x7aef, 0x4e3b, 0x8bb0, 0x5f55])),
+    hasUserBackup: text.includes(u([0x7528, 0x6237, 0x5907, 0x4efd])),
+    hasRecoveryBoundary: text.includes(u([0x79bb, 0x7ebf, 0x4e0e, 0x6062, 0x590d, 0x8fb9, 0x754c])),
+    noHorizontalOverflow: bodyWidth <= viewport,
+    bodyWidth,
+    viewport
+  };
+})()
+"@
+  },
+  @{
     Name = "library-organization"
     Path = "/library/anime"
     Eval = @"
