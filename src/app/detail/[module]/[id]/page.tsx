@@ -7,6 +7,7 @@ import { ModuleType } from "@/domain/entities/common";
 import { getDetailVm, runDetailWriteAction } from "@/modules/detail/shared/services/detail-service";
 
 const modules: ModuleType[] = ["anime", "comic", "novel", "game", "goods"];
+type DetailModule = Exclude<ModuleType, "circle">;
 type SearchParams = Promise<{ action?: string; target?: string; score?: string }>;
 
 export default async function DetailPage({
@@ -21,13 +22,14 @@ export default async function DetailPage({
   if (!modules.includes(module as ModuleType)) {
     notFound();
   }
+  const detailModule = module as DetailModule;
 
-  const actionMessage = await runDetailWriteAction("test_user_a", module as ModuleType, id, query.action, {
+  const actionMessage = await runDetailWriteAction("test_user_a", detailModule, id, query.action, {
     target: typeof query.target === "string" ? query.target : undefined,
     score: typeof query.score === "string" ? query.score : undefined
   });
   if (query.action === "set-favorite-false" && actionMessage === "已从内容库移除。") {
-    redirect(`/library/${module}`);
+    redirect(`/library/${detailModule}`);
   }
   const showConflictGuide = actionMessage?.includes("OPTIMISTIC_LOCK_CONFLICT") ?? false;
   const actionMessageClass = showConflictGuide
@@ -35,7 +37,7 @@ export default async function DetailPage({
     : actionMessage?.includes("失败")
       ? "border-rose-300/25 bg-rose-500/10 text-rose-100"
       : "border-emerald-300/20 bg-emerald-500/10 text-emerald-100";
-  const vm = await getDetailVm("test_user_a", module as ModuleType, id);
+  const vm = await getDetailVm("test_user_a", detailModule, id);
   if (!vm) {
     return (
       <div className="surface-base space-y-4 rounded-card p-5">
@@ -47,10 +49,10 @@ export default async function DetailPage({
 
   return (
     <div className="space-y-3">
-      <DetailAnchorScroll />
+      <DetailAnchorScroll id={vm.id} module={detailModule} title={vm.title} />
       <div className="flex justify-end">
         <Link
-          href={`/library/${module}`}
+          href={`/library/${detailModule}`}
           className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 text-sm font-medium text-slate-100 transition hover:bg-white/[0.09]"
         >
           <FaIcon name="chevron-left" className="h-3.5 w-3.5" />
@@ -63,13 +65,13 @@ export default async function DetailPage({
           <h2 className="text-sm font-semibold">刚才的修改没有成功写进去</h2>
           <p className="mt-1">先刷新一下当前内容，再重新提交评分或进度，避免把旧数据覆盖回去。</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <a href={`/detail/${module}/${id}`} className="focus-ring btn-secondary px-2 py-1">
+            <a href={`/detail/${detailModule}/${id}`} className="focus-ring btn-secondary px-2 py-1">
               刷新当前详情
             </a>
-            <a href={`/detail/${module}/${id}?action=update-rating`} className="focus-ring btn-secondary px-2 py-1">
+            <a href={`/detail/${detailModule}/${id}?action=update-rating`} className="focus-ring btn-secondary px-2 py-1">
               再试一次评分
             </a>
-            <a href={`/detail/${module}/${id}?action=update-progress`} className="focus-ring btn-secondary px-2 py-1">
+            <a href={`/detail/${detailModule}/${id}?action=update-progress`} className="focus-ring btn-secondary px-2 py-1">
               再试一次进度
             </a>
           </div>

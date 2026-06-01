@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { getRecentDetailVisits, recordRecentDetailVisit } from "@/modules/detail/local/recent-detail-visits";
 import { clearLocalStore, getLocalStoreSnapshot, getLocalValue, removeLocalValue, setLocalValue } from "@/storage/local/local-store";
 
 function createStorageStub(): Storage {
@@ -56,5 +57,27 @@ describe("local store", () => {
     expect(window.localStorage.getItem("settings:test")).toBeNull();
     expect(getLocalValue("settings:test", { theme: "light" })).toEqual({ theme: "light" });
     expect(getLocalStoreSnapshot()).not.toHaveProperty("settings:test");
+  });
+
+  it("keeps recent detail visits in browser localStorage", () => {
+    recordRecentDetailVisit({ id: "anime-1", module: "anime", title: "First Anime" }, new Date("2026-06-01T01:00:00.000Z"));
+    recordRecentDetailVisit({ id: "comic-1", module: "comic", title: "Comic" }, new Date("2026-06-01T02:00:00.000Z"));
+    recordRecentDetailVisit({ id: "anime-1", module: "anime", title: "First Anime" }, new Date("2026-06-01T03:00:00.000Z"));
+
+    expect(getRecentDetailVisits()).toEqual([
+      {
+        id: "anime-1",
+        module: "anime",
+        title: "First Anime",
+        visitedAt: "2026-06-01T03:00:00.000Z"
+      },
+      {
+        id: "comic-1",
+        module: "comic",
+        title: "Comic",
+        visitedAt: "2026-06-01T02:00:00.000Z"
+      }
+    ]);
+    expect(getLocalStoreSnapshot()).toHaveProperty("detail:recent-visits");
   });
 });

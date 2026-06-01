@@ -3258,3 +3258,19 @@ Verification:
 - `npm run test:frontend -- tests/unit/local-store.test.ts` first failed because the default Vitest environment has no `window`; the test was adjusted to install a minimal `window.localStorage` stub without adding a new dependency.
 - `npm run test:frontend -- tests/unit/local-store.test.ts` passed (2/2).
 - Started `npm run dev -- --port 3000`, confirmed `http://127.0.0.1:3000/` returned 200, then ran `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` successfully.
+
+# 2026-06-01 - Phase 5 twentieth slice: Recent detail visits persistence
+
+- Kept this slice to browser-local visit tracking: no visible UI, no offline snapshot reader, and no server persistence.
+- Added a `recent-detail-visits` helper that records the latest 12 visited Detail items in the local store.
+- Detail pages now record a visit from the existing client-side anchor helper without converting the full page to a client component.
+- Unit coverage verifies repeated visits dedupe and move to the top while remaining visible in the local-store snapshot.
+
+## Verification
+
+- `npm run typecheck:frontend` first caught that `vm.module` still had the wider `ModuleType` union; the detail page now narrows route modules to non-`circle` detail modules before passing the value into the visit recorder.
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/local-store.test.ts` passed (3/3).
+- Started frontend and backend dev services, confirmed `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "detail page"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case detail-conflict -NoScreenshot` passed, including conflict copy and no horizontal overflow.

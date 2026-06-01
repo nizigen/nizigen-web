@@ -289,6 +289,10 @@ Status: In progress
   - Local settings store now writes managed keys to browser `localStorage` when available.
   - Server/test paths keep the in-memory fallback.
   - Unit coverage verifies browser persistence, removal, and snapshot behavior.
+- [x] Recent detail visits browser persistence.
+  - Detail page visits now record the latest 12 visited content details into the browser local store.
+  - Repeated visits move the same item to the top instead of duplicating it.
+  - Unit coverage verifies persisted ordering and snapshot visibility.
 
 ## Immediate Next Coding Slice
 
