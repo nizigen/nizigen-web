@@ -20,7 +20,7 @@ import {
   type LibraryBackupSummary
 } from "@/modules/settings/backup/library-backup-summary";
 import { getBrowserLocalSummary, type BrowserLocalSummary } from "@/modules/settings/backup/browser-local-summary";
-import { getLibraryBackupStatusPanels } from "@/modules/settings/backup/library-backup-status";
+import { getLibraryBackupStatusPanels, getLibraryRestoreDrillPanel } from "@/modules/settings/backup/library-backup-status";
 import { getLocalStoreSnapshot } from "@/storage/local/local-store";
 import {
   saveLanguageAction,
@@ -405,8 +405,21 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
   const [attemptDismissed, setAttemptDismissed] = useState(false);
   const [browserLocalSummary, setBrowserLocalSummary] = useState<BrowserLocalSummary>(() => getBrowserLocalSummary({}));
   const backupStatusPanels = getLibraryBackupStatusPanels(vm.dataBackup, { hideFailedAttempt: attemptDismissed });
+  const restoreDrillPanel = getLibraryRestoreDrillPanel(vm.dataBackup);
   const completedStatus = backupStatusPanels.completed;
   const failedAttemptStatus = backupStatusPanels.failedAttempt;
+  const restoreDrillClass =
+    restoreDrillPanel.state === "verified"
+      ? "border-emerald-400/20 bg-emerald-400/[0.05] text-emerald-100"
+      : restoreDrillPanel.state === "attention"
+        ? "border-amber-400/20 bg-amber-400/[0.06] text-amber-100"
+        : "border-white/[0.06] bg-white/[0.025] text-slate-200";
+  const restoreDrillBadgeClass =
+    restoreDrillPanel.state === "verified"
+      ? "border-emerald-300/20 bg-emerald-300/10 text-emerald-200"
+      : restoreDrillPanel.state === "attention"
+        ? "border-amber-300/20 bg-amber-300/10 text-amber-200"
+        : "border-white/10 bg-white/[0.04] text-slate-400";
 
   useEffect(() => {
     setBrowserLocalSummary(getBrowserLocalSummary(getLocalStoreSnapshot()));
@@ -437,6 +450,22 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         <p className="mt-1 text-xs leading-5 text-slate-400">
           核心记录以后端主记录和已导出的可校验备份为准；浏览器本机状态只保存临时体验，不等同于完整内容库备份。
         </p>
+      </div>
+
+      <div className={`rounded-xl border px-4 py-3 ${restoreDrillClass}`}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-sm font-medium">{restoreDrillPanel.title}</p>
+          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${restoreDrillBadgeClass}`}>
+            {restoreDrillPanel.badge}
+          </span>
+          {restoreDrillPanel.completedAt ? (
+            <span className="shrink-0 text-xs opacity-75">{formatBackupOperationTime(restoreDrillPanel.completedAt)}</span>
+          ) : null}
+        </div>
+        <p className="mt-2 break-words text-xs leading-5 text-slate-300">{restoreDrillPanel.message}</p>
+        {restoreDrillPanel.target ? (
+          <p className="mt-1 break-all text-[11px] text-slate-500">{restoreDrillPanel.target}</p>
+        ) : null}
       </div>
 
       <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] px-4 py-3">

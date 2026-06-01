@@ -17,6 +17,15 @@ export type LibraryBackupStatusPanel = {
   target: string;
 };
 
+export type LibraryRestoreDrillPanel = {
+  state: "verified" | "attention" | "not-run";
+  title: string;
+  badge: string;
+  message: string;
+  target?: string;
+  completedAt?: string;
+};
+
 export type LibraryBackupStatusInput = {
   lastLibraryBackupOperation?: LibraryBackupStatusRecord;
   lastLibraryBackupAttempt?: LibraryBackupStatusRecord;
@@ -52,6 +61,7 @@ export type NormalizedLibraryBackupAttemptStatus = {
 
 const operationKinds = ["local_export", "local_import", "cloud_push", "cloud_pull", "webdav_push", "webdav_pull"] as const;
 const attemptKinds = ["cloud_pull", "webdav_pull"] as const;
+const restoreDrillKinds = ["local_import", "cloud_pull", "webdav_pull"] as const;
 
 function normalizeStatusText(value: unknown, limit: number): string {
   return typeof value === "string" ? value.trim().slice(0, limit) : "";
@@ -63,6 +73,10 @@ function isLibraryBackupOperationKind(value: unknown): value is LibraryBackupOpe
 
 function isLibraryBackupAttemptKind(value: unknown): value is LibraryBackupAttemptKind {
   return typeof value === "string" && attemptKinds.includes(value as LibraryBackupAttemptKind);
+}
+
+function isLibraryRestoreDrillKind(value: unknown): value is (typeof restoreDrillKinds)[number] {
+  return typeof value === "string" && restoreDrillKinds.includes(value as (typeof restoreDrillKinds)[number]);
 }
 
 export function formatLibraryBackupOperationLabel(kind: string): string {
@@ -118,6 +132,50 @@ export function getLibraryBackupStatusPanels(
     failedAttempt: dataBackup.lastLibraryBackupAttempt && !options.hideFailedAttempt
       ? buildLibraryBackupStatusPanel("failed-attempt", dataBackup.lastLibraryBackupAttempt)
       : null
+  };
+}
+
+export function getLibraryRestoreDrillPanel(dataBackup: LibraryBackupStatusInput): LibraryRestoreDrillPanel {
+  const failedAttempt = dataBackup.lastLibraryBackupAttempt;
+  if (failedAttempt) {
+    return {
+      state: "attention",
+      title: "恢复演练需要关注",
+      badge: formatLibraryBackupOperationLabel(failedAttempt.kind),
+      message: failedAttempt.message,
+      target: failedAttempt.target,
+      completedAt: failedAttempt.completedAt
+    };
+  }
+
+  const lastOperation = dataBackup.lastLibraryBackupOperation;
+  if (!lastOperation) {
+    return {
+      state: "not-run",
+      title: "还没有恢复演练记录",
+      badge: "未演练",
+      message: "先完成一次内容库导出或网盘同步，再用本机导入、网盘恢复或 WebDAV 恢复做一次演练。"
+    };
+  }
+
+  if (isLibraryRestoreDrillKind(lastOperation.kind)) {
+    return {
+      state: "verified",
+      title: "最近恢复演练已完成",
+      badge: formatLibraryBackupOperationLabel(lastOperation.kind),
+      message: lastOperation.message,
+      target: lastOperation.target,
+      completedAt: lastOperation.completedAt
+    };
+  }
+
+  return {
+    state: "not-run",
+    title: "还没有恢复演练记录",
+    badge: formatLibraryBackupOperationLabel(lastOperation.kind),
+    message: `最近完成的是${formatLibraryBackupOperationLabel(lastOperation.kind)}，说明备份已生成；还没有看到一次成功恢复演练。`,
+    target: lastOperation.target,
+    completedAt: lastOperation.completedAt
   };
 }
 

@@ -828,6 +828,12 @@
 2. Text backup helpers should be implemented on top of Blob upload/download helpers so JSON and image probes share lookup, multipart upload, and media-download behavior.
 3. A probe button is safer than claiming full image backup: it gives concrete evidence that bytes can be written and read back while leaving album image restore drills as a separate product slice.
 
+# 2026-06-01 - Restore drill visibility findings
+
+1. A successful export or cloud sync is not the same trust signal as a successful restore. Settings needs to say when the app has only generated a backup versus when it has actually restored from one.
+2. Failed restore attempts should outrank older successful sync/export records in the drill-status panel, because they are the user's most recent evidence about recovery reliability.
+3. The restore-drill status can stay as a pure view model over `dataBackup` snapshots; it does not need a new backend table until the product stores multi-step drill history.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

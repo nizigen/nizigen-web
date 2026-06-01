@@ -19,6 +19,7 @@ import {
 import { getBrowserLocalSummary } from "@/modules/settings/backup/browser-local-summary";
 import {
   formatLibraryBackupOperationLabel,
+  getLibraryRestoreDrillPanel,
   getLibraryBackupStatusCopy,
   getLibraryBackupStatusPanels,
   normalizeLibraryBackupAttemptStatusInput,
@@ -318,6 +319,64 @@ describe("T4 and T5 unfinished tasks", () => {
     });
 
     expect(getLibraryBackupStatusPanels(dataBackup, { hideFailedAttempt: true }).failedAttempt).toBeNull();
+  });
+
+  it("library restore drill panel distinguishes backup-only and verified restore states", () => {
+    expect(getLibraryRestoreDrillPanel({})).toMatchObject({
+      state: "not-run",
+      title: "还没有恢复演练记录",
+      badge: "未演练"
+    });
+    expect(
+      getLibraryRestoreDrillPanel({
+        lastLibraryBackupOperation: {
+          kind: "cloud_push",
+          target: "Google Drive:/apps/nizigen/library-backup.json",
+          completedAt: "2026-06-01T01:00:00.000Z",
+          message: "内容库备份包含 2 个条目"
+        }
+      })
+    ).toMatchObject({
+      state: "not-run",
+      badge: "网盘同步",
+      message: "最近完成的是网盘同步，说明备份已生成；还没有看到一次成功恢复演练。"
+    });
+    expect(
+      getLibraryRestoreDrillPanel({
+        lastLibraryBackupOperation: {
+          kind: "cloud_pull",
+          target: "Google Drive:/apps/nizigen/library-backup.json",
+          completedAt: "2026-06-01T02:00:00.000Z",
+          message: "已写回 2 个条目"
+        }
+      })
+    ).toMatchObject({
+      state: "verified",
+      title: "最近恢复演练已完成",
+      badge: "网盘恢复",
+      target: "Google Drive:/apps/nizigen/library-backup.json"
+    });
+    expect(
+      getLibraryRestoreDrillPanel({
+        lastLibraryBackupOperation: {
+          kind: "cloud_pull",
+          target: "Google Drive:/apps/nizigen/library-backup.json",
+          completedAt: "2026-06-01T02:00:00.000Z",
+          message: "已写回 2 个条目"
+        },
+        lastLibraryBackupAttempt: {
+          kind: "webdav_pull",
+          target: "WebDAV:nizigen/library-backup.json",
+          completedAt: "2026-06-01T03:00:00.000Z",
+          message: "WebDAV 中的内容库备份文件没有读取权限"
+        }
+      })
+    ).toMatchObject({
+      state: "attention",
+      title: "恢复演练需要关注",
+      badge: "WebDAV 恢复",
+      message: "WebDAV 中的内容库备份文件没有读取权限"
+    });
   });
 
   it("library backup status recording input is trimmed, bounded, and kind-scoped", () => {

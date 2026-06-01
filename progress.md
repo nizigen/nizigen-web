@@ -3409,3 +3409,18 @@ Verification:
 - OpenCLI check on `/settings?tab=cloudStorage` passed for `浏览器直连`, `检查本机授权`, backend-boundary copy, `上传测试图片`, and no horizontal overflow.
 - OpenCLI clicked `上传测试图片`; Google Drive browser-direct probe returned `测试图片已写入并读回：apps__nizigen__probes__google-drive-image-probe.png，68 bytes`.
 - OpenCLI console check after the probe reported 0 browser console errors.
+
+# 2026-06-01 - Phase 5 thirtieth slice: Restore drill status visibility
+
+- Kept this slice to evidence display: no backup schema change, no new restore strategy, and no full album image restore claim.
+- Added a pure restore-drill status helper that classifies backup status as not yet drilled, successfully restored, or needing attention because of the latest failed restore attempt.
+- Settings backup tab now shows whether the latest evidence is just backup generation/sync or an actual restore drill.
+- Route coverage now asserts the restore-drill signal remains visible on `/settings?tab=dataBackup`.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (13/13).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed.
+- OpenCLI direct check on `/settings?tab=dataBackup` passed for restore-drill copy, backup-only guidance, no horizontal overflow, and 0 browser console errors.

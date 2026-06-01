@@ -330,7 +330,11 @@ Status: In progress
   - Settings now exposes a browser-direct "上传测试图片" probe after Google Drive authorization.
   - The probe uploads a tiny PNG into Google Drive `appDataFolder`, downloads it back, and verifies the byte count.
   - This slice proves binary image read/write through the browser token without claiming full album-image cloud sync.
+- [x] Restore drill status visibility.
+  - Settings backup tab now distinguishes generated backups from successful restore drills.
+  - The restore drill status prioritizes the latest failed restore attempt when one exists.
+  - Unit, route, and OpenCLI checks cover the new trust signal.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing whether Google Drive binary-file probes should become user-facing album backup/restore drills.
+Continue Phase 5 with the next Local First trust slice after reviewing remaining offline core-record viewing gaps and album image restore drill scope.
