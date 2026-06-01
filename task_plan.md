@@ -275,7 +275,10 @@ Status: In progress
 - [x] Settings dataBackup backend readback coverage.
   - Backend integration now patches `dataBackup.lastLibraryBackupOperation`.
   - Readback verifies the backup status survives alongside a previously patched `appearance` section.
+- [x] Settings data-location explanation.
+  - Backup tab now explains browser-local state, backend primary records, and user-controlled backup files.
+  - Route smoke verifies the explanation remains reachable from `/settings?tab=dataBackup`.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing the broader Local First checklist.
+Continue Phase 5 with the next Local First trust slice after reviewing offline snapshot and conflict-resolution scope.

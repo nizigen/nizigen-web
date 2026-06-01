@@ -742,6 +742,12 @@
 2. `dataBackup` is just another Settings section at the API boundary; frontend backup-status helpers should not require a special backend endpoint for the latest status snapshot.
 3. Integration coverage is a better fit than route E2E for backend section preservation because it can assert the exact JSON readback without relying on optional UI panels.
 
+# 2026-06-01 - Settings data-location explanation findings
+
+1. The Local First promise needs a plain data-location explanation before larger offline work: users should know what stays in the browser, what is the backend source of truth, and what the exported/cloud backup file is for.
+2. This explanation belongs on the backup tab, not a separate docs page, because import/export/restore are where users make recovery decisions.
+3. A route smoke assertion is enough for this copy slice; it should not require cloud state or actual backup files.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

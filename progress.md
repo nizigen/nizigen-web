@@ -3196,3 +3196,20 @@ Verification:
 - `npm run typecheck:backend` passed.
 - `npm run test:backend:unit` passed (105/105).
 - `npm run test:backend:integration` was attempted twice, but the integration runner failed before scenarios executed with `Backend not ready within timeout`; no new assertion failure was reached.
+
+# 2026-06-01 - Phase 5 sixteenth slice: Settings data-location explanation
+
+- Kept this slice UI-copy only: no storage model change, no backup payload change, and no new sync provider.
+- Added a compact data-location explanation to the Settings backup tab:
+  - browser-local state for temporary preferences/auth cache/previews,
+  - backend primary records for library/progress/ratings/moments/settings,
+  - user-controlled JSON/cloud backup files for migration and recovery.
+- Extended the Settings backup route smoke to assert the explanation is reachable from `/settings?tab=dataBackup`.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (12/12).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings"` initially failed because no service was listening on `127.0.0.1:3000`.
+- Started `npm run dev -- --port 3000`, confirmed `http://127.0.0.1:3000/` returned 200, then reran the settings route smoke successfully (2/2).
+- Stopped the manual dev server and confirmed port 3000 was released.

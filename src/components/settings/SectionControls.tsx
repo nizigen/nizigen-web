@@ -412,6 +412,19 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         <p className="text-sm text-slate-400 mt-1">把当前设置备份出来，或者把已有备份重新导回来。</p>
       </div>
 
+      <div className="grid gap-2 md:grid-cols-3">
+        {[
+          { title: "浏览器本机", body: "保存临时偏好、授权缓存和文件选择前的预览状态。" },
+          { title: "后端主记录", body: "保存内容库、进度、评分、感想和设置分区。" },
+          { title: "用户备份", body: "导出的 JSON 或云端文件用于迁移和恢复，恢复前会先校验内容。" }
+        ].map((item) => (
+          <div key={item.title} className="rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2">
+            <p className="text-xs font-medium text-slate-200">{item.title}</p>
+            <p className="mt-1 text-[11px] leading-5 text-slate-500">{item.body}</p>
+          </div>
+        ))}
+      </div>
+
       {completedStatus ? (
         <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
