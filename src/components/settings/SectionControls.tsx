@@ -26,6 +26,7 @@ import {
   getLibraryMigrationReadiness,
   getLibraryRestoreDrillPanel
 } from "@/modules/settings/backup/library-backup-status";
+import { getReportNotificationCadence } from "@/modules/settings/services/report-notification-cadence";
 import { getLocalStoreSnapshot } from "@/storage/local/local-store";
 import {
   saveLanguageAction,
@@ -267,6 +268,7 @@ export function NotificationsControls({ vm }: { vm: SettingsVm }) {
   const formRef = useRef<HTMLFormElement>(null);
   const feedbackRef = useActionFeedback(state);
   const updateNotifications = vm.updateNotifications;
+  const reportCadence = getReportNotificationCadence();
   const [notificationPage, setNotificationPage] = useState(0);
   const totalNotificationPages = Math.max(1, Math.ceil(updateNotifications.items.length / notificationPageSize));
   const safeNotificationPage = Math.min(notificationPage, totalNotificationPages - 1);
@@ -374,6 +376,24 @@ export function NotificationsControls({ vm }: { vm: SettingsVm }) {
             {checked ? "当前没有新的追更通知。" : "站内通知关闭后，日历仍会显示更新日期，但这里和日历里的通知列表会收起。"}
           </p>
         )}
+      </div>
+      <div className={`${sectionCard} space-y-3`}>
+        <div>
+          <h4 className="text-sm font-medium text-slate-100">报告推送</h4>
+          <p className="mt-1 text-xs leading-5 text-slate-500">月报和年报按周期生成后推送，不作为首页常驻内容卡展示。</p>
+        </div>
+        <div className="grid gap-2 md:grid-cols-2">
+          {reportCadence.map((item) => (
+            <div key={item.key} className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium text-slate-100">{item.label}</span>
+                <span className="rounded-full border border-cyan-200/20 bg-cyan-200/10 px-2 py-0.5 text-[11px] text-cyan-100">{item.trigger}</span>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-slate-400">{item.delivery}</p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-500">{item.boundary}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

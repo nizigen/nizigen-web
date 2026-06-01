@@ -472,3 +472,13 @@ Status: In progress
 - [x] Keep deterministic report builders available for future scheduled generation without rendering report bodies on the homepage.
 - [x] Extend route and OpenCLI checks so Dashboard does not show report body cards.
 - [x] Commit this corrective slice separately from the share-card app-edit material work.
+
+## Phase 6: Settings Report Push Cadence Visibility
+
+Status: In progress
+
+- [x] Add a pure report notification cadence helper for monthly and annual record pushes.
+- [x] Render `报告推送` on `/settings?tab=notifications` with first-day cadence and Dashboard boundary copy.
+- [x] Extend unit, route, and OpenCLI checks for report cadence visibility.
+- [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
+- [x] Commit this slice while keeping the user's existing plan-line addition unstaged.

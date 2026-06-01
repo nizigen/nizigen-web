@@ -78,6 +78,28 @@ $cases = @(
 "@
   },
   @{
+    Name = "settings-notifications"
+    Path = "/settings?tab=notifications"
+    Eval = @"
+(() => {
+  const u = (codes) => String.fromCodePoint(...codes);
+  const text = document.body.innerText;
+  const bodyWidth = document.body.scrollWidth;
+  const viewport = innerWidth;
+  return {
+    hasNotificationsHeading: text.includes(u([0x901a, 0x77e5])),
+    hasReportPush: text.includes(u([0x62a5, 0x544a, 0x63a8, 0x9001])),
+    hasMonthlyCadence: text.includes(u([0x6708, 0x5ea6, 0x8bb0, 0x5f55])) && text.includes(u([0x6bcf, 0x6708, 0x20, 0x31, 0x20, 0x65e5])),
+    hasAnnualCadence: text.includes(u([0x5e74, 0x5ea6, 0x8bb0, 0x5f55])) && text.includes(u([0x6bcf, 0x5e74, 0x20, 0x31, 0x20, 0x6708, 0x20, 0x31, 0x20, 0x65e5])),
+    hasDashboardBoundary: text.includes(u([0x9996, 0x9875, 0x5e38, 0x9a7b, 0x5185, 0x5bb9, 0x5361])),
+    noHorizontalOverflow: bodyWidth <= viewport,
+    bodyWidth,
+    viewport
+  };
+})()
+"@
+  },
+  @{
     Name = "share-card"
     Path = "/share/circle/share-11111111-1111-4111-8111-111111111199?reset=1"
     Eval = @"

@@ -27,6 +27,7 @@ import {
   normalizeLibraryBackupAttemptStatusInput,
   normalizeLibraryBackupOperationStatusInput
 } from "@/modules/settings/backup/library-backup-status";
+import { getReportNotificationCadence } from "@/modules/settings/services/report-notification-cadence";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import {
   buildPublicCircleShareAppEditMaterials,
@@ -436,6 +437,14 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(readiness.summary).toBe("已完成 3/3 项迁移准备");
     expect(readiness.items.map((item) => item.label)).toEqual(["内容库迁移包", "恢复演练", "浏览器临时状态"]);
     expect(readiness.items.every((item) => item.ready)).toBe(true);
+  });
+
+  it("report notification cadence keeps monthly and annual reports out of the dashboard", () => {
+    const cadence = getReportNotificationCadence();
+
+    expect(cadence.map((item) => item.label)).toEqual(["月度记录", "年度记录"]);
+    expect(cadence.map((item) => item.trigger)).toEqual(["每月 1 日", "每年 1 月 1 日"]);
+    expect(cadence.map((item) => item.boundary).join(" ")).toContain("不在 Dashboard 常驻展示");
   });
 
   it("library backup status recording input is trimmed, bounded, and kind-scoped", () => {

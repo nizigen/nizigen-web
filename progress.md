@@ -3671,3 +3671,17 @@ Verification:
 - `npm run test:frontend -- tests\unit\dashboard-report.test.ts` passed (3/3).
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard renders module sections"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case dashboard-report -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 fourteenth slice: Settings report push cadence visibility
+
+- Kept this slice to notification-setting visibility: no fake background scheduler, no report inbox, and no automatic push job.
+- Added a pure report-notification cadence helper for monthly and annual reports.
+- Settings notifications now show `报告推送` with monthly first-day and annual January 1 generation/push cadence.
+- OpenCLI smoke now checks the report cadence and Dashboard boundary copy on `/settings?tab=notifications`.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (21/21).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings notifications"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-notifications -NoScreenshot` passed.

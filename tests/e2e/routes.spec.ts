@@ -130,6 +130,17 @@ test("settings data backup tab deep-link renders backup controls", async ({ page
   await expect(page.getByRole("button", { name: "导出内容库" })).toBeVisible();
 });
 
+test("settings notifications tab renders report push cadence", async ({ page }) => {
+  await page.goto("/settings?tab=notifications", gotoOptions);
+  await expect(page.getByRole("heading", { name: "通知", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "报告推送", exact: true })).toBeVisible();
+  await expect(page.getByText("月度记录")).toBeVisible();
+  await expect(page.getByText("每月 1 日")).toBeVisible();
+  await expect(page.getByText("年度记录")).toBeVisible();
+  await expect(page.getByText("每年 1 月 1 日")).toBeVisible();
+  await expect(page.getByText("不作为首页常驻内容卡展示")).toBeVisible();
+});
+
 test("album page renders assets and folder entries", async ({ page }) => {
   await page.goto("/album", gotoOptions);
   await expect(page.getByRole("heading", { name: "相册", exact: true })).toBeVisible();
