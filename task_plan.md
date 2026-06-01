@@ -373,4 +373,12 @@ Status: In progress
 
 ## Immediate Next Coding Slice
 
-Continue with the next Phase 6 product-optimization slice after reviewing the remaining public identity, report, migration, and share-export gaps against the plan.
+## Phase 6: Dashboard Annual Review Preview
+
+Status: In progress
+
+- [x] Add a pure annual review preview builder that uses current accumulated watch time, monthly records, and highest-rating evidence.
+- [x] Render `年度 ACGN 回顾预览` beside the monthly report while clearly labeling it as real-record material, not AI prose or a complete annual conclusion.
+- [x] Extend route and OpenCLI smoke checks for the annual review preview and material-boundary copy.
+- [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
+- [x] Commit this slice without staging the user's existing plan-line addition about exporting to WeChat/QQ/Douyin/Xiaohongshu.

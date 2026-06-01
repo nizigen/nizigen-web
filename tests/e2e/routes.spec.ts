@@ -20,6 +20,8 @@ test("dashboard renders module sections", async ({ page }) => {
   await expect(page.getByText("本月高分")).toBeVisible();
   await expect(page.getByRole("heading", { name: "本月 ACGN 报告", exact: true })).toBeVisible();
   await expect(page.getByText("可分享摘要")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "年度 ACGN 回顾预览", exact: true })).toBeVisible();
+  await expect(page.getByText("回顾素材边界")).toBeVisible();
   await expect(page.getByRole("heading", { name: "收藏分区", exact: true })).toBeVisible();
 });
 

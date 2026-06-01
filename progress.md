@@ -3529,3 +3529,18 @@ Verification:
 - `npm run test:frontend -- tests/unit/dashboard-report.test.ts` passed (1/1).
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard renders module sections"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case dashboard-report -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 fifth slice: Dashboard annual review preview material
+
+- Kept this slice to real-record annual review material: no AI summary, no image generation, no template marketplace, and no cross-app export claim.
+- Added a pure annual review preview builder from existing Dashboard accumulated watch time, monthly record counts, episode momentum, moments, and highest-rating evidence.
+- Dashboard now renders `年度 ACGN 回顾预览` with cumulative watch time, current-month momentum, high-light candidate, and copy that frames the card as review material rather than a completed annual report.
+- OpenCLI smoke now checks the annual preview and review-material boundary copy on `/dashboard`.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\dashboard-report.test.ts` passed (2/2).
+- First Playwright command with backslash path reported `No tests found`; reran with `tests/e2e/routes.spec.ts`.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard renders module sections"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case dashboard-report -NoScreenshot` passed.

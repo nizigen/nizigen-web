@@ -876,6 +876,12 @@
 2. A report card should label itself as non-AI until there is an editable AI layer; otherwise users may infer generated prose or fabricated insight.
 3. The shareable report line should be deterministic from counts and watch time so it remains testable and does not drift from the underlying record summary.
 
+# 2026-06-01 - Dashboard annual review preview findings
+
+1. The current Dashboard has `totalWatchDuration` but not a complete year-scoped activity ledger, so the honest annual slice is a review-material preview rather than a finished annual report.
+2. Annual review copy should name the boundary explicitly: accumulated watch time, current-month momentum, and highest-rating evidence are real inputs, while AI prose, generated images, and full-year conclusions remain future work.
+3. The same deterministic report-builder pattern used for the monthly card keeps the annual preview testable and avoids fabricated narrative.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。
