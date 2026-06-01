@@ -754,6 +754,12 @@
 2. The backup tab can carry this boundary without introducing a new docs surface: users see it next to export/import/restore actions.
 3. OpenCLI smoke coverage is useful for this page because it checks the real rendered copy and viewport overflow separately from Playwright route assertions.
 
+# 2026-06-01 - Detail conflict recovery findings
+
+1. The Detail page already has a conflict guide keyed on `OPTIMISTIC_LOCK_CONFLICT`, so the smallest useful slice is better error text and styling, not a new conflict UI.
+2. Optimistic-lock failures should not render in success green. They are recoverable warnings: refresh the current detail, then retry the intended progress/rating write.
+3. The E2E failure route should assert the recovery copy, not only the raw code, otherwise future changes can regress back to a generic save failure.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

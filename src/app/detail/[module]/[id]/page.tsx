@@ -30,6 +30,11 @@ export default async function DetailPage({
     redirect(`/library/${module}`);
   }
   const showConflictGuide = actionMessage?.includes("OPTIMISTIC_LOCK_CONFLICT") ?? false;
+  const actionMessageClass = showConflictGuide
+    ? "border-amber-300/30 bg-amber-300/10 text-amber-100"
+    : actionMessage?.includes("失败")
+      ? "border-rose-300/25 bg-rose-500/10 text-rose-100"
+      : "border-emerald-300/20 bg-emerald-500/10 text-emerald-100";
   const vm = await getDetailVm("test_user_a", module as ModuleType, id);
   if (!vm) {
     return (
@@ -52,7 +57,7 @@ export default async function DetailPage({
           返回
         </Link>
       </div>
-      {actionMessage ? <p className="rounded-2xl border border-emerald-300/20 bg-emerald-500/10 p-3 text-xs text-emerald-100">{actionMessage}</p> : null}
+      {actionMessage ? <p className={`rounded-2xl border p-3 text-xs ${actionMessageClass}`}>{actionMessage}</p> : null}
       {showConflictGuide ? (
         <section className="surface-base rounded-card border border-amber-300/30 bg-amber-300/10 p-3 text-xs text-amber-100">
           <h2 className="text-sm font-semibold">刚才的修改没有成功写进去</h2>

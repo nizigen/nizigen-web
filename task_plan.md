@@ -281,6 +281,10 @@ Status: In progress
 - [x] Settings offline/recovery boundary explanation.
   - Backup tab now states that browser-local state is temporary experience state, not a complete content-library backup.
   - OpenCLI page smoke has a dedicated `/settings?tab=dataBackup` case for backup trust copy and overflow checks.
+- [x] Detail optimistic-conflict recovery copy.
+  - Detail forced conflict now explains that the current record was updated and should be refreshed before retry.
+  - Conflict action feedback uses warning styling instead of success styling.
+  - E2E failure-path coverage now expects the conflict recovery explanation.
 
 ## Immediate Next Coding Slice
 

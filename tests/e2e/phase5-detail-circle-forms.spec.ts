@@ -48,7 +48,7 @@ test("phase5 detail and circle forms submit with inline feedback", async ({ page
 
   await page.goto(`${detailPath}?action=force-rating-conflict`, gotoOptions);
   const conflictGuide = page.getByRole("heading", { name: "刚才的修改没有成功写进去" });
-  const genericMessage = page.getByText(/冲突模拟未触发|mock|保存失败/);
+  const genericMessage = page.getByText(/冲突模拟未触发|mock|当前记录已被更新/);
   await expect(conflictGuide.or(genericMessage).first()).toBeVisible();
 
   await page.goto(detailPath, gotoOptions);

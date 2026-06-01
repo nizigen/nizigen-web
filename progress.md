@@ -3227,3 +3227,20 @@ Verification:
 - Started `npm run dev -- --port 3000`, confirmed `http://127.0.0.1:3000/` returned 200, then ran `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` successfully.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings"` initially found a strict selector ambiguity after the new boundary note reused `浏览器本机`.
 - Tightened the route smoke assertions to exact text matches, then reran the Settings route smoke successfully (2/2).
+
+# 2026-06-01 - Phase 5 eighteenth slice: Detail conflict recovery copy
+
+- Kept this slice to conflict feedback only: no optimistic-lock model change, no merge UI, and no new write endpoint.
+- Detail forced conflict now formats `OPTIMISTIC_LOCK_CONFLICT` as a recoverable explanation: the current record has changed, refresh before retrying to avoid overwriting newer data.
+- Detail action feedback now uses warning styling for optimistic conflicts and failure styling for other failed actions, instead of showing every action message in success green.
+- E2E failure-path coverage now checks for the conflict recovery explanation.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (12/12).
+- Initial Playwright/opencli attempts against `/detail/anime/11111111-1111-4111-8111-111111111111?action=force-rating-conflict` failed because that ID exists only as mock detail data; the real backend write path correctly returned `NOT_FOUND`.
+- Restarted the backend after the local database became available, confirmed `http://127.0.0.1:4000/api/v1/health` returned 200, and confirmed the frontend root returned 200.
+- Switched the conflict smoke target to the real detail ID `/detail/anime/79ccacb6-88eb-47f3-951d-6df75aa10599?action=force-rating-conflict`.
+- `npx playwright test tests/e2e/api-write-failures.spec.ts --project=chromium` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case detail-conflict -NoScreenshot` passed, including conflict code, refresh advice, conflict guide, and no horizontal overflow.

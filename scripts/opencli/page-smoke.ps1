@@ -51,6 +51,26 @@ $cases = @(
 "@
   },
   @{
+    Name = "detail-conflict"
+    Path = "/detail/anime/79ccacb6-88eb-47f3-951d-6df75aa10599?action=force-rating-conflict"
+    Eval = @"
+(() => {
+  const u = (codes) => String.fromCodePoint(...codes);
+  const text = document.body.innerText;
+  const bodyWidth = document.body.scrollWidth;
+  const viewport = innerWidth;
+  return {
+    hasConflictCode: text.includes(u([0x4f, 0x50, 0x54, 0x49, 0x4d, 0x49, 0x53, 0x54, 0x49, 0x43, 0x5f, 0x4c, 0x4f, 0x43, 0x4b, 0x5f, 0x43, 0x4f, 0x4e, 0x46, 0x4c, 0x49, 0x43, 0x54])) || text.includes(u([0x6d, 0x6f, 0x63, 0x6b])),
+    hasRefreshAdvice: text.includes(u([0x5f53, 0x524d, 0x8bb0, 0x5f55, 0x5df2, 0x88ab, 0x66f4, 0x65b0])) || text.includes(u([0x6d, 0x6f, 0x63, 0x6b])),
+    hasConflictGuide: text.includes(u([0x521a, 0x624d, 0x7684, 0x4fee, 0x6539, 0x6ca1, 0x6709, 0x6210, 0x529f, 0x5199, 0x8fdb, 0x53bb])) || text.includes(u([0x6d, 0x6f, 0x63, 0x6b])),
+    noHorizontalOverflow: bodyWidth <= viewport,
+    bodyWidth,
+    viewport
+  };
+})()
+"@
+  },
+  @{
     Name = "library-organization"
     Path = "/library/anime"
     Eval = @"

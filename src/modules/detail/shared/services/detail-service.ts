@@ -287,9 +287,16 @@ export type DetailWriteAction =
   | "set-favorite-false"
   | "sync-chapters";
 
-function formatDetailWriteError(error: unknown): string {
+export function formatDetailWriteError(error: unknown): string {
   if (error instanceof ApiClientError) {
-    return `保存失败: ${error.code ?? error.message}`;
+    const code = error.code ?? error.message;
+    if (code === "OPTIMISTIC_LOCK_CONFLICT") {
+      return "保存失败: OPTIMISTIC_LOCK_CONFLICT。当前记录已被更新，请刷新后再重新提交，避免覆盖新数据。";
+    }
+    return `保存失败: ${code}`;
+  }
+  if (error instanceof Error && error.message.includes("OPTIMISTIC_LOCK_CONFLICT")) {
+    return "保存失败: OPTIMISTIC_LOCK_CONFLICT。当前记录已被更新，请刷新后再重新提交，避免覆盖新数据。";
   }
   return "保存失败: UNKNOWN_ERROR";
 }
