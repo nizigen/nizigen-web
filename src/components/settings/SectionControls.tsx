@@ -19,6 +19,7 @@ import {
   summarizeLibraryBackupPayload,
   type LibraryBackupSummary
 } from "@/modules/settings/backup/library-backup-summary";
+import { formatLibraryBackupOperationLabel, getLibraryBackupStatusCopy } from "@/modules/settings/backup/library-backup-status";
 import {
   saveLanguageAction,
   saveThemeAction,
@@ -373,18 +374,6 @@ export function NotificationsControls({ vm }: { vm: SettingsVm }) {
 
 // ── Data & Backup ──
 
-function libraryBackupOperationLabel(kind: string): string {
-  const labels: Record<string, string> = {
-    local_export: "本机导出",
-    local_import: "本机导入",
-    cloud_push: "网盘同步",
-    cloud_pull: "网盘恢复",
-    webdav_push: "WebDAV 同步",
-    webdav_pull: "WebDAV 恢复"
-  };
-  return labels[kind] ?? "内容库备份";
-}
-
 function formatBackupOperationTime(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
@@ -413,6 +402,8 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
   const cacheFeedback = useActionFeedback(cacheState);
   const lastLibraryOperation = vm.dataBackup.lastLibraryBackupOperation;
   const lastLibraryAttempt = vm.dataBackup.lastLibraryBackupAttempt;
+  const completedStatusCopy = getLibraryBackupStatusCopy("completed");
+  const failedAttemptStatusCopy = getLibraryBackupStatusCopy("failed-attempt");
   const [attemptDismissed, setAttemptDismissed] = useState(false);
 
   return (
@@ -425,13 +416,13 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
       {lastLibraryOperation ? (
         <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm font-medium text-emerald-100">最近一次已完成操作</p>
+            <p className="text-sm font-medium text-emerald-100">{completedStatusCopy.title}</p>
             <span className="shrink-0 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[11px] text-emerald-200">
-              {libraryBackupOperationLabel(lastLibraryOperation.kind)}
+              {formatLibraryBackupOperationLabel(lastLibraryOperation.kind)}
             </span>
             <span className="shrink-0 text-xs text-emerald-200/75">{formatBackupOperationTime(lastLibraryOperation.completedAt)}</span>
           </div>
-          <p className="mt-1 text-[11px] text-emerald-200/70">只记录已经完成的内容库导出、导入、同步或恢复。</p>
+          <p className="mt-1 text-[11px] text-emerald-200/70">{completedStatusCopy.note}</p>
           <p className="mt-2 break-words text-xs leading-5 text-slate-300">{lastLibraryOperation.message}</p>
           <p className="mt-1 break-all text-[11px] text-slate-500">{lastLibraryOperation.target}</p>
         </div>
@@ -440,13 +431,13 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
       {lastLibraryAttempt && !attemptDismissed ? (
         <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm font-medium text-amber-100">最近一次未完成恢复尝试</p>
+            <p className="text-sm font-medium text-amber-100">{failedAttemptStatusCopy.title}</p>
             <span className="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[11px] text-amber-200">
-              {libraryBackupOperationLabel(lastLibraryAttempt.kind)}
+              {formatLibraryBackupOperationLabel(lastLibraryAttempt.kind)}
             </span>
             <span className="shrink-0 text-xs text-amber-200/75">{formatBackupOperationTime(lastLibraryAttempt.completedAt)}</span>
           </div>
-          <p className="mt-1 text-[11px] text-amber-200/70">这条提示不影响上方的最近成功记录。</p>
+          <p className="mt-1 text-[11px] text-amber-200/70">{failedAttemptStatusCopy.note}</p>
           <p className="mt-2 break-words text-xs leading-5 text-slate-300">{lastLibraryAttempt.message}</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
             <p className="min-w-0 break-all text-[11px] text-slate-500">{lastLibraryAttempt.target}</p>

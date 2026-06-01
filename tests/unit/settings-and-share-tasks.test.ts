@@ -16,6 +16,7 @@ import {
   isLibraryBackupOlderThan,
   summarizeLibraryBackupPayload
 } from "@/modules/settings/backup/library-backup-summary";
+import { formatLibraryBackupOperationLabel, getLibraryBackupStatusCopy } from "@/modules/settings/backup/library-backup-status";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import { getPublicShareProjection, resetPublicShareStateForTests } from "@/modules/share/services/share-service";
 import {
@@ -219,6 +220,16 @@ describe("T4 and T5 unfinished tasks", () => {
     );
     expect(isLibraryBackupOlderThan(summary, "2026-06-01T00:00:00.000Z")).toBe(true);
     expect(isLibraryBackupOlderThan(summary, "2026-05-30T00:00:00.000Z")).toBe(false);
+    expect(formatLibraryBackupOperationLabel("cloud_pull")).toBe("网盘恢复");
+    expect(formatLibraryBackupOperationLabel("unknown")).toBe("内容库备份");
+    expect(getLibraryBackupStatusCopy("completed")).toEqual({
+      title: "最近一次已完成操作",
+      note: "只记录已经完成的内容库导出、导入、同步或恢复。"
+    });
+    expect(getLibraryBackupStatusCopy("failed-attempt")).toEqual({
+      title: "最近一次未完成恢复尝试",
+      note: "这条提示不影响上方的最近成功记录。"
+    });
   });
 
   it("T4-06: nsfw lane never falls back to normal provider", () => {
