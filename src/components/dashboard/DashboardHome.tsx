@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 import { buildNextWatchCandidates } from "@/modules/dashboard/services/dashboard-next-watch";
-import { buildAnnualAcgnReport, buildMonthlyAcgnReport } from "@/modules/dashboard/services/dashboard-report";
 import { dashboardModules, type DashboardVm } from "@/modules/dashboard/services/dashboard-service";
 
 type Props = {
@@ -385,92 +384,6 @@ function RecordSummary({ summary }: { summary: DashboardVm["recordSummary"] }) {
   );
 }
 
-function MonthlyAcgnReport({ vm }: { vm: DashboardVm }) {
-  const report = buildMonthlyAcgnReport({
-    stats: vm.stats,
-    recordSummary: vm.recordSummary
-  });
-
-  return (
-    <Panel className="border-cyan-200/15 bg-[linear-gradient(135deg,rgba(34,211,238,0.10),rgba(99,102,241,0.08)_46%,rgba(11,16,26,0.74)_100%)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="inline-flex rounded-full border border-cyan-200/20 bg-cyan-200/10 px-3 py-1 text-[11px] font-semibold text-cyan-100">
-            {report.badge}
-          </div>
-          <h2 className="mt-3 text-xl font-semibold text-white">{report.title}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-400">基于本月真实进度、感想、更新和评分生成，可作为分享卡文案的基础。</p>
-        </div>
-        <div className="rounded-[16px] border border-white/[0.07] bg-black/20 px-4 py-3 text-right">
-          <p className="text-[11px] text-slate-500">记录动作</p>
-          <p className="mt-1 text-2xl font-semibold text-white">{report.monthlyRecords}</p>
-        </div>
-      </div>
-
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <SummaryCell label="观看时长" value={report.watchTimeText} />
-        <SummaryCell label="推进集数" value={report.episodeText} />
-        <SummaryCell label="感想" value={report.momentText} />
-        <SummaryCell label="更新命中" value={report.updateText} />
-      </div>
-
-      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
-        <div className="rounded-[16px] border border-white/[0.07] bg-white/[0.035] p-4">
-          <p className="text-[11px] text-slate-500">本月高光</p>
-          <p className="mt-2 text-sm font-semibold leading-6 text-slate-100">{report.highlight}</p>
-        </div>
-        <div className="rounded-[16px] border border-white/[0.07] bg-white/[0.035] p-4">
-          <p className="text-[11px] text-slate-500">可分享摘要</p>
-          <p className="mt-2 text-sm leading-6 text-slate-100">{report.shareLine}</p>
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
-function AnnualAcgnReport({ vm }: { vm: DashboardVm }) {
-  const report = buildAnnualAcgnReport({
-    stats: vm.stats,
-    recordSummary: vm.recordSummary
-  });
-
-  return (
-    <Panel className="border-amber-200/15 bg-[linear-gradient(135deg,rgba(251,191,36,0.10),rgba(244,114,182,0.07)_44%,rgba(11,16,26,0.74)_100%)]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="inline-flex rounded-full border border-amber-200/20 bg-amber-200/10 px-3 py-1 text-[11px] font-semibold text-amber-100">
-            {report.badge}
-          </div>
-          <h2 className="mt-3 text-xl font-semibold text-white">{report.title}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-400">先把当前累计观看、本月记录和评分高光沉淀成年度回顾素材，不生成 AI 总结。</p>
-        </div>
-        <div className="rounded-[16px] border border-white/[0.07] bg-black/20 px-4 py-3 text-right">
-          <p className="text-[11px] text-slate-500">累计观看</p>
-          <p className="mt-1 text-2xl font-semibold text-white">{report.archiveWatchTimeText}</p>
-        </div>
-      </div>
-
-      <div className="mt-4 grid gap-2 sm:grid-cols-3">
-        <SummaryCell label="本月动量" value={report.monthlyMomentumText} />
-        <SummaryCell label="感想素材" value={report.momentText} />
-        <SummaryCell label="生成状态" value="预览素材" />
-      </div>
-
-      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
-        <div className="rounded-[16px] border border-white/[0.07] bg-white/[0.035] p-4">
-          <p className="text-[11px] text-slate-500">年度高光候选</p>
-          <p className="mt-2 text-sm font-semibold leading-6 text-slate-100">{report.highlight}</p>
-        </div>
-        <div className="rounded-[16px] border border-white/[0.07] bg-white/[0.035] p-4">
-          <p className="text-[11px] text-slate-500">回顾素材边界</p>
-          <p className="mt-2 text-sm leading-6 text-slate-100">{report.readiness}</p>
-          <p className="mt-2 text-xs leading-5 text-slate-500">{report.shareLine}</p>
-        </div>
-      </div>
-    </Panel>
-  );
-}
-
 export function DashboardHome({ vm }: Props) {
   const firstEntry = vm.recentAnime[0];
 
@@ -481,8 +394,6 @@ export function DashboardHome({ vm }: Props) {
       <ActivityStats stats={vm.stats} />
       <RecordSummary summary={vm.recordSummary} />
       <NextWatchCandidates vm={vm} />
-      <MonthlyAcgnReport vm={vm} />
-      <AnnualAcgnReport vm={vm} />
 
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1.12fr)_minmax(320px,0.88fr)]">
         <ContinueList items={vm.recentAnime} />

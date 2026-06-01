@@ -924,6 +924,12 @@
 2. Matching today's update title against recent watching title should be treated as a bonus signal, not a required state. Real backend data can legitimately have recent watching records while today's update list is empty.
 3. The UI needs to say this is not AI recommendation or "guess you like" behavior, because the value is operational continuity: open the detail or calendar path from data the user already owns.
 
+# 2026-06-01 - Dashboard report cadence correction findings
+
+1. Monthly and annual records are lifecycle pushes, not daily homepage modules. Showing report bodies on Dashboard makes a periodic artifact compete with the daily "what should I do now" surface.
+2. The correct cadence is monthly report generation/push on each month's first day and annual report generation/push on each year's first day.
+3. Until a real notification/report inbox exists, the safe correction is to keep deterministic report builders available for scheduled generation but stop rendering their report bodies on the homepage.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

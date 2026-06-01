@@ -3643,3 +3643,17 @@ Verification:
 - First E2E run assumed a today-update/recent-watch title overlap; real backend state had only `最近在看` candidates, so the route assertion now accepts any real evidence label.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard renders module sections"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case dashboard-report -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 correction: Dashboard report push cadence
+
+- Corrected the product model after review: monthly reports should be generated and pushed on the first day of each month, and annual reports on the first day of each year.
+- Removed always-visible monthly and annual report body cards from Dashboard so the homepage remains a daily continuation surface.
+- Kept the deterministic report builders in service code for future scheduled generation/push work, but no longer renders their bodies on the homepage.
+- Updated `AGENTS.md` with the report cadence/display rule to avoid repeating this IA mistake.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\dashboard-report.test.ts` passed (3/3).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard renders module sections"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case dashboard-report -NoScreenshot` passed.

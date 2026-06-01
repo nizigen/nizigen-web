@@ -54,7 +54,7 @@ const tabGroups: Array<{
 const proCapabilities = [
   { label: "高级同步", state: "规划中", detail: "多端自动同步和更细的云端策略还没有开放。" },
   { label: "AI 整理", state: "任务内辅助", detail: "只进入导入、标签、OCR、摘要等具体任务，不做独立 AI 页面。" },
-  { label: "高级统计", state: "素材阶段", detail: "当前先提供月报、年度预览和真实记录素材。" },
+  { label: "高级统计", state: "素材阶段", detail: "月报和年报应按周期生成推送，不常驻首页展示。" },
   { label: "更多模板", state: "预设阶段", detail: "当前只有分享卡预设，不伪装成模板市场。" }
 ] as const;
 

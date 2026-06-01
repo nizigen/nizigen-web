@@ -452,3 +452,13 @@ Status: In progress
 - [x] Extend unit, route, and OpenCLI checks for candidate evidence and the non-AI boundary.
 - [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
 - [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
+
+## Phase 6: Dashboard Report Push Cadence Correction
+
+Status: In progress
+
+- [x] Record the product rule that monthly reports are generated/pushed on the first day of each month and annual reports on the first day of each year.
+- [x] Remove always-visible monthly and annual report cards from Dashboard.
+- [x] Keep deterministic report builders available for future scheduled generation without rendering report bodies on the homepage.
+- [x] Extend route and OpenCLI checks so Dashboard does not show report body cards.
+- [x] Commit this corrective slice separately from the share-card app-edit material work.
