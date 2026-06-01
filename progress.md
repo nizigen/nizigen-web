@@ -3379,3 +3379,16 @@ Verification:
 - `npm run test:backend:unit` passed (109/109).
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed, including backup trust copy and no horizontal overflow.
+
+# 2026-06-01 - Phase 5 twenty-eighth slice: Google Drive browser auth status clarity
+
+- Kept this slice to Settings trust copy and state separation: no new Drive file type, no backend OAuth secret flow, and no provider schema change.
+- Google Drive browser-direct authorization now has an explicit token-ready state instead of inferring connection from a status message string.
+- The Google Drive check action now verifies the current browser token cache and reports when it needs reconnecting, instead of calling backend provider account tests.
+- The supported-provider card now labels Google Drive as browser-direct and explains that the check covers the current browser token.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (12/12).
+- OpenCLI check on `/settings?tab=cloudStorage` passed for `浏览器直连`, `检查本机授权`, backend-binding boundary copy, and no horizontal overflow.

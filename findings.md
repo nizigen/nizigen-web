@@ -816,6 +816,12 @@
 4. Backup UUIDs are globally unique in the database, not owner-scoped. Restore must generate a new UUID when the backup ID already belongs to another owner, while preserving source-to-target maps for references.
 5. Album system folder/reference `itemId` fields need to follow restored content item remaps; otherwise a cross-owner restore can recreate album organization that points back at the imported backup's old item IDs.
 
+# 2026-06-01 - Google Drive browser auth findings
+
+1. Browser-direct Google Drive auth and backend provider binding are separate trust domains. A browser token can be valid while backend provider tests still fail because no server-side OAuth account exists.
+2. Settings should not infer Google Drive connection from transient feedback text. It needs explicit state for client ID readiness and current-browser token readiness.
+3. "Check connection" is misleading for browser-direct Drive if it calls the backend provider route. The honest check is whether the current browser still has a non-expired token cache.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

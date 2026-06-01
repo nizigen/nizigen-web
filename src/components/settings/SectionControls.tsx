@@ -94,8 +94,8 @@ const cloudProviderOptions = [
     name: "Google Drive",
     icon: getIconAsset("google-drive", "GD"),
     plan: "免费 15GB，低价 100GB 起",
-    status: "已接入",
-    fit: "点击登录后在本机缓存授权，直接同步内容库与相册索引"
+    status: "浏览器直连",
+    fit: "Client ID 配好后需要本机授权；检查只验证当前浏览器 token"
   },
   {
     id: "onedrive",
@@ -1078,6 +1078,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
   const [syncMsg, setSyncMsg] = useState<SettingsFormState | null>(null);
   const [googleClientId, setGoogleClientId] = useState("");
   const [googleClientReady, setGoogleClientReady] = useState(false);
+  const [googleTokenReady, setGoogleTokenReady] = useState(false);
   const [webDavState, webDavAction] = useActionState<SettingsFormState, FormData>(pushLibraryWebDavBackupAction, { ok: true, message: "" });
   const [webDavPullState, webDavPullAction] = useActionState<SettingsFormState, FormData>(pullLibraryWebDavBackupAction, { ok: true, message: "" });
   const [loading, setLoading] = useState(true);
@@ -1176,13 +1177,23 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
         return;
       }
       await googleDrive.connectGoogleDriveBrowser();
+      setGoogleTokenReady(true);
       setAuthMsg("Google Drive 已连接，本机已缓存授权");
     } catch (error) {
+      setGoogleTokenReady(false);
       setAuthMsg(`Google Drive 连接失败：${error instanceof Error ? error.message : "UNKNOWN_ERROR"}`);
     }
   }
 
   async function handleProviderTest(providerType: BoundCloudProvider) {
+    if (providerType === "google-drive") {
+      const googleDrive = await import("@/modules/settings/cloud/google-drive-browser-sync");
+      const hasToken = googleDrive.hasCachedGoogleDriveToken();
+      setGoogleTokenReady(hasToken);
+      setAuthMsg(hasToken ? "Google Drive 本机授权仍有效" : "Google Drive 本机授权已过期，请重新连接");
+      setTimeout(() => setAuthMsg(""), 4000);
+      return;
+    }
     const res = await testProviderConnectionAction(providerType);
     if (res.ok && res.data.connected) setAuthMsg(`连接正常：${res.data.userName ?? cloudProviderLabel(providerType)}`);
     else setAuthMsg("连接失败，授权可能已经过期");
@@ -1194,6 +1205,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
     if (providerType === "google-drive") {
       const googleDrive = await import("@/modules/settings/cloud/google-drive-browser-sync");
       googleDrive.clearGoogleDriveToken();
+      setGoogleTokenReady(false);
       setAuthMsg("已清除本机 Google Drive 授权");
       setTimeout(() => setAuthMsg(""), 4000);
       return;
@@ -1211,7 +1223,11 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
       if (!cancelled) setLoading(false);
     }).catch(() => { if (!cancelled) setLoading(false); });
     import("@/modules/settings/cloud/google-drive-browser-sync").then((googleDrive) => {
-      if (!cancelled && googleDrive.hasCachedGoogleDriveToken()) {
+      const hasToken = googleDrive.hasCachedGoogleDriveToken();
+      if (!cancelled) {
+        setGoogleTokenReady(hasToken);
+      }
+      if (!cancelled && hasToken) {
         setAuthMsg("Google Drive 已在本机缓存授权");
       }
       if (!cancelled) {
@@ -1251,7 +1267,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
 
   const hasBaidu = accounts.some((a) => a.providerType === "baidu" && a.isActive);
   const baiduAccount = accounts.find((a) => a.providerType === "baidu");
-  const hasGoogleDrive = !!googleDriveAccount?.isActive || authMsg.includes("Google Drive 已");
+  const hasGoogleDrive = !!googleDriveAccount?.isActive || googleTokenReady;
 
   return (
     <section className="space-y-5">
@@ -1466,7 +1482,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                   onClick={() => handleProviderTest("google-drive")}
                   className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
                 >
-                  检查连接
+                  检查本机授权
                 </button>
                 <button
                   onClick={() => handleProviderSync("google-drive", "push")}
@@ -1487,7 +1503,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                   解绑
                 </button>
               </div>
-              <p className="text-xs text-slate-500">授权 token 只缓存在当前浏览器，本机直接上传到 Google Drive。</p>
+              <p className="text-xs text-slate-500">这里检查的是当前浏览器缓存的短期授权；后端云账号绑定是另一条通道。</p>
               {syncMsg && (
                 <p className={`text-xs ${syncMsg.ok ? "text-emerald-400" : "text-rose-400"}`}>
                   {syncMsg.ok ? "✓" : "✗"} {syncMsg.message}
@@ -1548,7 +1564,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                   <span className={`rounded-full border px-2 py-0.5 text-[10px] ${
                     provider.status === "已接入"
                       ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300"
-                      : provider.status === "可接入"
+                      : provider.status === "可接入" || provider.status === "浏览器直连"
                         ? "border-sky-400/25 bg-sky-400/10 text-sky-300"
                         : "border-white/10 bg-white/[0.03] text-slate-400"
                   }`}>

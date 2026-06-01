@@ -322,7 +322,11 @@ Status: In progress
   - Restore feedback reports restored/skipped album metadata while keeping file availability scoped to original storage keys/cloud files.
   - Cross-owner restore remaps reused UUIDs and album item references instead of pointing metadata at foreign records.
   - This slice still does not embed image binaries in JSON backups.
+- [x] Google Drive browser-auth status clarity.
+  - Settings now distinguishes browser-direct Google Drive authorization from backend provider account binding.
+  - Google Drive "check" verifies the current browser token instead of calling the backend provider test.
+  - Cloud-provider support copy now labels Google Drive as browser-direct rather than a permanently bound backend account.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing the remaining export completeness and restore drill evidence scope.
+Continue Phase 5 with the next Local First trust slice after reviewing Google Drive binary-file backup support and restore drill evidence scope.
