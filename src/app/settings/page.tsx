@@ -5,7 +5,12 @@ import {
   getDiscoverSourceSettingsVm
 } from "@/modules/settings/services/settings-service";
 
-export default async function SettingsPage() {
+type SettingsPageProps = {
+  searchParams?: Promise<{ tab?: string }>;
+};
+
+export default async function SettingsPage({ searchParams }: SettingsPageProps) {
+  const query = await searchParams;
   const pageVm = await getSettingsPageVm();
   const vm = pageVm.vm;
   const sourceSettings = await getDiscoverSourceSettingsVm();
@@ -13,6 +18,7 @@ export default async function SettingsPage() {
 
   return (
     <SettingsLayout
+      initialTab={query?.tab}
       vm={vm}
       sourceSettings={sourceSettings}
       backupJson={backupJson}

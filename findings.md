@@ -730,6 +730,12 @@
 2. Successful operation status and failed-attempt status have overlapping but different kind scopes: `cloud_pull` is valid for both, `cloud_push` is only a completed operation, and `webdav_pull` is only recorded internally as a failed attempt.
 3. Length bounds are display safety, not data recovery logic. Trimming status text before persistence protects Settings UI without changing backup files or provider behavior.
 
+# 2026-06-01 - Settings backup route smoke findings
+
+1. Route-level backup status smoke should avoid seeding remote `dataBackup` state unless the test also restores it. A deterministic tab deep-link covers backup-control reachability without mutating user data.
+2. Settings did not previously honor `?tab=...` even though provider OAuth callbacks already return to `/settings?tab=cloudStorage`; initial-tab support makes those routes more predictable without adding URL synchronization complexity.
+3. Backup status panel content still belongs in unit coverage because it depends on optional backend state. E2E should cover the route and stable controls, not whether a previous operation happened.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

@@ -3170,3 +3170,17 @@ Verification:
 
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (12/12).
+
+# 2026-06-01 - Phase 5 fourteenth slice: Settings backup route smoke coverage
+
+- Kept this slice deterministic: no backend state seeding, no cloud provider dependency, and no backup history product.
+- Added a `tab` query parameter to Settings so `/settings?tab=dataBackup` opens the backup controls directly.
+- Added route smoke coverage for the backup tab controls, including Settings backup export and content-library export entry points.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (12/12).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings"` initially failed because no service was listening on `127.0.0.1:3000`.
+- Started `npm run dev -- --port 3000`, confirmed `http://127.0.0.1:3000/` returned 200, then reran the settings route smoke successfully (2/2).
+- Stopped the manual dev server and confirmed port 3000 was released.

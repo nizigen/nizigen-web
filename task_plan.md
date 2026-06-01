@@ -269,7 +269,10 @@ Status: In progress
   - Backup operation/attempt status recording inputs now share pure normalization helpers.
   - Unit coverage verifies kind allowlists, trim behavior, target/message length bounds, and empty-value rejection.
   - Server actions reuse the helper instead of duplicating ad hoc validation.
+- [x] Settings backup route smoke coverage.
+  - `/settings?tab=dataBackup` now opens the backup controls directly.
+  - Route smoke covers the backup tab without writing backend state or depending on cloud provider state.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: extend route-level Settings backup status smoke coverage only if it can stay deterministic.
+Continue Phase 5 with the next Local First trust slice: review whether any remaining backup trust gaps need backend coverage, otherwise move to the next Local First task.

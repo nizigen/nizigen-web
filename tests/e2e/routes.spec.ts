@@ -88,6 +88,13 @@ test("settings renders seven categories", async ({ page }) => {
   await expect(page.getByText("云存储")).toBeVisible();
 });
 
+test("settings data backup tab deep-link renders backup controls", async ({ page }) => {
+  await page.goto("/settings?tab=dataBackup", gotoOptions);
+  await expect(page.getByRole("heading", { name: "备份与导入", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "导出备份" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "导出内容库" })).toBeVisible();
+});
+
 test("album page renders assets and folder entries", async ({ page }) => {
   await page.goto("/album", gotoOptions);
   await expect(page.getByRole("heading", { name: "相册", exact: true })).toBeVisible();

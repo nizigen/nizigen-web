@@ -13,6 +13,18 @@ export type SettingsTab =
   | "accountSecurity"
   | "cloudStorage";
 
+function isSettingsTab(value: unknown): value is SettingsTab {
+  return (
+    value === "general" ||
+    value === "appearance" ||
+    value === "notifications" ||
+    value === "dataBackup" ||
+    value === "discoverSources" ||
+    value === "accountSecurity" ||
+    value === "cloudStorage"
+  );
+}
+
 const tabGroups: Array<{
   title: string;
   summary: string;
@@ -40,19 +52,21 @@ const tabGroups: Array<{
 ];
 
 export function SettingsLayout({
+  initialTab,
   vm,
   sourceSettings,
   backupJson,
   health,
   metrics
 }: {
+  initialTab?: string;
   vm: SettingsVm;
   sourceSettings: DiscoverSourceSettings;
   backupJson: string;
   health: SettingsHealthVm | null;
   metrics: SettingsMetricsVm | null;
 }) {
-  const [active, setActive] = useState<SettingsTab>("general");
+  const [active, setActive] = useState<SettingsTab>(isSettingsTab(initialTab) ? initialTab : "general");
 
   // Migration is handled server-side on first write via server actions.
   // Client-side direct API calls cause CORS; all writes go through "use server" actions.
