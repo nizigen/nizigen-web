@@ -823,6 +823,10 @@ AI 只能进入具体任务，不做独立 AI 首页。
   - Settings 会区分浏览器直连授权和后端云账号绑定。
   - Google Drive 的检查动作只检查当前浏览器 token，不再误用后端 provider test。
   - 支持网盘文案会把 Google Drive 标成浏览器直连，不伪装成永久后端绑定。
+- [x] Google Drive 浏览器直连图片读写探针。
+  - Settings 已提供“上传测试图片”操作，用当前浏览器 Google Drive token 写入 1x1 PNG 到 `appDataFolder`。
+  - 探针会立即下载同一文件并比对字节大小，确认二进制图片可以写入并读回。
+  - 本切片只验证 Google Drive 图片文件通道，不把完整相册图片同步伪装成已完成。
 
 ---
 

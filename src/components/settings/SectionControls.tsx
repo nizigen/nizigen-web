@@ -1497,6 +1497,27 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                   从网盘恢复
                 </button>
                 <button
+                  onClick={async () => {
+                    setSyncMsg(null);
+                    try {
+                      const googleDrive = await import("@/modules/settings/cloud/google-drive-browser-sync");
+                      const result = await googleDrive.testGoogleDriveBrowserImageRoundTrip();
+                      setSyncMsg({
+                        ok: true,
+                        message: `测试图片已写入并读回：${result.driveName}，${result.downloadedBytes} bytes`
+                      });
+                    } catch (error) {
+                      setSyncMsg({
+                        ok: false,
+                        message: `测试图片上传失败：${error instanceof Error ? error.message : "UNKNOWN_ERROR"}`
+                      });
+                    }
+                  }}
+                  className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.08]"
+                >
+                  上传测试图片
+                </button>
+                <button
                   onClick={() => handleProviderUnlink("google-drive")}
                   className="rounded-lg border border-rose-500/30 bg-rose-500/[0.06] px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/[0.12]"
                 >

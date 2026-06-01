@@ -178,7 +178,7 @@ async function findFileByName(accessToken: string, name: string) {
   return data.files?.[0] ?? null;
 }
 
-function buildMultipartBody(metadata: Record<string, unknown>, content: string) {
+function buildMultipartBody(metadata: Record<string, unknown>, content: Blob, contentType: string) {
   const boundary = `nizigen-${Math.random().toString(36).slice(2)}`;
   return {
     contentType: `multipart/related; boundary=${boundary}`,
@@ -187,7 +187,7 @@ function buildMultipartBody(metadata: Record<string, unknown>, content: string) 
       "Content-Type: application/json; charset=UTF-8\r\n\r\n",
       `${JSON.stringify(metadata)}\r\n`,
       `--${boundary}\r\n`,
-      "Content-Type: application/json; charset=UTF-8\r\n\r\n",
+      `Content-Type: ${contentType}\r\n\r\n`,
       content,
       `\r\n--${boundary}--\r\n`
     ])
@@ -195,15 +195,19 @@ function buildMultipartBody(metadata: Record<string, unknown>, content: string) 
 }
 
 export async function uploadGoogleDriveBrowserText(path: string, content: string) {
+  return uploadGoogleDriveBrowserBlob(path, new Blob([content], { type: "application/json" }), "application/json");
+}
+
+export async function uploadGoogleDriveBrowserBlob(path: string, content: Blob, mimeType = content.type || "application/octet-stream") {
   const accessToken = await getGoogleDriveAccessToken();
   const name = buildGoogleDriveAppDataName(path);
   const existing = await findFileByName(accessToken, name);
-  const metadata = existing ? { name, mimeType: "application/json" } : { name, parents: ["appDataFolder"], mimeType: "application/json" };
+  const metadata = existing ? { name, mimeType } : { name, parents: ["appDataFolder"], mimeType };
   const method = existing ? "PATCH" : "POST";
   const target = existing
     ? `${GOOGLE_DRIVE_UPLOAD_BASE}/files/${existing.id}?uploadType=multipart&fields=id,name,size,modifiedTime`
     : `${GOOGLE_DRIVE_UPLOAD_BASE}/files?uploadType=multipart&fields=id,name,size,modifiedTime`;
-  const body = buildMultipartBody(metadata, content);
+  const body = buildMultipartBody(metadata, content, mimeType);
   const response = await fetch(target, {
     method,
     headers: {
@@ -214,10 +218,15 @@ export async function uploadGoogleDriveBrowserText(path: string, content: string
   });
   if (!response.ok) throw new Error(`GOOGLE_DRIVE_UPLOAD_FAILED:${response.status}`);
   const data = (await response.json()) as { id: string; name: string; size?: string };
-  return { path, driveName: name, fileId: data.id, size: Number(data.size ?? content.length) };
+  return { path, driveName: name, fileId: data.id, size: Number(data.size ?? content.size) };
 }
 
 export async function downloadGoogleDriveBrowserText(path: string) {
+  const blob = await downloadGoogleDriveBrowserBlob(path);
+  return blob.text();
+}
+
+export async function downloadGoogleDriveBrowserBlob(path: string) {
   const accessToken = await getGoogleDriveAccessToken();
   const name = buildGoogleDriveAppDataName(path);
   const file = await findFileByName(accessToken, name);
@@ -226,5 +235,28 @@ export async function downloadGoogleDriveBrowserText(path: string) {
     headers: { authorization: `Bearer ${accessToken}` }
   });
   if (!response.ok) throw new Error(`GOOGLE_DRIVE_DOWNLOAD_FAILED:${response.status}`);
-  return response.text();
+  return response.blob();
+}
+
+function tinyPngBlob() {
+  const base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=";
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  return new Blob([bytes], { type: "image/png" });
+}
+
+export async function testGoogleDriveBrowserImageRoundTrip() {
+  const path = "/apps/nizigen/probes/google-drive-image-probe.png";
+  const png = tinyPngBlob();
+  const uploaded = await uploadGoogleDriveBrowserBlob(path, png, "image/png");
+  const downloaded = await downloadGoogleDriveBrowserBlob(path);
+  if (downloaded.size !== png.size) {
+    throw new Error(`GOOGLE_DRIVE_IMAGE_ROUND_TRIP_SIZE_MISMATCH:${downloaded.size}:${png.size}`);
+  }
+  return {
+    path,
+    driveName: uploaded.driveName,
+    fileId: uploaded.fileId,
+    uploadedBytes: png.size,
+    downloadedBytes: downloaded.size
+  };
 }

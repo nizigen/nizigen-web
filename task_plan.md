@@ -326,7 +326,11 @@ Status: In progress
   - Settings now distinguishes browser-direct Google Drive authorization from backend provider account binding.
   - Google Drive "check" verifies the current browser token instead of calling the backend provider test.
   - Cloud-provider support copy now labels Google Drive as browser-direct rather than a permanently bound backend account.
+- [x] Google Drive browser image round-trip probe.
+  - Settings now exposes a browser-direct "上传测试图片" probe after Google Drive authorization.
+  - The probe uploads a tiny PNG into Google Drive `appDataFolder`, downloads it back, and verifies the byte count.
+  - This slice proves binary image read/write through the browser token without claiming full album-image cloud sync.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing Google Drive binary-file backup support and restore drill evidence scope.
+Continue Phase 5 with the next Local First trust slice after reviewing whether Google Drive binary-file probes should become user-facing album backup/restore drills.

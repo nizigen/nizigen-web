@@ -822,6 +822,12 @@
 2. Settings should not infer Google Drive connection from transient feedback text. It needs explicit state for client ID readiness and current-browser token readiness.
 3. "Check connection" is misleading for browser-direct Drive if it calls the backend provider route. The honest check is whether the current browser still has a non-expired token cache.
 
+# 2026-06-01 - Google Drive image probe findings
+
+1. Google Drive `appDataFolder` can store browser-direct binary files through the same OAuth token used for JSON backups; a tiny PNG round-trip is enough to prove the image-file channel without changing backup payload semantics.
+2. Text backup helpers should be implemented on top of Blob upload/download helpers so JSON and image probes share lookup, multipart upload, and media-download behavior.
+3. A probe button is safer than claiming full image backup: it gives concrete evidence that bytes can be written and read back while leaving album image restore drills as a separate product slice.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

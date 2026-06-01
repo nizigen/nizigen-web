@@ -3392,3 +3392,20 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (12/12).
 - OpenCLI check on `/settings?tab=cloudStorage` passed for `浏览器直连`, `检查本机授权`, backend-binding boundary copy, and no horizontal overflow.
+
+# 2026-06-01 - Phase 5 twenty-ninth slice: Google Drive browser image round-trip probe
+
+- Kept this slice to a trust probe: no full album-image backup UI, no backend Google Drive binding, and no claim that JSON backups now contain image binaries.
+- `src/modules/settings/cloud/google-drive-browser-sync.ts` now supports browser-direct Blob upload/download in Google Drive `appDataFolder` while preserving the existing text backup helpers.
+- Settings cloud storage now offers `上传测试图片` for an authorized browser session; it uploads a tiny PNG, downloads the same file, and reports the byte count after a successful round trip.
+- Added unit coverage for multipart Blob metadata, successful PNG round-trip verification, and size-mismatch failure.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/google-drive-browser-sync.test.ts` passed (3/3).
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts tests/unit/google-drive-browser-sync.test.ts` passed (15/15).
+- Reused resident services: `http://127.0.0.1:3000/` returned 307 to the app route and `http://127.0.0.1:4000/api/v1/health` returned 200.
+- OpenCLI check on `/settings?tab=cloudStorage` passed for `浏览器直连`, `检查本机授权`, backend-boundary copy, `上传测试图片`, and no horizontal overflow.
+- OpenCLI clicked `上传测试图片`; Google Drive browser-direct probe returned `测试图片已写入并读回：apps__nizigen__probes__google-drive-image-probe.png，68 bytes`.
+- OpenCLI console check after the probe reported 0 browser console errors.
