@@ -942,6 +942,13 @@
 2. Showing monthly and annual first-day cadence is useful without implying a fake scheduler, as long as the copy says it is cadence visibility rather than a completed background push system.
 3. The Dashboard boundary should appear near notification settings too, so future report work does not drift back into always-visible homepage cards.
 
+# 2026-06-01 - Share card expiry visibility findings
+
+1. Public share trust needs expiry visibility on the share landing itself; hiding expiry in backend rows makes users unable to distinguish an active card from a stale link.
+2. `expiresAt` is safe to expose as public link metadata, but revoked timestamps, owner IDs, post IDs, item IDs, and storage internals must stay out of the public Raw projection.
+3. Test seed links need a far-future expiry when route smoke depends on them; otherwise a valid test can start failing purely because calendar time moved past a hard-coded date.
+4. Expiry copy should be state visibility, not a platform capability: it should explain active/expired/revoked access without implying scheduled pushes, platform SDK export, or private audit history.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

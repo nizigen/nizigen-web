@@ -21,7 +21,8 @@ export class ShareService {
 
     return {
       shareId: row.shareId,
-      generatedAt: row.generatedAt,
+      generatedAt: row.generatedAt.toISOString(),
+      expiresAt: row.expiresAt.toISOString(),
       payload: row.payloadJson
     };
   }

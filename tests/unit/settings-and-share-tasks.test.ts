@@ -32,6 +32,7 @@ import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import {
   buildPublicCircleShareAppEditMaterials,
   buildPublicCircleShareCopyVariants,
+  buildPublicCircleShareExpiryStatus,
   getPublicShareProjection,
   resetPublicShareStateForTests,
   toPublicCircleShareRaw
@@ -506,6 +507,38 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(rawText).not.toContain("postId");
     expect(rawText).not.toContain("itemId");
     expect(rawText).not.toContain("deletedAt");
+  });
+
+  it("public Circle share expiry status is visible without exposing private fields", () => {
+    const projection = getPublicShareProjection("share-11111111-1111-4111-8111-111111111199");
+    expect(projection).not.toBeNull();
+
+    const status = buildPublicCircleShareExpiryStatus(projection!);
+    const rawText = JSON.stringify(toPublicCircleShareRaw(projection!));
+
+    expect(status).toMatchObject({
+      label: "有效期至",
+      detail: "2099-12-31T23:59:59.000Z"
+    });
+    expect(rawText).toContain("expiresAt");
+    expect(rawText).not.toContain("revokedAt");
+    expect(rawText).not.toContain("ownerUserId");
+  });
+
+  it("public Circle share expiry fallback stays explicit for legacy projections", () => {
+    const status = buildPublicCircleShareExpiryStatus({
+      shareId: "legacy-share",
+      generatedAt: "2026-06-01T00:00:00.000Z",
+      contentText: "legacy share",
+      media: [],
+      tags: [],
+      createdAt: "2026-06-01T00:00:00.000Z"
+    });
+
+    expect(status).toEqual({
+      label: "有效期未返回",
+      detail: "当前公开投影没有返回过期时间；建议重新生成带有效期的公开链接。"
+    });
   });
 
   it("public Circle share copy variants use only public share fields", () => {

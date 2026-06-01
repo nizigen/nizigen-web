@@ -18,6 +18,7 @@ export type CircleShareProjection = {
   shareId: string;
   shareLandingMode: "none" | "public_readonly";
   generatedAt: string;
+  expiresAt?: string;
   contentText?: string;
   media: Array<{ url: string; caption?: string }>;
   mood?: string;

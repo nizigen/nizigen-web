@@ -3685,3 +3685,21 @@ Verification:
 - `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (21/21).
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings notifications"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-notifications -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 fifteenth slice: Share card expiry visibility
+
+- Kept this slice to public-link trust: no platform SDK, no new share scheduler, and no private share metadata beyond the public expiry timestamp.
+- Backend public Circle share reads now return `expiresAt` alongside `shareId` and `generatedAt`, serialized as ISO strings.
+- Frontend public share view models, Raw public projection, and `/share/circle/:shareId` now surface `分享有效期` with copy explaining that expired or revoked links stop showing content.
+- The local seed share expiry is fixed to a far-future date so share route tests do not silently expire at the end of 2026.
+- The expiry notice uses a compact, wrapping status row instead of a long pill, matching the current dark ACGN share-card surface without adding a new visual system.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md` and used the `frontend-design` guidance as implementation guardrails for explicit state copy, responsive wrapping, and no fake platform capability.
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (23/23).
+- `npm --prefix backend run build` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.
+- In-app Browser check on `/share/circle/share-11111111-1111-4111-8111-111111111199?reset=1` found the `分享有效期` region and 0 warning/error console messages.

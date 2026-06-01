@@ -163,6 +163,9 @@ test("share page supports card and raw public projections", async ({ page }) => 
   await expect(page.getByRole("link", { name: "Raw 数据" })).toBeVisible();
   await expect(page.getByRole("button", { name: "系统分享" })).toBeVisible();
   await expect(page.getByRole("button", { name: "复制链接" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "分享有效期", exact: true })).toBeVisible();
+  await expect(page.getByText("公开链接到期或撤销后会停止访问")).toBeVisible();
+  await expect(page.getByText("有效期至")).toBeVisible();
   await expect(page.getByRole("heading", { name: "分享文案变体", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "复制文案" }).first()).toBeVisible();
   await expect(page.getByText("短句文案")).toBeVisible();
@@ -186,6 +189,7 @@ test("share page supports card and raw public projections", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "公开 Raw 数据" })).toBeVisible();
   const bodyText = await page.locator("body").innerText();
   expect(bodyText).toContain("nizigen.publicCircleShare.v1");
+  expect(bodyText).toContain("expiresAt");
   expect(bodyText).not.toContain("ownerUserId");
   expect(bodyText).not.toContain("postId");
   expect(bodyText).not.toContain("itemId");

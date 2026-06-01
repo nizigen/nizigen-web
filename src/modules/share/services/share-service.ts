@@ -5,6 +5,7 @@ import { getCirclePosts } from "@/modules/circle/services/circle-service";
 export type PublicCircleShareVm = {
   shareId: string;
   generatedAt: string;
+  expiresAt?: string;
   contentText: string;
   media: Array<{ url: string; thumbnailUrl?: string; caption?: string }>;
   mood?: string;
@@ -18,6 +19,7 @@ export function toPublicCircleShareRaw(vm: PublicCircleShareVm) {
     schema: "nizigen.publicCircleShare.v1",
     shareId: vm.shareId,
     generatedAt: vm.generatedAt,
+    expiresAt: vm.expiresAt ?? null,
     post: {
       contentText: vm.contentText,
       mood: vm.mood ?? null,
@@ -44,12 +46,44 @@ export type PublicCircleShareCopyVariant = {
   text: string;
 };
 
+export type PublicCircleShareExpiryStatus = {
+  label: string;
+  detail: string;
+};
+
 export type PublicCircleShareAppEditMaterial = {
   key: "wechat-qq" | "douyin-xiaohongshu";
   label: string;
   note: string;
   text: string;
 };
+
+function isExpired(value?: string): boolean {
+  if (!value) {
+    return false;
+  }
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime()) && parsed.getTime() <= Date.now();
+}
+
+export function buildPublicCircleShareExpiryStatus(vm: PublicCircleShareVm): PublicCircleShareExpiryStatus {
+  if (!vm.expiresAt) {
+    return {
+      label: "有效期未返回",
+      detail: "当前公开投影没有返回过期时间；建议重新生成带有效期的公开链接。"
+    };
+  }
+  if (isExpired(vm.expiresAt)) {
+    return {
+      label: "分享已过期",
+      detail: "这条公开链接已超过有效期，重新分享会生成新的链接。"
+    };
+  }
+  return {
+    label: "有效期至",
+    detail: vm.expiresAt
+  };
+}
 
 function truncateShareText(value: string, limit: number): string {
   const trimmed = value.trim();
@@ -113,6 +147,7 @@ type ShareRecord = {
   shareId: string;
   postId: string;
   generatedAt: string;
+  expiresAt: string;
   revokedAt?: string;
 };
 
@@ -125,7 +160,8 @@ function ensureSeedShareRecord(): void {
     shareRecords.set(DEFAULT_SHARE_ID, {
       shareId: DEFAULT_SHARE_ID,
       postId: "11111111-1111-4111-8111-111111111112",
-      generatedAt: "2026-05-09"
+      generatedAt: "2026-05-09",
+      expiresAt: "2099-12-31T23:59:59.000Z"
     });
   }
 }
@@ -133,7 +169,7 @@ function ensureSeedShareRecord(): void {
 export function revokePublicShare(shareId: string): boolean {
   ensureSeedShareRecord();
   const current = shareRecords.get(shareId);
-  if (!current || current.revokedAt) {
+  if (!current || current.revokedAt || isExpired(current.expiresAt)) {
     return false;
   }
   shareRecords.set(shareId, {
@@ -146,7 +182,7 @@ export function revokePublicShare(shareId: string): boolean {
 export function isPublicShareActive(shareId: string): boolean {
   ensureSeedShareRecord();
   const record = shareRecords.get(shareId);
-  return Boolean(record && !record.revokedAt);
+  return Boolean(record && !record.revokedAt && !isExpired(record.expiresAt));
 }
 
 export function resetPublicShareStateForTests(shareId = DEFAULT_SHARE_ID): void {
@@ -165,13 +201,14 @@ export function getPublicShareProjection(shareId: string): PublicCircleShareVm |
   ensureSeedShareRecord();
   const shareRecord = shareRecords.get(shareId);
   const post = getCirclePosts()[0];
-  if (!post || !shareRecord || shareRecord.revokedAt) {
+  if (!post || !shareRecord || shareRecord.revokedAt || isExpired(shareRecord.expiresAt)) {
     return null;
   }
 
   return {
     shareId,
     generatedAt: shareRecord.generatedAt,
+    expiresAt: shareRecord.expiresAt,
     contentText: post.contentText,
     media: post.media.map((item) => ({
       url: item.url,
@@ -212,6 +249,7 @@ export async function getPublicShareProjectionForPage(
     return {
       shareId: remote.shareId,
       generatedAt: remote.generatedAt,
+      expiresAt: remote.expiresAt,
       contentText: post.contentText,
       media: (post.media ?? []).map((entry) => ({
         url: entry.url,

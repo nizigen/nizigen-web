@@ -15,6 +15,7 @@ type SharePayloadPost = {
 export type PublicCircleShareApi = {
   shareId: string;
   generatedAt: string;
+  expiresAt?: string;
   payload?: {
     post?: SharePayloadPost;
   } | null;

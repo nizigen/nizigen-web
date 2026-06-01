@@ -3,6 +3,7 @@ import { ShareLandingActions } from "@/components/share/ShareLandingActions";
 import { ShareCopyVariants } from "@/components/share/ShareCopyVariants";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import {
+  buildPublicCircleShareExpiryStatus,
   buildPublicCircleShareAppEditMaterials,
   buildPublicCircleShareCopyVariants,
   getPublicShareProjectionForPage,
@@ -46,6 +47,25 @@ function resolveShareCardTemplate(value?: string): ShareCardTemplate {
   return value === "poster" || value === "text" ? value : "classic";
 }
 
+function ShareExpiryNotice({ label, detail }: { label: string; detail: string }) {
+  const detailText = label === "有效期至" ? formatShareDate(detail) : detail;
+
+  return (
+    <section className="surface-base rounded-card p-4" aria-label="分享有效期">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold text-white">分享有效期</h2>
+          <p className="mt-1 text-xs leading-5 text-slate-500">公开链接到期或撤销后会停止访问，旧链接不会继续展示内容。</p>
+        </div>
+        <div className="min-w-0 max-w-full rounded-[8px] border border-cyan-200/20 bg-cyan-200/10 px-3 py-2 text-xs text-cyan-100">
+          <span className="font-medium">{label}</span>
+          <span className="ml-2 break-words text-cyan-50/80">{detailText}</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default async function CircleSharePage({
   params,
   searchParams
@@ -71,7 +91,7 @@ export default async function CircleSharePage({
     return (
       <div className="surface-base space-y-3 rounded-card p-5">
         <h1 className="text-xl font-semibold">这条分享已经看不到了</h1>
-        <p className="text-sm text-slate-600">它可能已经被撤回，或者原内容已经不再对外展示。</p>
+        <p className="text-sm text-slate-600">它可能已经被撤回、过期，或者原内容已经不再对外展示。</p>
       </div>
     );
   }
@@ -81,6 +101,7 @@ export default async function CircleSharePage({
   const rawHref = `/share/circle/${shareId}?mode=raw`;
   const templateHref = (nextTemplate: ShareCardTemplate) => `/share/circle/${shareId}?mode=card&template=${nextTemplate}`;
   const shareText = vm.contentText.length > 80 ? `${vm.contentText.slice(0, 80)}...` : vm.contentText;
+  const expiryStatus = buildPublicCircleShareExpiryStatus(vm);
   const copyVariants = buildPublicCircleShareCopyVariants(vm);
   const appEditMaterials = buildPublicCircleShareAppEditMaterials(vm);
   const cardShellClass =
@@ -111,6 +132,7 @@ export default async function CircleSharePage({
       </nav>
 
       <ShareLandingActions title="一条来自 Nizigen 的分享" text={shareText} path={cardHref} />
+      <ShareExpiryNotice label={expiryStatus.label} detail={expiryStatus.detail} />
       <ShareCopyVariants variants={copyVariants} />
       <ShareAppEditMaterials materials={appEditMaterials} />
 
