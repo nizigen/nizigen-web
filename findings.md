@@ -808,6 +808,14 @@
 2. Skipped-fresh-entity counts belong in the import result, not the backup file, because they are about the target library state at restore time.
 3. The same restore-result formatter is reused by local import, cloud restore, Google Drive browser restore, and WebDAV restore, so one copy test protects all restore surfaces.
 
+# 2026-06-01 - Album metadata restore findings
+
+1. Album backup recovery can start with database metadata before image-file recovery; asset, folder, and reference rows are enough to preserve organization and reveal missing storage honestly.
+2. Restoring album metadata must not imply JSON contains image binaries. The UI needs to say file availability still depends on the original `storageKey` or cloud object.
+3. Album references must be restored after assets and folders so restored asset/folder ID mappings can handle owner conflicts, hash dedupe, and generated IDs.
+4. Backup UUIDs are globally unique in the database, not owner-scoped. Restore must generate a new UUID when the backup ID already belongs to another owner, while preserving source-to-target maps for references.
+5. Album system folder/reference `itemId` fields need to follow restored content item remaps; otherwise a cross-owner restore can recreate album organization that points back at the imported backup's old item IDs.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

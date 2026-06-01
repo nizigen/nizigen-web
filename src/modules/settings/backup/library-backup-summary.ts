@@ -21,6 +21,12 @@ export type LibraryRestoreResult = {
   skippedProgressCount?: number;
   skippedRatingCount?: number;
   skippedMomentCount?: number;
+  albumAssetCount?: number;
+  albumFolderCount?: number;
+  albumReferenceCount?: number;
+  skippedAlbumAssetCount?: number;
+  skippedAlbumFolderCount?: number;
+  skippedAlbumReferenceCount?: number;
 };
 
 function countArray(value: unknown): number {
@@ -78,7 +84,7 @@ export function formatLibraryImportScope(summary: LibraryBackupSummary): string 
     return scope;
   }
 
-  return `${scope}；${formatLibraryAlbumRetention(summary)}`;
+  return `${scope}；${formatLibraryAlbumRestoreScope(summary)}`;
 }
 
 export function formatLibraryRestoreResult(summary: LibraryBackupSummary, result: LibraryRestoreResult): string {
@@ -89,13 +95,15 @@ export function formatLibraryRestoreResult(summary: LibraryBackupSummary, result
     `${result.momentCount} 条感想`
   ].join("，");
   const skipped = formatLibraryRestoreSkipped(result);
-  const writeBack = skipped ? `已写回 ${restored}；${skipped}` : `已写回 ${restored}`;
+  const albumRestored = formatLibraryAlbumRestoreResult(summary, result);
+  const writeBackParts = [`已写回 ${restored}`, albumRestored, skipped].filter(Boolean);
+  const writeBack = writeBackParts.join("；");
 
   if (!hasAlbumMetadata(summary)) {
     return writeBack;
   }
 
-  return `${writeBack}；${formatLibraryAlbumRetention(summary)}`;
+  return `${writeBack}；${formatLibraryAlbumStorageBoundary()}`;
 }
 
 export function formatLibraryBackupValidationFailure(summary: LibraryBackupSummary, sourceLabel = "内容库备份文件"): string {
@@ -170,14 +178,39 @@ function hasAlbumMetadata(summary: LibraryBackupSummary): boolean {
   return summary.albumAssetCount > 0 || summary.albumFolderCount > 0 || summary.albumReferenceCount > 0;
 }
 
-function formatLibraryAlbumRetention(summary: LibraryBackupSummary): string {
+function formatLibraryAlbumRestoreScope(summary: LibraryBackupSummary): string {
   const albumParts = [
     `${summary.albumAssetCount} 个图片资产记录`,
     `${summary.albumFolderCount} 个相册`,
     `${summary.albumReferenceCount} 条相册引用`
   ];
 
-  return `${albumParts.join("，")}仍保留在备份文件中，当前导入先不写回相册资产`;
+  return `${albumParts.join("，")}将作为相册 metadata 写回；${formatLibraryAlbumStorageBoundary()}`;
+}
+
+function formatLibraryAlbumStorageBoundary(): string {
+  return "图片文件是否可打开取决于原 storageKey 或云端文件是否仍可访问";
+}
+
+function formatLibraryAlbumRestoreResult(summary: LibraryBackupSummary, result: LibraryRestoreResult): string {
+  if (!hasAlbumMetadata(summary)) {
+    return "";
+  }
+  const restored = [
+    `${result.albumAssetCount ?? 0} 个图片资产记录`,
+    `${result.albumFolderCount ?? 0} 个相册`,
+    `${result.albumReferenceCount ?? 0} 条相册引用`
+  ].join("，");
+  const skippedParts: Array<[number, string]> = [
+    [result.skippedAlbumAssetCount ?? 0, "个图片资产记录"],
+    [result.skippedAlbumFolderCount ?? 0, "个相册"],
+    [result.skippedAlbumReferenceCount ?? 0, "条相册引用"]
+  ];
+  const skipped = skippedParts
+    .filter(([count]) => count > 0)
+    .map(([count, label]) => `${count} ${label}`);
+
+  return skipped.length > 0 ? `已写回相册 metadata：${restored}，已保护跳过 ${skipped.join("，")}` : `已写回相册 metadata：${restored}`;
 }
 
 function formatLibraryRestoreSkipped(result: LibraryRestoreResult): string {

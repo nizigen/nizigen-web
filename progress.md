@@ -3362,3 +3362,20 @@ Verification:
 - Reused the resident frontend and backend dev services; `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` were already returning 200 before verification.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed, including backup trust copy and no horizontal overflow.
+
+# 2026-06-01 - Phase 5 twenty-seventh slice: Album metadata restore
+
+- Kept this slice to album metadata recovery: no image binary embedding, no cloud file copying, and no new merge UI.
+- Content-library restore now writes album asset records, album folders, and album references after core library rows.
+- Restore feedback reports album metadata write-back and protected skips separately from item/progress/rating/moment writes.
+- Settings copy now explains that restored album metadata depends on the original `storageKey` or cloud file still being available before images can open.
+- Album metadata restore avoids reusing UUIDs already owned by another user and remaps restored album item references through the content-item restore map.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (12/12).
+- `npm run build:backend` passed.
+- `npm run test:backend:unit` passed (109/109).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed, including backup trust copy and no horizontal overflow.

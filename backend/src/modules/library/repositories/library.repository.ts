@@ -1,7 +1,36 @@
+import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
-import { ModuleType, Prisma } from "@prisma/client";
+import { FolderType, ModuleType, Prisma, RefType } from "@prisma/client";
 import { PrismaService } from "@/infra/prisma/prisma.service";
 import { shouldApplyImportedEntity } from "@/modules/library/services/library-import-merge";
+
+function readString(input: unknown): string | null {
+  return typeof input === "string" && input.trim() ? input : null;
+}
+
+function readDate(input: unknown): Date | null {
+  if (typeof input !== "string") {
+    return null;
+  }
+  const date = new Date(input);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function isUuid(input: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input);
+}
+
+function readModule(input: unknown): ModuleType | null {
+  return typeof input === "string" && Object.values(ModuleType).includes(input as ModuleType) ? (input as ModuleType) : null;
+}
+
+function readFolderType(input: unknown): FolderType {
+  return input === "system" || input === "custom" ? input : "custom";
+}
+
+function readRefType(input: unknown): RefType {
+  return input === "system" || input === "custom" ? input : "custom";
+}
 
 @Injectable()
 export class LibraryRepository {
@@ -186,6 +215,9 @@ export class LibraryRepository {
       progressRecords: Array<Record<string, unknown>>;
       ratings: Array<Record<string, unknown>>;
       moments: Array<Record<string, unknown>>;
+      albumAssets?: Array<Record<string, unknown>>;
+      albumFolders?: Array<Record<string, unknown>>;
+      albumReferences?: Array<Record<string, unknown>>;
     },
     allocateItemId: (inputId: string) => string,
     remapItemId: (inputId: string, nextId: string) => void
@@ -199,6 +231,22 @@ export class LibraryRepository {
       let skippedProgressCount = 0;
       let skippedRatingCount = 0;
       let skippedMomentCount = 0;
+      let albumAssetCount = 0;
+      let albumFolderCount = 0;
+      let albumReferenceCount = 0;
+      let skippedAlbumAssetCount = 0;
+      let skippedAlbumFolderCount = 0;
+      let skippedAlbumReferenceCount = 0;
+      const assetIdMap = new Map<string, string>();
+      const folderIdMap = new Map<string, string>();
+      const importedItemIds = new Set(payload.items.map((item) => readString(item.id)).filter((id): id is string => Boolean(id)));
+      const readMappedItemId = (input: unknown) => {
+        const itemId = readString(input);
+        if (!itemId) {
+          return null;
+        }
+        return importedItemIds.has(itemId) ? allocateItemId(itemId) : itemId;
+      };
 
       for (const item of payload.items) {
         const sourceId = String(item.id ?? "");
@@ -338,6 +386,117 @@ export class LibraryRepository {
         }
       }
 
+      for (const asset of payload.albumAssets ?? []) {
+        const sourceId = readString(asset.id);
+        const hash = readString(asset.hash);
+        const storageKey = readString(asset.storageKey);
+        if (!sourceId || !hash || !storageKey) {
+          continue;
+        }
+        const existingById = isUuid(sourceId) ? await tx.albumAsset.findUnique({ where: { id: sourceId } }) : null;
+        const existingByHash = await tx.albumAsset.findUnique({ where: { ownerUserId_hash: { ownerUserId, hash } } });
+        const existing = existingById?.ownerUserId === ownerUserId ? existingById : existingByHash;
+        const id = existing?.id ?? (isUuid(sourceId) && !existingById ? sourceId : randomUUID());
+        assetIdMap.set(sourceId, id);
+        const data = {
+          ownerUserId,
+          createdByUserId: ownerUserId,
+          updatedByUserId: ownerUserId,
+          hash,
+          storageKey,
+          cloudProvider: readString(asset.cloudProvider) ?? "local",
+          originalFilename: readString(asset.originalFilename) ?? "restored-asset",
+          mimeType: readString(asset.mimeType) ?? "application/octet-stream",
+          sizeBytes: typeof asset.sizeBytes === "number" ? asset.sizeBytes : 0,
+          width: typeof asset.width === "number" ? asset.width : null,
+          height: typeof asset.height === "number" ? asset.height : null,
+          caption: typeof asset.caption === "string" ? asset.caption : null,
+          sourceType: readString(asset.sourceType) ?? "backup_restore",
+          importedAt: readDate(asset.importedAt) ?? new Date(),
+          localFileDeletedAt: readDate(asset.localFileDeletedAt),
+          deletedAt: readDate(asset.deletedAt)
+        };
+        if (existing) {
+          if (shouldApplyImportedEntity(existing.updatedAt, asset.updatedAt)) {
+            await tx.albumAsset.update({ where: { id: existing.id }, data });
+            albumAssetCount += 1;
+          } else {
+            skippedAlbumAssetCount += 1;
+          }
+        } else {
+          await tx.albumAsset.create({ data: { id, ...data } });
+          albumAssetCount += 1;
+        }
+      }
+
+      for (const folder of payload.albumFolders ?? []) {
+        const sourceId = readString(folder.id);
+        const name = readString(folder.name);
+        if (!sourceId || !name) {
+          continue;
+        }
+        const existingById = isUuid(sourceId) ? await tx.albumFolder.findUnique({ where: { id: sourceId } }) : null;
+        const existing = existingById?.ownerUserId === ownerUserId ? existingById : null;
+        const id = existing?.id ?? (isUuid(sourceId) && !existingById ? sourceId : randomUUID());
+        folderIdMap.set(sourceId, id);
+        const coverAssetId = readString(folder.coverAssetId);
+        const data = {
+          ownerUserId,
+          name,
+          folderType: readFolderType(folder.folderType),
+          parentId: readString(folder.parentId) ? folderIdMap.get(String(folder.parentId)) ?? null : null,
+          module: readModule(folder.module),
+          itemId: readMappedItemId(folder.itemId),
+          coverAssetId: coverAssetId ? assetIdMap.get(coverAssetId) ?? null : null,
+          deletedAt: readDate(folder.deletedAt)
+        };
+        if (existing) {
+          if (shouldApplyImportedEntity(existing.updatedAt, folder.updatedAt)) {
+            await tx.albumFolder.update({ where: { id: existing.id }, data });
+            albumFolderCount += 1;
+          } else {
+            skippedAlbumFolderCount += 1;
+          }
+        } else {
+          await tx.albumFolder.create({ data: { id, ...data } });
+          albumFolderCount += 1;
+        }
+      }
+
+      for (const reference of payload.albumReferences ?? []) {
+        const sourceAssetId = readString(reference.assetId);
+        const sourceFolderId = readString(reference.folderId);
+        const assetId = sourceAssetId ? assetIdMap.get(sourceAssetId) : null;
+        const folderId = sourceFolderId ? folderIdMap.get(sourceFolderId) : null;
+        if (!assetId || !folderId) {
+          continue;
+        }
+        const existing = await tx.albumReference.findUnique({ where: { ownerUserId_assetId_folderId: { ownerUserId, assetId, folderId } } });
+        const sourceReferenceId = readString(reference.id);
+        const existingReferenceById = sourceReferenceId && isUuid(sourceReferenceId) ? await tx.albumReference.findUnique({ where: { id: sourceReferenceId } }) : null;
+        const id = sourceReferenceId && isUuid(sourceReferenceId) && !existingReferenceById ? sourceReferenceId : randomUUID();
+        const data = {
+          ownerUserId,
+          assetId,
+          folderId,
+          refType: readRefType(reference.refType),
+          module: readModule(reference.module),
+          itemId: readMappedItemId(reference.itemId),
+          deletedAt: readDate(reference.deletedAt)
+        };
+        if (existing) {
+          if (shouldApplyImportedEntity(existing.updatedAt, reference.updatedAt)) {
+            await tx.albumReference.update({ where: { id: existing.id }, data });
+            albumReferenceCount += 1;
+          } else {
+            skippedAlbumReferenceCount += 1;
+          }
+        } else {
+          await tx.albumReference.create({ data: { id, ...data } });
+          albumReferenceCount += 1;
+        }
+      }
+
       return {
         itemCount,
         progressCount,
@@ -346,7 +505,13 @@ export class LibraryRepository {
         skippedItemCount,
         skippedProgressCount,
         skippedRatingCount,
-        skippedMomentCount
+        skippedMomentCount,
+        albumAssetCount,
+        albumFolderCount,
+        albumReferenceCount,
+        skippedAlbumAssetCount,
+        skippedAlbumFolderCount,
+        skippedAlbumReferenceCount
       };
     });
   }

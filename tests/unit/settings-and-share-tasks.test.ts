@@ -201,9 +201,19 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(summary.valid).toBe(true);
     expect(summary.itemCount).toBe(2);
     expect(summary.albumAssetCount).toBe(1);
-    expect(formatLibraryImportScope(summary)).toContain("当前导入先不写回相册资产");
-    expect(formatLibraryRestoreResult(summary, { itemCount: 2, progressCount: 1, ratingCount: 1, momentCount: 1 })).toBe(
-      "已写回 2 个条目，1 条进度，1 条评分，1 条感想；1 个图片资产记录，1 个相册，1 条相册引用仍保留在备份文件中，当前导入先不写回相册资产"
+    expect(formatLibraryImportScope(summary)).toContain("将作为相册 metadata 写回");
+    expect(
+      formatLibraryRestoreResult(summary, {
+        itemCount: 2,
+        progressCount: 1,
+        ratingCount: 1,
+        momentCount: 1,
+        albumAssetCount: 1,
+        albumFolderCount: 1,
+        albumReferenceCount: 1
+      })
+    ).toBe(
+      "已写回 2 个条目，1 条进度，1 条评分，1 条感想；已写回相册 metadata：1 个图片资产记录，1 个相册，1 条相册引用；图片文件是否可打开取决于原 storageKey 或云端文件是否仍可访问"
     );
     expect(
       formatLibraryRestoreResult(summary, {
@@ -214,10 +224,16 @@ describe("T4 and T5 unfinished tasks", () => {
         skippedItemCount: 1,
         skippedProgressCount: 1,
         skippedRatingCount: 0,
-        skippedMomentCount: 1
+        skippedMomentCount: 1,
+        albumAssetCount: 1,
+        albumFolderCount: 0,
+        albumReferenceCount: 0,
+        skippedAlbumAssetCount: 0,
+        skippedAlbumFolderCount: 1,
+        skippedAlbumReferenceCount: 1
       })
     ).toBe(
-      "已写回 1 个条目，0 条进度，1 条评分，0 条感想；已保护跳过较新的现有数据：1 个条目，1 条进度，1 条感想；1 个图片资产记录，1 个相册，1 条相册引用仍保留在备份文件中，当前导入先不写回相册资产"
+      "已写回 1 个条目，0 条进度，1 条评分，0 条感想；已写回相册 metadata：1 个图片资产记录，0 个相册，0 条相册引用，已保护跳过 1 个相册，1 条相册引用；已保护跳过较新的现有数据：1 个条目，1 条进度，1 条感想；图片文件是否可打开取决于原 storageKey 或云端文件是否仍可访问"
     );
     expect(formatLibraryBackupMetadata(summary)).toBe("schemaVersion=1，导出时间 2026-05-31T00:00:00.000Z");
     expect(formatLibraryBackupJsonParseFailure("Google Drive 中的内容库备份文件")).toBe(

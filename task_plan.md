@@ -317,7 +317,12 @@ Status: In progress
   - Content-library restore result now reports item/progress/rating/moment rows skipped because current local rows are newer.
   - Settings restore feedback explains those protected skips instead of only showing write-back counts.
   - Unit coverage verifies the restore result copy used by local, cloud, Google Drive, and WebDAV restore paths.
+- [x] Album metadata restore from content-library backups.
+  - Content-library restore now writes album asset, album folder, and album reference metadata after core library rows.
+  - Restore feedback reports restored/skipped album metadata while keeping file availability scoped to original storage keys/cloud files.
+  - Cross-owner restore remaps reused UUIDs and album item references instead of pointing metadata at foreign records.
+  - This slice still does not embed image binaries in JSON backups.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing the remaining restore rehearsal/export completeness scope.
+Continue Phase 5 with the next Local First trust slice after reviewing the remaining export completeness and restore drill evidence scope.

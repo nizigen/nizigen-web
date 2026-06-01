@@ -280,6 +280,9 @@ export class LibraryService {
     progressRecords: Array<Record<string, unknown>>;
     ratings: Array<Record<string, unknown>>;
     moments: Array<Record<string, unknown>>;
+    albumAssets: Array<Record<string, unknown>>;
+    albumFolders: Array<Record<string, unknown>>;
+    albumReferences: Array<Record<string, unknown>>;
   } {
     if (!isRecord(payload) || payload.schemaVersion !== 1 || !isRecord(payload.data)) {
       throw new Error("UNSUPPORTED_LIBRARY_BACKUP");
@@ -290,7 +293,10 @@ export class LibraryService {
       items,
       progressRecords: this.readRecordArray(data.progressRecords),
       ratings: this.readRecordArray(data.ratings),
-      moments: this.readRecordArray(data.moments)
+      moments: this.readRecordArray(data.moments),
+      albumAssets: this.readRecordArray(data.albumAssets),
+      albumFolders: this.readRecordArray(data.albumFolders),
+      albumReferences: this.readRecordArray(data.albumReferences)
     };
   }
 
