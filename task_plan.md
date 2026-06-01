@@ -412,3 +412,13 @@ Status: In progress
 - [x] Extend unit, route, and OpenCLI checks for copy variants and internal-ID absence.
 - [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
 - [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
+
+## Phase 6: Mine Public Taste Summary Material
+
+Status: In progress
+
+- [x] Add a pure public taste summary helper from public identity tags, scope tags, favorite characters, and favorite works.
+- [x] Render `公开口味摘要素材` on `/mine/share` without adding an AI provider or private-field access.
+- [x] Extend unit, route, and OpenCLI checks for the taste-summary material.
+- [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
+- [x] Commit this slice while keeping the user's existing plan-line addition unstaged.

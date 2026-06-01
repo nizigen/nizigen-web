@@ -900,6 +900,12 @@
 2. Copy variants should not include share IDs, post IDs, item IDs, owner IDs, or storage details; those belong to raw/debug surfaces only when explicitly public-safe.
 3. A client copy component is enough for the current browser surface and avoids claiming platform-specific app editing integrations.
 
+# 2026-06-01 - Mine public taste summary findings
+
+1. Mine taste summary can start as deterministic public material before AI. Public identity tags, scope tags, favorite characters, and favorite works are enough to make the page more expressive.
+2. The summary must be derived from `publicSections` so disabling a public section also removes its evidence from the generated material.
+3. Keeping the summary as evidence chips prevents it from looking like an opaque AI judgment and makes private-field leaks easier to test.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

@@ -3588,3 +3588,17 @@ Verification:
 - First E2E run caught an ambiguous `公开白名单` locator after copy-variant boundary copy reused the phrase; the test now asserts the full whitelist sentence.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 ninth slice: Mine public taste summary material
+
+- Kept this slice to deterministic public-field material: no AI provider, no private share ID access, and no auto-published identity copy.
+- Added a pure public taste summary helper from public identity tags, scope tags, favorite characters, and favorite works.
+- `/mine/share` now renders `公开口味摘要素材` with evidence chips so the public identity page can express taste without inventing hidden data.
+- OpenCLI smoke now checks the taste-summary material on the public identity page.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (19/19).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "mine private/share views"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case mine-share-public -NoScreenshot` passed.

@@ -45,7 +45,7 @@ import {
   setDiscoverSourceEnabled,
   updateDiscoverSourcePriority
 } from "@/modules/settings/services/settings-service";
-import { buildMinePublicReadiness, getMinePublicSectionLabels, getMineVm } from "@/modules/mine/services/mine-service";
+import { buildMinePublicReadiness, buildMinePublicTasteSummary, getMinePublicSectionLabels, getMineVm } from "@/modules/mine/services/mine-service";
 
 describe("T4 and T5 unfinished tasks", () => {
   const originalUseBackendMainPath = process.env.USE_BACKEND_MAIN_PATH;
@@ -541,5 +541,19 @@ describe("T4 and T5 unfinished tasks", () => {
       "内容范围"
     ]);
     expect(readiness.checks.map((check) => check.detail).join(" ")).not.toContain("shareId");
+  });
+
+  it("Mine public taste summary is derived from public sections", () => {
+    const summary = buildMinePublicTasteSummary(getMineVm());
+
+    expect(summary.title).toBe("公开口味摘要素材");
+    expect(summary.summary).toContain("动画");
+    expect(summary.evidence).toEqual([
+      "身份标签：结果党 / 截图控 / 角色厨",
+      "范围标签：剧情党 / 角色党 / 收藏向",
+      "角色：空银子 / 雷姆",
+      "作品：Fate / 鬼灭之刃"
+    ]);
+    expect(`${summary.summary} ${summary.evidence.join(" ")}`).not.toContain("mine-demo-share");
   });
 });

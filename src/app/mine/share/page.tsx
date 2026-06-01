@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import {
   buildMinePublicReadiness,
+  buildMinePublicTasteSummary,
   getMinePublicSectionLabels,
   getMineVmForPage,
   type MineFavoriteItem,
@@ -106,6 +107,7 @@ export default async function MineSharePage() {
   const strongestModule = radarRows[0]?.[0] || "anime";
   const publicSectionLabels = getMinePublicSectionLabels(vm.share.publicSections);
   const readiness = buildMinePublicReadiness(vm);
+  const tasteSummary = buildMinePublicTasteSummary(vm);
 
   return (
     <div className="min-h-screen bg-[#07090f] px-3 py-5 text-[#f7f8ff] md:px-6">
@@ -150,6 +152,20 @@ export default async function MineSharePage() {
                 分享前检查只读取公开页面正在展示的资料，不包含账号、存储路径或编辑状态。
               </p>
             </div>
+          </div>
+          <div className="mt-4 rounded-[10px] border border-[#39d7e8]/15 bg-[#39d7e8]/[0.045] px-4 py-3">
+            <p className="text-[12px] font-black uppercase tracking-[0.24em] text-[#39d7e8]">taste material</p>
+            <h2 className="mt-2 text-[20px] font-black tracking-[0] text-white">{tasteSummary.title}</h2>
+            <p className="mt-2 text-[13px] font-semibold leading-6 text-[#aeb8d4]">{tasteSummary.summary}</p>
+            {tasteSummary.evidence.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {tasteSummary.evidence.map((item) => (
+                  <span key={item} className="rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[12px] font-black text-[#dfe7ff]">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </div>
         </section>
 

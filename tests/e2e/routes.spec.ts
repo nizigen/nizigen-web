@@ -94,6 +94,8 @@ test("mine private/share views", async ({ page }) => {
   await expect(page.getByText("只展示已公开模块，不展示账号、存储路径或编辑状态。")).toBeVisible();
   await expect(page.getByRole("heading", { name: "公开资料完整度", exact: true })).toBeVisible();
   await expect(page.getByText(/已通过 \d+\/\d+ 项分享前检查/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "公开口味摘要素材", exact: true })).toBeVisible();
+  await expect(page.getByText("身份标签：", { exact: false })).toBeVisible();
   await expect(page.getByText("身份资料", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Characters / 角色")).toBeVisible();
   await expect(page.getByText("IP / 作品")).toBeVisible();

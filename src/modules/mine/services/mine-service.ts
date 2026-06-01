@@ -73,6 +73,12 @@ export type MinePublicReadiness = {
   checks: MinePublicReadinessCheck[];
 };
 
+export type MinePublicTasteSummary = {
+  title: string;
+  summary: string;
+  evidence: string[];
+};
+
 const MINE_SECTIONS: MineSection[] = ["hero", "persona", "external", "favorites", "scope", "share"];
 
 const MINE_SECTION_LABELS: Record<MineSection, string> = {
@@ -140,6 +146,43 @@ export function buildMinePublicReadiness(vm: MineVm): MinePublicReadiness {
     completedCount,
     totalCount: checks.length,
     checks
+  };
+}
+
+const MINE_SCOPE_LABELS: Record<keyof MineVm["scope"]["radarScores"], string> = {
+  anime: "动画",
+  comic: "漫画",
+  novel: "小说",
+  game: "游戏",
+  goods: "周边"
+};
+
+function getStrongestScopeLabel(scores: MineVm["scope"]["radarScores"]): string {
+  const [key] = Object.entries(scores).sort((a, b) => b[1] - a[1])[0] ?? ["anime"];
+  return MINE_SCOPE_LABELS[key as keyof MineVm["scope"]["radarScores"]] ?? "ACGN";
+}
+
+export function buildMinePublicTasteSummary(vm: MineVm): MinePublicTasteSummary {
+  const sections = new Set(vm.share.publicSections);
+  const identityTags = sections.has("persona") ? vm.identityTags.slice(0, 3) : [];
+  const scopeTags = sections.has("scope") ? vm.scope.scopeTags.slice(0, 3) : [];
+  const favoriteCharacters = sections.has("favorites") ? vm.favorites.characters.slice(0, 2).map((item) => item.name) : [];
+  const favoriteIps = sections.has("favorites") ? vm.favorites.ips.slice(0, 2).map((item) => item.name) : [];
+  const strongestScope = sections.has("scope") ? getStrongestScopeLabel(vm.scope.radarScores) : "ACGN";
+  const evidence = [
+    identityTags.length > 0 ? `身份标签：${identityTags.join(" / ")}` : null,
+    scopeTags.length > 0 ? `范围标签：${scopeTags.join(" / ")}` : null,
+    favoriteCharacters.length > 0 ? `角色：${favoriteCharacters.join(" / ")}` : null,
+    favoriteIps.length > 0 ? `作品：${favoriteIps.join(" / ")}` : null
+  ].filter((item): item is string => Boolean(item));
+
+  return {
+    title: "公开口味摘要素材",
+    summary:
+      evidence.length > 0
+        ? `${vm.displayName} 的公开资料偏向${strongestScope}与角色/作品偏好，适合从这些已公开字段继续整理身份页文案。`
+        : "公开资料还不足以形成口味摘要素材。",
+    evidence
   };
 }
 
