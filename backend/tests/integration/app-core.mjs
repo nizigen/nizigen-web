@@ -159,6 +159,34 @@ export async function runAppCoreScenario({ req, prisma, importedItemId, suffix }
     throw new Error(`settings patch failed: ${settingsPatch.status} ${settingsPatch.text}`);
   }
 
+  const settingsDataBackupPatch = await req('/settings/section', {
+    method: 'PATCH',
+    userId: 'alice',
+    body: {
+      section: 'dataBackup',
+      payload: {
+        lastLibraryBackupOperation: {
+          kind: 'cloud_push',
+          target: 'integration:test-backup.json',
+          completedAt: '2026-06-01T00:00:00.000Z',
+          message: 'integration backup status'
+        }
+      }
+    }
+  });
+  if (settingsDataBackupPatch.status !== 200) {
+    throw new Error(`settings dataBackup patch failed: ${settingsDataBackupPatch.status} ${settingsDataBackupPatch.text}`);
+  }
+
+  const settingsReadback = await req('/settings', { userId: 'alice' });
+  if (
+    settingsReadback.status !== 200 ||
+    settingsReadback.json?.data?.appearance?.theme !== 'light' ||
+    settingsReadback.json?.data?.dataBackup?.lastLibraryBackupOperation?.target !== 'integration:test-backup.json'
+  ) {
+    throw new Error(`settings dataBackup readback failed: ${settingsReadback.status} ${settingsReadback.text}`);
+  }
+
   const calendar = await req('/calendar/week-grid?module=anime', { userId: 'alice' });
   if (calendar.status !== 200 || !Array.isArray(calendar.json?.data?.days) || calendar.json.data.days.length !== 7) {
     throw new Error(`calendar week-grid failed: ${calendar.status} ${calendar.text}`);

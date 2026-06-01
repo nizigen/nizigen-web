@@ -3184,3 +3184,15 @@ Verification:
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings"` initially failed because no service was listening on `127.0.0.1:3000`.
 - Started `npm run dev -- --port 3000`, confirmed `http://127.0.0.1:3000/` returned 200, then reran the settings route smoke successfully (2/2).
 - Stopped the manual dev server and confirmed port 3000 was released.
+
+# 2026-06-01 - Phase 5 fifteenth slice: Settings dataBackup backend readback coverage
+
+- Kept this slice test-only: no Settings API behavior change and no backup status shape change.
+- Extended the backend `app-core` integration scenario to patch `dataBackup.lastLibraryBackupOperation`.
+- The same scenario now reads Settings back and verifies the backup status remains present alongside the previously patched `appearance` section.
+
+## Verification
+
+- `npm run typecheck:backend` passed.
+- `npm run test:backend:unit` passed (105/105).
+- `npm run test:backend:integration` was attempted twice, but the integration runner failed before scenarios executed with `Backend not ready within timeout`; no new assertion failure was reached.

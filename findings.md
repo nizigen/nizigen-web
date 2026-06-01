@@ -736,6 +736,12 @@
 2. Settings did not previously honor `?tab=...` even though provider OAuth callbacks already return to `/settings?tab=cloudStorage`; initial-tab support makes those routes more predictable without adding URL synchronization complexity.
 3. Backup status panel content still belongs in unit coverage because it depends on optional backend state. E2E should cover the route and stable controls, not whether a previous operation happened.
 
+# 2026-06-01 - Settings dataBackup backend coverage findings
+
+1. The backend Settings patch endpoint replaces only the requested section while carrying the other sections forward. Backup status trust should verify this with a readback after writing another section first.
+2. `dataBackup` is just another Settings section at the API boundary; frontend backup-status helpers should not require a special backend endpoint for the latest status snapshot.
+3. Integration coverage is a better fit than route E2E for backend section preservation because it can assert the exact JSON readback without relying on optional UI panels.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

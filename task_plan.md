@@ -272,7 +272,10 @@ Status: In progress
 - [x] Settings backup route smoke coverage.
   - `/settings?tab=dataBackup` now opens the backup controls directly.
   - Route smoke covers the backup tab without writing backend state or depending on cloud provider state.
+- [x] Settings dataBackup backend readback coverage.
+  - Backend integration now patches `dataBackup.lastLibraryBackupOperation`.
+  - Readback verifies the backup status survives alongside a previously patched `appearance` section.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: review whether any remaining backup trust gaps need backend coverage, otherwise move to the next Local First task.
+Continue Phase 5 with the next Local First trust slice after reviewing the broader Local First checklist.
