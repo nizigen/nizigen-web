@@ -43,6 +43,9 @@ $cases = @(
   return {
     hasDailySettings: text.includes(u([0x65e5, 0x5e38, 0x8bbe, 0x7f6e])),
     hasAdvanced: text.includes(u([0x9ad8, 0x7ea7, 0x80fd, 0x529b])),
+    hasProBoundary: text.includes(u([0x50, 0x72, 0x6f, 0x20, 0x80fd, 0x529b, 0x8fb9, 0x754c])),
+    hasAdvancedSync: text.includes(u([0x9ad8, 0x7ea7, 0x540c, 0x6b65])),
+    hasMoreTemplates: text.includes(u([0x66f4, 0x591a, 0x6a21, 0x677f])),
     noHorizontalOverflow: bodyWidth <= viewport,
     bodyWidth,
     viewport

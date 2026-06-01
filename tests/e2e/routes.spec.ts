@@ -106,6 +106,9 @@ test("settings renders seven categories", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "设置", exact: true })).toBeVisible();
   await expect(page.getByText("发现来源")).toBeVisible();
   await expect(page.getByText("云存储")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pro 能力边界", exact: true })).toBeVisible();
+  await expect(page.getByText("高级同步")).toBeVisible();
+  await expect(page.getByText("更多模板")).toBeVisible();
 });
 
 test("settings data backup tab deep-link renders backup controls", async ({ page }) => {

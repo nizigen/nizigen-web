@@ -912,6 +912,12 @@
 2. A text-only preset is useful for cross-app editing because it keeps the share material copy-forward without claiming a WeChat/QQ/Douyin/Xiaohongshu SDK integration.
 3. Template selection should leave the public projection unchanged; raw/card safety and internal-field filtering stay in the share projection layer.
 
+# 2026-06-01 - Settings Pro capability boundary findings
+
+1. Pro planning needs a visible boundary before any billing system exists; otherwise advanced sync, AI organization, advanced stats, and template-market language can look like silently missing features.
+2. The honest intermediate state is status visibility: planning, task-level AI, material-stage reports, and preset-stage templates.
+3. A Pro boundary panel should not block current local-first backup, public share, or AI-assist task surfaces; it explains future scope without becoming a paywall.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

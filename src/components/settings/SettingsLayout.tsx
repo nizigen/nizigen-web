@@ -51,6 +51,13 @@ const tabGroups: Array<{
   }
 ];
 
+const proCapabilities = [
+  { label: "高级同步", state: "规划中", detail: "多端自动同步和更细的云端策略还没有开放。" },
+  { label: "AI 整理", state: "任务内辅助", detail: "只进入导入、标签、OCR、摘要等具体任务，不做独立 AI 页面。" },
+  { label: "高级统计", state: "素材阶段", detail: "当前先提供月报、年度预览和真实记录素材。" },
+  { label: "更多模板", state: "预设阶段", detail: "当前只有分享卡预设，不伪装成模板市场。" }
+] as const;
+
 export function SettingsLayout({
   initialTab,
   vm,
@@ -107,6 +114,26 @@ export function SettingsLayout({
           </section>
         ))}
       </nav>
+      <section className="rounded-2xl border border-amber-200/15 bg-amber-200/[0.045] p-4" aria-label="Pro 能力边界">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-amber-100">Pro 能力边界</h3>
+            <p className="mt-1 text-xs leading-5 text-slate-400">先把当前可用能力讲清楚；未开放能力只展示规划状态，不拦截现有流程。</p>
+          </div>
+          <span className="rounded-full border border-amber-200/20 bg-amber-200/10 px-3 py-1 text-xs text-amber-100">不伪装可用</span>
+        </div>
+        <div className="mt-3 grid gap-2 md:grid-cols-4">
+          {proCapabilities.map((item) => (
+            <div key={item.label} className="rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-slate-100">{item.label}</p>
+                <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-400">{item.state}</span>
+              </div>
+              <p className="mt-1 text-[11px] leading-5 text-slate-500">{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </section>
       <main className="w-full">
         <SettingsSectionPanel
           activeTab={active}

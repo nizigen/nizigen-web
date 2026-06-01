@@ -425,10 +425,20 @@ Status: Completed
 
 ## Phase 6: Share Card Template Presets
 
-Status: In progress
+Status: Completed
 
 - [x] Add classic, poster, and text template presets to the public share card route.
 - [x] Keep template switching as presentation-only without generated images, template marketplace, or platform-specific export.
 - [x] Extend route and OpenCLI checks for the template preset controls.
+- [x] Run typecheck, route E2E, and OpenCLI smoke.
+- [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
+
+## Phase 6: Settings Pro Capability Boundary
+
+Status: In progress
+
+- [x] Add a Settings-level Pro boundary panel for advanced sync, AI organization, advanced stats, and more templates.
+- [x] Keep Pro capabilities as status visibility only, without a subscription system, paywall, or fake enabled feature.
+- [x] Extend route and OpenCLI checks for the Pro boundary.
 - [x] Run typecheck, route E2E, and OpenCLI smoke.
 - [x] Commit this slice while keeping the user's existing plan-line addition unstaged.

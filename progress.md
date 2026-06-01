@@ -3516,6 +3516,19 @@ Verification:
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.
 
+# 2026-06-01 - Phase 6 eleventh slice: Settings Pro capability boundary
+
+- Kept this slice to boundary visibility: no subscription system, no paywall, and no fake enabled Pro capability.
+- Settings now shows a `Pro 能力边界` panel for advanced sync, AI organization, advanced stats, and more templates.
+- Each capability is marked as planning/task/material/preset stage so users know what is real today.
+- OpenCLI smoke now checks the Pro boundary on `/settings`.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings renders seven categories"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` passed.
+
 # 2026-06-01 - Phase 6 fourth slice: Dashboard monthly ACGN report MVP
 
 - Kept this slice to a non-AI monthly report: no yearly report, no generated images, and no AI prose.
