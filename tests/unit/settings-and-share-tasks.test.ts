@@ -7,6 +7,7 @@ import { buildDiscoverSourceGroups } from "@/modules/discover/core/source-groups
 import { resolveAlbumUploadProvider } from "@/modules/album/policy/storage-lane-policy";
 import { getSourceLoginFieldsForSettingsCard } from "@/components/settings/SectionControls";
 import {
+  formatLibraryAlbumFileScope,
   formatLibraryBackupMetadata,
   formatLibraryBackupJsonParseFailure,
   formatLibraryImportScope,
@@ -193,7 +194,10 @@ describe("T4 and T5 unfinished tasks", () => {
         progressRecords: [{ id: "progress-1" }],
         ratings: [{ id: "rating-1" }],
         moments: [{ id: "moment-1" }],
-        albumAssets: [{ id: "asset-1" }],
+        albumAssets: [
+          { id: "asset-1", storageKey: "uploads/a.png" },
+          { id: "asset-2", localFileDeletedAt: "2026-06-01T00:00:00.000Z" }
+        ],
         albumFolders: [{ id: "folder-1" }],
         albumReferences: [{ id: "ref-1" }]
       }
@@ -201,8 +205,13 @@ describe("T4 and T5 unfinished tasks", () => {
 
     expect(summary.valid).toBe(true);
     expect(summary.itemCount).toBe(2);
-    expect(summary.albumAssetCount).toBe(1);
+    expect(summary.albumAssetCount).toBe(2);
+    expect(summary.albumAssetStorageKeyCount).toBe(1);
+    expect(summary.albumAssetLocalFileDeletedCount).toBe(1);
     expect(formatLibraryImportScope(summary)).toContain("将作为相册 metadata 写回");
+    expect(formatLibraryAlbumFileScope(summary)).toBe(
+      "图片文件不在 JSON 内；1/2 个图片资产记录带 storageKey，1 个缺少 storageKey，1 个标记本地文件已删除。"
+    );
     expect(
       formatLibraryRestoreResult(summary, {
         itemCount: 2,

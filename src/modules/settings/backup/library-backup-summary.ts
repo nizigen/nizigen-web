@@ -10,6 +10,8 @@ export type LibraryBackupSummary = {
   albumAssetCount: number;
   albumFolderCount: number;
   albumReferenceCount: number;
+  albumAssetStorageKeyCount: number;
+  albumAssetLocalFileDeletedCount: number;
 };
 
 export type LibraryRestoreResult = {
@@ -33,6 +35,20 @@ function countArray(value: unknown): number {
   return Array.isArray(value) ? value.length : 0;
 }
 
+function readRecordArray(value: unknown): Array<Record<string, unknown>> {
+  return Array.isArray(value)
+    ? value.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object" && !Array.isArray(item)))
+    : [];
+}
+
+function countAlbumAssetsWithStorageKey(value: unknown): number {
+  return readRecordArray(value).filter((asset) => typeof asset.storageKey === "string" && asset.storageKey.trim()).length;
+}
+
+function countAlbumAssetsWithLocalFileDeleted(value: unknown): number {
+  return readRecordArray(value).filter((asset) => typeof asset.localFileDeletedAt === "string" && asset.localFileDeletedAt.trim()).length;
+}
+
 function readBackupData(input: unknown): Record<string, unknown> | null {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return null;
@@ -46,6 +62,7 @@ export function summarizeLibraryBackupPayload(input: unknown): LibraryBackupSumm
   const data = readBackupData(input);
   const schemaVersion = typeof payload?.schemaVersion === "number" ? payload.schemaVersion : null;
   const hasData = Boolean(data);
+  const albumAssets = data?.albumAssets;
 
   return {
     schemaVersion,
@@ -58,7 +75,9 @@ export function summarizeLibraryBackupPayload(input: unknown): LibraryBackupSumm
     momentCount: countArray(data?.moments),
     albumAssetCount: countArray(data?.albumAssets),
     albumFolderCount: countArray(data?.albumFolders),
-    albumReferenceCount: countArray(data?.albumReferences)
+    albumReferenceCount: countArray(data?.albumReferences),
+    albumAssetStorageKeyCount: countAlbumAssetsWithStorageKey(albumAssets),
+    albumAssetLocalFileDeletedCount: countAlbumAssetsWithLocalFileDeleted(albumAssets)
   };
 }
 
@@ -85,6 +104,21 @@ export function formatLibraryImportScope(summary: LibraryBackupSummary): string 
   }
 
   return `${scope}；${formatLibraryAlbumRestoreScope(summary)}`;
+}
+
+export function formatLibraryAlbumFileScope(summary: LibraryBackupSummary): string | null {
+  if (!hasAlbumMetadata(summary)) {
+    return null;
+  }
+  const missingStorageKeyCount = Math.max(0, summary.albumAssetCount - summary.albumAssetStorageKeyCount);
+  const parts = [`${summary.albumAssetStorageKeyCount}/${summary.albumAssetCount} 个图片资产记录带 storageKey`];
+  if (missingStorageKeyCount > 0) {
+    parts.push(`${missingStorageKeyCount} 个缺少 storageKey`);
+  }
+  if (summary.albumAssetLocalFileDeletedCount > 0) {
+    parts.push(`${summary.albumAssetLocalFileDeletedCount} 个标记本地文件已删除`);
+  }
+  return `图片文件不在 JSON 内；${parts.join("，")}。`;
 }
 
 export function formatLibraryRestoreResult(summary: LibraryBackupSummary, result: LibraryRestoreResult): string {

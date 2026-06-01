@@ -3440,3 +3440,18 @@ Verification:
 - First OpenCLI smoke caught `Cannot read properties of undefined (reading 'length')`; the component now normalizes the preview array before rendering.
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed after the fix.
 - OpenCLI direct check on `/settings?tab=dataBackup` passed for `离线详情快照`, temporary-state boundary copy, no horizontal overflow, and 0 browser console errors.
+
+# 2026-06-01 - Phase 5 thirty-second slice: Album image file-scope preflight
+
+- Kept this slice to migration-risk visibility: no backup schema change, no image binary embedding, and no change to album metadata restore behavior.
+- Library backup summaries now count album asset records with usable `storageKey` values and records marked with `localFileDeletedAt`.
+- Settings content-library import now tells users that JSON backups do not embed image files and will show `storageKey` coverage during preflight.
+- Unit coverage verifies the album file-scope message for missing `storageKey` and locally deleted file markers.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (13/13).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed.
+- OpenCLI direct check on `/settings?tab=dataBackup` passed for `JSON 不内嵌图片文件`, `图片 storageKey 覆盖情况`, no horizontal overflow, and 0 browser console errors.

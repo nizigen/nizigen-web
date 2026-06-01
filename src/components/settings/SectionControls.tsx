@@ -13,6 +13,7 @@ import {
   formatLibraryBackupJsonParseFailure,
   formatLibraryBackupRemoteAccessFailure,
   formatLibraryBackupValidationFailure,
+  formatLibraryAlbumFileScope,
   formatLibraryImportScope,
   formatLibraryRestoreResult,
   isLibraryBackupOlderThan,
@@ -653,6 +654,9 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         <div>
           <p className="text-sm font-medium text-slate-200 mb-1">导入内容库</p>
           <p className="text-xs text-slate-500 mb-3">导入上面导出的内容库 JSON；同一条目会更新，不会跨用户覆盖。</p>
+          <p className="mb-3 text-xs leading-5 text-slate-500">
+            含相册 metadata 的备份会在预检里显示图片 storageKey 覆盖情况；JSON 不内嵌图片文件。
+          </p>
           <input
             type="file"
             accept=".json"
@@ -683,6 +687,11 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
             <div className="mt-3 max-w-2xl rounded-xl border border-white/10 bg-white/[0.035] p-4">
               <p className="text-xs font-medium text-slate-200">{libraryImportDraft.fileName}</p>
               <p className="mt-1 text-xs leading-5 text-slate-400">{formatLibraryImportScope(libraryImportDraft.summary)}</p>
+              {formatLibraryAlbumFileScope(libraryImportDraft.summary) ? (
+                <p className="mt-2 rounded-lg border border-cyan-300/15 bg-cyan-300/[0.05] px-3 py-2 text-xs leading-5 text-cyan-100">
+                  {formatLibraryAlbumFileScope(libraryImportDraft.summary)}
+                </p>
+              ) : null}
               {isLibraryBackupOlderThan(libraryImportDraft.summary, completedStatus?.completedAt) ? (
                 <p className="mt-2 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-xs leading-5 text-amber-100">
                   这份备份早于最近一次成功操作。确认导入后，同一条目的进度、评分和感想会按这份旧备份写回。

@@ -338,7 +338,11 @@ Status: In progress
   - Settings backup tab now lists the current browser's recent Detail offline snapshot previews.
   - The preview shows module, title, progress summary, and saved time without introducing a full offline route.
   - Rendering tolerates older in-memory client state that does not yet include the preview array.
+- [x] Album image file-scope preflight.
+  - Library backup summary now counts album asset records with `storageKey` and records marked as locally deleted.
+  - Settings content-library import explains that JSON backups do not embed image binaries.
+  - Unit, route, and OpenCLI checks cover the new migration-risk copy.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing album image restore drill scope and remaining migration confidence gaps.
+Continue Phase 5 with the next Local First trust slice after reviewing remaining migration confidence gaps and production-auth trust work.

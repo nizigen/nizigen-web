@@ -840,6 +840,12 @@
 2. The preview should stay scoped to module, title, progress, and saved time. Showing raw localStorage payloads would turn the trust panel into a debugging console.
 3. Client state can survive Fast Refresh with an older object shape, so Settings render code should tolerate optional arrays from newly extended view models.
 
+# 2026-06-01 - Album image file-scope preflight findings
+
+1. Album metadata restore is more trustworthy when import preflight says how many asset records actually carry `storageKey`; otherwise users cannot judge whether restored image records can point back to files.
+2. `localFileDeletedAt` is a migration-risk signal, not a restore blocker. It should be visible in preflight copy while preserving the current metadata-only restore behavior.
+3. The backup summary helper is the right place for file-scope counts because local import, cloud restore, Google Drive restore, and WebDAV restore all use the same summary path.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。
