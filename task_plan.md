@@ -285,6 +285,10 @@ Status: In progress
   - Detail forced conflict now explains that the current record was updated and should be refreshed before retry.
   - Conflict action feedback uses warning styling instead of success styling.
   - E2E failure-path coverage now expects the conflict recovery explanation.
+- [x] Browser local-store persistence.
+  - Local settings store now writes managed keys to browser `localStorage` when available.
+  - Server/test paths keep the in-memory fallback.
+  - Unit coverage verifies browser persistence, removal, and snapshot behavior.
 
 ## Immediate Next Coding Slice
 

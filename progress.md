@@ -3244,3 +3244,17 @@ Verification:
 - Switched the conflict smoke target to the real detail ID `/detail/anime/79ccacb6-88eb-47f3-951d-6df75aa10599?action=force-rating-conflict`.
 - `npx playwright test tests/e2e/api-write-failures.spec.ts --project=chromium` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case detail-conflict -NoScreenshot` passed, including conflict code, refresh advice, conflict guide, and no horizontal overflow.
+
+# 2026-06-01 - Phase 5 nineteenth slice: Browser local-store persistence
+
+- Kept this slice at the local storage adapter boundary: no IndexedDB layer, no offline sync queue, and no merge policy change.
+- `src/storage/local/local-store.ts` now writes managed keys to browser `localStorage` when `window.localStorage` is available.
+- Server-side and test paths keep the in-memory fallback, so existing server-rendered settings calls still work.
+- Added unit coverage for browser persistence, removal, and snapshots.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/local-store.test.ts` first failed because the default Vitest environment has no `window`; the test was adjusted to install a minimal `window.localStorage` stub without adding a new dependency.
+- `npm run test:frontend -- tests/unit/local-store.test.ts` passed (2/2).
+- Started `npm run dev -- --port 3000`, confirmed `http://127.0.0.1:3000/` returned 200, then ran `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` successfully.

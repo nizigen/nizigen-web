@@ -760,6 +760,12 @@
 2. Optimistic-lock failures should not render in success green. They are recoverable warnings: refresh the current detail, then retry the intended progress/rating write.
 3. The E2E failure route should assert the recovery copy, not only the raw code, otherwise future changes can regress back to a generic save failure.
 
+# 2026-06-01 - Browser local-store persistence findings
+
+1. `src/storage/local/local-store.ts` was a pure process-memory map, so Settings migration snapshots could not survive a browser reload even when the plan expected browser-local persistence.
+2. The smallest safe persistence step is a managed-key `localStorage` adapter with the existing in-memory fallback for server and test execution.
+3. Keep the managed key list separate from unrelated browser storage so `clearLocalStore()` does not erase provider tokens or other storage owned by different modules.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。
