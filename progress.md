@@ -3331,3 +3331,17 @@ Verification:
 - `npm run test:backend:unit` passed (106/106).
 - Reused the resident frontend and backend dev services; `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed, including browser-local temporary-state copy and no horizontal overflow.
+
+# 2026-06-01 - Phase 5 twenty-fifth slice: Cloud provider token storage encryption
+
+- Added an AES-GCM envelope helper for backend cloud-provider secrets.
+- Provider account repository now encrypts `appSecret`, `accessToken`, and `refreshToken` before upsert and decrypts them when reading for service use.
+- Legacy plaintext rows remain readable so existing dev/demo accounts do not break before a migration.
+- Seeded demo cloud tokens now use the same encrypted envelope path.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run test:backend:unit` passed (109/109).
+- Reused the resident frontend and backend dev services; `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed, including browser-local temporary-state copy and no horizontal overflow.

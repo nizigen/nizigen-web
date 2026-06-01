@@ -309,7 +309,11 @@ Status: In progress
   - Content-library restore now compares imported `updatedAt` with existing item/progress/rating/moment rows before overwriting.
   - Older or timestamp-less imported entities no longer overwrite newer existing rows.
   - Backend unit coverage verifies the merge decision helper.
+- [x] Cloud provider token storage encryption.
+  - Backend cloud provider accounts now encrypt `appSecret`, `accessToken`, and `refreshToken` before database upsert.
+  - Repository reads decrypt encrypted envelopes while remaining compatible with legacy plaintext rows.
+  - Backend unit coverage verifies encrypted storage envelopes and decrypted service-facing values.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice after reviewing remaining restore rehearsal and credential security scope.
+Continue Phase 5 with the next Local First trust slice after reviewing remaining restore rehearsal scope.

@@ -30,5 +30,6 @@ import "./tests/unit/circle-album-sync.mjs";
 import "./tests/unit/library-backup.mjs";
 import "./tests/unit/webdav-sync.mjs";
 import "./tests/unit/google-drive-sync.mjs";
+import "./tests/unit/provider-secret-crypto.mjs";
 import "./tests/unit/copy-manga-login.mjs";
 import "./tests/unit/comic-source-session.mjs";

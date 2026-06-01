@@ -796,6 +796,12 @@
 2. Existing rows with newer timestamps should survive older backup imports, while new rows should still be created so restore remains useful after device migration.
 3. Backup rows without usable `updatedAt` are safe for creates but too weak to overwrite an existing row with a known freshness timestamp.
 
+# 2026-06-01 - Cloud provider token storage findings
+
+1. Cloud provider tokens need to be decrypted at repository boundaries so Baidu and Google provider services can continue to use plain bearer strings without spreading crypto logic.
+2. A versioned encrypted envelope lets new writes stop storing raw secrets while still allowing legacy plaintext rows to be read until a migration is added.
+3. Browser-direct Google Drive tokens remain a separate local-browser concern; this slice hardens backend-stored provider accounts.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

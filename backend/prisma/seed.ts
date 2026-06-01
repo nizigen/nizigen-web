@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { encryptProviderSecret } from "../src/modules/cloud-provider/security/provider-secret-crypto";
 
 const prisma = new PrismaClient();
 
@@ -19,8 +20,8 @@ async function main() {
       storageUsed: BigInt(322122547200),   // ~300 GB
       storageCapacity: BigInt(1099511627776), // 1 TB
       isActive: true,
-      accessToken: "demo_access_token_placeholder",
-      refreshToken: "demo_refresh_token_placeholder",
+      accessToken: encryptProviderSecret("demo_access_token_placeholder"),
+      refreshToken: encryptProviderSecret("demo_refresh_token_placeholder"),
       tokenExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       tokenScope: "basic,netdisk"
     },
