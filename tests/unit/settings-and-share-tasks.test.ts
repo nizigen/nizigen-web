@@ -16,7 +16,7 @@ import {
   isLibraryBackupOlderThan,
   summarizeLibraryBackupPayload
 } from "@/modules/settings/backup/library-backup-summary";
-import { formatLibraryBackupOperationLabel, getLibraryBackupStatusCopy } from "@/modules/settings/backup/library-backup-status";
+import { formatLibraryBackupOperationLabel, getLibraryBackupStatusCopy, getLibraryBackupStatusPanels } from "@/modules/settings/backup/library-backup-status";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import { getPublicShareProjection, resetPublicShareStateForTests } from "@/modules/share/services/share-service";
 import {
@@ -230,6 +230,42 @@ describe("T4 and T5 unfinished tasks", () => {
       title: "最近一次未完成恢复尝试",
       note: "这条提示不影响上方的最近成功记录。"
     });
+  });
+
+  it("library backup status panels keep success and failed-attempt trust signals separate", () => {
+    const longTarget = "WebDAV:nizigen/backups/2026/06/01/library-backup-with-a-very-long-path-that-must-remain-readable.json";
+    const dataBackup = {
+      lastLibraryBackupOperation: {
+        kind: "cloud_push",
+        target: "Baidu Netdisk:/apps/nizigen/library-backup.json",
+        completedAt: "2026-06-01T01:00:00.000Z",
+        message: "内容库备份包含 2 个条目，1 条进度"
+      },
+      lastLibraryBackupAttempt: {
+        kind: "webdav_pull",
+        target: longTarget,
+        completedAt: "2026-06-01T02:00:00.000Z",
+        message: "WebDAV 中的内容库备份文件没有读取权限，请检查授权范围、账号权限或 WebDAV 路径权限"
+      }
+    };
+    const panels = getLibraryBackupStatusPanels(dataBackup);
+
+    expect(panels.completed).toMatchObject({
+      kind: "completed",
+      title: "最近一次已完成操作",
+      note: "只记录已经完成的内容库导出、导入、同步或恢复。",
+      operationLabel: "网盘同步",
+      target: "Baidu Netdisk:/apps/nizigen/library-backup.json"
+    });
+    expect(panels.failedAttempt).toMatchObject({
+      kind: "failed-attempt",
+      title: "最近一次未完成恢复尝试",
+      note: "这条提示不影响上方的最近成功记录。",
+      operationLabel: "WebDAV 恢复",
+      target: longTarget
+    });
+
+    expect(getLibraryBackupStatusPanels(dataBackup, { hideFailedAttempt: true }).failedAttempt).toBeNull();
   });
 
   it("T4-06: nsfw lane never falls back to normal provider", () => {

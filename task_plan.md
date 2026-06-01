@@ -261,7 +261,11 @@ Status: In progress
   - Successful backup status now says it records completed operations only.
   - Failed restore status now says it is an unfinished attempt and does not affect the success record.
   - Status messages and targets wrap on narrow screens instead of truncating important recovery context.
+- [x] Backup status verification coverage.
+  - Backup status display rules now have a pure view-model helper.
+  - Unit coverage verifies completed-operation and failed-attempt panels remain separate.
+  - Unit coverage verifies dismissed failed attempts hide without mutating the completed-operation status.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: improve backup status verification coverage without adding a new status-history product.
+Continue Phase 5 with the next Local First trust slice: harden backup status recording validation without adding a new status-history product.

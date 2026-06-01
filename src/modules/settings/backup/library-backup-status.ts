@@ -1,5 +1,27 @@
 export type LibraryBackupStatusKind = "completed" | "failed-attempt";
 
+type LibraryBackupStatusRecord = {
+  kind: string;
+  target: string;
+  completedAt: string;
+  message: string;
+};
+
+export type LibraryBackupStatusPanel = {
+  kind: LibraryBackupStatusKind;
+  title: string;
+  note: string;
+  operationLabel: string;
+  completedAt: string;
+  message: string;
+  target: string;
+};
+
+export type LibraryBackupStatusInput = {
+  lastLibraryBackupOperation?: LibraryBackupStatusRecord;
+  lastLibraryBackupAttempt?: LibraryBackupStatusRecord;
+};
+
 export function formatLibraryBackupOperationLabel(kind: string): string {
   const labels: Record<string, string> = {
     local_export: "本机导出",
@@ -23,5 +45,35 @@ export function getLibraryBackupStatusCopy(kind: LibraryBackupStatusKind): { tit
   return {
     title: "最近一次未完成恢复尝试",
     note: "这条提示不影响上方的最近成功记录。"
+  };
+}
+
+function buildLibraryBackupStatusPanel(kind: LibraryBackupStatusKind, record: LibraryBackupStatusRecord): LibraryBackupStatusPanel {
+  const copy = getLibraryBackupStatusCopy(kind);
+  return {
+    kind,
+    title: copy.title,
+    note: copy.note,
+    operationLabel: formatLibraryBackupOperationLabel(record.kind),
+    completedAt: record.completedAt,
+    message: record.message,
+    target: record.target
+  };
+}
+
+export function getLibraryBackupStatusPanels(
+  dataBackup: LibraryBackupStatusInput,
+  options: { hideFailedAttempt?: boolean } = {}
+): {
+  completed: LibraryBackupStatusPanel | null;
+  failedAttempt: LibraryBackupStatusPanel | null;
+} {
+  return {
+    completed: dataBackup.lastLibraryBackupOperation
+      ? buildLibraryBackupStatusPanel("completed", dataBackup.lastLibraryBackupOperation)
+      : null,
+    failedAttempt: dataBackup.lastLibraryBackupAttempt && !options.hideFailedAttempt
+      ? buildLibraryBackupStatusPanel("failed-attempt", dataBackup.lastLibraryBackupAttempt)
+      : null
   };
 }

@@ -19,7 +19,7 @@ import {
   summarizeLibraryBackupPayload,
   type LibraryBackupSummary
 } from "@/modules/settings/backup/library-backup-summary";
-import { formatLibraryBackupOperationLabel, getLibraryBackupStatusCopy } from "@/modules/settings/backup/library-backup-status";
+import { getLibraryBackupStatusPanels } from "@/modules/settings/backup/library-backup-status";
 import {
   saveLanguageAction,
   saveThemeAction,
@@ -400,11 +400,10 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
   const cacheAdapter = async (_prev: SettingsFormState, _fd: FormData) => clearCacheAction();
   const [cacheState, cacheFormAction] = useActionState(cacheAdapter, { ok: true, message: "" });
   const cacheFeedback = useActionFeedback(cacheState);
-  const lastLibraryOperation = vm.dataBackup.lastLibraryBackupOperation;
-  const lastLibraryAttempt = vm.dataBackup.lastLibraryBackupAttempt;
-  const completedStatusCopy = getLibraryBackupStatusCopy("completed");
-  const failedAttemptStatusCopy = getLibraryBackupStatusCopy("failed-attempt");
   const [attemptDismissed, setAttemptDismissed] = useState(false);
+  const backupStatusPanels = getLibraryBackupStatusPanels(vm.dataBackup, { hideFailedAttempt: attemptDismissed });
+  const completedStatus = backupStatusPanels.completed;
+  const failedAttemptStatus = backupStatusPanels.failedAttempt;
 
   return (
     <section className="space-y-5">
@@ -413,34 +412,34 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         <p className="text-sm text-slate-400 mt-1">把当前设置备份出来，或者把已有备份重新导回来。</p>
       </div>
 
-      {lastLibraryOperation ? (
+      {completedStatus ? (
         <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm font-medium text-emerald-100">{completedStatusCopy.title}</p>
+            <p className="text-sm font-medium text-emerald-100">{completedStatus.title}</p>
             <span className="shrink-0 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[11px] text-emerald-200">
-              {formatLibraryBackupOperationLabel(lastLibraryOperation.kind)}
+              {completedStatus.operationLabel}
             </span>
-            <span className="shrink-0 text-xs text-emerald-200/75">{formatBackupOperationTime(lastLibraryOperation.completedAt)}</span>
+            <span className="shrink-0 text-xs text-emerald-200/75">{formatBackupOperationTime(completedStatus.completedAt)}</span>
           </div>
-          <p className="mt-1 text-[11px] text-emerald-200/70">{completedStatusCopy.note}</p>
-          <p className="mt-2 break-words text-xs leading-5 text-slate-300">{lastLibraryOperation.message}</p>
-          <p className="mt-1 break-all text-[11px] text-slate-500">{lastLibraryOperation.target}</p>
+          <p className="mt-1 text-[11px] text-emerald-200/70">{completedStatus.note}</p>
+          <p className="mt-2 break-words text-xs leading-5 text-slate-300">{completedStatus.message}</p>
+          <p className="mt-1 break-all text-[11px] text-slate-500">{completedStatus.target}</p>
         </div>
       ) : null}
 
-      {lastLibraryAttempt && !attemptDismissed ? (
+      {failedAttemptStatus ? (
         <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm font-medium text-amber-100">{failedAttemptStatusCopy.title}</p>
+            <p className="text-sm font-medium text-amber-100">{failedAttemptStatus.title}</p>
             <span className="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[11px] text-amber-200">
-              {formatLibraryBackupOperationLabel(lastLibraryAttempt.kind)}
+              {failedAttemptStatus.operationLabel}
             </span>
-            <span className="shrink-0 text-xs text-amber-200/75">{formatBackupOperationTime(lastLibraryAttempt.completedAt)}</span>
+            <span className="shrink-0 text-xs text-amber-200/75">{formatBackupOperationTime(failedAttemptStatus.completedAt)}</span>
           </div>
-          <p className="mt-1 text-[11px] text-amber-200/70">{failedAttemptStatusCopy.note}</p>
-          <p className="mt-2 break-words text-xs leading-5 text-slate-300">{lastLibraryAttempt.message}</p>
+          <p className="mt-1 text-[11px] text-amber-200/70">{failedAttemptStatus.note}</p>
+          <p className="mt-2 break-words text-xs leading-5 text-slate-300">{failedAttemptStatus.message}</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-            <p className="min-w-0 break-all text-[11px] text-slate-500">{lastLibraryAttempt.target}</p>
+            <p className="min-w-0 break-all text-[11px] text-slate-500">{failedAttemptStatus.target}</p>
             <button
               type="button"
               onClick={async () => {
@@ -588,7 +587,7 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
             <div className="mt-3 max-w-2xl rounded-xl border border-white/10 bg-white/[0.035] p-4">
               <p className="text-xs font-medium text-slate-200">{libraryImportDraft.fileName}</p>
               <p className="mt-1 text-xs leading-5 text-slate-400">{formatLibraryImportScope(libraryImportDraft.summary)}</p>
-              {isLibraryBackupOlderThan(libraryImportDraft.summary, lastLibraryOperation?.completedAt) ? (
+              {isLibraryBackupOlderThan(libraryImportDraft.summary, completedStatus?.completedAt) ? (
                 <p className="mt-2 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-xs leading-5 text-amber-100">
                   这份备份早于最近一次成功操作。确认导入后，同一条目的进度、评分和感想会按这份旧备份写回。
                 </p>

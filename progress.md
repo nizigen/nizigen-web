@@ -3146,3 +3146,15 @@ Verification:
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (10/10).
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings"` passed (1/1) after starting the local frontend on port 3000 and confirming `/` returned HTTP 200.
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-layering -NoScreenshot` could not run because OpenCLI Browser Bridge was disconnected. `opencli doctor` reported daemon OK, extension missing/not connected; restarting daemon and opening Chrome did not reconnect the extension.
+
+# 2026-06-01 - Phase 5 twelfth slice: Backup status verification coverage
+
+- Kept this slice test-focused: no backup history product, no persisted state shape change, and no provider behavior change.
+- Added a pure backup-status view model helper that turns `lastLibraryBackupOperation` and `lastLibraryBackupAttempt` into completed/failed-attempt panels.
+- Updated the Settings backup UI to consume the helper while preserving the existing layout, acknowledgement action, and long target wrapping.
+- Added unit coverage for completed-operation and failed-attempt panel separation, operation labels, full target preservation, and local failed-attempt dismissal.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (11/11).

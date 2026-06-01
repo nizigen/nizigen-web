@@ -718,6 +718,12 @@
 2. Remote backup targets can be long, so truncating target text hides useful recovery context. Breaking long paths is safer than keeping a single-line target.
 3. OpenCLI can fail because the Browser Bridge extension is disconnected even when the page and dev server are healthy; record this separately from page regressions and keep a Playwright route check as automated fallback evidence.
 
+# 2026-06-01 - Backup status verification findings
+
+1. The backup status UI is easier to verify when the display decision is a pure view model: success and failed-attempt panels can be tested without booting Settings or mocking cloud providers.
+2. Failed-attempt acknowledgement is a local visibility rule in the component plus a server clear action. Unit coverage should protect the local hide behavior separately from backend mutation semantics.
+3. Long remote targets are trust context, not decoration. Tests should assert the full target survives the view-model layer, while CSS handles wrapping.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。
