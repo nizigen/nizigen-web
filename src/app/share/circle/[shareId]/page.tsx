@@ -1,3 +1,4 @@
+import { ShareLandingActions } from "@/components/share/ShareLandingActions";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import { getPublicShareProjectionForPage, resetPublicShareStateForTests, toPublicCircleShareRaw } from "@/modules/share/services/share-service";
 
@@ -58,6 +59,7 @@ export default async function CircleSharePage({
   const rawProjection = toPublicCircleShareRaw(vm);
   const cardHref = `/share/circle/${shareId}?mode=card`;
   const rawHref = `/share/circle/${shareId}?mode=raw`;
+  const shareText = vm.contentText.length > 80 ? `${vm.contentText.slice(0, 80)}...` : vm.contentText;
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-3 py-4 md:px-0">
@@ -78,6 +80,8 @@ export default async function CircleSharePage({
         </div>
         <p className="text-xs text-slate-500">公开白名单：正文、标签、作品标题和公开图片</p>
       </nav>
+
+      <ShareLandingActions title="一条来自 Nizigen 的分享" text={shareText} path={cardHref} />
 
       {mode === "raw" ? (
         <section className="surface-base overflow-hidden rounded-card p-5" aria-label="公开 Raw 数据">

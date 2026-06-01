@@ -136,6 +136,8 @@ test("share page supports card and raw public projections", async ({ page }) => 
   await page.goto("/share/circle/share-11111111-1111-4111-8111-111111111199?reset=1", gotoOptions);
   await expect(page.getByRole("link", { name: "分享卡" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Raw 数据" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "系统分享" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "复制链接" })).toBeVisible();
   await expect(page.getByText("公开白名单")).toBeVisible();
   await expect(page.getByText("Nizigen Share Card")).toBeVisible();
 

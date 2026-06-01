@@ -864,6 +864,12 @@
 2. Public identity copy needs to name what is not exposed: account data, storage paths, and editing state. This is a trust boundary, not a marketing line.
 3. Route tests should not assume the seed display name because resident backend state can carry an edited Mine profile; asserting the public-page title semantics is more stable.
 
+# 2026-06-01 - Share card system share findings
+
+1. The honest version of "export to apps" in a browser app is Web Share API first, copy-link fallback second. It can hand the card to installed apps without pretending to own WeChat/QQ/Xiaohongshu-specific SDK flows.
+2. Share actions should use the canonical card URL even from Raw mode because external recipients should land on the user-facing card by default.
+3. E2E coverage should assert the controls exist, while OpenCLI checks the real rendered card page for overflow and console errors; invoking native share dialogs is environment-dependent and should not be a hard automated requirement.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

@@ -362,6 +362,10 @@ Status: In progress
   - `/mine/share` now shows the public identity page title, selected public section labels, and a boundary note that account, storage-path, and editing-state details are not shown.
   - A pure label helper keeps public section labels aligned with the share policy projection.
   - Route and OpenCLI checks cover the rendered public identity scope boundary.
+- [x] Share card system share action.
+  - Circle share card landing now exposes system share and copy-link actions.
+  - The system share action uses the browser Web Share API and falls back to copying when unavailable.
+  - Route and OpenCLI checks cover the share action controls without claiming platform-specific SDK export.
 
 ## Immediate Next Coding Slice
 

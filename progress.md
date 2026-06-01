@@ -3502,3 +3502,16 @@ Verification:
 - `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (15/15).
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "mine private/share views"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case mine-share-public -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 third slice: Share card system share action
+
+- Kept this slice to real browser capabilities: no platform-specific SDK, no app-specific export promise, and no image rendering pipeline.
+- Circle share landing now exposes `系统分享` and `复制链接` actions.
+- `系统分享` uses the browser Web Share API when available and falls back to copying the canonical card link when unsupported.
+- The share action uses the card URL even when the current page is Raw mode, so external sends default to the user-facing card.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.
