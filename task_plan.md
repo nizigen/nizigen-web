@@ -442,3 +442,13 @@ Status: In progress
 - [x] Extend route and OpenCLI checks for the Pro boundary.
 - [x] Run typecheck, route E2E, and OpenCLI smoke.
 - [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
+
+## Phase 6: Dashboard Next Watch Candidates
+
+Status: In progress
+
+- [x] Add a pure next-watch candidate builder from today's updates and recent watching records.
+- [x] Render `下一步观看候选` on Dashboard with evidence labels instead of AI recommendation copy.
+- [x] Extend unit, route, and OpenCLI checks for candidate evidence and the non-AI boundary.
+- [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
+- [x] Commit this slice while keeping the user's existing plan-line addition unstaged.

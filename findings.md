@@ -918,6 +918,12 @@
 2. The honest intermediate state is status visibility: planning, task-level AI, material-stage reports, and preset-stage templates.
 3. A Pro boundary panel should not block current local-first backup, public share, or AI-assist task surfaces; it explains future scope without becoming a paywall.
 
+# 2026-06-01 - Dashboard next watch candidate findings
+
+1. Dashboard can suggest the next action without becoming a recommendation engine: today's updates and recent watching records are enough to produce a useful, evidence-labeled candidate list.
+2. Matching today's update title against recent watching title should be treated as a bonus signal, not a required state. Real backend data can legitimately have recent watching records while today's update list is empty.
+3. The UI needs to say this is not AI recommendation or "guess you like" behavior, because the value is operational continuity: open the detail or calendar path from data the user already owns.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

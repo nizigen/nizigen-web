@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
+import { buildNextWatchCandidates } from "@/modules/dashboard/services/dashboard-next-watch";
 import { buildAnnualAcgnReport, buildMonthlyAcgnReport } from "@/modules/dashboard/services/dashboard-report";
 import { dashboardModules, type DashboardVm } from "@/modules/dashboard/services/dashboard-service";
 
@@ -278,6 +279,46 @@ function QuickActions({ firstEntry }: { firstEntry?: ContinueEntry }) {
   );
 }
 
+function NextWatchCandidates({ vm }: { vm: DashboardVm }) {
+  const candidates = buildNextWatchCandidates({
+    recentAnime: vm.recentAnime,
+    todayTimeline: vm.todayTimeline
+  });
+
+  return (
+    <Panel>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-slate-100">下一步观看候选</h2>
+          <p className="mt-1 text-xs leading-5 text-slate-500">只根据今日更新和最近在看生成，不是 AI 推荐或猜你喜欢。</p>
+        </div>
+        <Link href="/calendar" className="text-xs text-sky-200 hover:text-sky-100">
+          查看追更
+        </Link>
+      </div>
+      {candidates.length > 0 ? (
+        <div className="grid gap-3 lg:grid-cols-3">
+          {candidates.map((candidate) => (
+            <Link key={`${candidate.evidence}-${candidate.title}`} href={candidate.href} className="focus-ring grid min-h-[116px] grid-cols-[52px_minmax(0,1fr)] gap-3 rounded-[16px] border border-white/[0.07] bg-white/[0.035] p-3 transition hover:border-sky-200/25 hover:bg-white/[0.07]">
+              <CoverTile title={candidate.title} coverUrl={candidate.coverUrl} className="aspect-[3/4] rounded-[12px] text-sm" />
+              <span className="min-w-0">
+                <span className="inline-flex rounded-full bg-sky-300/10 px-2 py-0.5 text-[11px] font-semibold text-sky-100">{candidate.evidence}</span>
+                <span className="mt-2 block truncate text-sm font-semibold text-slate-100">{candidate.title}</span>
+                <span className="mt-1 block text-xs leading-5 text-slate-500">{candidate.reason}</span>
+                <span className="mt-2 block text-xs font-semibold text-sky-200">{candidate.actionLabel}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-[16px] bg-white/[0.03] p-5 text-sm leading-6 text-slate-500">
+          还没有可判断的下一步。导入正在看的作品或同步追更日历后，这里会出现基于真实记录的候选。
+        </div>
+      )}
+    </Panel>
+  );
+}
+
 function ModuleGrid({ snapshots }: { snapshots: DashboardVm["snapshots"] }) {
   return (
     <Panel>
@@ -439,6 +480,7 @@ export function DashboardHome({ vm }: Props) {
       <QuickActions firstEntry={firstEntry} />
       <ActivityStats stats={vm.stats} />
       <RecordSummary summary={vm.recordSummary} />
+      <NextWatchCandidates vm={vm} />
       <MonthlyAcgnReport vm={vm} />
       <AnnualAcgnReport vm={vm} />
 

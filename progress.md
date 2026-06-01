@@ -3628,3 +3628,18 @@ Verification:
 - `npm run typecheck:frontend` passed.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 twelfth slice: Dashboard next watch candidates
+
+- Kept this slice to deterministic Dashboard evidence: today's updates and recent watching records only.
+- Added a pure next-watch candidate builder that prioritizes titles appearing in both today's updates and recent watching records, then falls back to recent watching and update-only candidates.
+- Dashboard now renders `下一步观看候选` with evidence labels and copy that says it is not AI recommendation or "guess you like" behavior.
+- OpenCLI smoke now checks the candidate panel and non-AI evidence boundary on `/dashboard`.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\dashboard-report.test.ts` passed (3/3).
+- First E2E run assumed a today-update/recent-watch title overlap; real backend state had only `最近在看` candidates, so the route assertion now accepts any real evidence label.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard renders module sections"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case dashboard-report -NoScreenshot` passed.
