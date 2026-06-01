@@ -156,6 +156,11 @@ test("share page supports card and raw public projections", async ({ page }) => 
   await expect(page.getByRole("button", { name: "复制文案" }).first()).toBeVisible();
   await expect(page.getByText("短句文案")).toBeVisible();
   await expect(page.getByText("长文文案")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "跨 App 编辑素材", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "复制素材" }).first()).toBeVisible();
+  await expect(page.getByText("微信 / QQ")).toBeVisible();
+  await expect(page.getByText("抖音 / 小红书")).toBeVisible();
+  await expect(page.getByText("浏览器可复制素材或打开系统分享面板", { exact: false })).toBeVisible();
   await expect(page.getByRole("heading", { name: "分享卡模板预设", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "海报" })).toBeVisible();
   await expect(page.getByRole("link", { name: "纯文" })).toBeVisible();

@@ -924,6 +924,12 @@
 2. Matching today's update title against recent watching title should be treated as a bonus signal, not a required state. Real backend data can legitimately have recent watching records while today's update list is empty.
 3. The UI needs to say this is not AI recommendation or "guess you like" behavior, because the value is operational continuity: open the detail or calendar path from data the user already owns.
 
+# 2026-06-01 - Share card app edit material findings
+
+1. The honest browser implementation of "export to WeChat/QQ/Douyin/Xiaohongshu for editing" is copy-forward material plus Web Share handoff. Anything beyond that would need platform-specific SDKs or installed-app behavior outside the current app.
+2. Platform-specific material should be treated as formatting presets, not a publishing integration. The share projection remains the public whitelist boundary.
+3. The material text must avoid shareId/postId/itemId/owner fields, because users may paste it directly into external apps where privacy mistakes are hard to recall.
+
 # 2026-06-01 - Dashboard report cadence correction findings
 
 1. Monthly and annual records are lifecycle pushes, not daily homepage modules. Showing report bodies on Dashboard makes a periodic artifact compete with the daily "what should I do now" surface.

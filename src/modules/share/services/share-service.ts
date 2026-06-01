@@ -44,6 +44,13 @@ export type PublicCircleShareCopyVariant = {
   text: string;
 };
 
+export type PublicCircleShareAppEditMaterial = {
+  key: "wechat-qq" | "douyin-xiaohongshu";
+  label: string;
+  note: string;
+  text: string;
+};
+
 function truncateShareText(value: string, limit: number): string {
   const trimmed = value.trim();
   if (trimmed.length <= limit) {
@@ -74,6 +81,30 @@ export function buildPublicCircleShareCopyVariants(vm: PublicCircleShareVm): Pub
       key: "long",
       label: "长文文案",
       text: longParts.join("\n")
+    }
+  ];
+}
+
+export function buildPublicCircleShareAppEditMaterials(vm: PublicCircleShareVm): PublicCircleShareAppEditMaterial[] {
+  const title = vm.boundItem?.itemTitleSnapshot?.trim();
+  const tags = vm.tags.slice(0, 6).map((tag) => `#${tag}`);
+  const body = vm.contentText.trim();
+  const titleLine = title ? `「${title}」` : "Nizigen ACGN 手帐";
+  const imageLine = vm.media.length > 0 ? `公开配图：${vm.media.length} 张，可在目标 App 内继续裁剪编辑。` : "公开配图：暂无。";
+  const tagLine = tags.length > 0 ? tags.join(" ") : "#Nizigen";
+
+  return [
+    {
+      key: "wechat-qq",
+      label: "微信 / QQ",
+      note: "适合复制到聊天、空间或群公告后继续编辑。",
+      text: [titleLine, body, tagLine, imageLine].filter(Boolean).join("\n")
+    },
+    {
+      key: "douyin-xiaohongshu",
+      label: "抖音 / 小红书",
+      note: "适合复制到图文或视频文案编辑器，不包含平台专属发布参数。",
+      text: [`标题：${titleLine}`, body, `话题：${tagLine}`, imageLine].filter(Boolean).join("\n")
     }
   ];
 }

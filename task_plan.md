@@ -453,6 +453,16 @@ Status: In progress
 - [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
 - [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
 
+## Phase 6: Share Card App Edit Materials
+
+Status: In progress
+
+- [x] Add a pure public app-edit material builder for WeChat/QQ and Douyin/Xiaohongshu copy-forward workflows.
+- [x] Render `跨 App 编辑素材` on `/share/circle/:shareId` with browser-native boundary copy.
+- [x] Extend unit, route, and OpenCLI checks for app-edit materials and public-field safety.
+- [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
+- [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
+
 ## Phase 6: Dashboard Report Push Cadence Correction
 
 Status: In progress

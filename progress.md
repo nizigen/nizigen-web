@@ -3644,6 +3644,20 @@ Verification:
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "dashboard renders module sections"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case dashboard-report -NoScreenshot` passed.
 
+# 2026-06-01 - Phase 6 thirteenth slice: Share card app edit materials
+
+- Kept this slice to browser-native export support: copy material and system share only, no WeChat/QQ/Douyin/Xiaohongshu SDK and no auto-publish path.
+- Added a pure app-edit material builder for `微信 / QQ` and `抖音 / 小红书` workflows using only the public Circle share projection.
+- Share landing now renders `跨 App 编辑素材` with copy buttons and boundary copy explaining that target-app editing happens inside the target App.
+- OpenCLI smoke now checks the app-edit material panel and platform labels on the public share card page.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (20/20).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.
+
 # 2026-06-01 - Phase 6 correction: Dashboard report push cadence
 
 - Corrected the product model after review: monthly reports should be generated and pushed on the first day of each month, and annual reports on the first day of each year.

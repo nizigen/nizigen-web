@@ -29,6 +29,7 @@ import {
 } from "@/modules/settings/backup/library-backup-status";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import {
+  buildPublicCircleShareAppEditMaterials,
   buildPublicCircleShareCopyVariants,
   getPublicShareProjection,
   resetPublicShareStateForTests,
@@ -511,6 +512,23 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(copyText).not.toContain("ownerUserId");
     expect(copyText).not.toContain("postId");
     expect(copyText).not.toContain("itemId");
+  });
+
+  it("public Circle share app edit materials stay browser-native and public-field only", () => {
+    const projection = getPublicShareProjection("share-11111111-1111-4111-8111-111111111199");
+    expect(projection).not.toBeNull();
+
+    const materials = buildPublicCircleShareAppEditMaterials(projection!);
+    const text = materials.map((material) => `${material.note}\n${material.text}`).join("\n");
+
+    expect(materials.map((material) => material.label)).toEqual(["微信 / QQ", "抖音 / 小红书"]);
+    expect(text).toContain("目标 App");
+    expect(text).toContain(projection!.contentText.slice(0, 8));
+    expect(text).toContain(projection!.boundItem?.itemTitleSnapshot);
+    expect(text).not.toContain("ownerUserId");
+    expect(text).not.toContain("postId");
+    expect(text).not.toContain("itemId");
+    expect(text).not.toContain("shareId");
   });
 
   it("Mine public identity section labels match the share policy projection", () => {

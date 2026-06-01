@@ -1,7 +1,9 @@
+import { ShareAppEditMaterials } from "@/components/share/ShareAppEditMaterials";
 import { ShareLandingActions } from "@/components/share/ShareLandingActions";
 import { ShareCopyVariants } from "@/components/share/ShareCopyVariants";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
 import {
+  buildPublicCircleShareAppEditMaterials,
   buildPublicCircleShareCopyVariants,
   getPublicShareProjectionForPage,
   resetPublicShareStateForTests,
@@ -80,6 +82,7 @@ export default async function CircleSharePage({
   const templateHref = (nextTemplate: ShareCardTemplate) => `/share/circle/${shareId}?mode=card&template=${nextTemplate}`;
   const shareText = vm.contentText.length > 80 ? `${vm.contentText.slice(0, 80)}...` : vm.contentText;
   const copyVariants = buildPublicCircleShareCopyVariants(vm);
+  const appEditMaterials = buildPublicCircleShareAppEditMaterials(vm);
   const cardShellClass =
     template === "poster"
       ? "surface-base overflow-hidden rounded-[24px] border border-fuchsia-200/[0.12] bg-[#120d1a]"
@@ -109,6 +112,7 @@ export default async function CircleSharePage({
 
       <ShareLandingActions title="一条来自 Nizigen 的分享" text={shareText} path={cardHref} />
       <ShareCopyVariants variants={copyVariants} />
+      <ShareAppEditMaterials materials={appEditMaterials} />
 
       {mode === "card" ? (
         <section className="surface-base rounded-card p-4" aria-label="分享卡模板预设">
