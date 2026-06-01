@@ -772,6 +772,12 @@
 2. The existing client-side `DetailAnchorScroll` component is the right hook point for silent visit recording; it avoids converting the server detail page to a client component.
 3. Repeated visits should update recency rather than duplicate rows, so later offline snapshot UI can present a clean recent-history list.
 
+# 2026-06-01 - Detail moment draft persistence findings
+
+1. Text-form drafts are a practical browser-local step toward Local First because they prevent accidental composer close/reopen loss without inventing an offline submission queue.
+2. File uploads should not be persisted in this slice; browser file handles and data URLs have different security and size concerns from text draft state.
+3. Draft clearing should happen only after successful publish. Closing the modal should preserve the text draft so users can resume.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

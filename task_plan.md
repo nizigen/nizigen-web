@@ -293,6 +293,10 @@ Status: In progress
   - Detail page visits now record the latest 12 visited content details into the browser local store.
   - Repeated visits move the same item to the top instead of duplicating it.
   - Unit coverage verifies persisted ordering and snapshot visibility.
+- [x] Detail moment text draft persistence.
+  - Detail moment composer now saves text, selected episode, and Circle sync intent into the browser local store while the composer is open.
+  - Successful publish clears the saved draft.
+  - Unit coverage verifies draft save/read/clear behavior.
 
 ## Immediate Next Coding Slice
 

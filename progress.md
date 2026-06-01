@@ -3274,3 +3274,18 @@ Verification:
 - Started frontend and backend dev services, confirmed `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "detail page"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case detail-conflict -NoScreenshot` passed, including conflict copy and no horizontal overflow.
+
+# 2026-06-01 - Phase 5 twenty-first slice: Detail moment draft persistence
+
+- Kept this slice to text-form draft state: no file persistence, no offline submit queue, and no server-side draft model.
+- Added a Detail moment draft helper that stores content text, selected episode, Circle sync intent, and update time in the browser local store.
+- The Detail moment composer loads the saved draft when reopened and clears it after a successful publish.
+- Unit coverage verifies draft save/read/clear behavior through the same local-store adapter.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/local-store.test.ts` passed (4/4).
+- Started frontend and backend dev services, confirmed `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health` both returned 200.
+- `npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium --grep "inline feedback"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case detail-conflict -NoScreenshot` passed, including conflict copy and no horizontal overflow.

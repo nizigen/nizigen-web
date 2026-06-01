@@ -1,4 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  clearDetailMomentDraft,
+  getDetailMomentDraft,
+  getDetailMomentDraftKey,
+  saveDetailMomentDraft
+} from "@/modules/detail/local/detail-moment-drafts";
 import { getRecentDetailVisits, recordRecentDetailVisit } from "@/modules/detail/local/recent-detail-visits";
 import { clearLocalStore, getLocalStoreSnapshot, getLocalValue, removeLocalValue, setLocalValue } from "@/storage/local/local-store";
 
@@ -79,5 +85,30 @@ describe("local store", () => {
       }
     ]);
     expect(getLocalStoreSnapshot()).toHaveProperty("detail:recent-visits");
+  });
+
+  it("persists and clears detail moment drafts", () => {
+    const saved = saveDetailMomentDraft(
+      "anime",
+      "anime-1",
+      {
+        contentText: "  draft line",
+        selectedEpisode: " 6 ",
+        syncToCircle: true
+      },
+      new Date("2026-06-01T04:00:00.000Z")
+    );
+
+    expect(saved).toEqual({
+      contentText: "draft line",
+      selectedEpisode: "6",
+      syncToCircle: true,
+      updatedAt: "2026-06-01T04:00:00.000Z"
+    });
+    expect(getDetailMomentDraft("anime", "anime-1")).toEqual(saved);
+    expect(getLocalStoreSnapshot()).toHaveProperty(getDetailMomentDraftKey("anime", "anime-1"));
+
+    clearDetailMomentDraft("anime", "anime-1");
+    expect(getDetailMomentDraft("anime", "anime-1")).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { submitDetailMomentAction, type DetailFormState } from "@/app/detail/actions";
 import { CircleAlbumPicker, type CircleSelectedAsset } from "@/components/circle/CircleAlbumPicker";
 import { ModuleType } from "@/domain/entities/common";
+import { clearDetailMomentDraft, getDetailMomentDraft, saveDetailMomentDraft } from "@/modules/detail/local/detail-moment-drafts";
 
 const initialState: DetailFormState = {
   ok: false,
@@ -49,13 +50,16 @@ export function DetailMomentComposer({
   episodeOptions: Array<{ value: string; label: string }>;
 }) {
   const router = useRouter();
+  const detailModule = module as Exclude<ModuleType, "circle">;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [open, setOpen] = useState(false);
   const [contentText, setContentText] = useState("");
+  const [draftReady, setDraftReady] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [selectedAssets, setSelectedAssets] = useState<CircleSelectedAsset[]>([]);
   const [captions, setCaptions] = useState<Record<string, string>>({});
   const [selectedEpisode, setSelectedEpisode] = useState(defaultEpisode ? String(defaultEpisode) : "");
+  const [syncToCircle, setSyncToCircle] = useState(false);
   const [localDrafts, setLocalDrafts] = useState<LocalDraft[]>([]);
   const [state, action] = useActionState(submitDetailMomentAction, initialState);
 
@@ -67,17 +71,45 @@ export function DetailMomentComposer({
     if (!state.ok) {
       return;
     }
+    clearDetailMomentDraft(detailModule, id);
     setOpen(false);
     setContentText("");
+    setDraftReady(false);
     setSelectedAssets([]);
     setCaptions({});
     setSelectedEpisode(defaultEpisode ? String(defaultEpisode) : "");
+    setSyncToCircle(false);
     setLocalDrafts((current) => {
       current.forEach((draft) => URL.revokeObjectURL(draft.previewUrl));
       return [];
     });
     router.refresh();
-  }, [defaultEpisode, router, state.ok]);
+  }, [defaultEpisode, detailModule, id, router, state.ok]);
+
+  useEffect(() => {
+    if (!open) {
+      setDraftReady(false);
+      return;
+    }
+    const draft = getDetailMomentDraft(detailModule, id);
+    if (draft) {
+      setContentText(draft.contentText);
+      setSelectedEpisode(draft.selectedEpisode || (defaultEpisode ? String(defaultEpisode) : ""));
+      setSyncToCircle(draft.syncToCircle);
+    }
+    setDraftReady(true);
+  }, [defaultEpisode, detailModule, id, open]);
+
+  useEffect(() => {
+    if (!open || !draftReady) {
+      return;
+    }
+    saveDetailMomentDraft(detailModule, id, {
+      contentText,
+      selectedEpisode,
+      syncToCircle
+    });
+  }, [contentText, detailModule, draftReady, id, open, selectedEpisode, syncToCircle]);
 
   const attachmentsJson = useMemo(
     () =>
@@ -265,6 +297,8 @@ export function DetailMomentComposer({
                   <input
                     type="checkbox"
                     name="syncToCircle"
+                    checked={syncToCircle}
+                    onChange={(event) => setSyncToCircle(event.target.checked)}
                     className="mt-1 h-4 w-4 rounded border-white/20 bg-transparent text-sky-300"
                   />
                   <span className="min-w-0">
