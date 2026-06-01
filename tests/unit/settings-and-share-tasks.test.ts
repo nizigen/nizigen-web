@@ -39,6 +39,7 @@ import {
   setDiscoverSourceEnabled,
   updateDiscoverSourcePriority
 } from "@/modules/settings/services/settings-service";
+import { getMinePublicSectionLabels } from "@/modules/mine/services/mine-service";
 
 describe("T4 and T5 unfinished tasks", () => {
   const originalUseBackendMainPath = process.env.USE_BACKEND_MAIN_PATH;
@@ -464,5 +465,15 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(rawText).not.toContain("postId");
     expect(rawText).not.toContain("itemId");
     expect(rawText).not.toContain("deletedAt");
+  });
+
+  it("Mine public identity section labels match the share policy projection", () => {
+    expect(getMinePublicSectionLabels(["hero", "persona", "external", "favorites", "scope"])).toEqual([
+      "身份资料",
+      "身份标签",
+      "测试结果橱窗",
+      "偏好信息",
+      "内容范围"
+    ]);
   });
 });

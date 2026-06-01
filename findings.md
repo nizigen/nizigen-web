@@ -858,6 +858,12 @@
 2. Public Raw data should be generated from a whitelist view model instead of reusing the backend row payload directly; this keeps internal IDs out even when backend payloads evolve.
 3. Backend share projection creation should avoid storing unnecessary internal identifiers in the public payload at all. Dropping `post.id`, `boundItem.itemId`, and media ordering internals reduces the blast radius of every public share link.
 
+# 2026-06-01 - Mine public identity scope findings
+
+1. `/mine/share` already has the public identity surface, so the smallest Phase 6 trust improvement is making the selected public modules visible on the page instead of building a new token route first.
+2. Public identity copy needs to name what is not exposed: account data, storage paths, and editing state. This is a trust boundary, not a marketing line.
+3. Route tests should not assume the seed display name because resident backend state can carry an edited Mine profile; asserting the public-page title semantics is more stable.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

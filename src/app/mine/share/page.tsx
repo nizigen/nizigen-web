@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getMineVmForPage, type MineFavoriteItem, type MineShowcaseCard } from "@/modules/mine/services/mine-service";
+import { getMinePublicSectionLabels, getMineVmForPage, type MineFavoriteItem, type MineShowcaseCard } from "@/modules/mine/services/mine-service";
 
 type MineVm = Awaited<ReturnType<typeof getMineVmForPage>>;
 
@@ -98,10 +98,30 @@ export default async function MineSharePage() {
   const profileTags = [...chipRows, ...vm.scope.scopeTags.slice(0, 4)].filter(Boolean);
   const radarRows = Object.entries(vm.scope.radarScores).sort((a, b) => b[1] - a[1]);
   const strongestModule = radarRows[0]?.[0] || "anime";
+  const publicSectionLabels = getMinePublicSectionLabels(vm.share.publicSections);
 
   return (
     <div className="min-h-screen bg-[#07090f] px-3 py-5 text-[#f7f8ff] md:px-6">
       <article className="mx-auto max-w-[1120px] overflow-hidden rounded-[10px] border border-white/10 bg-[#090b12] shadow-[0_28px_110px_rgba(0,0,0,0.48)]">
+        <section className="border-b border-white/10 bg-[#0d111b] px-5 py-5 md:px-10">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[12px] font-black uppercase tracking-[0.26em] text-[#fff36d]">public identity</p>
+              <h1 className="mt-2 text-[24px] font-black leading-tight tracking-[0] text-white md:text-[32px]">{vm.displayName} 的公开身份页</h1>
+              <p className="mt-2 max-w-2xl text-[13px] font-semibold leading-6 text-[#aeb8d4]">
+                只展示已公开模块，不展示账号、存储路径或编辑状态。
+              </p>
+            </div>
+            <div className="flex max-w-full flex-wrap gap-2">
+              {publicSectionLabels.map((label) => (
+                <span key={label} className="rounded-full border border-white/12 bg-white/[0.06] px-3 py-1.5 text-[12px] font-black text-[#dfe7ff]">
+                  {label}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="relative min-h-[560px] overflow-hidden px-5 py-6 md:px-10 md:py-8">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_18%,rgba(58,70,180,0.52),transparent_24%),radial-gradient(circle_at_26%_42%,rgba(20,141,153,0.18),transparent_22%),linear-gradient(145deg,#090b12_0%,#111626_48%,#05060a_100%)]" />
           <div className="absolute inset-x-0 top-0 h-[240px] bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent)]" />

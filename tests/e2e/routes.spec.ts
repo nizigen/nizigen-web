@@ -86,6 +86,9 @@ test("mine private/share views", async ({ page }) => {
   await expect(page.getByText("同步到朋友圈身份")).toBeVisible();
   await expect(page.getByRole("heading", { name: "公开身份预览" })).toBeVisible();
   await page.goto("/mine/share", gotoOptions);
+  await expect(page.getByRole("heading", { name: /公开身份页/ })).toBeVisible();
+  await expect(page.getByText("只展示已公开模块，不展示账号、存储路径或编辑状态。")).toBeVisible();
+  await expect(page.getByText("身份资料")).toBeVisible();
   await expect(page.getByText("Characters / 角色")).toBeVisible();
   await expect(page.getByText("IP / 作品")).toBeVisible();
 });

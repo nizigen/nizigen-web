@@ -134,6 +134,27 @@ $cases = @(
   };
 })()
 "@
+  },
+  @{
+    Name = "mine-share-public"
+    Path = "/mine/share"
+    Eval = @"
+(() => {
+  const u = (codes) => String.fromCodePoint(...codes);
+  const text = document.body.innerText;
+  const bodyWidth = document.body.scrollWidth;
+  const viewport = innerWidth;
+  return {
+    hasPublicIdentityTitle: text.includes(u([0x516c, 0x5f00, 0x8eab, 0x4efd, 0x9875])),
+    hasPublicBoundaryCopy: text.includes(u([0x4e0d, 0x5c55, 0x793a, 0x8d26, 0x53f7, 0x3001, 0x5b58, 0x50a8, 0x8def, 0x5f84, 0x6216, 0x7f16, 0x8f91, 0x72b6, 0x6001])),
+    hasSectionLabels: text.includes(u([0x8eab, 0x4efd, 0x8d44, 0x6599])) && text.includes(u([0x504f, 0x597d, 0x4fe1, 0x606f])),
+    noInternalShareToken: !text.includes(u([0x73, 0x68, 0x61, 0x72, 0x65, 0x54, 0x6f, 0x6b, 0x65, 0x6e])),
+    noHorizontalOverflow: bodyWidth <= viewport,
+    bodyWidth,
+    viewport
+  };
+})()
+"@
   }
 )
 

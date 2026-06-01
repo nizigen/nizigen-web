@@ -358,6 +358,10 @@ Status: In progress
   - Raw projection is generated from a frontend whitelist and excludes owner, post, and bound item internal IDs.
   - Backend Circle share payload creation no longer stores `post.id`, `boundItem.itemId`, or media ordering internals in public payload JSON.
   - Route, contract, and OpenCLI checks cover the share-card trust path.
+- [x] Mine public identity scope visibility.
+  - `/mine/share` now shows the public identity page title, selected public section labels, and a boundary note that account, storage-path, and editing-state details are not shown.
+  - A pure label helper keeps public section labels aligned with the share policy projection.
+  - Route and OpenCLI checks cover the rendered public identity scope boundary.
 
 ## Immediate Next Coding Slice
 

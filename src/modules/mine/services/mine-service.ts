@@ -61,6 +61,19 @@ export type MineVm = {
 
 const MINE_SECTIONS: MineSection[] = ["hero", "persona", "external", "favorites", "scope", "share"];
 
+const MINE_SECTION_LABELS: Record<MineSection, string> = {
+  hero: "身份资料",
+  persona: "身份标签",
+  external: "测试结果橱窗",
+  favorites: "偏好信息",
+  scope: "内容范围",
+  share: "分享设置"
+};
+
+export function getMinePublicSectionLabels(sections: MineSection[]): string[] {
+  return sections.map((section) => MINE_SECTION_LABELS[section]).filter(Boolean);
+}
+
 export function getMineVm(): MineVm {
   return {
     displayName: "云野琉璃",

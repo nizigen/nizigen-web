@@ -3488,3 +3488,17 @@ Verification:
 - Reused resident services: `http://127.0.0.1:3000/` returned 200 and `http://127.0.0.1:4000/api/v1/health` returned 200.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share"` passed (5/5).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 second slice: Mine public identity scope visibility
+
+- Kept this slice to the existing `/mine/share` page: no tokenized public route, no backend share-policy schema change, and no new identity-template system.
+- Mine public identity page now shows the public page title, selected public section labels, and copy stating that account, storage-path, and editing-state details are not shown.
+- Added a pure public-section label helper so page copy and share policy sections stay aligned.
+- OpenCLI smoke now has a `mine-share-public` case for public identity title, section labels, privacy boundary copy, internal share-token absence, and overflow checks.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (15/15).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "mine private/share views"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case mine-share-public -NoScreenshot` passed.
