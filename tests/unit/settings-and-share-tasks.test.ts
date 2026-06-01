@@ -23,6 +23,7 @@ import {
   getLibraryRestoreDrillPanel,
   getLibraryBackupStatusCopy,
   getLibraryBackupStatusPanels,
+  getLibraryMigrationReadiness,
   normalizeLibraryBackupAttemptStatusInput,
   normalizeLibraryBackupOperationStatusInput
 } from "@/modules/settings/backup/library-backup-status";
@@ -404,6 +405,31 @@ describe("T4 and T5 unfinished tasks", () => {
       badge: "WebDAV 恢复",
       message: "WebDAV 中的内容库备份文件没有读取权限"
     });
+  });
+
+  it("library migration readiness summarizes backup, drill, and browser-local gaps", () => {
+    expect(getLibraryMigrationReadiness({}, 2)).toMatchObject({
+      title: "迁移前检查",
+      summary: "已完成 0/3 项迁移准备",
+      readyCount: 0,
+      totalCount: 3
+    });
+
+    const readiness = getLibraryMigrationReadiness(
+      {
+        lastLibraryBackupOperation: {
+          kind: "cloud_pull",
+          target: "Google Drive:/apps/nizigen/library-backup.json",
+          completedAt: "2026-06-01T02:00:00.000Z",
+          message: "已写回 2 个条目"
+        }
+      },
+      0
+    );
+
+    expect(readiness.summary).toBe("已完成 3/3 项迁移准备");
+    expect(readiness.items.map((item) => item.label)).toEqual(["内容库迁移包", "恢复演练", "浏览器临时状态"]);
+    expect(readiness.items.every((item) => item.ready)).toBe(true);
   });
 
   it("library backup status recording input is trimmed, bounded, and kind-scoped", () => {

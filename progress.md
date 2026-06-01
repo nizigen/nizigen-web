@@ -3559,3 +3559,17 @@ Verification:
 - First E2E run caught an ambiguous `身份资料` locator after the readiness chip introduced a second matching label; the test now uses an exact first match.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "mine private/share views"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case mine-share-public -NoScreenshot` passed.
+
+# 2026-06-01 - Phase 6 seventh slice: Settings migration readiness
+
+- Kept this slice to existing evidence: no backup schema change, no automatic cloud upload, and no fake background migration job.
+- Added a pure migration-readiness helper over content-library backup status, restore-drill status, and browser-local managed-state counts.
+- Settings backup tab now shows `迁移前检查` with content-library migration package, restore drill, and browser temporary-state checks.
+- OpenCLI smoke now checks the migration-precheck copy on `/settings?tab=dataBackup`.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (17/17).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings data backup"` passed (1/1).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case settings-backup -NoScreenshot` passed.

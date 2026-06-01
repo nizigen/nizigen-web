@@ -31,6 +31,20 @@ export type LibraryBackupStatusInput = {
   lastLibraryBackupAttempt?: LibraryBackupStatusRecord;
 };
 
+export type LibraryMigrationReadinessItem = {
+  label: string;
+  ready: boolean;
+  detail: string;
+};
+
+export type LibraryMigrationReadinessPanel = {
+  title: string;
+  summary: string;
+  readyCount: number;
+  totalCount: number;
+  items: LibraryMigrationReadinessItem[];
+};
+
 export type LibraryBackupOperationKind =
   | "local_export"
   | "local_import"
@@ -176,6 +190,46 @@ export function getLibraryRestoreDrillPanel(dataBackup: LibraryBackupStatusInput
     message: `最近完成的是${formatLibraryBackupOperationLabel(lastOperation.kind)}，说明备份已生成；还没有看到一次成功恢复演练。`,
     target: lastOperation.target,
     completedAt: lastOperation.completedAt
+  };
+}
+
+export function getLibraryMigrationReadiness(
+  dataBackup: LibraryBackupStatusInput,
+  browserManagedKeyCount: number
+): LibraryMigrationReadinessPanel {
+  const statusPanels = getLibraryBackupStatusPanels(dataBackup);
+  const restoreDrill = getLibraryRestoreDrillPanel(dataBackup);
+  const safeBrowserManagedKeyCount = Math.max(0, browserManagedKeyCount);
+  const items = [
+    {
+      label: "内容库迁移包",
+      ready: Boolean(statusPanels.completed),
+      detail: statusPanels.completed
+        ? `最近完成：${statusPanels.completed.operationLabel}`
+        : "先导出内容库 JSON，或同步到已连接的网盘。"
+    },
+    {
+      label: "恢复演练",
+      ready: restoreDrill.state === "verified",
+      detail: restoreDrill.message
+    },
+    {
+      label: "浏览器临时状态",
+      ready: safeBrowserManagedKeyCount === 0,
+      detail:
+        safeBrowserManagedKeyCount === 0
+          ? "当前浏览器没有额外临时状态需要确认。"
+          : `当前浏览器有 ${safeBrowserManagedKeyCount} 项临时状态，迁移前请确认是否已经导出主记录。`
+    }
+  ];
+  const readyCount = items.filter((item) => item.ready).length;
+
+  return {
+    title: "迁移前检查",
+    summary: `已完成 ${readyCount}/${items.length} 项迁移准备`,
+    readyCount,
+    totalCount: items.length,
+    items
   };
 }
 

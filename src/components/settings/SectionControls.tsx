@@ -21,7 +21,11 @@ import {
   type LibraryBackupSummary
 } from "@/modules/settings/backup/library-backup-summary";
 import { getBrowserLocalSummary, type BrowserLocalSummary } from "@/modules/settings/backup/browser-local-summary";
-import { getLibraryBackupStatusPanels, getLibraryRestoreDrillPanel } from "@/modules/settings/backup/library-backup-status";
+import {
+  getLibraryBackupStatusPanels,
+  getLibraryMigrationReadiness,
+  getLibraryRestoreDrillPanel
+} from "@/modules/settings/backup/library-backup-status";
 import { getLocalStoreSnapshot } from "@/storage/local/local-store";
 import {
   saveLanguageAction,
@@ -422,6 +426,7 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         ? "border-amber-300/20 bg-amber-300/10 text-amber-200"
         : "border-white/10 bg-white/[0.04] text-slate-400";
   const detailSnapshotPreviews = browserLocalSummary.detailSnapshotPreviews ?? [];
+  const migrationReadiness = getLibraryMigrationReadiness(vm.dataBackup, browserLocalSummary.managedKeyCount);
 
   useEffect(() => {
     setBrowserLocalSummary(getBrowserLocalSummary(getLocalStoreSnapshot()));
@@ -452,6 +457,31 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         <p className="mt-1 text-xs leading-5 text-slate-400">
           核心记录以后端主记录和已导出的可校验备份为准；浏览器本机状态只保存临时体验，不等同于完整内容库备份。
         </p>
+      </div>
+
+      <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-medium text-slate-200">{migrationReadiness.title}</p>
+            <p className="mt-1 text-xs leading-5 text-slate-400">{migrationReadiness.summary}</p>
+          </div>
+          <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-400">
+            {migrationReadiness.readyCount}/{migrationReadiness.totalCount}
+          </span>
+        </div>
+        <div className="mt-3 grid gap-2 md:grid-cols-3">
+          {migrationReadiness.items.map((item) => (
+            <div
+              key={item.label}
+              className={`rounded-lg border px-3 py-2 ${
+                item.ready ? "border-emerald-300/15 bg-emerald-300/[0.045]" : "border-amber-300/18 bg-amber-300/[0.055]"
+              }`}
+            >
+              <p className={item.ready ? "text-xs font-medium text-emerald-100" : "text-xs font-medium text-amber-100"}>{item.label}</p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-400">{item.detail}</p>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className={`rounded-xl border px-4 py-3 ${restoreDrillClass}`}>

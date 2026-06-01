@@ -113,6 +113,8 @@ test("settings data backup tab deep-link renders backup controls", async ({ page
   await expect(page.getByText("后端主记录", { exact: true })).toBeVisible();
   await expect(page.getByText("用户备份", { exact: true })).toBeVisible();
   await expect(page.getByText("离线与恢复边界", { exact: true })).toBeVisible();
+  await expect(page.getByText("迁移前检查", { exact: true })).toBeVisible();
+  await expect(page.getByText(/已完成 \d+\/\d+ 项迁移准备/)).toBeVisible();
   await expect(page.getByText("恢复演练", { exact: false }).first()).toBeVisible();
   await expect(page.getByText("浏览器本机临时状态", { exact: true })).toBeVisible();
   await expect(page.getByText("离线详情快照", { exact: true })).toBeVisible();

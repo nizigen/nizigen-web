@@ -385,10 +385,20 @@ Status: Completed
 
 ## Phase 6: Mine Public Identity Readiness
 
-Status: In progress
+Status: Completed
 
 - [x] Add a pure public identity readiness helper that checks only fields already eligible for `/mine/share`.
 - [x] Render `公开资料完整度` and share-precheck copy on `/mine/share` without adding tokenized external access.
 - [x] Extend unit, route, and OpenCLI checks for readiness and privacy-boundary copy.
+- [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
+- [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
+
+## Phase 6: Settings Migration Readiness
+
+Status: In progress
+
+- [x] Add a pure migration-readiness helper over existing backup status and browser-local summary counts.
+- [x] Render `迁移前检查` on `/settings?tab=dataBackup` without changing backup schema or creating fake migration jobs.
+- [x] Extend unit, route, and OpenCLI checks for migration package, restore drill, and browser-local state readiness.
 - [x] Run typecheck, focused unit test, route E2E, and OpenCLI smoke.
 - [x] Commit this slice while keeping the user's existing plan-line addition unstaged.
