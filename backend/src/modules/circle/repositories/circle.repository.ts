@@ -128,7 +128,6 @@ export class CircleRepository {
     const expiresAt = new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000);
     const payload = {
       post: {
-        id: post.id,
         contentText: post.contentText,
         mood: post.mood,
         tags: post.tagsJson,
@@ -136,7 +135,6 @@ export class CircleRepository {
         boundItem: post.boundModule
           ? {
               module: post.boundModule,
-              itemId: post.boundItemId,
               title: post.boundItemTitleSnapshot
             }
           : null,
@@ -145,8 +143,7 @@ export class CircleRepository {
           thumbnailUrl: m.thumbnailUrl,
           width: m.width,
           height: m.height,
-          caption: m.caption,
-          orderIndex: m.orderIndex
+          caption: m.caption
         }))
       }
     };

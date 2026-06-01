@@ -3469,3 +3469,22 @@ Verification:
 - `npm run build:backend` passed.
 - `npm run test:backend:unit` passed (110/110).
 - OpenCLI direct check on `/settings?tab=accountSecurity` passed for `认证边界`, `x-user-id`, `生产环境默认禁用`, no horizontal overflow, and 0 browser console errors.
+
+# 2026-06-01 - Phase 6 first slice: Circle share card raw/card projection
+
+- Kept this slice to the existing Circle public share surface: no cross-app export, no template marketplace, and no full Mine public identity page.
+- `/share/circle/:shareId` now supports a share-card view and a Raw data view.
+- The Raw data view is generated from an explicit public whitelist containing content text, mood, tags, created time, bound work title/module, and public media fields.
+- Backend Circle share projection creation no longer writes `post.id`, `boundItem.itemId`, or media ordering internals into public payload JSON.
+- OpenCLI smoke now has a `share-card` case for the rendered card, raw/card controls, whitelist copy, internal ID absence, overflow, and console checks.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed (14/14).
+- `npm run build:backend` passed.
+- `npm run test:backend:contract` passed.
+- `npm run test:backend:unit` passed (110/110).
+- Reused resident services: `http://127.0.0.1:3000/` returned 200 and `http://127.0.0.1:4000/api/v1/health` returned 200.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share"` passed (5/5).
+- `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.

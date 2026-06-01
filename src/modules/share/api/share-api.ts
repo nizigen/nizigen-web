@@ -9,7 +9,7 @@ type SharePayloadPost = {
     module?: string;
     title?: string;
   } | null;
-  media?: Array<{ url: string }>;
+  media?: Array<{ url: string; thumbnailUrl?: string | null; caption?: string | null }>;
 };
 
 export type PublicCircleShareApi = {

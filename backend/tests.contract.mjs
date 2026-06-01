@@ -32,7 +32,7 @@ async function runShareContract() {
   }
 
   const payloadText = JSON.stringify(shareRead.json?.data?.payload ?? {});
-  for (const banned of ["ownerUserId", "createdByUserId", "updatedByUserId", "deletedAt"]) {
+  for (const banned of ["ownerUserId", "createdByUserId", "updatedByUserId", "deletedAt", "postId", "itemId"]) {
     if (payloadText.includes(banned)) {
       throw new Error(`share payload leaked forbidden field: ${banned}`);
     }

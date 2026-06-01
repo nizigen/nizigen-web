@@ -129,6 +129,23 @@ test("circle page and share landing flow", async ({ page }) => {
   await expect(page.getByText(/公开分享链接已生成|操作失败|mock/).first()).toBeVisible();
 });
 
+test("share page supports card and raw public projections", async ({ page }) => {
+  await page.goto("/share/circle/share-11111111-1111-4111-8111-111111111199?reset=1", gotoOptions);
+  await expect(page.getByRole("link", { name: "分享卡" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Raw 数据" })).toBeVisible();
+  await expect(page.getByText("公开白名单")).toBeVisible();
+  await expect(page.getByText("Nizigen Share Card")).toBeVisible();
+
+  await page.getByRole("link", { name: "Raw 数据" }).click();
+  await expect(page).toHaveURL(/mode=raw/);
+  await expect(page.getByRole("heading", { name: "公开 Raw 数据" })).toBeVisible();
+  const bodyText = await page.locator("body").innerText();
+  expect(bodyText).toContain("nizigen.publicCircleShare.v1");
+  expect(bodyText).not.toContain("ownerUserId");
+  expect(bodyText).not.toContain("postId");
+  expect(bodyText).not.toContain("itemId");
+});
+
 test("share page handles revoked or missing token", async ({ page }) => {
   await page.goto("/share/circle/not-found-token", gotoOptions);
   await expect(page.getByText("这条分享已经看不到了")).toBeVisible();

@@ -852,6 +852,12 @@
 2. An explicit `ALLOW_DEV_AUTH_HEADER=true` override keeps self-hosted/dev deployments unblocked while making the unsafe path visible in environment configuration.
 3. Settings should name this boundary because "reset other sessions" is misleading if the current identity is still a development header rather than a real session-backed login.
 
+# 2026-06-01 - Circle share card projection findings
+
+1. The existing `/share/circle/:shareId` route is the smallest useful Phase 6 wedge because it already resolves a public Circle projection and can carry share-card/raw modes without inventing a new sharing backend.
+2. Public Raw data should be generated from a whitelist view model instead of reusing the backend row payload directly; this keeps internal IDs out even when backend payloads evolve.
+3. Backend share projection creation should avoid storing unnecessary internal identifiers in the public payload at all. Dropping `post.id`, `boundItem.itemId`, and media ordering internals reduces the blast radius of every public share link.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

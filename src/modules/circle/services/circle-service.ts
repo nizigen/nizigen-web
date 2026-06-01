@@ -11,6 +11,7 @@ export type CirclePostVm = {
     assetId?: string;
     url: string;
     thumbnailUrl?: string | null;
+    caption?: string | null;
     width?: number | null;
     height?: number | null;
   }>;
@@ -51,6 +52,7 @@ export async function getCirclePostsForPage(): Promise<CirclePostVm[]> {
         assetId: item.assetId ?? undefined,
         url: item.url ?? "",
         thumbnailUrl: item.thumbnailUrl ?? null,
+        caption: item.caption ?? null,
         width: item.width ?? null,
         height: item.height ?? null
       })),

@@ -11,6 +11,7 @@ type CirclePostApi = {
     assetId?: string | null;
     url?: string | null;
     thumbnailUrl?: string | null;
+    caption?: string | null;
     width?: number | null;
     height?: number | null;
   }> | null;

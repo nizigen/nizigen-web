@@ -52,6 +52,29 @@ $cases = @(
 "@
   },
   @{
+    Name = "share-card"
+    Path = "/share/circle/share-11111111-1111-4111-8111-111111111199?reset=1"
+    Eval = @"
+(() => {
+  const u = (codes) => String.fromCodePoint(...codes);
+  const text = document.body.innerText;
+  const bodyWidth = document.body.scrollWidth;
+  const viewport = innerWidth;
+  return {
+    hasShareCardTab: text.includes(u([0x5206, 0x4eab, 0x5361])),
+    hasRawTab: text.includes(u([0x52, 0x61, 0x77, 0x20, 0x6570, 0x636e])),
+    hasWhitelistCopy: text.includes(u([0x516c, 0x5f00, 0x767d, 0x540d, 0x5355])),
+    hasCardTitle: text.includes(u([0x4e00, 0x6761, 0x6765, 0x81ea, 0x20, 0x4e, 0x69, 0x7a, 0x69, 0x67, 0x65, 0x6e, 0x20, 0x7684, 0x5206, 0x4eab])),
+    noInternalPostId: !text.includes(u([0x70, 0x6f, 0x73, 0x74, 0x49, 0x64])),
+    noInternalItemId: !text.includes(u([0x69, 0x74, 0x65, 0x6d, 0x49, 0x64])),
+    noHorizontalOverflow: bodyWidth <= viewport,
+    bodyWidth,
+    viewport
+  };
+})()
+"@
+  },
+  @{
     Name = "detail-conflict"
     Path = "/detail/anime/79ccacb6-88eb-47f3-951d-6df75aa10599?action=force-rating-conflict"
     Eval = @"

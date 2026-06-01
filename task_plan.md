@@ -349,4 +349,16 @@ Status: In progress
 
 ## Immediate Next Coding Slice
 
-Continue with the next product-optimization slice after reviewing the remaining Phase 5/technical-governance gaps against the plan.
+## Phase 6: Growth And Share Loop
+
+Status: In progress
+
+- [x] Circle share card raw/card public projection.
+  - Public Circle share landing now supports `card` and `raw` modes.
+  - Raw projection is generated from a frontend whitelist and excludes owner, post, and bound item internal IDs.
+  - Backend Circle share payload creation no longer stores `post.id`, `boundItem.itemId`, or media ordering internals in public payload JSON.
+  - Route, contract, and OpenCLI checks cover the share-card trust path.
+
+## Immediate Next Coding Slice
+
+Continue with the next Phase 6 product-optimization slice after reviewing the remaining public identity, report, migration, and share-export gaps against the plan.

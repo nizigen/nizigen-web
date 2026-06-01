@@ -6,12 +6,37 @@ export type PublicCircleShareVm = {
   shareId: string;
   generatedAt: string;
   contentText: string;
-  media: Array<{ url: string }>;
+  media: Array<{ url: string; thumbnailUrl?: string; caption?: string }>;
   mood?: string;
   tags: string[];
   boundItem?: { module?: string; itemTitleSnapshot?: string };
   createdAt: string;
 };
+
+export function toPublicCircleShareRaw(vm: PublicCircleShareVm) {
+  return {
+    schema: "nizigen.publicCircleShare.v1",
+    shareId: vm.shareId,
+    generatedAt: vm.generatedAt,
+    post: {
+      contentText: vm.contentText,
+      mood: vm.mood ?? null,
+      tags: [...vm.tags],
+      createdAt: vm.createdAt,
+      boundItem: vm.boundItem
+        ? {
+            module: vm.boundItem.module ?? null,
+            title: vm.boundItem.itemTitleSnapshot ?? null
+          }
+        : null,
+      media: vm.media.map((entry) => ({
+        url: entry.url,
+        thumbnailUrl: entry.thumbnailUrl ?? null,
+        caption: entry.caption ?? null
+      }))
+    }
+  };
+}
 
 type ShareRecord = {
   shareId: string;
@@ -77,7 +102,11 @@ export function getPublicShareProjection(shareId: string): PublicCircleShareVm |
     shareId,
     generatedAt: shareRecord.generatedAt,
     contentText: post.contentText,
-    media: post.media.map((item) => ({ url: item.url })),
+    media: post.media.map((item) => ({
+      url: item.url,
+      thumbnailUrl: item.thumbnailUrl ?? undefined,
+      caption: item.caption ?? undefined
+    })),
     mood: post.mood,
     tags: post.tags,
     boundItem: post.boundItem
@@ -113,7 +142,11 @@ export async function getPublicShareProjectionForPage(
       shareId: remote.shareId,
       generatedAt: remote.generatedAt,
       contentText: post.contentText,
-      media: (post.media ?? []).map((entry) => ({ url: entry.url })),
+      media: (post.media ?? []).map((entry) => ({
+        url: entry.url,
+        thumbnailUrl: entry.thumbnailUrl ?? undefined,
+        caption: entry.caption ?? undefined
+      })),
       mood: post.mood ?? undefined,
       tags: post.tags ?? [],
       boundItem: post.boundItem

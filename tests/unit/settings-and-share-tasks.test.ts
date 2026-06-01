@@ -27,7 +27,7 @@ import {
   normalizeLibraryBackupOperationStatusInput
 } from "@/modules/settings/backup/library-backup-status";
 import { revokeShareById } from "@/modules/share/revoke/revoke-service";
-import { getPublicShareProjection, resetPublicShareStateForTests } from "@/modules/share/services/share-service";
+import { getPublicShareProjection, resetPublicShareStateForTests, toPublicCircleShareRaw } from "@/modules/share/services/share-service";
 import {
   clearSettingsCache,
   exportSettingsBackupJson,
@@ -448,5 +448,21 @@ describe("T4 and T5 unfinished tasks", () => {
     const revokeResult = revokeShareById("share-11111111-1111-4111-8111-111111111199");
     expect(revokeResult.revoked).toBe(true);
     expect(getPublicShareProjection("share-11111111-1111-4111-8111-111111111199")).toBeNull();
+  });
+
+  it("public Circle share raw projection keeps only share-safe fields", () => {
+    const projection = getPublicShareProjection("share-11111111-1111-4111-8111-111111111199");
+    expect(projection).not.toBeNull();
+
+    const rawText = JSON.stringify(toPublicCircleShareRaw(projection!));
+
+    expect(rawText).toContain("nizigen.publicCircleShare.v1");
+    expect(rawText).toContain("contentText");
+    expect(rawText).not.toContain("ownerUserId");
+    expect(rawText).not.toContain("createdByUserId");
+    expect(rawText).not.toContain("updatedByUserId");
+    expect(rawText).not.toContain("postId");
+    expect(rawText).not.toContain("itemId");
+    expect(rawText).not.toContain("deletedAt");
   });
 });
