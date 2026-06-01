@@ -257,7 +257,11 @@ Status: In progress
   - Settings backup UI now lets the user clear the stale failed-attempt feedback after reading it.
   - Clearing the failed-attempt feedback removes only `lastLibraryBackupAttempt`.
   - Latest successful operation status remains intact.
+- [x] Backup status display copy.
+  - Successful backup status now says it records completed operations only.
+  - Failed restore status now says it is an unfinished attempt and does not affect the success record.
+  - Status messages and targets wrap on narrow screens instead of truncating important recovery context.
 
 ## Immediate Next Coding Slice
 
-Continue Phase 5 with the next Local First trust slice: tighten backup status display copy so success and failed-attempt panels are clearly distinguished on small screens.
+Continue Phase 5 with the next Local First trust slice: improve backup status verification coverage without adding a new status-history product.

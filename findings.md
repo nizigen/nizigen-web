@@ -712,6 +712,12 @@
 2. Acknowledging a failed attempt must remove only the failed-attempt field. It should not mutate the latest successful backup operation, because that remains the trust anchor for the last completed recovery/sync action.
 3. The client can optimistically hide the acknowledgement panel after the server action succeeds, avoiding an extra page reload for a simple status cleanup.
 
+# 2026-06-01 - Backup status display copy findings
+
+1. The success and failed-attempt backup panels need different nouns, not just different colors. `已完成操作` and `未完成恢复尝试` make the status semantics clearer on small screens.
+2. Remote backup targets can be long, so truncating target text hides useful recovery context. Breaking long paths is safer than keeping a single-line target.
+3. OpenCLI can fail because the Browser Bridge extension is disconnected even when the page and dev server are healthy; record this separately from page regressions and keep a Playwright route check as automated fallback evidence.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

@@ -425,29 +425,31 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
       {lastLibraryOperation ? (
         <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm font-medium text-emerald-100">最近一次内容库操作</p>
-            <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[11px] text-emerald-200">
+            <p className="text-sm font-medium text-emerald-100">最近一次已完成操作</p>
+            <span className="shrink-0 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[11px] text-emerald-200">
               {libraryBackupOperationLabel(lastLibraryOperation.kind)}
             </span>
-            <span className="text-xs text-emerald-200/75">{formatBackupOperationTime(lastLibraryOperation.completedAt)}</span>
+            <span className="shrink-0 text-xs text-emerald-200/75">{formatBackupOperationTime(lastLibraryOperation.completedAt)}</span>
           </div>
-          <p className="mt-2 text-xs leading-5 text-slate-300">{lastLibraryOperation.message}</p>
-          <p className="mt-1 truncate text-[11px] text-slate-500">{lastLibraryOperation.target}</p>
+          <p className="mt-1 text-[11px] text-emerald-200/70">只记录已经完成的内容库导出、导入、同步或恢复。</p>
+          <p className="mt-2 break-words text-xs leading-5 text-slate-300">{lastLibraryOperation.message}</p>
+          <p className="mt-1 break-all text-[11px] text-slate-500">{lastLibraryOperation.target}</p>
         </div>
       ) : null}
 
       {lastLibraryAttempt && !attemptDismissed ? (
         <div className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm font-medium text-amber-100">最近一次失败恢复尝试</p>
-            <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[11px] text-amber-200">
+            <p className="text-sm font-medium text-amber-100">最近一次未完成恢复尝试</p>
+            <span className="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-[11px] text-amber-200">
               {libraryBackupOperationLabel(lastLibraryAttempt.kind)}
             </span>
-            <span className="text-xs text-amber-200/75">{formatBackupOperationTime(lastLibraryAttempt.completedAt)}</span>
+            <span className="shrink-0 text-xs text-amber-200/75">{formatBackupOperationTime(lastLibraryAttempt.completedAt)}</span>
           </div>
-          <p className="mt-2 text-xs leading-5 text-slate-300">{lastLibraryAttempt.message}</p>
+          <p className="mt-1 text-[11px] text-amber-200/70">这条提示不影响上方的最近成功记录。</p>
+          <p className="mt-2 break-words text-xs leading-5 text-slate-300">{lastLibraryAttempt.message}</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-            <p className="truncate text-[11px] text-slate-500">{lastLibraryAttempt.target}</p>
+            <p className="min-w-0 break-all text-[11px] text-slate-500">{lastLibraryAttempt.target}</p>
             <button
               type="button"
               onClick={async () => {
