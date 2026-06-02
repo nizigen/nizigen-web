@@ -41,6 +41,16 @@ export type LibraryCardVm = {
   nextAiringEpisode?: LibraryNextAiring | null;
 };
 
+export type LibraryRankingVm = {
+  top10: LibraryCardVm[];
+  bottom10: LibraryCardVm[];
+  scoredCount: number;
+  minimumRatedCount: number;
+  enoughRatedData: boolean;
+};
+
+const minimumRatedItemsForRanking = 3;
+
 const statusLabels: Record<string, string> = {
   planned: "想看",
   in_progress: "在看",
@@ -254,11 +264,22 @@ export async function getLibraryFolderCards(module: ModuleType, folderId: string
   return mapAndFilterRemoteCards(remote.items, module, sort, filters);
 }
 
+export function buildLibraryRanking(cards: LibraryCardVm[], minimumRatedCount = minimumRatedItemsForRanking): LibraryRankingVm {
+  const scored = cards
+    .filter((card) => typeof card.score === "number")
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const enoughRatedData = scored.length >= minimumRatedCount;
+
+  return {
+    top10: enoughRatedData ? scored.slice(0, 10) : [],
+    bottom10: enoughRatedData ? [...scored].reverse().slice(0, 10) : [],
+    scoredCount: scored.length,
+    minimumRatedCount,
+    enoughRatedData
+  };
+}
+
 export async function getRanking(ownerUserId: string, module: ModuleType) {
   const cards = await getCategoryCards(ownerUserId, module, "rating_desc", {});
-  const scored = cards.filter((card) => typeof card.score === "number");
-  return {
-    top10: scored.slice(0, 10),
-    bottom10: [...scored].reverse().slice(0, 10)
-  };
+  return buildLibraryRanking(cards);
 }

@@ -961,6 +961,12 @@
 2. A system-album link plus recent thumbnails is enough to prove the reference relation without turning Detail into another album management page.
 3. The empty state must say no material has been synced yet, not imply the app can recover missing image binaries or generate material on demand.
 
+# 2026-06-02 - Library ranking sample gate findings
+
+1. Library ranking is an organization signal, not a decoration. It should only show high/low lists after enough scored records exist.
+2. When the scored sample is too small, the honest state is a sample-size note, not hiding the whole ranking area or pretending two records establish a useful low-score cleanup list.
+3. Ranking helpers should sort derived arrays and leave incoming card order untouched, because Library pages reuse the same card data for visible shelves and organization controls.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

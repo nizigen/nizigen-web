@@ -3733,3 +3733,19 @@ Verification:
 - First focused route E2E failed because the backend was not running and the real Detail item could not be loaded.
 - Started persistent frontend and backend PowerShell processes; probes returned `200` for `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health`.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "detail page renders shared frame"` passed (1/1).
+
+# 2026-06-02 - Phase 3 Library ranking sample gate
+
+- Kept this slice to Library organization clarity: no new ranking algorithm, no AI recommendation, and no fake conclusion when there are too few scored items.
+- Added a pure `buildLibraryRanking` helper that counts scored records and only exposes high/low ranking lists after the minimum sample size is met.
+- `/library/anime` now shows an honest `评分排行` sample-size state when rated records are below the threshold.
+- Route E2E now verifies the Library ranking area without assuming every dataset has enough scored items.
+- In-app Browser desktop and 390px mobile checks confirmed the sample-size copy renders and console warnings/errors are 0.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md` and used `frontend-design` plus local `FRONTEND_GUIDELINES.md` as guardrails: honest state copy, no fake capability, no extra visual system.
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\library-ranking.test.ts` passed (3/3).
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library overview"` passed (1/1).
+- In-app Browser check on `/library/anime` found `评分排行` and the sample-size copy at desktop and 390px mobile with 0 warning/error console messages.

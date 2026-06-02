@@ -546,11 +546,12 @@ export default async function LibraryCategoryPage({
         </section>
       )}
 
-      {activeTab === "local" && (ranking.top10.length > 0 || ranking.bottom10.length > 0) ? (
-        <section className="grid gap-4 lg:grid-cols-2">
-          {ranking.top10.length > 0 ? (
+      {activeTab === "local" ? (
+        ranking.enoughRatedData ? (
+          <section className="grid gap-4 lg:grid-cols-2">
             <article className="rounded-[28px] bg-[#0b1120]/92 p-4">
               <h2 className="text-sm font-semibold text-white">高分回看</h2>
+              <p className="mt-1 text-xs text-slate-500">基于 {ranking.scoredCount} 条已评分记录。</p>
               <ol className="mt-3 space-y-2 text-sm text-slate-200">
                 {ranking.top10.map((item) => (
                   <li key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.03] px-3 py-2">
@@ -560,10 +561,10 @@ export default async function LibraryCategoryPage({
                 ))}
               </ol>
             </article>
-          ) : null}
-          {ranking.bottom10.length > 0 ? (
+
             <article className="rounded-[28px] bg-[#0b1120]/92 p-4">
               <h2 className="text-sm font-semibold text-white">低分待整理</h2>
+              <p className="mt-1 text-xs text-slate-500">只在评分样本足够时展示，避免一两条记录误导整理判断。</p>
               <ol className="mt-3 space-y-2 text-sm text-slate-200">
                 {ranking.bottom10.map((item) => (
                   <li key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.03] px-3 py-2">
@@ -573,8 +574,15 @@ export default async function LibraryCategoryPage({
                 ))}
               </ol>
             </article>
-          ) : null}
-        </section>
+          </section>
+        ) : (
+          <section className="rounded-[28px] bg-[#0b1120]/70 p-4" aria-label="评分排行">
+            <h2 className="text-sm font-semibold text-white">评分排行</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">
+              已评分 {ranking.scoredCount} 条，满 {ranking.minimumRatedCount} 条后再展示高分回看和低分待整理，避免样本太少时误导整理判断。
+            </p>
+          </section>
+        )
       ) : null}
     </div>
   );

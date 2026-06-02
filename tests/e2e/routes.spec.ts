@@ -35,7 +35,7 @@ test("library overview and category page render", async ({ page }) => {
   await expect(page.getByRole("link", { name: "追番中", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "整理中心" })).toBeVisible();
   await expect(page.getByText(/当前筛选 \d+ \/ 总计 \d+/)).toBeVisible();
-  await expect(page.getByText(/高分回看|低分待整理/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /高分回看|评分排行/ }).first()).toBeVisible();
 });
 
 test("detail page renders shared frame and module semantics", async ({ page }) => {

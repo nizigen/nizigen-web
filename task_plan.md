@@ -511,3 +511,13 @@ Status: Completed
 - [x] Render `关联素材` with recent synced thumbnails, honest empty copy, total count, and a `查看系统相册` entry.
 - [x] Extend route E2E checks for the Detail linked-materials section and system-album link.
 - [x] Run frontend typecheck and focused Detail route E2E.
+
+## Phase 3: Library Ranking Sample Gate
+
+Status: Completed
+
+- [x] Add a pure Library ranking builder that hides high/low ranking lists until enough scored records exist.
+- [x] Render an honest `评分排行` sample-size state instead of implying high/low conclusions from too little data.
+- [x] Extend unit coverage for sample gating, sorted ranking order, and immutable input order.
+- [x] Update route E2E to accept either the ranking list or the sample-size state.
+- [x] Run frontend typecheck, focused unit test, focused route E2E, and in-app Browser desktop/mobile checks.
