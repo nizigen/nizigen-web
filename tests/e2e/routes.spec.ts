@@ -182,7 +182,7 @@ test("share page supports card and raw public projections", async ({ page }) => 
   await expect(page.getByText("Nizigen Share Card")).toBeVisible();
   await page.getByRole("link", { name: "纯文" }).click();
   await expect(page).toHaveURL(/template=text/);
-  await expect(page.getByText("template: 纯文")).toBeVisible();
+  await expect(page.getByText("版式：纯文")).toBeVisible();
 
   await page.getByRole("link", { name: "Raw 数据" }).click();
   await expect(page).toHaveURL(/mode=raw/);
@@ -190,6 +190,7 @@ test("share page supports card and raw public projections", async ({ page }) => 
   const bodyText = await page.locator("body").innerText();
   expect(bodyText).toContain("nizigen.publicCircleShare.v1");
   expect(bodyText).toContain("expiresAt");
+  expect(bodyText).not.toContain("shareId");
   expect(bodyText).not.toContain("ownerUserId");
   expect(bodyText).not.toContain("postId");
   expect(bodyText).not.toContain("itemId");

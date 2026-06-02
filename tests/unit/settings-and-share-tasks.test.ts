@@ -501,6 +501,7 @@ describe("T4 and T5 unfinished tasks", () => {
 
     expect(rawText).toContain("nizigen.publicCircleShare.v1");
     expect(rawText).toContain("contentText");
+    expect(rawText).not.toContain("shareId");
     expect(rawText).not.toContain("ownerUserId");
     expect(rawText).not.toContain("createdByUserId");
     expect(rawText).not.toContain("updatedByUserId");

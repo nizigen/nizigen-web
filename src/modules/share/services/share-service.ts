@@ -17,7 +17,6 @@ export type PublicCircleShareVm = {
 export function toPublicCircleShareRaw(vm: PublicCircleShareVm) {
   return {
     schema: "nizigen.publicCircleShare.v1",
-    shareId: vm.shareId,
     generatedAt: vm.generatedAt,
     expiresAt: vm.expiresAt ?? null,
     post: {

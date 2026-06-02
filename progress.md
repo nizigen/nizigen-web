@@ -3703,3 +3703,18 @@ Verification:
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
 - `powershell -ExecutionPolicy Bypass -File scripts\opencli\page-smoke.ps1 -Case share-card -NoScreenshot` passed.
 - In-app Browser check on `/share/circle/share-11111111-1111-4111-8111-111111111199?reset=1` found the `分享有效期` region and 0 warning/error console messages.
+
+# 2026-06-02 - Phase 6 sixteenth slice: Share card public identifier cleanup
+
+- Kept this slice to public projection hardening: no new share capability, no platform SDK, and no public exposure of internal share identifiers.
+- Removed `shareId` from the public Raw projection returned by `toPublicCircleShareRaw`.
+- Replaced the share-card footer's debug-style `shareId/template/generated` labels with user-facing copy: `公开分享`, `版式`, and `生成于`.
+- Extended unit and route E2E checks so Raw public output does not contain `shareId`.
+- Cleaned up the Playwright/Next test processes left behind after the focused E2E run.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (23/23).
+- First route E2E run caught the stale `template: 纯文` assertion after the footer copy changed; the test now asserts `版式：纯文`.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).

@@ -493,3 +493,12 @@ Status: Completed
 - [x] Keep expired/revoked links inaccessible and keep private fields out of Raw projection.
 - [x] Extend unit, route, OpenCLI, and Browser checks for expiry visibility.
 - [x] Run frontend typecheck, focused unit test, backend build, route E2E, OpenCLI smoke, and in-app Browser console check.
+
+## Phase 6: Share Card Public Identifier Cleanup
+
+Status: Completed
+
+- [x] Remove `shareId` from the public Raw projection so Raw data keeps only share-safe fields.
+- [x] Replace visible share-card footer debug labels with user-facing public-share, template, and generated-time copy.
+- [x] Extend unit and route E2E checks so public Raw output does not contain `shareId`.
+- [x] Run frontend typecheck, focused unit test, and route E2E.

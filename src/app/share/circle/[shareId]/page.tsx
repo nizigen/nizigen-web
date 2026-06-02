@@ -218,9 +218,9 @@ export default async function CircleSharePage({
           </div>
 
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-5 py-3 text-xs text-slate-500 md:px-6">
-            <span>shareId: {vm.shareId}</span>
-            <span>template: {shareCardTemplates.find((item) => item.key === template)?.label}</span>
-            <span>generated: {formatShareDate(vm.generatedAt)}</span>
+            <span>公开分享</span>
+            <span>版式：{shareCardTemplates.find((item) => item.key === template)?.label}</span>
+            <span>生成于 {formatShareDate(vm.generatedAt)}</span>
           </footer>
         </article>
       )}

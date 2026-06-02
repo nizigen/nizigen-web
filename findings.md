@@ -949,6 +949,12 @@
 3. Test seed links need a far-future expiry when route smoke depends on them; otherwise a valid test can start failing purely because calendar time moved past a hard-coded date.
 4. Expiry copy should be state visibility, not a platform capability: it should explain active/expired/revoked access without implying scheduled pushes, platform SDK export, or private audit history.
 
+# 2026-06-02 - Share card public identifier cleanup findings
+
+1. `shareId` is necessary in the URL for routing, but it should not be copied into the public Raw projection because Raw data is likely to be pasted into other tools.
+2. Share-card footer copy should read like a public artifact, not a debug panel. Labels such as `template` and `generated` make the surface feel internal even when the data is safe.
+3. Public-field safety tests should check both the pure Raw projection and rendered page text, because a field can be removed from JSON while still leaking through visible UI chrome.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。
