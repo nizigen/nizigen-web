@@ -3749,3 +3749,18 @@ Verification:
 - `npm run test:frontend -- tests\unit\library-ranking.test.ts` passed (3/3).
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library overview"` passed (1/1).
 - In-app Browser check on `/library/anime` found `评分排行` and the sample-size copy at desktop and 390px mobile with 0 warning/error console messages.
+
+# 2026-06-02 - Phase 3 Library mobile filter disclosure
+
+- Kept this slice to mobile IA cleanup: no new year filter, no new API call, and no new ranking or recommendation behavior.
+- Added a shared `LibraryFilterControls` component for existing state, sort, score, and clear-filter links.
+- Desktop Library keeps inline filters; 390px mobile now shows one compact `筛选与排序` disclosure with the active state/sort summary.
+- Route E2E now opens the mobile disclosure and checks that state and sort controls remain reachable.
+- In-app Browser mobile check confirmed the disclosure renders and expands with state, sort, and `8 分以上` controls.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- First focused route E2E failed because the test matched hidden desktop and visible mobile `状态` labels; scoped the assertion to the mobile `details` disclosure.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library overview"` passed (1/1).
+- In-app Browser check on `/library/anime` at 390x844 found `筛选与排序`, expanded controls, and 0 warning/error console messages.

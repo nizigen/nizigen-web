@@ -36,6 +36,14 @@ test("library overview and category page render", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "整理中心" })).toBeVisible();
   await expect(page.getByText(/当前筛选 \d+ \/ 总计 \d+/)).toBeVisible();
   await expect(page.getByRole("heading", { name: /高分回看|评分排行/ }).first()).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/library/anime", gotoOptions);
+  const mobileFilters = page.locator("details").filter({ hasText: "筛选与排序" });
+  await expect(mobileFilters).toBeVisible();
+  await mobileFilters.getByText("筛选与排序").click();
+  await expect(mobileFilters.getByText("状态", { exact: true })).toBeVisible();
+  await expect(mobileFilters.getByText("排序", { exact: true })).toBeVisible();
 });
 
 test("detail page renders shared frame and module semantics", async ({ page }) => {

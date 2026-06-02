@@ -521,3 +521,13 @@ Status: Completed
 - [x] Extend unit coverage for sample gating, sorted ranking order, and immutable input order.
 - [x] Update route E2E to accept either the ranking list or the sample-size state.
 - [x] Run frontend typecheck, focused unit test, focused route E2E, and in-app Browser desktop/mobile checks.
+
+## Phase 3: Library Mobile Filter Disclosure
+
+Status: Completed
+
+- [x] Move existing Library state/sort/score filter links into a shared filter control component.
+- [x] Keep desktop filters inline while using a compact `筛选与排序` disclosure on 390px mobile.
+- [x] Avoid adding new filter data, year filtering, API calls, or fake organization capability.
+- [x] Extend route E2E for the mobile disclosure.
+- [x] Run frontend typecheck, focused route E2E, and in-app Browser mobile checks.

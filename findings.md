@@ -967,6 +967,12 @@
 2. When the scored sample is too small, the honest state is a sample-size note, not hiding the whole ranking area or pretending two records establish a useful low-score cleanup list.
 3. Ranking helpers should sort derived arrays and leave incoming card order untouched, because Library pages reuse the same card data for visible shelves and organization controls.
 
+# 2026-06-02 - Library mobile filter disclosure findings
+
+1. Library mobile filtering should first reduce visible button noise before adding any new filter dimensions.
+2. A disclosure works better than another card on 390px screens because it keeps the shelf focus and organization center near the top while still preserving all existing filter links.
+3. Tests for responsive disclosure content should scope assertions to the mobile container; hidden desktop controls remain in the DOM and can make unscoped text assertions ambiguous.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

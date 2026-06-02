@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LibraryFilterControls } from "@/components/library/LibraryFilterControls";
 import { LibraryFolderCreateForm } from "@/components/library/LibraryFolderCreateForm";
 import { SelectableCloudFavoriteGrid, SelectableLibraryGrid, type LibraryFolderOption } from "@/components/library/LibrarySelectionControls";
 import { FaIcon } from "@/components/ui/FaIcon";
@@ -401,6 +402,24 @@ export default async function LibraryCategoryPage({
   const hasFilters = state !== defaultState || Boolean(query.tag || query.minScore || query.maxScore);
   const topCard = cards[0] ?? allCards[0];
   const hasCloudTab = module === "anime" || module === "comic";
+  const activeStateLabel = stateOptions.find((option) => option.value === state)?.label ?? "全部";
+  const activeSortLabel = sortOptions.find((option) => option.value === sort)?.label ?? "最近更新";
+  const stateLinks = stateOptions.map((option) => ({
+    href: buildLibraryHref({ module, sort, state: option.value, tag: query.tag, minScore: query.minScore, maxScore: query.maxScore }),
+    label: option.label,
+    active: state === option.value
+  }));
+  const sortLinks = sortOptions.map((option) => ({
+    href: buildLibraryHref({ module, sort: option.value, state, tag: query.tag, minScore: query.minScore, maxScore: query.maxScore }),
+    label: option.label,
+    active: sort === option.value
+  }));
+  const scoreLink = {
+    href: buildLibraryHref({ module, sort, state, minScore: query.minScore === "8" ? undefined : "8" }),
+    label: "8 分以上",
+    active: query.minScore === "8"
+  };
+  const activeFilterSummary = `${activeStateLabel} · ${activeSortLabel}${scoreLink.active ? " · 8 分以上" : ""}`;
 
   return (
     <div className="space-y-6">
@@ -437,46 +456,13 @@ export default async function LibraryCategoryPage({
 
             {activeTab === "local" ? (
               <>
-                <div className="flex flex-wrap gap-2">
-                  {stateOptions.map((option) => (
-                    <TabLink
-                      key={option.value}
-                      href={buildLibraryHref({ module, sort, state: option.value, tag: query.tag, minScore: query.minScore, maxScore: query.maxScore })}
-                      active={state === option.value}
-                    >
-                      {option.label}
-                    </TabLink>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 border-t border-white/8 pt-4">
-                  <span className="text-xs text-slate-500">排序</span>
-                  {sortOptions.map((option) => (
-                    <Link
-                      key={option.value}
-                      href={buildLibraryHref({ module, sort: option.value, state, tag: query.tag, minScore: query.minScore, maxScore: query.maxScore })}
-                      className={`focus-ring rounded-full px-3 py-1 text-xs transition ${
-                        sort === option.value ? "bg-white text-slate-950" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
-                      }`}
-                    >
-                      {option.label}
-                    </Link>
-                  ))}
-                  <span className="h-4 w-px bg-white/10" />
-                  <Link
-                    href={buildLibraryHref({ module, sort, state, minScore: query.minScore === "8" ? undefined : "8" })}
-                    className={`focus-ring rounded-full px-3 py-1 text-xs transition ${
-                      query.minScore === "8" ? "bg-amber-300 text-slate-950" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
-                    }`}
-                  >
-                    8 分以上
-                  </Link>
-                  {hasFilters ? (
-                    <Link href={buildLibraryHref({ module, sort })} className="focus-ring rounded-full px-3 py-1 text-xs text-slate-400 hover:bg-white/[0.06]">
-                      清空筛选
-                    </Link>
-                  ) : null}
-                </div>
+                <LibraryFilterControls
+                  stateLinks={stateLinks}
+                  sortLinks={sortLinks}
+                  scoreLink={scoreLink}
+                  clearHref={hasFilters ? buildLibraryHref({ module, sort }) : undefined}
+                  activeSummary={activeFilterSummary}
+                />
               </>
             ) : null}
           </div>
