@@ -955,6 +955,12 @@
 2. Share-card footer copy should read like a public artifact, not a debug panel. Labels such as `template` and `generated` make the surface feel internal even when the data is safe.
 3. Public-field safety tests should check both the pure Raw projection and rendered page text, because a field can be removed from JSON while still leaking through visible UI chrome.
 
+# 2026-06-02 - Detail linked album materials findings
+
+1. Detail is the right place to make Album references visible, but it should stay a read surface: upload and sync behavior already belongs to the moment composer and Album pipeline.
+2. A system-album link plus recent thumbnails is enough to prove the reference relation without turning Detail into another album management page.
+3. The empty state must say no material has been synced yet, not imply the app can recover missing image binaries or generate material on demand.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

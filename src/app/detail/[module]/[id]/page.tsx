@@ -4,6 +4,7 @@ import { DetailAnchorScroll } from "@/components/detail/DetailAnchorScroll";
 import { DetailSharedFrame } from "@/components/detail/DetailSharedFrame";
 import { FaIcon } from "@/components/ui/FaIcon";
 import { ModuleType } from "@/domain/entities/common";
+import { getAlbumDetailVm } from "@/modules/album/services/album-service";
 import { getDetailVm, runDetailWriteAction } from "@/modules/detail/shared/services/detail-service";
 
 const modules: ModuleType[] = ["anime", "comic", "novel", "game", "goods"];
@@ -93,7 +94,15 @@ export default async function DetailPage({
           </div>
         </section>
       ) : null}
-      <DetailSharedFrame vm={vm} />
+      <DetailSharedFrame
+        vm={vm}
+        albumPreview={await getAlbumDetailVm({
+          module: detailModule,
+          itemId: id,
+          title: vm.title,
+          page: 1
+        })}
+      />
     </div>
   );
 }

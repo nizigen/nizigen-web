@@ -4,6 +4,7 @@ import { DetailMomentCard } from "@/components/detail/DetailMomentCard";
 import { DetailProgressEditor } from "@/components/detail/DetailProgressEditor";
 import { DetailRatingEditor } from "@/components/detail/DetailRatingEditor";
 import { buildImageProxyUrl } from "@/lib/image/proxy";
+import type { AlbumDetailVm } from "@/modules/album/services/album-service";
 import { DetailVm } from "@/modules/detail/shared/services/detail-service";
 
 const moduleLabels: Record<string, string> = {
@@ -75,7 +76,7 @@ function parseProgress(progressSummary: string): { current: number; total: numbe
   };
 }
 
-export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
+export function DetailSharedFrame({ vm, albumPreview }: { vm: DetailVm; albumPreview?: AlbumDetailVm }) {
   const animeDetail = vm.animeDetail ?? null;
   const subjectInfo = animeDetail?.subject;
   const progressInfo = animeDetail?.progressState;
@@ -233,6 +234,56 @@ export function DetailSharedFrame({ vm }: { vm: DetailVm }) {
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="rounded-[30px] bg-[#0b1120]/92 p-5" aria-label="关联素材">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-white">关联素材</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-400">
+              来自这部作品的感想截图和相册引用会汇总到系统相册；这里不生成素材，只展示已同步的引用。
+            </p>
+          </div>
+          <Link
+            href={`/album/system/${vm.module}/${vm.id}`}
+            className="focus-ring inline-flex min-h-9 items-center rounded-full border border-white/10 bg-white/[0.05] px-3 text-sm font-semibold text-slate-100 transition hover:bg-white/[0.1]"
+          >
+            查看系统相册
+          </Link>
+        </div>
+
+        {albumPreview && albumPreview.items.length > 0 ? (
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {albumPreview.items.slice(0, 4).map((asset) => (
+              <Link
+                key={asset.id}
+                href={`/album/system/${vm.module}/${vm.id}`}
+                className="focus-ring group overflow-hidden rounded-[14px] bg-white/[0.03]"
+                aria-label={`查看素材 ${asset.title}`}
+              >
+                {asset.url ? (
+                  <img
+                    src={asset.url}
+                    alt={asset.title}
+                    className="aspect-[4/3] w-full object-cover transition duration-200 group-hover:scale-[1.03]"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <div className="aspect-[4/3] w-full bg-white/[0.04]" />
+                )}
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm leading-7 text-slate-400">还没有同步到这部作品的素材。添加带图感想后，会自动出现在这里和系统相册里。</p>
+        )}
+
+        {albumPreview ? (
+          <p className="mt-3 text-xs text-slate-500">
+            当前系统相册 {albumPreview.meta.total} 项{albumPreview.dateRangeLabel ? ` · ${albumPreview.dateRangeLabel}` : ""}
+          </p>
+        ) : null}
       </section>
 
       {(vm.module === "anime" || vm.module === "comic" || vm.module === "novel") ? (

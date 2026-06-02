@@ -502,3 +502,12 @@ Status: Completed
 - [x] Replace visible share-card footer debug labels with user-facing public-share, template, and generated-time copy.
 - [x] Extend unit and route E2E checks so public Raw output does not contain `shareId`.
 - [x] Run frontend typecheck, focused unit test, and route E2E.
+
+## Phase 6: Detail Linked Album Materials Visibility
+
+Status: Completed
+
+- [x] Reuse the existing system-album read path on Detail pages without changing upload/sync behavior.
+- [x] Render `关联素材` with recent synced thumbnails, honest empty copy, total count, and a `查看系统相册` entry.
+- [x] Extend route E2E checks for the Detail linked-materials section and system-album link.
+- [x] Run frontend typecheck and focused Detail route E2E.

@@ -3718,3 +3718,18 @@ Verification:
 - `npm run test:frontend -- tests\unit\settings-and-share-tasks.test.ts` passed (23/23).
 - First route E2E run caught the stale `template: 纯文` assertion after the footer copy changed; the test now asserts `版式：纯文`.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "share page supports card"` passed (1/1).
+
+# 2026-06-02 - Phase 6 seventeenth slice: Detail linked album materials visibility
+
+- Kept this slice to existing Album references: no new upload flow, no fake sync, and no generated material.
+- Detail pages now fetch the matching system album preview through the existing Album service read path.
+- Detail now renders `关联素材` with recent synced thumbnails when present, an honest empty state when absent, a total count, and a `查看系统相册` link.
+- Route E2E now verifies the linked-materials section and system-album entry on the real Detail page.
+- Started persistent PowerShell windows for the frontend and backend so `3000` and `4000` remain available for browser checks.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- First focused route E2E failed because the backend was not running and the real Detail item could not be loaded.
+- Started persistent frontend and backend PowerShell processes; probes returned `200` for `http://127.0.0.1:3000/` and `http://127.0.0.1:4000/api/v1/health`.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "detail page renders shared frame"` passed (1/1).

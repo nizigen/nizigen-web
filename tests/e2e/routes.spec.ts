@@ -48,6 +48,9 @@ test("detail page renders shared frame and module semantics", async ({ page }) =
   await expect(page.getByRole("heading", { name: "当前状态", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "我的评分", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "私人感想", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "关联素材", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "查看系统相册" })).toHaveAttribute("href", /\/album\/system\/anime\//);
+  await expect(page.getByText(/当前系统相册 \d+ 项|还没有同步到这部作品的素材/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "这一刻的感想", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "添加感想" })).toBeVisible();
   await expect(page.getByRole("link", { name: "取消收藏" })).toHaveCount(0);
