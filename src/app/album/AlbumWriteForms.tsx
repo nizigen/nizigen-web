@@ -4,13 +4,7 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   AlbumFormState,
-  submitCreateAlbumFolderAction,
-  submitCreateAlbumReferenceAction,
-  submitPurgeAlbumAssetAction,
-  submitRestoreAlbumAssetAction,
-  submitShowAlbumReferencesAction,
-  submitTrashAlbumAssetAction,
-  submitVerifyAlbumCleanupAction
+  submitCreateAlbumFolderAction
 } from "@/app/album/actions";
 
 const initialState: AlbumFormState = {
@@ -50,49 +44,5 @@ export function AlbumFolderCreatePanel() {
         {folderState.message ? <FormMessage message={folderState.message} ok={folderState.ok} /> : null}
       </div>
     </form>
-  );
-}
-
-export function AlbumAssetForms({ id }: { id: string }) {
-  const [trashState, trashAction] = useActionState(submitTrashAlbumAssetAction, initialState);
-  const [restoreState, restoreAction] = useActionState(submitRestoreAlbumAssetAction, initialState);
-  const [purgeState, purgeAction] = useActionState(submitPurgeAlbumAssetAction, initialState);
-  const [referenceState, referenceAction] = useActionState(submitCreateAlbumReferenceAction, initialState);
-  const [verifyState, verifyAction] = useActionState(submitVerifyAlbumCleanupAction, initialState);
-  const [refsState, refsAction] = useActionState(submitShowAlbumReferencesAction, initialState);
-
-  return (
-    <div className="mt-3 flex flex-wrap gap-2">
-      <form action={trashAction} className="inline-flex items-center gap-1">
-        <input type="hidden" name="id" value={id} />
-        <SubmitButton label="表单移入回收站" />
-        {trashState.message ? <FormMessage message={trashState.message} ok={trashState.ok} /> : null}
-      </form>
-      <form action={restoreAction} className="inline-flex items-center gap-1">
-        <input type="hidden" name="id" value={id} />
-        <SubmitButton label="表单恢复" />
-        {restoreState.message ? <FormMessage message={restoreState.message} ok={restoreState.ok} /> : null}
-      </form>
-      <form action={purgeAction} className="inline-flex items-center gap-1">
-        <input type="hidden" name="id" value={id} />
-        <SubmitButton label="表单永久删除" />
-        {purgeState.message ? <FormMessage message={purgeState.message} ok={purgeState.ok} /> : null}
-      </form>
-      <form action={referenceAction} className="inline-flex items-center gap-1">
-        <input type="hidden" name="id" value={id} />
-        <SubmitButton label="表单创建引用" />
-        {referenceState.message ? <FormMessage message={referenceState.message} ok={referenceState.ok} /> : null}
-      </form>
-      <form action={verifyAction} className="inline-flex items-center gap-1">
-        <input type="hidden" name="id" value={id} />
-        <SubmitButton label="表单校验清理" />
-        {verifyState.message ? <FormMessage message={verifyState.message} ok={verifyState.ok} /> : null}
-      </form>
-      <form action={refsAction} className="inline-flex items-center gap-1">
-        <input type="hidden" name="id" value={id} />
-        <SubmitButton label="表单查看引用" />
-        {refsState.message ? <FormMessage message={refsState.message} ok={refsState.ok} /> : null}
-      </form>
-    </div>
   );
 }

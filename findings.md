@@ -1004,3 +1004,9 @@
 1. 页面上没有 demo 链接还不够；如果 service 里仍保留 `create-demo-asset` / `create-folder-demo` query action，用户或旧测试仍可绕过真实 UI 触发假写入。
 2. Album 资产记录不能通过“只造 metadata + 伪 storageKey”的未挂载表单恢复到首页。没有真实文件上传链路时，Album 首页只应提供目录整理和素材来源说明。
 3. 旧的综合 E2E 容易把已下线的 debug 链接、旧 Calendar URL、旧 Mine label 当成验收标准；维护这类测试时应把它们改成当前真实可见入口，而不是为了测试通过重新暴露 debug UI。
+
+# 2026-06-03 - Album single-asset debug form findings
+
+1. `AlbumAssetForms` 已经没有挂载到系统相册或自定义相册页面，继续保留只会留下“表单…”调试语言和未用 server actions。
+2. Album 资产操作的真实产品心智是批量选择：长按/选择图片后在底部操作栏移动、恢复、永久删除或加入相册；单图旁边常驻调试表单会破坏相册浏览感。
+3. 清理未挂载调试组件时必须先确认真实批量操作仍在用对应 action，避免把产品能力和旧表单一起删掉。

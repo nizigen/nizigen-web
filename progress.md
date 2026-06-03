@@ -3844,3 +3844,19 @@ Verification:
 - `npx playwright test tests/e2e/api-ui-coverage.spec.ts --project=chromium` initially exposed stale Calendar, Circle, and Mine locators; after aligning the test to current UI, it passed (1/1).
 - `opencli nizigen health -f json` passed.
 - `opencli nizigen album-overview -f json` returned featured, system, custom, recent, and totals records.
+
+# 2026-06-03 - Phase 3 Album single-asset debug form cleanup
+
+- Confirmed system and custom album detail pages use `SelectableAlbumMasonry` bulk actions rather than the old single-asset debug form component.
+- Removed unused `AlbumAssetForms`, including visible labels such as `表单移入回收站`, `表单创建引用`, `表单校验清理`, and `表单查看引用`.
+- Removed the single-asset server actions that only supported that unused debug form.
+- Kept the real bulk album actions used by the masonry UI: move to trash, restore, purge, and add to custom album.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md`, `frontend-design`, and local `FRONTEND_GUIDELINES.md` as guardrails: Album remains a material gallery with real bulk actions, not a form/debug console.
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "album page"` passed.
+- `npx playwright test tests/e2e/phase5-album-forms.spec.ts --project=chromium` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen album-overview -f json` returned valid Album overview records.

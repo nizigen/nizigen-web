@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
-import { createAlbumFolder, createAlbumReference, deleteAlbumFolder, fetchAlbumFolders, fetchAlbumReferences, purgeAlbumAsset, restoreAlbumAsset, trashAlbumAsset, verifyAlbumCleanup } from "@/modules/album/api/album-api";
+import { createAlbumFolder, createAlbumReference, deleteAlbumFolder, purgeAlbumAsset, restoreAlbumAsset, trashAlbumAsset } from "@/modules/album/api/album-api";
 
 export type AlbumFormState = {
   ok: boolean;
@@ -23,10 +23,6 @@ function formatError(error: unknown): string {
     return error.code ?? error.message;
   }
   return "UNKNOWN_ERROR";
-}
-
-function getId(formData: FormData): string {
-  return typeof formData.get("id") === "string" ? String(formData.get("id")) : "";
 }
 
 function getReturnPath(formData: FormData): string | null {
@@ -87,21 +83,6 @@ export async function submitCreateAlbumFolderAction(_prev: AlbumFormState, formD
     return ok(`目录已创建: ${created.id}`);
   } catch (error) {
     return fail(`创建失败: ${formatError(error)}`);
-  }
-}
-
-export async function submitTrashAlbumAssetAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
-  if (!shouldUseBackendMainPath()) {
-    return fail("无法连接后端");
-  }
-  try {
-    const id = getId(formData);
-    if (!id) return fail("参数无效");
-    await trashAlbumAsset(id);
-    revalidatePath("/album");
-    return ok(`已移入回收站: ${id}`);
-  } catch (error) {
-    return fail(`操作失败: ${formatError(error)}`);
   }
 }
 
@@ -167,81 +148,4 @@ export async function bulkAddAlbumReferencesAction(formData: FormData): Promise<
   );
   const returnPath = getReturnPath(formData);
   await finishAlbumMutation(returnPath);
-}
-
-export async function submitRestoreAlbumAssetAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
-  if (!shouldUseBackendMainPath()) {
-    return fail("无法连接后端");
-  }
-  try {
-    const id = getId(formData);
-    if (!id) return fail("参数无效");
-    await restoreAlbumAsset(id);
-    revalidatePath("/album");
-    return ok(`已恢复资产: ${id}`);
-  } catch (error) {
-    return fail(`操作失败: ${formatError(error)}`);
-  }
-}
-
-export async function submitPurgeAlbumAssetAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
-  if (!shouldUseBackendMainPath()) {
-    return fail("无法连接后端");
-  }
-  try {
-    const id = getId(formData);
-    if (!id) return fail("参数无效");
-    await purgeAlbumAsset(id);
-    revalidatePath("/album");
-    return ok(`已永久删除资产: ${id}`);
-  } catch (error) {
-    return fail(`操作失败: ${formatError(error)}`);
-  }
-}
-
-export async function submitCreateAlbumReferenceAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
-  if (!shouldUseBackendMainPath()) {
-    return fail("无法连接后端");
-  }
-  try {
-    const id = getId(formData);
-    if (!id) return fail("参数无效");
-    const folders = await fetchAlbumFolders();
-    const folder = folders.find((entry) => entry.folderType === "custom") ?? folders[0];
-    if (!folder) return fail("NO_FOLDER_AVAILABLE");
-    const created = await createAlbumReference(id, folder.id);
-    revalidatePath("/album");
-    return ok(`已创建引用: ${created.id}`);
-  } catch (error) {
-    return fail(`操作失败: ${formatError(error)}`);
-  }
-}
-
-export async function submitVerifyAlbumCleanupAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
-  if (!shouldUseBackendMainPath()) {
-    return fail("无法连接后端");
-  }
-  try {
-    const id = getId(formData);
-    if (!id) return fail("参数无效");
-    const summary = await verifyAlbumCleanup(id, true);
-    revalidatePath("/album");
-    return ok(`清理校验: canPurge=${summary.canPurge} refs=${summary.referenceCount} cleaned=${summary.cleanedReferences}`);
-  } catch (error) {
-    return fail(`操作失败: ${formatError(error)}`);
-  }
-}
-
-export async function submitShowAlbumReferencesAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
-  if (!shouldUseBackendMainPath()) {
-    return fail("无法连接后端");
-  }
-  try {
-    const id = getId(formData);
-    if (!id) return fail("参数无效");
-    const refs = await fetchAlbumReferences(id);
-    return ok(`引用列表已读取: ${refs.length} 条`);
-  } catch (error) {
-    return fail(`操作失败: ${formatError(error)}`);
-  }
 }

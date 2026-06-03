@@ -581,3 +581,12 @@ Status: Completed
 - [x] Keep the current Album homepage folder form as the only homepage write entry.
 - [x] Update stale E2E coverage from debug links to current real UI entrypoints.
 - [x] Run frontend typecheck, focused Album E2E, API UI coverage, and OpenCLI Album API smoke.
+
+## Phase 3: Album Single-Asset Debug Form Cleanup
+
+Status: Completed
+
+- [x] Confirm real album detail pages use `SelectableAlbumMasonry` bulk actions, not `AlbumAssetForms`.
+- [x] Remove unused `AlbumAssetForms` and the single-asset server actions that only served its debug buttons.
+- [x] Keep real bulk album actions for move to trash, restore, purge, and add to custom album.
+- [x] Run frontend typecheck, focused Album E2E, and OpenCLI Album API smoke.
