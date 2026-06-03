@@ -4071,3 +4071,21 @@ Verification:
 - `opencli nizigen settings -f json` returned current settings sections.
 - `opencli browser nizigen-settings-source-copy extract` read `/settings?tab=discoverSources` and showed `漫画来源配置`.
 - `opencli browser nizigen-settings-source-copy console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Settings source badge readability
+
+- Kept this slice to Settings source-card display labels: no catalog key change, no form field change, no save behavior change, and no new source.
+- Added display-only mappings from setting keys to short labels such as `图片质量`, `刷新域名`, `优先域名`, and `访问密钥`.
+- Mapped login hints from raw fields such as `username`, `password`, and `apiKey` to `账号`, `密码`, and `访问密钥`.
+- Focused Settings E2E now rejects raw key strings like `apiapiKey`, `refreshDomains`, `preferred_domain`, and `image_quality` in the rendered Discover Sources page.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- `npx playwright test tests/e2e/api-write-coverage.spec.ts --project=chromium --grep "phase3 write actions"` passed.
+- Residual search for raw setting keys in `src/components/settings` and `tests/e2e` now leaves only the display mapping table and absence assertions.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen settings -f json` returned current settings sections.
+- `opencli browser nizigen-settings-source-badges extract` read `/settings?tab=discoverSources` and showed readable labels including `优先域名`, `图片质量`, and `访问密钥`.
+- `opencli browser nizigen-settings-source-badges console` returned 0 console messages.

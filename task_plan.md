@@ -710,3 +710,13 @@ Status: Completed
 - [x] Replace API/Base URL/demo placeholders with source-address placeholders.
 - [x] Keep source support, form field names, and save behavior unchanged.
 - [x] Run frontend typecheck, focused Settings E2E, API write E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.
+
+## Phase 3: Settings Source Badge Readability
+
+Status: Completed
+
+- [x] Map source setting keys to short user-language labels before rendering badges.
+- [x] Map login field hints to `账号`, `密码`, `访问密钥`, or `Cookie 字段`.
+- [x] Keep catalog keys and form submission fields unchanged.
+- [x] Extend Settings E2E to reject raw setting-key strings in rendered text.
+- [x] Run frontend typecheck, focused Settings E2E, API write E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.

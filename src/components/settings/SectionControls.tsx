@@ -873,6 +873,59 @@ export function getSourceLoginFieldsForSettingsCard(_source: string, mode: strin
   return [];
 }
 
+const sourceSettingLabels: Record<string, string> = {
+  api: "接口地址",
+  apiDomain: "接口域名",
+  apiKey: "访问密钥",
+  appChannel: "应用频道",
+  cacheTTL: "缓存时间",
+  cdn_domains: "图片节点",
+  clear_device_info: "设备信息",
+  commentOrder: "评论排序",
+  dailyCheckIn: "每日签到",
+  dailyCheckInTask: "签到任务",
+  domain0: "备用域名",
+  domainCheck: "域名检测",
+  domains: "备用域名",
+  domainSelection: "域名选择",
+  ehevent: "访问事件",
+  favoriteOrder: "收藏排序",
+  favoriteSort: "收藏排序",
+  favorites_ordering: "收藏排序",
+  hvevent: "访问事件",
+  image: "图片通道",
+  image_quality: "图片质量",
+  imageQuality: "图片质量",
+  imageStream: "图片通道",
+  language: "语言",
+  originalImage: "原图",
+  preferred_domain: "优先域名",
+  refreshDomains: "刷新域名",
+  refreshDomainsOnStart: "启动刷新域名",
+  region: "地区",
+  search_api: "搜索通道",
+  signTask: "签到任务",
+  wipeCache: "清理缓存"
+};
+
+function getSourceSettingLabel(setting: string): string {
+  return sourceSettingLabels[setting] ?? "高级设置";
+}
+
+function getLoginFieldLabel(field: string): string {
+  if (field === "username") return "账号";
+  if (field === "password") return "密码";
+  if (field === "apiKey") return "访问密钥";
+  if (field === "cookie") return "Cookie";
+  if (field === "webview session") return "网页登录会话";
+  if (field.startsWith("ipb_") || field === "igneous" || field === "star") return "Cookie 字段";
+  return "登录信息";
+}
+
+function uniqueLabels(labels: string[]): string[] {
+  return Array.from(new Set(labels));
+}
+
 function getDefaultLoginMode(source: string, modes: string[], savedMode?: string): string | undefined {
   if (modes.includes(savedMode ?? "")) return savedMode;
   if (source === "ccc" && modes.includes("webview")) return "webview";
@@ -1019,9 +1072,9 @@ export function DiscoverSourcesControls({
                   const defaultLoginMode = getDefaultLoginMode(source, accountModes, account?.loginMode);
                   const cookieFields = catalog && "cookieFields" in catalog ? (catalog.cookieFields ?? []) : [];
                   const settingsKeys = catalog?.settingsKeys ?? [];
-                  const visibleSettingsKeys = settingsKeys.filter((setting) => setting.toLowerCase() !== "base_url");
+                  const visibleSettingsLabels = uniqueLabels(settingsKeys.filter((setting) => setting.toLowerCase() !== "base_url").map(getSourceSettingLabel));
                   const featureBadges = getFeatureBadges(catalog);
-                  const loginFields = accountModes.flatMap((mode) => getSourceLoginFieldsForSettingsCard(source, mode, cookieFields, settingsKeys));
+                  const loginFields = uniqueLabels(accountModes.flatMap((mode) => getSourceLoginFieldsForSettingsCard(source, mode, cookieFields, settingsKeys)).map(getLoginFieldLabel));
                   const sourceFeedback = feedback[key];
                   return (
                     <div key={key} className="settings-source-card rounded-xl border border-white/[0.055] p-3">
@@ -1050,7 +1103,7 @@ export function DiscoverSourcesControls({
                           {featureBadges.map((badge) => (
                             <span key={badge} className="rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-400">{badge}</span>
                           ))}
-                          {visibleSettingsKeys.slice(0, 3).map((setting) => (
+                          {visibleSettingsLabels.slice(0, 3).map((setting) => (
                             <span key={setting} className="rounded-full bg-white/[0.025] px-2 py-0.5 text-[10px] text-slate-500">{setting}</span>
                           ))}
                         </div>

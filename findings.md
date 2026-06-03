@@ -1083,3 +1083,9 @@
 1. Settings 的来源配置可以保留 Venera 导入能力，但区块标题不应让用户先理解具体工具名；`漫画来源配置` 更贴近用户任务。
 2. 地址输入的占位文案应该说“来源站点/服务地址”，不该混用 `API 域名`、`Base URL` 或 `demo` 示例，这些词会把页面拉回控制台心智。
 3. OpenCLI 抽取暴露出后续残留：来源卡片里的设置 key 会连成 `apiapiKey`、`refreshDomains...` 这类技术串，适合下一刀单独做可读化。
+
+# 2026-06-03 - Settings source badge readability findings
+
+1. 来源配置的真实 key 必须继续留在 catalog 和提交字段里，但用户看到的徽标应该是任务语言，而不是 `apiKey`、`image_quality` 这类字段名。
+2. 多个 setting key 连在同一行时尤其容易变成 `apiapiKey` 这种不可读文本；显示前先映射并去重，比改 catalog 更安全。
+3. 登录提示也需要同样处理：`需填 账号 / 密码 / 访问密钥` 能保留配置边界，同时避免把表单变成接口文档。

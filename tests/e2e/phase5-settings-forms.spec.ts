@@ -11,6 +11,13 @@ test("settings exposes real source and cloud storage controls", async ({ page })
   await expect(page.getByRole("button", { name: "导出漫画源配置" })).toBeVisible();
   await expect(page.locator('input[placeholder="Base URL / API 域名"]')).toHaveCount(0);
   await expect(page.locator('input[placeholder*="https://demo.example.org"]')).toHaveCount(0);
+  const discoverSourcesText = await page.locator("body").innerText();
+  expect(discoverSourcesText).not.toContain("apiapiKey");
+  expect(discoverSourcesText).not.toContain("refreshDomains");
+  expect(discoverSourcesText).not.toContain("preferred_domain");
+  expect(discoverSourcesText).not.toContain("image_quality");
+  await expect(page.getByText("访问密钥").first()).toBeVisible();
+  await expect(page.getByText("图片质量").first()).toBeVisible();
 
   await page.goto("/settings?tab=cloudStorage");
   await expect(page.getByRole("heading", { name: "云存储", exact: true })).toBeVisible();
