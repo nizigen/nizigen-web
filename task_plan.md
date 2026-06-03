@@ -780,3 +780,12 @@ Status: Completed
 - [x] Keep submitted provider values and cloud storage behavior unchanged.
 - [x] Extend focused Settings E2E to reject visible `quarkbaidu` and `nsfw-dedicated`.
 - [x] Run frontend typecheck, focused Settings E2E, OpenCLI health smoke, and OpenCLI browser extraction/console checks.
+
+## Phase 3: Settings Cloud Provider Support Copy Cleanup
+
+Status: Completed
+
+- [x] Reframe cloud provider support cards away from implementation terms such as `OAuth`, `token`, and `API`.
+- [x] Keep provider ids, auth flows, and sync behavior unchanged.
+- [x] Extend focused Settings E2E to reject the old implementation-heavy support copy.
+- [x] Run frontend typecheck, focused Settings E2E, OpenCLI health smoke, and OpenCLI browser extraction/console checks.

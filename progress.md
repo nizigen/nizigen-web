@@ -4187,3 +4187,19 @@ Verification:
 - `opencli nizigen health -f json` passed.
 - `opencli browser nizigen-settings-upload-target-copy extract` read `/settings?tab=cloudStorage` and showed `上传位置`, `夸克网盘/百度网盘`, and `敏感内容单独去向`.
 - `opencli browser nizigen-settings-upload-target-copy console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Settings cloud provider support copy cleanup
+
+- Kept this slice to Settings cloud-provider support-card display copy: no provider id change, no auth flow change, no sync behavior change, and no new provider.
+- Replaced Baidu `已接 OAuth` copy with网页登录授权 language.
+- Replaced Google Drive `Client ID`/`token` support-card copy with Google authorization-number and current-browser authorization language.
+- Reframed OneDrive, MEGA, and Dropbox support copy away from `API`/`Web API` implementation terms.
+- Focused Settings E2E now rejects the old implementation-heavy support-card phrases.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli browser nizigen-settings-cloud-provider-copy extract` read `/settings?tab=cloudStorage` and showed the updated provider support-card copy.
+- `opencli browser nizigen-settings-cloud-provider-copy console` returned 0 console messages.

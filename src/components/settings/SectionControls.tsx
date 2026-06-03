@@ -110,7 +110,7 @@ const cloudProviderOptions = [
     id: "baidu",
     name: "百度网盘",
     icon: getIconAsset("baidu", "百度"),
-    plan: "国内常见大容量网盘，已接 OAuth",
+    plan: "国内常见大容量网盘，支持网页登录授权",
     status: "已接入",
     fit: "适合国内网络下做内容库 JSON 同步"
   },
@@ -120,7 +120,7 @@ const cloudProviderOptions = [
     icon: getIconAsset("google-drive", "GD"),
     plan: "免费 15GB，低价 100GB 起",
     status: "浏览器直连",
-    fit: "Client ID 配好后需要本机授权；检查只验证当前浏览器 token"
+    fit: "配置 Google 授权编号后，可在本机浏览器完成授权；检查只验证当前浏览器授权状态"
   },
   {
     id: "onedrive",
@@ -128,7 +128,7 @@ const cloudProviderOptions = [
     icon: getIconAsset("onedrive", "OD"),
     plan: "免费 5GB，Microsoft 365 套餐容量更大",
     status: "可接入",
-    fit: "Microsoft Graph 文件 API 完整"
+    fit: "文件接口成熟，后续适合接入内容库备份"
   },
   {
     id: "mega",
@@ -136,13 +136,13 @@ const cloudProviderOptions = [
     icon: getIconAsset("mega", "ME"),
     plan: "免费容量较大，付费容量价格友好",
     status: "待评估",
-    fit: "端到端加密强，但官方 Web API 接入成本更高"
+    fit: "端到端加密强，但网页登录接入成本更高"
   },
   {
     id: "dropbox",
     name: "Dropbox",
     icon: getIconAsset("dropbox", "DB"),
-    plan: "免费 2GB，API 成熟",
+    plan: "免费 2GB，接入生态成熟",
     status: "不优先",
     fit: "容量偏小，只适合小型备份"
   },

@@ -8,7 +8,7 @@ Scope: 全量功能保留，重组结构、体验、增长闭环和技术落地�
 
 ## 0. 当前进度
 
-- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` 上传位置文案收口。
+- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` 云存储支持说明收口。
 - 已完成：Dashboard/Calendar/Discover/Detail 主路径、记录闭环、Settings/Library/Mine 分层、AI 任务辅助、Local First 信任说明、分享卡与公开身份增长闭环的多轮切片。
 - 当前约束：继续保留全部功能，只做层级、边界、真实状态和验证补齐；不要新增之前明确不做的假能力。
 - 验证状态：后端依赖通过 Docker/Postgres 恢复后，focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 已在 Library/Detail/Circle 页面恢复可用，早期阻塞只保留为历史记录。
@@ -965,6 +965,14 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - `quark` / `baidu` 展示为 `夸克网盘` / `百度网盘`，并用 `/` 分隔，避免 OpenCLI 抽取成连读文本。
   - `nsfw-dedicated` 展示为 `敏感内容专用位置`，`NSFW 内容` 文案收口为 `敏感内容`。
   - 本切片不改变实际提交值、不新增网盘、不改变云存储同步行为。
+
+### Step 3.25 Settings 云存储支持说明收口
+
+任务日志：
+- [x] Settings `可支持网盘` 卡片说明不再把主文案写成 `OAuth`、`token`、`API` 等实现词。
+  - 百度网盘说明改为网页登录授权，Google Drive 说明改为本机浏览器授权状态。
+  - OneDrive、MEGA、Dropbox 的接入说明改为文件接口/网页登录/接入生态等用户可理解表达。
+  - 本切片不改变 provider id、不改变授权流程、不新增云存储 provider，也不伪装未接入网盘。
 
 ---
 
