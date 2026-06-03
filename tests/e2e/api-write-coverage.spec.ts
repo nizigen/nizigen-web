@@ -121,7 +121,7 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
 
   await expectWriteEvidence(page, {
     url: "/circle?action=revoke-post-share&id=11111111-1111-4111-8111-111111111112",
-    messagePattern: /已撤销帖子分享|操作失败|mock/,
+    messagePattern: /已撤销公开分享|操作失败|mock/,
     apiPathPattern: /\/api\/v1\/share\/circle\/post\/11111111-1111-4111-8111-111111111112\/revoke$/,
     method: "POST"
   });

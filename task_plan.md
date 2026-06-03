@@ -691,3 +691,12 @@ Status: Completed
 - [x] Retarget failure-path E2E coverage to the retained share query action.
 - [x] Add route coverage that the old delete query action does not produce Circle action feedback.
 - [x] Run frontend typecheck, focused Circle route E2E, focused API failure E2E, OpenCLI API smoke, and OpenCLI browser extraction/console checks.
+
+## Phase 3: Circle Revoke Share Feedback Coverage
+
+Status: Completed
+
+- [x] Confirm product code already returns `已撤销公开分享，旧链接现在打不开了。`.
+- [x] Update API write coverage so stale `已撤销帖子分享` copy is no longer accepted.
+- [x] Keep revoke-share behavior, menu entry, and public share semantics unchanged.
+- [x] Run focused API write E2E and OpenCLI Circle smoke.

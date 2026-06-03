@@ -4036,3 +4036,19 @@ Verification:
 - `opencli browser nizigen-circle-delete-query-cleanup open "http://127.0.0.1:3000/circle?action=delete-post&id=00000000-0000-4000-8000-000000000000"` opened the Circle page successfully.
 - `opencli browser nizigen-circle-delete-query-cleanup extract` read the Circle page content without surfacing delete-query action feedback.
 - `opencli browser nizigen-circle-delete-query-cleanup console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Circle revoke-share feedback coverage
+
+- Kept this slice to regression coverage: no product code change, no revoke-share behavior change, and no menu or platform-share change.
+- Confirmed `runCircleWriteAction` already returns `已撤销公开分享，旧链接现在打不开了。`.
+- Updated `api-write-coverage.spec.ts` so it no longer accepts the stale `已撤销帖子分享` wording.
+- The coverage now protects the current `公开分享` user-language feedback while retaining existing failure/offline branches.
+
+## Verification
+
+- `npx playwright test tests/e2e/api-write-coverage.spec.ts --project=chromium --grep "phase3 write actions"` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen circle-list -f json` returned a valid empty list for the current OpenCLI user.
+- `opencli browser nizigen-circle-revoke-copy open "http://127.0.0.1:3000/circle?action=revoke-post-share&id=11111111-1111-4111-8111-111111111112"` opened the Circle revoke-share route.
+- `opencli browser nizigen-circle-revoke-copy extract` read the Circle page content and surfaced current revoke-share feedback or the current action failure branch.
+- `opencli browser nizigen-circle-revoke-copy console` returned 0 console messages.
