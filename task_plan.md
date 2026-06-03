@@ -542,3 +542,11 @@ Status: Completed
 - [x] Extend route E2E with a temporary backend-created folder and UI deletion path.
 - [x] Run frontend typecheck, focused route E2E, OpenCLI API smoke, and Playwright mobile overflow/console checks.
 - [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
+
+## Plan Sync: Full Product Optimization Plan
+
+Status: Completed
+
+- [x] Update `docs/superpowers/plans/2026-05-31-full-product-optimization-plan.md` from stale Phase 1 progress to the current Phase 3/6 continuation state.
+- [x] Record the OpenCLI browser bridge blocker without treating it as product completion evidence.
+- [x] Add missing completed Phase 6 notes for public identifier cleanup and Detail linked album materials.

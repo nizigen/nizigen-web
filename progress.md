@@ -3783,3 +3783,15 @@ Verification:
 - `opencli nizigen health -f json` passed and `opencli nizigen library anime -f json` returned a valid empty list for the current OpenCLI user.
 - `opencli browser` remains blocked by a disconnected Browser Bridge extension; `opencli doctor` reports daemon OK and extension missing.
 - Playwright mobile check at 390x844 found the folder delete boundary copy and confirm button, with no horizontal overflow and 0 console errors.
+
+# 2026-06-03 - Plan sync after Library folder delete boundary
+
+- Updated `docs/superpowers/plans/2026-05-31-full-product-optimization-plan.md` from stale Phase 1 current-progress copy to the current continuation state.
+- Added the missing completed Phase 6 plan notes for share-card public identifier cleanup and Detail linked album materials visibility.
+- Kept the OpenCLI browser bridge issue recorded as an environment blocker instead of claiming browser smoke coverage.
+
+## Verification
+
+- `git status --short` was clean before the document sync slice.
+- `opencli daemon restart` completed, but `opencli doctor` still reports the Browser Bridge extension is not connected.
+- `opencli browser nizigen-bridge-check open http://127.0.0.1:3000/library/anime` still fails with `Browser Bridge extension not connected`.
