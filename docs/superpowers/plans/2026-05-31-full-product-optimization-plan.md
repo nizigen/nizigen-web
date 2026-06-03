@@ -817,6 +817,15 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 保留批量移入回收站、恢复、永久删除、加入自定义相册能力。
   - 本切片不改变真实图片上传链路、不改变批量操作 API，也不删除历史相册数据。
 
+### Step 3.8 Settings Phase/debug 表单清理
+
+任务日志：
+- [x] 删除未挂载的 `SettingsWriteForms` 和只服务于它的 `submitDiscoverSourceAction`。
+  - Settings 当前真实入口继续由 `SettingsLayout` 和 `SectionControls` 提供。
+  - 发现来源管理保留在 `discoverSources` tab，云存储上传去向保留在 `cloudStorage` tab。
+  - 聚焦 E2E 改为验证当前真实 Settings UI，并锁住旧 `Phase 5.1` / `保存 Cloud Provider` / `保存 Discover Source` 文案不再出现。
+  - 本切片不新增来源能力、不改变云存储 provider 行为，也不恢复旧调试写入表单。
+
 ---
 
 ## 12.4 Phase 4 AI 任务级执行清单

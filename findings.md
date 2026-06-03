@@ -1010,3 +1010,10 @@
 1. `AlbumAssetForms` 已经没有挂载到系统相册或自定义相册页面，继续保留只会留下“表单…”调试语言和未用 server actions。
 2. Album 资产操作的真实产品心智是批量选择：长按/选择图片后在底部操作栏移动、恢复、永久删除或加入相册；单图旁边常驻调试表单会破坏相册浏览感。
 3. 清理未挂载调试组件时必须先确认真实批量操作仍在用对应 action，避免把产品能力和旧表单一起删掉。
+
+# 2026-06-03 - Settings phase/debug form cleanup findings
+
+1. `SettingsWriteForms` 已经没有被 `/settings` 挂载，但它保留的 `Phase 5.1`、`module/source/mode` 和 Cloud Provider 英文按钮会继续污染测试与后续实现判断。
+2. Settings 的真实来源管理已经在 `SectionControls` 的 `discoverSources` tab；删除旧 `submitDiscoverSourceAction` 比维护两个写入口更安全。
+3. 清理 Settings debug 表面时必须保留真实 `submitCloudProviderAction`，因为它仍被当前云存储上传去向控件使用。
+4. 旧 Phase E2E 应改成验证真实 UI 与旧文案缺席，而不是为了覆盖写入反馈重新挂回调试表单。

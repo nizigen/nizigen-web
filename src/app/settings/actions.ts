@@ -227,46 +227,6 @@ export async function submitCloudProviderAction(_prev: SettingsFormState, formDa
   }
 }
 
-// ── Discover Sources (legacy compatible) ──
-
-export async function submitDiscoverSourceAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
-  try {
-    const moduleRaw = formData.get("module");
-    const sourceRaw = formData.get("source");
-    const modeRaw = formData.get("mode");
-
-    if (typeof moduleRaw !== "string" || typeof sourceRaw !== "string") {
-      return fail("Invalid params");
-    }
-
-    const source = sourceRaw.trim();
-    const mode = modeRaw === "disable" ? "disable" : modeRaw === "enable" ? "enable" : "prefer";
-
-    const raw = await fetchSettingsPayload();
-    const current = (raw.discoverSources ?? {}) as Record<string, { priority: string[]; enabled: Record<string, boolean> }>;
-    const entry = current[moduleRaw];
-
-    if (!entry || !entry.priority.includes(source)) {
-      return fail(`Source ${source} not available for ${moduleRaw}`);
-    }
-
-    if (mode === "prefer") {
-      entry.priority = [source, ...entry.priority.filter((item) => item !== source)];
-      entry.enabled[source] = true;
-    } else if (mode === "enable") {
-      entry.enabled[source] = true;
-    } else if (mode === "disable") {
-      entry.enabled[source] = false;
-    }
-
-    await patchSettingsSection({ section: "discoverSources", payload: current as Record<string, unknown> });
-    revalidatePath("/settings");
-    return ok(`发现来源已保存：${moduleRaw}/${source}`);
-  } catch (error) {
-    return fail(`保存失败：${formatError(error)}`);
-  }
-}
-
 export async function loginComicSourceAction(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
   try {
     const sourceRaw = formData.get("source");

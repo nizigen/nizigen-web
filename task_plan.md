@@ -590,3 +590,15 @@ Status: Completed
 - [x] Remove unused `AlbumAssetForms` and the single-asset server actions that only served its debug buttons.
 - [x] Keep real bulk album actions for move to trash, restore, purge, and add to custom album.
 - [x] Run frontend typecheck, focused Album E2E, and OpenCLI Album API smoke.
+
+## Phase 3: Settings Phase Form Cleanup
+
+Status: Completed
+
+- [x] Confirm `/settings` uses `SettingsLayout` and current `SectionControls`, not the old `SettingsWriteForms`.
+- [x] Remove the unmounted `SettingsWriteForms` component with `Phase 5.1`, `module/source/mode`, and legacy Cloud Provider copy.
+- [x] Remove the `submitDiscoverSourceAction` server action that only served the old debug form.
+- [x] Keep real Discover source controls and Cloud upload-destination controls in `SectionControls`.
+- [x] Retarget focused Settings E2E to current real UI and absence of old phase/debug copy.
+- [x] Run frontend typecheck, focused Settings E2E, and OpenCLI Settings API smoke.
+- [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.

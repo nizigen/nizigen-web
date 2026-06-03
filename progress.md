@@ -3860,3 +3860,20 @@ Verification:
 - `npx playwright test tests/e2e/phase5-album-forms.spec.ts --project=chromium` passed.
 - `opencli nizigen health -f json` passed.
 - `opencli nizigen album-overview -f json` returned valid Album overview records.
+
+# 2026-06-03 - Phase 3 Settings phase/debug form cleanup
+
+- Kept this slice to Settings surface cleanup: no new source capability, no cloud-provider behavior change, and no restored debug write form.
+- Removed the unmounted `SettingsWriteForms` component that still exposed `写入表单（Phase 5.1）`, `module/source/mode`, and legacy Cloud Provider copy.
+- Removed `submitDiscoverSourceAction`, which only served the unmounted debug form.
+- Kept current real Settings controls in `SectionControls`: Discover source management and Cloud Storage upload destination.
+- Updated the focused Settings E2E to verify the current tabs and the absence of old phase/debug copy.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md`, `frontend-design`, and local `FRONTEND_GUIDELINES.md` as guardrails: Settings should stay quiet, real, and free of debug/API-console language.
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen settings -f json` returned current settings sections, including `discoverSources` and `cloudStorage`.
+- `opencli browser nizigen-settings-smoke open http://127.0.0.1:3000/settings?tab=cloudStorage` remains blocked by the disconnected Browser Bridge extension.

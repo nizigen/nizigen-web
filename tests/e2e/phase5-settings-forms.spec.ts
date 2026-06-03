@@ -1,16 +1,22 @@
 import { expect, test } from "@playwright/test";
 
-test("phase5 settings forms submit with inline feedback", async ({ page }) => {
+test("settings exposes real source and cloud storage controls", async ({ page }) => {
   test.setTimeout(90000);
 
-  await page.goto("/settings");
-  await page.getByLabel("NSFW provider").fill("nsfw-dedicated");
-  await page.getByRole("button", { name: "保存 Cloud Provider" }).click();
-  await expect(page.getByText(/Cloud Provider|写入失败|mock/).first()).toBeVisible();
+  await page.goto("/settings?tab=discoverSources");
+  await expect(page.getByRole("heading", { name: "发现来源", exact: true })).toBeVisible();
+  await expect(page.getByText("决定发现页先从哪里拿结果，也可以临时关掉不想用的来源。")).toBeVisible();
+  await expect(page.getByText("Venera 源配置", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "导出漫画源配置" })).toBeVisible();
 
-  await page.getByLabel("module").selectOption("anime");
-  await page.getByLabel("source").fill("anilist");
-  await page.getByLabel("mode").selectOption("prefer");
-  await page.getByRole("button", { name: "保存 Discover Source" }).click();
-  await expect(page.getByText(/Discover Source|写入失败|mock/).first()).toBeVisible();
+  await page.goto("/settings?tab=cloudStorage");
+  await expect(page.getByRole("heading", { name: "云存储", exact: true })).toBeVisible();
+  await expect(page.getByText("上传去向", { exact: true })).toBeVisible();
+  await expect(page.getByText("普通内容默认发到哪里：", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "保存上传去向" })).toBeVisible();
+  await expect(page.getByText("NSFW 内容单独去向：", { exact: true })).toBeVisible();
+
+  await expect(page.getByText("写入表单（Phase 5.1）")).toHaveCount(0);
+  await expect(page.getByText("保存 Cloud Provider")).toHaveCount(0);
+  await expect(page.getByText("保存 Discover Source")).toHaveCount(0);
 });
