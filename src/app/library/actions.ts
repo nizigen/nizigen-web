@@ -155,7 +155,7 @@ export async function saveCloudFavoriteToLibraryAction(_prev: LibraryActionState
   const title = String(formData.get("title") ?? "").trim();
 
   if (!module || !source || !sourceItemId || !title) {
-    return { ok: false, message: "保存失败：云端条目信息不完整" };
+    return { ok: false, message: "保存失败：来源条目信息不完整" };
   }
 
   const fallback = readFallbackPayload(formData, title);

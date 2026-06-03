@@ -8,7 +8,7 @@ Scope: 全量功能保留，重组结构、体验、增长闭环和技术落地�
 
 ## 0. 当前进度
 
-- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Library` 目录删除边界。
+- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Library` 来源收藏文案收口。
 - 已完成：Dashboard/Calendar/Discover/Detail 主路径、记录闭环、Settings/Library/Mine 分层、AI 任务辅助、Local First 信任说明、分享卡与公开身份增长闭环的多轮切片。
 - 当前约束：继续保留全部功能，只做层级、边界、真实状态和验证补齐；不要新增之前明确不做的假能力。
 - 验证状态：后端依赖通过 Docker/Postgres 恢复后，Library focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 仍被 Browser Bridge extension 未连接阻塞。
@@ -851,6 +851,15 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 本地开发路径的预览条目改称 `本地开发预览数据`。
   - 本地 adapter 函数命名从 mock items 收口到 local preview items。
   - 本切片不把本地预览数据带回默认后端路径，也不伪造远端搜索结果。
+
+### Step 3.11 Library 来源收藏文案收口
+
+任务日志：
+- [x] Library 动画/漫画书架的账号收藏入口从 `Cloud` / `云端` 收口为 `来源收藏`。
+  - 顶部切换区现在显示 `本地内容库` 与 `来源收藏`，避免把书架理解成技术 tab。
+  - 来源收藏区说明只读取已连接来源账号收藏，并可保存成本地内容库条目；未连接时引导去设置授权。
+  - 批量导入弹层与保存失败反馈同步使用 `来源收藏` / `来源条目`，不再暴露云端条目的实现语义。
+  - 本切片不改变 `tab=cloud` 内部路由兼容字段、不新增同步能力、不伪造账号收藏数据。
 
 ---
 

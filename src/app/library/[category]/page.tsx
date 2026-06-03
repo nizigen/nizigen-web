@@ -40,8 +40,8 @@ const moduleLabels: Record<ModuleType, string> = {
 };
 
 const moduleHints: Record<ModuleType, string> = {
-  anime: "本地追番和云端来源入口放在同一个书架里切换。",
-  comic: "本地内容库和云端账号收藏分开看，云端条目可以直接保存到本地。",
+  anime: "本地追番记录和来源账号收藏放在同一个书架里切换。",
+  comic: "本地内容库和来源账号收藏分开看，来源条目可以直接保存到本地。",
   novel: "轻小说、长篇和阅读记录都在这层。",
   game: "在玩、想玩和通关进度一起整理。",
   goods: "买过的、想入的、还没下手的周边。",
@@ -201,7 +201,7 @@ function CloudFavoriteGrid({ module, source, favorites, folders }: { module: Mod
   if (favorites.error) {
     return (
       <div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4 text-sm text-amber-100">
-        {source.label} 云端收藏暂时拉不到：{favorites.error}
+        {source.label} 来源收藏暂时拉不到：{favorites.error}
       </div>
     );
   }
@@ -209,7 +209,7 @@ function CloudFavoriteGrid({ module, source, favorites, folders }: { module: Mod
   if (favorites.items.length === 0) {
     return (
       <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 text-sm text-slate-400">
-        {source.loggedIn ? `${source.label} 云端收藏为空。` : "这个来源需要先登录账号。"}
+        {source.loggedIn ? `${source.label} 来源收藏为空。` : "这个来源需要先登录账号。"}
       </div>
     );
   }
@@ -246,10 +246,10 @@ function CloudFavoritesPanel({
     <section className="rounded-[28px] bg-[#0b1120]/92 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Cloud</p>
-            <h2 className="mt-2 text-lg font-semibold text-white">云端</h2>
+            <p className="text-xs text-slate-500">来源账号</p>
+            <h2 className="mt-2 text-lg font-semibold text-white">来源收藏</h2>
             <p className="mt-2 text-sm leading-6 text-slate-400">
-              这里读取来源账号里的收藏。和 Venera 一样，云端条目可以转换/保存成本地内容库条目。
+              这里读取已连接来源账号里的收藏列表，选中后保存为本地内容库条目；没有连接时先去设置完成账号授权。
             </p>
           </div>
           {activeSource ? (
@@ -294,7 +294,7 @@ function CloudFavoritesPanel({
           </div>
         ) : (
           <div className="mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 text-sm text-slate-400">
-            当前这个内容库还没有可映射到云端收藏的来源。
+            当前这个内容库还没有可读取收藏列表的来源。
           </div>
         )}
 
@@ -306,7 +306,7 @@ function CloudFavoritesPanel({
                   ? `账号已连接${activeSource.displayName ? `：${activeSource.displayName}` : ""}`
                   : "这个来源需要先登录账号"
                 : activeSource.supportsFavorites
-                  ? "这个来源支持云端收藏列表"
+                  ? "这个来源支持读取账号收藏列表"
                   : "这个来源是聚合入口"}
             </span>
             {!activeSource.loggedIn && activeSource.requiresLogin ? (
@@ -443,13 +443,13 @@ export default async function LibraryCategoryPage({
             {hasCloudTab ? (
               <div className="flex flex-wrap gap-2 border-t border-white/8 pt-4">
                 <TabLink href={buildLibraryHref({ module, sort, state })} active={activeTab === "local"}>
-                  本地
+                  本地内容库
                 </TabLink>
                 <TabLink
                   href={buildLibraryHref({ module, sort: "recent_updated", tab: "cloud", source: query.source })}
                   active={activeTab === "cloud"}
                 >
-                  云端
+                  来源收藏
                 </TabLink>
               </div>
             ) : null}

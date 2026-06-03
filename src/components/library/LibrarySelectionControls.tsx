@@ -347,7 +347,7 @@ export function SelectableCloudFavoriteGrid({
         open={selectionMode && selectedItems.length > 0 && folderPickerOpen}
         selectedCount={selectedItems.length}
         title="导入到目录"
-        description="把选中的云端收藏同步到本地内容库目录。"
+        description="把选中的来源收藏保存到本地内容库目录。"
         emptyText="还没有本地目录，先回到本地页顶部创建一个。"
         folders={folders}
         onClose={() => setFolderPickerOpen(false)}

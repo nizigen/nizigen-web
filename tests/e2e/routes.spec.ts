@@ -34,10 +34,17 @@ test("library overview and category page render", async ({ page }) => {
   await page.getByRole("link", { name: /动画/ }).click();
   await expect(page).toHaveURL(/\/library\/anime$/);
   await expect(page.getByRole("heading", { name: "动画书架" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "本地内容库", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "来源收藏", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "追番中", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "整理中心" })).toBeVisible();
   await expect(page.getByText(/当前筛选 \d+ \/ 总计 \d+/)).toBeVisible();
   await expect(page.getByRole("heading", { name: /高分回看|评分排行/ }).first()).toBeVisible();
+  await page.getByRole("link", { name: "来源收藏", exact: true }).click();
+  await expect(page).toHaveURL(/tab=cloud/);
+  await expect(page.getByRole("heading", { name: "来源收藏", exact: true })).toBeVisible();
+  await expect(page.getByText("来源账号", { exact: true })).toBeVisible();
+  await expect(page.getByText("Cloud", { exact: true })).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/library/anime", gotoOptions);

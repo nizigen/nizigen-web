@@ -3947,3 +3947,20 @@ Verification:
 - `opencli nizigen health -f json` passed.
 - `opencli nizigen discover anime -f json` returned valid JSON for the current OpenCLI user.
 - `opencli browser nizigen-discover-local-copy open http://127.0.0.1:3000/discover/anime` remains blocked by the disconnected Browser Bridge extension.
+
+# 2026-06-03 - Phase 3 Library source favorites copy cleanup
+
+- Kept this slice to Library IA copy: no route behavior change, no account capability change, and no fake source-favorites data.
+- `/library/anime` and `/library/comic` now present the tab pair as `本地内容库` and `来源收藏` instead of user-facing `本地` / `云端` / `Cloud`.
+- The source-favorites panel now explains that it reads connected source-account favorites and saves selected entries into the local content library.
+- Bulk import dialog copy and malformed item feedback now say `来源收藏` / `来源条目`, avoiding implementation-language `云端条目`.
+- Route E2E now checks the source-favorites panel and locks the old visible `Cloud` label out of the Library page.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md` and used `frontend-design` plus local `FRONTEND_GUIDELINES.md` as guardrails: DESIGN.md-style explicit tokens/rules, user-language labels, no fake capability, no extra visual system.
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library overview"` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen library anime -f json` returned valid JSON for the current OpenCLI user.
+- `opencli browser nizigen-library-source-favorites open http://127.0.0.1:3000/library/anime?tab=cloud` remains blocked by the disconnected Browser Bridge extension.

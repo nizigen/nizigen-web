@@ -643,3 +643,14 @@ Status: Completed
 - [x] Extend Discover boundary unit coverage so local-preview summaries do not contain `mock` or `phase`.
 - [x] Run frontend typecheck, focused Discover unit test, and OpenCLI Discover API smoke.
 - [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
+
+## Phase 3: Library Source Favorites Copy Cleanup
+
+Status: Completed
+
+- [x] Replace visible Library `Cloud` / `云端` tab copy with `本地内容库` and `来源收藏`.
+- [x] Clarify that source favorites are read from connected source accounts and can be saved into the local content library.
+- [x] Update bulk import dialog and malformed source-item feedback away from `云端条目` implementation language.
+- [x] Extend Library route E2E to cover the source-favorites panel and old `Cloud` label absence.
+- [x] Run frontend typecheck, focused Library route E2E, and OpenCLI Library API smoke.
+- [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
