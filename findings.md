@@ -1101,3 +1101,9 @@
 1. `Venera: manga_dex / 1.1.0` 和 `animeko: mikan` 这类谱系说明对维护者有用，但放在用户卡片正文里会把来源管理拉回脚本目录心智。
 2. source catalog 里的原始 key、版本和 upstream 字段应保留给 adapter 和提交逻辑；展示层只需要说明用户能理解的能力类型。
 3. OpenCLI 抽取比视觉截图更容易暴露这类文本问题：同一卡片里如果同时出现标题、source id、谱系和能力徽标，普通阅读会先看到实现语言。
+
+# 2026-06-03 - Settings source card id copy findings
+
+1. 来源卡片标题下重复展示裸 source id 没有增加用户决策信息，反而让 Settings 像配置表；内部 id 应留给隐藏字段、路由和 adapter。
+2. 没有 catalog 的来源不能直接 fallback 到 raw id；至少应在展示层给出保守的名称映射，避免 `image_search` 这类字段名进入普通文本。
+3. 这类“去边界化”适合先改展示函数和 focused E2E，不需要重做 source catalog 或 Settings 保存结构。

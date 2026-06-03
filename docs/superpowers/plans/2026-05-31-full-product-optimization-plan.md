@@ -8,7 +8,7 @@ Scope: 全量功能保留，重组结构、体验、增长闭环和技术落地�
 
 ## 0. 当前进度
 
-- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` 来源说明去谱系化。
+- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` 来源卡片标识收口。
 - 已完成：Dashboard/Calendar/Discover/Detail 主路径、记录闭环、Settings/Library/Mine 分层、AI 任务辅助、Local First 信任说明、分享卡与公开身份增长闭环的多轮切片。
 - 当前约束：继续保留全部功能，只做层级、边界、真实状态和验证补齐；不要新增之前明确不做的假能力。
 - 验证状态：后端依赖通过 Docker/Postgres 恢复后，focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 已在 Library/Detail/Circle 页面恢复可用，早期阻塞只保留为历史记录。
@@ -933,6 +933,14 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 漫画来源显示为 `漫画来源配置 · 版本 x.x.x`，动画/小说来源按能力显示为 `作品搜索来源`、`RSS 更新来源`、`媒体库来源`、`阅读源配置` 等。
   - source catalog 原始 key、版本、提交字段和真实来源能力保持不变。
   - 本切片不新增来源、不隐藏高级来源，也不把待接入来源伪装成已完成能力。
+
+### Step 3.21 Settings 来源卡片标识收口
+
+任务日志：
+- [x] Settings 来源卡片不再在标题下重复展示裸 source id。
+  - `mangadex`、`anilist` 等内部 id 继续保留在隐藏提交字段和路由数据里，但不作为卡片正文展示。
+  - 没有 catalog 的游戏/周边来源增加展示层兜底名：`Steam`、`IGDB`、`Bangumi`、`图片搜索`。
+  - 本切片不改变 source id、不改变提交字段、不新增来源，也不隐藏任何来源入口。
 
 ---
 

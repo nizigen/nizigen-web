@@ -4122,3 +4122,19 @@ Verification:
 - `opencli nizigen settings -f json` returned current settings sections.
 - `opencli browser nizigen-settings-source-provenance extract` read `/settings?tab=discoverSources` and showed readable capability labels such as `作品搜索来源`, `RSS 更新来源`, and `漫画来源配置 · 版本 1.1.0`.
 - `opencli browser nizigen-settings-source-provenance console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Settings source card id copy cleanup
+
+- Kept this slice to Settings source-card display copy: no source id change, no route change, no form submission change, and no source capability change.
+- Removed the visible raw source id line from Discover Sources cards.
+- Added display-only fallback labels for sources that do not have a catalog entry yet: `Steam`, `IGDB`, `Bangumi`, and `图片搜索`.
+- Focused Settings E2E now rejects exact visible `mangadex` and `image_search` text while internal ids remain available to the form.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen settings -f json` returned current settings sections.
+- `opencli browser nizigen-settings-source-id-copy extract` read `/settings?tab=discoverSources` and showed `MangaDex` without a repeated `mangadex` line plus `当前启用顺序：Bangumi / 图片搜索`.
+- `opencli browser nizigen-settings-source-id-copy console` returned 0 console messages.

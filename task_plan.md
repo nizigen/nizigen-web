@@ -740,3 +740,13 @@ Status: Completed
 - [x] Keep source catalog keys, versions, submitted fields, and enabled source behavior unchanged.
 - [x] Extend focused Settings E2E to reject the old provenance format.
 - [x] Run frontend typecheck, focused Settings E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.
+
+## Phase 3: Settings Source Card Id Copy Cleanup
+
+Status: Completed
+
+- [x] Remove the visible raw source id line from each Discover Sources card.
+- [x] Keep hidden source ids for form submission and routing compatibility.
+- [x] Add display-only fallback labels for game/goods sources without catalogs.
+- [x] Extend focused Settings E2E to reject visible `mangadex` and `image_search` exact text.
+- [x] Run frontend typecheck, focused Settings E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.

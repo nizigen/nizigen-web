@@ -802,6 +802,17 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
 
 const modules = ["anime", "comic", "novel", "game", "goods"] as const;
 
+const fallbackSourceLabels: Record<string, Record<string, string>> = {
+  game: {
+    steam: "Steam",
+    igdb: "IGDB"
+  },
+  goods: {
+    bangumi: "Bangumi",
+    image_search: "图片搜索"
+  }
+};
+
 function getSourceCatalogEntry(module: string, source: string) {
   if (module === "anime") return getAnimeSourceCatalogEntry(source);
   if (module === "comic") return getComicSourceCatalogEntry(source);
@@ -810,7 +821,7 @@ function getSourceCatalogEntry(module: string, source: string) {
 }
 
 function getSourceLabel(module: string, source: string): string {
-  return getSourceCatalogEntry(module, source)?.label ?? source;
+  return getSourceCatalogEntry(module, source)?.label ?? fallbackSourceLabels[module]?.[source] ?? source;
 }
 
 const sourceCapabilityLabels: Record<string, string> = {
@@ -1100,7 +1111,6 @@ export function DiscoverSourcesControls({
                           <IconBadge icon={getSourceIcon(mod, source)} title={getSourceLabel(mod, source)} />
                           <div className="min-w-0">
                             <div className="truncate text-sm font-medium text-slate-100">{getSourceLabel(mod, source)}</div>
-                            <div className="mt-0.5 truncate text-[11px] text-slate-500">{source}</div>
                             {description ? <div className="mt-1 truncate text-[11px] text-slate-500">{description}</div> : null}
                             {sourceConfig ? (
                               <div className="mt-1 truncate text-[11px] text-slate-500">
