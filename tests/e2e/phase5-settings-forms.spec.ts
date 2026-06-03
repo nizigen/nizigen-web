@@ -37,10 +37,14 @@ test("settings exposes real source and cloud storage controls", async ({ page })
 
   await page.goto("/settings?tab=cloudStorage");
   await expect(page.getByRole("heading", { name: "云存储", exact: true })).toBeVisible();
-  await expect(page.getByText("上传去向", { exact: true })).toBeVisible();
-  await expect(page.getByText("普通内容默认发到哪里：", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "保存上传去向" })).toBeVisible();
-  await expect(page.getByText("NSFW 内容单独去向：", { exact: true })).toBeVisible();
+  await expect(page.getByText("上传位置", { exact: true })).toBeVisible();
+  await expect(page.getByText("普通内容默认保存到哪里：", { exact: true })).toBeVisible();
+  await expect(page.getByText("夸克网盘", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "保存上传位置" })).toBeVisible();
+  await expect(page.getByText("敏感内容单独去向：", { exact: true })).toBeVisible();
+  await expect(page.getByText("quarkbaidu", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("夸克网盘百度网盘", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("nsfw-dedicated", { exact: true })).toHaveCount(0);
 
   await expect(page.getByText("写入表单（Phase 5.1）")).toHaveCount(0);
   await expect(page.getByText("保存 Cloud Provider")).toHaveCount(0);

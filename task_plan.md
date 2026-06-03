@@ -770,3 +770,13 @@ Status: Completed
 - [x] Keep capability data, source config provenance, and save behavior unchanged.
 - [x] Extend focused Settings E2E to reject the old shorthand labels.
 - [x] Run frontend typecheck, focused Settings E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.
+
+## Phase 3: Settings Upload Target Copy Cleanup
+
+Status: Completed
+
+- [x] Render upload provider values as user-facing storage names.
+- [x] Replace `NSFW` visible copy with `敏感内容`.
+- [x] Keep submitted provider values and cloud storage behavior unchanged.
+- [x] Extend focused Settings E2E to reject visible `quarkbaidu` and `nsfw-dedicated`.
+- [x] Run frontend typecheck, focused Settings E2E, OpenCLI health smoke, and OpenCLI browser extraction/console checks.

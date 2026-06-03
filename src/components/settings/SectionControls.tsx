@@ -60,6 +60,7 @@ const sectionCard = "p-1";
 const notificationPageSize = 20;
 
 type BoundCloudProvider = "baidu" | "google-drive";
+type NormalUploadTarget = "quark" | "baidu";
 type IconAsset = {
   src?: string;
   label: string;
@@ -84,6 +85,24 @@ const sourceIconTones: Record<string, string> = {
 
 function cloudProviderLabel(providerType: BoundCloudProvider) {
   return providerType === "google-drive" ? "Google Drive" : "百度网盘";
+}
+
+const normalUploadTargetLabels: Record<NormalUploadTarget, string> = {
+  quark: "夸克网盘",
+  baidu: "百度网盘"
+};
+
+const specialUploadTargetLabels: Record<string, string> = {
+  "nsfw-dedicated": "敏感内容专用位置"
+};
+
+function formatNormalUploadTarget(target: NormalUploadTarget): string {
+  return normalUploadTargetLabels[target];
+}
+
+function formatSpecialUploadTarget(target: string): string {
+  if (!target) return "未设置";
+  return specialUploadTargetLabels[target] ?? "自定义专用位置";
 }
 
 const cloudProviderOptions = [
@@ -1276,8 +1295,8 @@ export function AccountSecurityControls() {
 
 export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
   const config = vm.cloudStorage;
-  const [defaultNormal, setDefaultNormal] = useState<"quark" | "baidu">(
-    (config.normalProviders.includes("quark") ? "quark" : "baidu") as "quark" | "baidu"
+  const [defaultNormal, setDefaultNormal] = useState<NormalUploadTarget>(
+    (config.normalProviders.includes("quark") ? "quark" : "baidu") as NormalUploadTarget
   );
   const [nsfwProvider, setNsfwProvider] = useState(config.nsfwProvider ?? "");
 
@@ -1484,7 +1503,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
     <section className="space-y-5">
       <div>
         <h3 className="text-lg font-semibold text-white">云存储</h3>
-        <p className="text-sm text-slate-400 mt-1">绑定你要用的存储账号，并决定普通内容默认发到哪里。</p>
+        <p className="text-sm text-slate-400 mt-1">绑定你要用的存储账号，并决定普通内容默认保存到哪里。</p>
       </div>
 
       <div className={sectionCard + " space-y-5"}>
@@ -1854,36 +1873,41 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
 
         {/* Upload lane config */}
         <div>
-          <h4 className="text-sm font-medium text-white mb-3">上传去向</h4>
+          <h4 className="text-sm font-medium text-white mb-3">上传位置</h4>
           <div className="flex flex-wrap gap-3 mb-4">
-            <span className="text-xs text-slate-500 w-full">普通内容默认发到哪里：</span>
-            {(["quark", "baidu"] as const).map((p) => (
-              <label key={p} className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm cursor-pointer transition-all ${
-                defaultNormal === p
-                  ? "border-emerald-500/40 bg-emerald-500/[0.08] text-emerald-200"
-                  : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.06]"
-              }`}>
-                <input type="radio" name="defaultNormalTarget" value={p} checked={defaultNormal === p}
-                  onChange={() => setDefaultNormal(p)} className="sr-only" />
-                <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                  defaultNormal === p ? "border-emerald-400" : "border-white/20"
+            <span className="text-xs text-slate-500 w-full">普通内容默认保存到哪里：</span>
+            {(["quark", "baidu"] as const).map((p, index, targets) => (
+              <Fragment key={p}>
+                <label className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm cursor-pointer transition-all ${
+                  defaultNormal === p
+                    ? "border-emerald-500/40 bg-emerald-500/[0.08] text-emerald-200"
+                    : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.06]"
                 }`}>
-                  {defaultNormal === p && <span className="w-2 h-2 rounded-full bg-emerald-400" />}
-                </span>
-                <span className="capitalize">{p}</span>
-              </label>
+                  <input type="radio" name="defaultNormalTarget" value={p} checked={defaultNormal === p}
+                    onChange={() => setDefaultNormal(p)} className="sr-only" />
+                  <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                    defaultNormal === p ? "border-emerald-400" : "border-white/20"
+                  }`}>
+                    {defaultNormal === p && <span className="w-2 h-2 rounded-full bg-emerald-400" />}
+                  </span>
+                  <span>{formatNormalUploadTarget(p)}</span>
+                </label>
+                {index < targets.length - 1 ? (
+                  <span className="self-center text-xs text-slate-600">/</span>
+                ) : null}
+              </Fragment>
             ))}
           </div>
 
           <div className="flex items-center gap-3 flex-wrap mb-4">
-            <span className="text-xs text-slate-500">NSFW 内容单独去向：</span>
+            <span className="text-xs text-slate-500">敏感内容单独去向：</span>
             <select
               value={nsfwProvider}
               onChange={(e) => setNsfwProvider(e.target.value)}
               className={selectCls}
             >
               <option value="">未绑定</option>
-              <option value="nsfw-dedicated">nsfw-dedicated</option>
+              <option value="nsfw-dedicated">敏感内容专用位置</option>
             </select>
           </div>
 
@@ -1895,12 +1919,12 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
             }}
             className="flex items-center gap-3"
           >
-            <button type="submit" className={btnPrimary}>保存上传去向</button>
+            <button type="submit" className={btnPrimary}>保存上传位置</button>
           </form>
         </div>
 
         <p className="text-[11px] text-slate-500">
-          {`当前普通内容默认走 ${defaultNormal}，NSFW 单独去向为 ${nsfwProvider || "未设置"}`}
+          {`当前普通内容默认保存到 ${formatNormalUploadTarget(defaultNormal)}，敏感内容单独去向为 ${formatSpecialUploadTarget(nsfwProvider)}`}
         </p>
       </div>
     </section>

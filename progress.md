@@ -4171,3 +4171,19 @@ Verification:
 - `opencli nizigen settings -f json` returned current settings sections.
 - `opencli browser nizigen-settings-source-status-copy extract` read `/settings?tab=discoverSources` and showed `可搜索`, `RSS 可搜索`, and `使用内置配置`.
 - `opencli browser nizigen-settings-source-status-copy console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Settings upload target copy cleanup
+
+- Kept this slice to Settings cloud-storage display copy: no submitted provider value change, no new storage provider, and no sync behavior change.
+- Rendered normal upload targets as `夸克网盘` and `百度网盘` instead of `quark` and `baidu`.
+- Added a visible `/` separator so OpenCLI reads upload targets as `夸克网盘/百度网盘` instead of a concatenated string.
+- Reframed `NSFW 内容` / `nsfw-dedicated` as `敏感内容` / `敏感内容专用位置`.
+- Focused Settings E2E now rejects visible `quarkbaidu`, `夸克网盘百度网盘`, and `nsfw-dedicated`.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli browser nizigen-settings-upload-target-copy extract` read `/settings?tab=cloudStorage` and showed `上传位置`, `夸克网盘/百度网盘`, and `敏感内容单独去向`.
+- `opencli browser nizigen-settings-upload-target-copy console` returned 0 console messages.
