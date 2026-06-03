@@ -3912,3 +3912,21 @@ Verification:
 - `opencli nizigen health -f json` passed.
 - `opencli nizigen circle-list -f json` returned a valid empty list for the current OpenCLI user.
 - `opencli browser nizigen-circle-delete-copy open http://127.0.0.1:3000/circle` remains blocked by the disconnected Browser Bridge extension.
+
+# 2026-06-03 - Phase 3 Discover backend no-mock fallback
+
+- Kept this slice to Discover result honesty: no source deletion, no import API change, and no new mock search capability.
+- On the backend main path, Discover no longer replaces empty, inconsistent, or keyword-mismatched remote responses with local mock adapter items.
+- Remote errors now produce an error/empty state instead of showing `Mock discover item for phase 1 local-first flow`.
+- Explicit `USE_BACKEND_MAIN_PATH=false` local development mode still uses the local adapter.
+- Added focused unit coverage for backend-path honest empty state and explicit local-adapter mode.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md`, `frontend-design`, and local `FRONTEND_GUIDELINES.md` as guardrails: Discover should show works from real sources, and empty states should not fake source results.
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\discover-no-mock-fallback.test.ts` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "discover module/source"` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen discover anime -f json` returned real Bangumi source rows.
+- `opencli browser nizigen-discover-no-mock open http://127.0.0.1:3000/discover/anime` remains blocked by the disconnected Browser Bridge extension.

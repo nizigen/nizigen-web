@@ -839,6 +839,15 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 综合 E2E 不再访问 `/settings?action=...`，改为验证当前 `discoverSources` tab 真实入口仍可达。
   - 本切片不新增来源能力、不改变备份文件结构，也不改变云存储 provider 行为。
 
+### Step 3.10 Discover 后端路径 mock 兜底收口
+
+任务日志：
+- [x] Discover 默认后端主路径不再用本地 mock adapter 顶替远端空结果或失败。
+  - 远端为空、来源不一致或关键词不匹配时展示诚实空态。
+  - 远端失败时展示错误态，不再伪造 `Mock discover item for phase 1 local-first flow`。
+  - 只有显式 `USE_BACKEND_MAIN_PATH=false` 的本地开发路径继续使用本地 adapter。
+  - 本切片不删除真实来源、不改变导入 API，也不新增 mock 搜索能力。
+
 ---
 
 ## 12.4 Phase 4 AI 任务级执行清单

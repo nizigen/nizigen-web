@@ -145,23 +145,14 @@ export async function getDiscoverVm(
           ? remoteItems.some((item) => item.title.toLowerCase().includes(normalizedKeyword))
           : remoteItems.length > 0;
 
-        if (remoteItems.length === 0 || !hasConsistentSource || (normalizedKeyword && !hasKeywordMatch)) {
-          items = await getDiscoverItemsFromMock(module, activeSource, keyword, filters);
-        } else {
-          items = remoteItems;
-        }
+        items = hasConsistentSource && (!normalizedKeyword || hasKeywordMatch) ? remoteItems : [];
       }
     } else {
       items = await getDiscoverItemsFromMock(module, activeSource, keyword, filters);
     }
   } catch {
-    if (shouldForceRemoteResults) {
-      items = [];
-      state = "error";
-    } else {
-      items = await getDiscoverItemsFromMock(module, activeSource, keyword, filters);
-      state = "error";
-    }
+    items = [];
+    state = "error";
   }
 
   return {

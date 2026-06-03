@@ -623,3 +623,13 @@ Status: Completed
 - [x] Retarget API write coverage away from `/settings?action=...` and toward the current Discover Sources tab.
 - [x] Run frontend typecheck, focused API write E2E, and OpenCLI Settings API smoke.
 - [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
+
+## Phase 3: Discover Backend No-Mock Fallback
+
+Status: Completed
+
+- [x] Stop replacing empty, inconsistent, or failed remote Discover responses with local mock adapter items on the backend path.
+- [x] Keep local adapter behavior only for explicit `USE_BACKEND_MAIN_PATH=false` development mode.
+- [x] Add unit coverage for backend-path honest empty state and explicit local-adapter mode.
+- [x] Run frontend typecheck, focused Discover unit test, focused Discover route E2E, and OpenCLI Discover API smoke.
+- [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
