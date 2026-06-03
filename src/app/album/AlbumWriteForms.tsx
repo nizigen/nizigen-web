@@ -4,7 +4,6 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   AlbumFormState,
-  submitCreateAlbumAssetAction,
   submitCreateAlbumFolderAction,
   submitCreateAlbumReferenceAction,
   submitPurgeAlbumAssetAction,
@@ -32,26 +31,25 @@ function FormMessage({ message, ok }: { message: string; ok: boolean }) {
   return <span className={`text-[11px] ${ok ? "text-emerald-300" : "text-rose-300"}`}>{message}</span>;
 }
 
-export function AlbumGlobalForms() {
-  const [assetState, assetAction] = useActionState(submitCreateAlbumAssetAction, initialState);
+export function AlbumFolderCreatePanel() {
   const [folderState, folderAction] = useActionState(submitCreateAlbumFolderAction, initialState);
 
   return (
-    <div className="mt-2 space-y-3">
-      <form action={assetAction} className="space-y-2">
-        <label className="text-xs text-slate-300" htmlFor="album-filename">文件名</label>
-        <input id="album-filename" name="filename" placeholder="demo.jpg" className="focus-ring h-10 w-full rounded-xl border border-white/12 bg-white/8 px-3 text-sm text-slate-100 placeholder:text-slate-500" />
-        <SubmitButton label="创建示例资产" />
-        {assetState.message ? <p className="text-xs">{FormMessage({ message: assetState.message, ok: assetState.ok })}</p> : null}
-      </form>
-
-      <form action={folderAction} className="space-y-2">
-        <label className="text-xs text-slate-300" htmlFor="album-folder-name">目录名</label>
-        <input id="album-folder-name" name="name" placeholder="my-folder" className="focus-ring h-10 w-full rounded-xl border border-white/12 bg-white/8 px-3 text-sm text-slate-100 placeholder:text-slate-500" />
-        <SubmitButton label="创建示例目录" />
-        {folderState.message ? <p className="text-xs">{FormMessage({ message: folderState.message, ok: folderState.ok })}</p> : null}
-      </form>
-    </div>
+    <form id="album-folder-form" action={folderAction} className="space-y-3">
+      <div>
+        <label className="text-xs text-slate-300" htmlFor="album-folder-panel-name">目录名称</label>
+        <input
+          id="album-folder-panel-name"
+          name="name"
+          placeholder="角色截图 / 活动素材"
+          className="focus-ring mt-2 h-11 w-full rounded-xl border border-white/12 bg-white/8 px-3 text-sm text-slate-100 placeholder:text-slate-500"
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton label="创建目录" />
+        {folderState.message ? <FormMessage message={folderState.message} ok={folderState.ok} /> : null}
+      </div>
+    </form>
   );
 }
 

@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { FaIcon, type FaIconName } from "@/components/ui/FaIcon";
 
 const fabActions = [
-  { label: "上传素材", href: "/album?action=create-demo-asset", icon: "↑" },
-  { label: "新建目录", href: "/album?action=create-folder-demo", icon: "⊞" },
-  { label: "回收站", href: "/album/trash", icon: "⌫" }
-];
+  { label: "新建目录", href: "/album#album-folder-form", icon: "folder-plus" },
+  { label: "素材来源", href: "/album#album-source-guide", icon: "file-import" },
+  { label: "回收站", href: "/album/trash", icon: "folder" }
+] satisfies Array<{ label: string; href: string; icon: FaIconName }>;
 
 export function FabMenu() {
   const [open, setOpen] = useState(false);
@@ -23,7 +24,7 @@ export function FabMenu() {
               className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-white transition hover:bg-white/[0.08]"
               onClick={() => setOpen(false)}
             >
-              <span className="text-lg">{action.icon}</span>
+              <FaIcon name={action.icon} className="h-4 w-4 text-sky-200" />
               <span>{action.label}</span>
             </Link>
           ))}
@@ -34,7 +35,7 @@ export function FabMenu() {
         className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0b5f98] text-2xl text-white shadow-lg transition hover:bg-[#0d72b5]"
         aria-label="操作菜单"
       >
-        {open ? "✕" : "＋"}
+        <FaIcon name={open ? "xmark" : "folder-plus"} className="h-5 w-5" />
       </button>
     </div>
   );

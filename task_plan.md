@@ -550,3 +550,14 @@ Status: Completed
 - [x] Update `docs/superpowers/plans/2026-05-31-full-product-optimization-plan.md` from stale Phase 1 progress to the current Phase 3/6 continuation state.
 - [x] Record the OpenCLI browser bridge blocker without treating it as product completion evidence.
 - [x] Add missing completed Phase 6 notes for public identifier cleanup and Detail linked album materials.
+
+## Phase 3: Album Homepage Demo Entry Cleanup
+
+Status: Completed
+
+- [x] Remove visible Album homepage FAB links to `create-demo-asset` and `create-folder-demo`.
+- [x] Reframe Album homepage as a material layer fed by Detail/Circle/Mine uploads instead of a fake manual upload completion surface.
+- [x] Expose only the existing real custom-folder creation entry on the Album homepage.
+- [x] Extend route E2E to lock the real anchors and absence of demo query-action links.
+- [x] Run frontend typecheck, focused Album route E2E, and OpenCLI Album API smoke.
+- [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.

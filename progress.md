@@ -3795,3 +3795,20 @@ Verification:
 - `git status --short` was clean before the document sync slice.
 - `opencli daemon restart` completed, but `opencli doctor` still reports the Browser Bridge extension is not connected.
 - `opencli browser nizigen-bridge-check open http://127.0.0.1:3000/library/anime` still fails with `Browser Bridge extension not connected`.
+
+# 2026-06-03 - Phase 3 Album homepage demo entry cleanup
+
+- Kept this slice to Album entry cleanup: no new upload path, no fake asset generation, no cloud-image restore claim.
+- Album FAB no longer links to `create-demo-asset` or `create-folder-demo`; it now points to real custom-folder creation, material-source guidance, and the existing trash page.
+- Album homepage now says material comes from Detail moments, Circle image posts, and Mine showcase uploads, then exposes only the existing custom-folder creation form.
+- Removed the unused old global Album form from the client component so the page does not drift back toward a half-finished asset-registration surface.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md`, `frontend-design`, and local `FRONTEND_GUIDELINES.md` as guardrails: explicit state copy, no fake capability, no extra visual system, and Album as material gallery rather than file-list console.
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "album page"` passed (1/1).
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen album-overview -f json` returned featured, system, custom, recent, and totals records.
+- Playwright 390x844 page check on `/album` found the source guide and folder field visible, no horizontal overflow, and 0 warning/error console messages.
+- OpenCLI browser page smoke remains blocked by the disconnected Browser Bridge extension.

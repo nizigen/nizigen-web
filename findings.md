@@ -986,3 +986,9 @@
 2. 这刀不需要做跨来源标题相似度匹配。最小安全闭环是先把精确 source/sourceItemId 重复导入的反馈说清楚，避免误导用户以为产生了第二条收藏。
 3. `api-write-coverage.spec.ts` 的 Discover 导入步骤必须跟随当前 IA：列表卡进入 preview，导入可以通过 `action=import` 路由触发；继续等待列表卡上的“导入”链接会卡死。
 4. 后端 integration 当前被 `/discover/anime` 无关键词基线空结果阻断，不能用它判断 dedupe 这刀失败；dedupe 场景需要等这个上游/基线问题修复后再恢复完整集成验证。
+
+# 2026-06-03 - Album homepage demo entry findings
+
+1. Album 首页不能再提供 `create-demo-asset` 这类看似上传、实际只造素材记录的入口；真实图片来源目前是 Detail/Circle/Mine 的上传链路。
+2. 自定义目录创建是当前首页可公开的真实写能力，适合放在 Album 首页；素材上传本身应继续留在产生素材的记录场景里，直到有完整文件上传链路。
+3. FAB 适合做低频操作收纳，但菜单项必须落到真实页面锚点或真实路由；demo query action 链接会把素材库重新拉回调试台心智。

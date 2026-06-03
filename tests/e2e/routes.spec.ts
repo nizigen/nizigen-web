@@ -183,6 +183,14 @@ test("settings notifications tab renders report push cadence", async ({ page }) 
 test("album page renders assets and folder entries", async ({ page }) => {
   await page.goto("/album", gotoOptions);
   await expect(page.getByRole("heading", { name: "相册", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "素材从记录里来", exact: true })).toBeVisible();
+  await expect(page.getByLabel("目录名称")).toBeVisible();
+  await expect(page.getByRole("button", { name: "创建目录" })).toBeVisible();
+  await page.getByRole("button", { name: "操作菜单" }).click();
+  await expect(page.getByRole("link", { name: "新建目录" })).toHaveAttribute("href", "/album#album-folder-form");
+  await expect(page.getByRole("link", { name: "素材来源" })).toHaveAttribute("href", "/album#album-source-guide");
+  await expect(page.locator('a[href*="create-demo-asset"]')).toHaveCount(0);
+  await expect(page.locator('a[href*="create-folder-demo"]')).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "置顶相册", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "系统相册", exact: true })).toBeVisible();
 });
