@@ -3764,3 +3764,22 @@ Verification:
 - First focused route E2E failed because the test matched hidden desktop and visible mobile `状态` labels; scoped the assertion to the mobile `details` disclosure.
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library overview"` passed (1/1).
 - In-app Browser check on `/library/anime` at 390x844 found `筛选与排序`, expanded controls, and 0 warning/error console messages.
+
+# 2026-06-02 - Phase 3 Library folder delete boundary
+
+- Kept this slice to existing Library organization capability: no batch-delete works, no new folder strategy, and no destructive content removal.
+- Added `deleteLibraryFolderAction`, reusing the existing frontend API and backend soft-delete path for Library folders.
+- The delete action only redirects back to the current module shelf, even if a tampered form submits a different `returnTo`.
+- Added `LibraryFolderDeleteButton` on folder detail pages with a confirmation step that says deleting the directory only removes the folder/archive relation and keeps works in the content library.
+- Route E2E now creates a temporary backend folder, opens the real folder page, confirms the boundary copy, deletes through the UI, and verifies the user returns to the anime shelf.
+- In-app Browser check on the folder delete confirmation at 390x844 found the boundary copy and confirm button with no horizontal overflow and 0 warning/error console messages.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md`, `frontend-design`, and local `FRONTEND_GUIDELINES.md` as guardrails: explicit state copy, no fake capability, no extra visual system, mobile overflow check.
+- `npm run typecheck:frontend` passed.
+- First focused route E2E run skipped the backend-linked folder delete path because Postgres/Docker was not running; after starting Docker Desktop and restoring Postgres, `GET /api/v1/health` returned `200`.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library"` passed (2/2).
+- `opencli nizigen health -f json` passed and `opencli nizigen library anime -f json` returned a valid empty list for the current OpenCLI user.
+- `opencli browser` remains blocked by a disconnected Browser Bridge extension; `opencli doctor` reports daemon OK and extension missing.
+- Playwright mobile check at 390x844 found the folder delete boundary copy and confirm button, with no horizontal overflow and 0 console errors.

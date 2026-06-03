@@ -531,3 +531,14 @@ Status: Completed
 - [x] Avoid adding new filter data, year filtering, API calls, or fake organization capability.
 - [x] Extend route E2E for the mobile disclosure.
 - [x] Run frontend typecheck, focused route E2E, and in-app Browser mobile checks.
+
+## Phase 3: Library Folder Delete Boundary
+
+Status: Completed
+
+- [x] Reuse the existing Library folder DELETE API through a server action.
+- [x] Add a low-priority folder delete entry on the folder detail page.
+- [x] Confirm deletion with copy that says works stay in the content library while only the folder/archive relation is removed.
+- [x] Extend route E2E with a temporary backend-created folder and UI deletion path.
+- [x] Run frontend typecheck, focused route E2E, OpenCLI API smoke, and Playwright mobile overflow/console checks.
+- [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.

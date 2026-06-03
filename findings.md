@@ -973,6 +973,13 @@
 2. A disclosure works better than another card on 390px screens because it keeps the shelf focus and organization center near the top while still preserving all existing filter links.
 3. Tests for responsive disclosure content should scope assertions to the mobile container; hidden desktop controls remain in the DOM and can make unscoped text assertions ambiguous.
 
+# 2026-06-02 - Library folder delete boundary findings
+
+1. Folder deletion is a Library organization operation, not a content deletion operation. The UI must say that works stay in the content library while only folder/archive relations are removed.
+2. The delete entry belongs on the folder detail page rather than the main shelf chip list, because default Library browsing should stay focused on finding and organizing works, not presenting destructive controls.
+3. Route coverage should create a temporary real backend folder before checking the UI delete path, because seed data may legitimately have zero user-created Library folders.
+4. Server actions should not trust hidden `returnTo` fields for post-delete redirects; keep the redirect on the current module shelf unless the submitted path exactly matches that shelf.
+
 # 2026-05-31 - Import dedupe findings
 
 1. Discover 后端当前的重复导入语义已经不是 409 冲突，而是刷新已有 `contentItem` 和 `discoverImportRecord`；前端如果仍显示“导入成功”，用户会分不清新入库和更新旧条目。

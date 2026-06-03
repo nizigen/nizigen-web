@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { LibraryFolderDeleteButton } from "@/components/library/LibraryFolderDeleteButton";
 import { LibraryFolderCreateForm } from "@/components/library/LibraryFolderCreateForm";
 import { SelectableLibraryGrid, type LibraryFolderOption } from "@/components/library/LibrarySelectionControls";
 import { FaIcon } from "@/components/ui/FaIcon";
@@ -58,7 +59,10 @@ export default async function LibraryFolderPage({
             <h1 className="text-3xl font-bold tracking-tight text-white">{folder.name}</h1>
             <p className="mt-2 text-sm text-slate-400">{folder.itemCount} 个本地条目</p>
           </div>
-          <LibraryFolderCreateForm module={module} />
+          <div className="flex flex-wrap items-center gap-2">
+            <LibraryFolderDeleteButton module={module} folderId={folder.id} folderName={folder.name} returnTo={`/library/${module}`} />
+            <LibraryFolderCreateForm module={module} />
+          </div>
         </div>
       </section>
 

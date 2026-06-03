@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { ModuleType } from "@/domain/entities/common";
 import { ApiClientError } from "@/lib/api/client";
 import { fetchDiscoverPreviewItem, importDiscoverItem, resolveDiscoverImportedItem } from "@/modules/discover/api/discover-api";
 import { patchDetailFavorite, patchDetailProgress, syncDetailChapters } from "@/modules/detail/shared/api/detail-api";
-import { createLibraryFolder, moveLibraryItemsToFolder } from "@/modules/library/api/library-api";
+import { createLibraryFolder, deleteLibraryFolder, moveLibraryItemsToFolder } from "@/modules/library/api/library-api";
 
 export type LibraryActionState = {
   ok: boolean;
@@ -203,6 +204,29 @@ export async function createLibraryFolderAction(_prev: LibraryActionState, formD
     const message = error instanceof ApiClientError ? (error.code ?? error.message) : "UNKNOWN_ERROR";
     return { ok: false, message: `创建失败：${message}` };
   }
+}
+
+export async function deleteLibraryFolderAction(_prev: LibraryActionState, formData: FormData): Promise<LibraryActionState> {
+  const module = String(formData.get("module") ?? "") as ModuleType;
+  const folderId = String(formData.get("folderId") ?? "").trim();
+  const returnTo = String(formData.get("returnTo") ?? "").trim();
+  if (!module || !folderId) {
+    return { ok: false, message: "删除失败：目录信息不完整" };
+  }
+
+  try {
+    const result = await deleteLibraryFolder(module, folderId);
+    if (!result.deleted) {
+      return { ok: false, message: "删除失败：目录不存在或已经删除" };
+    }
+    await revalidateLibrary(module);
+  } catch (error) {
+    const message = error instanceof ApiClientError ? (error.code ?? error.message) : "UNKNOWN_ERROR";
+    return { ok: false, message: `删除失败：${message}` };
+  }
+
+  const fallbackPath = `/library/${module}`;
+  redirect(returnTo === fallbackPath ? returnTo : fallbackPath);
 }
 
 export async function moveLibraryItemsAction(formData: FormData): Promise<void> {

@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 const fallbackRoutes = ["/edit/anime/demo-id", "/create/anime"];
 const realAnimeDetailPath = "/detail/anime/79ccacb6-88eb-47f3-951d-6df75aa10599";
 const gotoOptions = { waitUntil: "domcontentloaded" as const };
+const backendBaseUrl = "http://127.0.0.1:4000/api/v1";
+const devUserId = "11111111-1111-4111-8111-111111111111";
 
 test("root redirects to dashboard", async ({ page }) => {
   await page.goto("/", gotoOptions);
@@ -44,6 +46,32 @@ test("library overview and category page render", async ({ page }) => {
   await mobileFilters.getByText("筛选与排序").click();
   await expect(mobileFilters.getByText("状态", { exact: true })).toBeVisible();
   await expect(mobileFilters.getByText("排序", { exact: true })).toBeVisible();
+});
+
+test("library folder page exposes safe delete boundary", async ({ page, request }) => {
+  const folderName = `e2e-delete-boundary-${Date.now()}`;
+  let createResponse;
+  try {
+    createResponse = await request.post(`${backendBaseUrl}/library/anime/folders`, {
+      headers: { "x-user-id": devUserId },
+      data: { name: folderName }
+    });
+  } catch (error) {
+    test.skip(true, `Backend library API unavailable: ${error instanceof Error ? error.message : "unknown error"}`);
+    return;
+  }
+  test.skip(!createResponse.ok(), `Backend library API unavailable: ${createResponse.status()}`);
+  expect(createResponse.ok()).toBeTruthy();
+  const created = (await createResponse.json()) as { data: { id: string } };
+  const folderId = created.data.id;
+
+  await page.goto(`/library/anime/folder/${folderId}`, gotoOptions);
+  await expect(page.getByRole("heading", { name: folderName })).toBeVisible();
+  await page.getByRole("button", { name: "删除目录" }).click();
+  await expect(page.getByText("内容库里的作品本身不会被删除")).toBeVisible();
+  await page.getByRole("button", { name: "确认删除" }).click();
+  await expect(page).toHaveURL(/\/library\/anime$/);
+  await expect(page.getByRole("link", { name: new RegExp(folderName) })).toHaveCount(0);
 });
 
 test("detail page renders shared frame and module semantics", async ({ page }) => {
