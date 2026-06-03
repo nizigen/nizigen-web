@@ -891,9 +891,9 @@ function shouldShowBaseUrlInput(settingsKeys: string[]): boolean {
 }
 
 function getBaseUrlPlaceholder(source: string): string {
-  if (source === "jm") return "API 域名，例如 https://www.cdntwice.org";
-  if (source === "komga" || source === "kavita" || source === "lanraragi") return "服务地址，例如 https://demo.example.org";
-  return "Base URL / API 域名";
+  if (source === "jm") return "来源站点域名，例如你正在使用的镜像域名";
+  if (source === "komga" || source === "kavita" || source === "lanraragi") return "来源服务地址，例如你的自托管阅读服务";
+  return "来源服务地址";
 }
 
 function getFeatureBadges(catalog: ReturnType<typeof getSourceCatalogEntry>): string[] {
@@ -945,8 +945,8 @@ export function DiscoverSourcesControls({
       <div className={sectionCard}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="text-sm font-semibold text-white">Venera 源配置</h4>
-            <p className="mt-1 text-xs text-slate-500">上传 sources/comicSources JSON，只保存配置和账号，不复制源脚本。</p>
+            <h4 className="text-sm font-semibold text-white">漫画来源配置</h4>
+            <p className="mt-1 text-xs text-slate-500">导入从 Venera 导出的来源设置，只保存来源地址和登录信息，不复制源脚本。</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button

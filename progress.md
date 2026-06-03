@@ -4052,3 +4052,22 @@ Verification:
 - `opencli browser nizigen-circle-revoke-copy open "http://127.0.0.1:3000/circle?action=revoke-post-share&id=11111111-1111-4111-8111-111111111112"` opened the Circle revoke-share route.
 - `opencli browser nizigen-circle-revoke-copy extract` read the Circle page content and surfaced current revoke-share feedback or the current action failure branch.
 - `opencli browser nizigen-circle-revoke-copy console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Settings source config copy cleanup
+
+- Kept this slice to visible Settings copy: no source capability change, no form field change, no import behavior change, and no new external source.
+- Renamed the Discover Sources config block from `Venera 源配置` to `漫画来源配置`.
+- Reframed the import explanation around source settings, source addresses, and login information instead of JSON file names and script-copy language.
+- Replaced API/Base URL/demo placeholders with `来源站点域名` and `来源服务地址` placeholders.
+- Focused Settings E2E now locks old `Base URL / API 域名` and `https://demo.example.org` placeholders out of the source config surface.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- `npx playwright test tests/e2e/api-write-coverage.spec.ts --project=chromium --grep "phase3 write actions"` passed.
+- Residual search for `Base URL / API 域名`, `https://demo.example.org`, `API 域名，例如`, and `Venera 源配置` in `src` and `tests` leaves only old-placeholder absence assertions.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen settings -f json` returned current settings sections.
+- `opencli browser nizigen-settings-source-copy extract` read `/settings?tab=discoverSources` and showed `漫画来源配置`.
+- `opencli browser nizigen-settings-source-copy console` returned 0 console messages.

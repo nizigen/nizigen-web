@@ -700,3 +700,13 @@ Status: Completed
 - [x] Update API write coverage so stale `已撤销帖子分享` copy is no longer accepted.
 - [x] Keep revoke-share behavior, menu entry, and public share semantics unchanged.
 - [x] Run focused API write E2E and OpenCLI Circle smoke.
+
+## Phase 3: Settings Source Config Copy Cleanup
+
+Status: Completed
+
+- [x] Rename the visible source-config block from `Venera 源配置` to `漫画来源配置`.
+- [x] Reframe import copy around source settings, source addresses, and login information.
+- [x] Replace API/Base URL/demo placeholders with source-address placeholders.
+- [x] Keep source support, form field names, and save behavior unchanged.
+- [x] Run frontend typecheck, focused Settings E2E, API write E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.

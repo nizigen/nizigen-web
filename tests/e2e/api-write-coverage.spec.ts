@@ -77,7 +77,7 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
   await page.goto("/settings?tab=discoverSources");
   await expect(page.getByRole("heading", { name: "发现来源", exact: true })).toBeVisible();
   await expect(page.getByText("决定发现页先从哪里拿结果，也可以临时关掉不想用的来源。")).toBeVisible();
-  await expect(page.getByText("Venera 源配置", { exact: true })).toBeVisible();
+  await expect(page.getByText("漫画来源配置", { exact: true })).toBeVisible();
 
   const mineProfileResponsePromise = page
     .waitForResponse(

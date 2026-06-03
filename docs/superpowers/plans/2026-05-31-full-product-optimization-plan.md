@@ -8,7 +8,7 @@ Scope: 全量功能保留，重组结构、体验、增长闭环和技术落地�
 
 ## 0. 当前进度
 
-- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Circle` 删除 query action 写入口收口。
+- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` 来源配置文案收口。
 - 已完成：Dashboard/Calendar/Discover/Detail 主路径、记录闭环、Settings/Library/Mine 分层、AI 任务辅助、Local First 信任说明、分享卡与公开身份增长闭环的多轮切片。
 - 当前约束：继续保留全部功能，只做层级、边界、真实状态和验证补齐；不要新增之前明确不做的假能力。
 - 验证状态：后端依赖通过 Docker/Postgres 恢复后，focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 已在 Library/Detail/Circle 页面恢复可用，早期阻塞只保留为历史记录。
@@ -901,6 +901,14 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 当前产品反馈保持 `已撤销公开分享，旧链接现在打不开了。`。
   - 覆盖用例改为锁住 `公开分享` 这组用户语言，继续允许真实失败态和离线 mock 分支。
   - 本切片不改变撤销分享 API、不改变分享菜单，也不新增平台发布能力。
+
+### Step 3.17 Settings 来源配置文案收口
+
+任务日志：
+- [x] Settings `discoverSources` 的来源配置区从 `Venera 源配置` 收口为 `漫画来源配置`。
+  - 说明文案改为导入来源设置、保存来源地址和登录信息，不再把主文案写成 JSON 文件名和脚本说明。
+  - 来源地址占位从 `API 域名` / `Base URL / API 域名` / `https://demo.example.org` 收口为 `来源站点域名` 或 `来源服务地址`。
+  - 本切片不新增来源、不改变表单字段名、不改变保存行为，也不接入新的外部源。
 
 ---
 

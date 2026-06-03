@@ -6,8 +6,11 @@ test("settings exposes real source and cloud storage controls", async ({ page })
   await page.goto("/settings?tab=discoverSources");
   await expect(page.getByRole("heading", { name: "发现来源", exact: true })).toBeVisible();
   await expect(page.getByText("决定发现页先从哪里拿结果，也可以临时关掉不想用的来源。")).toBeVisible();
-  await expect(page.getByText("Venera 源配置", { exact: true })).toBeVisible();
+  await expect(page.getByText("漫画来源配置", { exact: true })).toBeVisible();
+  await expect(page.getByText("导入从 Venera 导出的来源设置，只保存来源地址和登录信息，不复制源脚本。", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "导出漫画源配置" })).toBeVisible();
+  await expect(page.locator('input[placeholder="Base URL / API 域名"]')).toHaveCount(0);
+  await expect(page.locator('input[placeholder*="https://demo.example.org"]')).toHaveCount(0);
 
   await page.goto("/settings?tab=cloudStorage");
   await expect(page.getByRole("heading", { name: "云存储", exact: true })).toBeVisible();
