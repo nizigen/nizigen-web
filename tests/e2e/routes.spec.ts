@@ -221,6 +221,12 @@ test("circle demo query action is not exposed as a write path", async ({ page })
   await expect(page.getByRole("button", { name: "打开发布菜单" })).toBeVisible();
 });
 
+test("circle delete query action is not exposed as a write path", async ({ page }) => {
+  await page.goto("/circle?action=delete-post&id=00000000-0000-4000-8000-000000000000", gotoOptions);
+  await expect(page.getByTestId("circle-action-feedback")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "打开发布菜单" })).toBeVisible();
+});
+
 test("share page supports card and raw public projections", async ({ page }) => {
   await page.goto("/share/circle/share-11111111-1111-4111-8111-111111111199?reset=1", gotoOptions);
   await expect(page.getByRole("link", { name: "分享卡" })).toBeVisible();

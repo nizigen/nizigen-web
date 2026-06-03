@@ -4015,3 +4015,24 @@ Verification:
 - `opencli nizigen discover anime -f json` returned real Bangumi rows.
 - `opencli browser nizigen-library-source-favorites extract` read the Library source-favorites page and showed `全部来源`.
 - `opencli browser nizigen-library-source-favorites console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Circle delete query action cleanup
+
+- Kept this slice to removing a stale direct URL write path: no real delete API behavior change, no composer/menu behavior change, and no share capability change.
+- Removed the `/circle?action=delete-post&id=...` branch from `runCircleWriteAction`.
+- Circle deletion now remains available only through the dynamic menu form path, which already uses `删除动态` and returns `动态已删除`.
+- Retargeted 404 write-failure coverage to the retained `share-post` query action instead of keeping the old delete URL alive for tests.
+- Added route coverage that visiting the old delete query URL renders the normal Circle page without action feedback.
+- Updated API UI coverage notes so failure-path evidence no longer names the removed delete query action.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- Residual search for `已删除帖子`, `action=delete-post`, and `delete-post` now leaves only the route absence test.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "circle"` passed.
+- `npx playwright test tests/e2e/api-write-failures.spec.ts --project=chromium` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen circle-list -f json` returned a valid empty list for the current OpenCLI user.
+- `opencli browser nizigen-circle-delete-query-cleanup open "http://127.0.0.1:3000/circle?action=delete-post&id=00000000-0000-4000-8000-000000000000"` opened the Circle page successfully.
+- `opencli browser nizigen-circle-delete-query-cleanup extract` read the Circle page content without surfacing delete-query action feedback.
+- `opencli browser nizigen-circle-delete-query-cleanup console` returned 0 console messages.

@@ -8,7 +8,7 @@ Scope: 全量功能保留，重组结构、体验、增长闭环和技术落地�
 
 ## 0. 当前进度
 
-- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Discover/Library` 聚合来源标签本地化。
+- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Circle` 删除 query action 写入口收口。
 - 已完成：Dashboard/Calendar/Discover/Detail 主路径、记录闭环、Settings/Library/Mine 分层、AI 任务辅助、Local First 信任说明、分享卡与公开身份增长闭环的多轮切片。
 - 当前约束：继续保留全部功能，只做层级、边界、真实状态和验证补齐；不要新增之前明确不做的假能力。
 - 验证状态：后端依赖通过 Docker/Postgres 恢复后，focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 已在 Library/Detail/Circle 页面恢复可用，早期阻塞只保留为历史记录。
@@ -884,6 +884,15 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - `source: "all"` 内部 source id 保持不变，确保现有 Discover/Library 路由兼容。
   - Library 来源收藏页现在展示 `全部来源`，并锁住旧英文标签缺席。
   - 本切片不改变来源排序、不新增来源能力，也不改外部源 API。
+
+### Step 3.15 Circle 删除 query action 写入口收口
+
+任务日志：
+- [x] `/circle?action=delete-post&id=...` 不再触发服务端删除。
+  - Circle 真实删除继续走动态菜单里的 `删除动态` 表单和 `submitDeleteCirclePostAction`。
+  - 失败路径覆盖改为仍来自真实菜单的 `share-post` query action，不再为测试保留旧 delete URL 写入口。
+  - 路由测试锁住旧 delete query action 不产生 `circle-action-feedback`。
+  - 本切片不改变真实删除 API、不删除历史动态、不新增确认流程，也不改变分享/撤销分享能力。
 
 ---
 

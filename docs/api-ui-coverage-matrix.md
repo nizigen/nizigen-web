@@ -23,7 +23,7 @@ Legend:
 | `/api/v1/calendar/future/:eventId/reset` | POST | `/calendar?reset=<id>` | `tests/e2e/api-ui-coverage.spec.ts` | COVERED |
 | `/api/v1/circle/posts` | GET | `/circle` 列表 | `tests/e2e/routes.spec.ts` | COVERED |
 | `/api/v1/circle/posts` | POST | Circle `发布示例帖子（POST）` | `tests/e2e/api-write-coverage.spec.ts` | COVERED |
-| `/api/v1/circle/posts/:id` | DELETE | Circle `delete(api)` | `tests/e2e/api-write-failures.spec.ts` | COVERED |
+| `/api/v1/circle/posts/:id` | DELETE | Circle `删除动态` form action | `tests/e2e/routes.spec.ts` entry coverage | PARTIAL |
 | `/api/v1/circle/posts/:id/share` | POST | Circle `share(api)` | `tests/e2e/api-ui-coverage.spec.ts` | COVERED |
 | `/api/v1/share/circle/:shareId` | GET | `/share/circle/[shareId]` | `tests/e2e/routes.spec.ts` | COVERED |
 | `/api/v1/share/circle/post/:postId/revoke` | POST | Circle `revoke(api)` | `tests/e2e/api-ui-coverage.spec.ts` | COVERED |
@@ -50,7 +50,7 @@ Legend:
 
 | Scenario | Route | Expected |
 |---|---|---|
-| 404 delete missing post | `/circle?action=delete-post&id=00000000-0000-4000-8000-000000000000` | `NOT_FOUND` surfaced |
+| 404 share missing post | `/circle?action=share-post&id=00000000-0000-4000-8000-000000000000` | `NOT_FOUND` surfaced |
 | 409 optimistic conflict | `/detail/anime/a1?action=force-rating-conflict` | `OPTIMISTIC_LOCK_CONFLICT` surfaced |
 
 Automated by: `tests/e2e/api-write-failures.spec.ts`.

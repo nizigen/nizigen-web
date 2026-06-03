@@ -681,3 +681,13 @@ Status: Completed
 - [x] Keep the internal `source: "all"` id unchanged for route/API compatibility.
 - [x] Extend Library route E2E to assert `全部来源` and old `All sources` absence.
 - [x] Run frontend typecheck, focused Library route E2E, OpenCLI Discover API smoke, and OpenCLI browser extraction/console check.
+
+## Phase 3: Circle Delete Query Action Cleanup
+
+Status: Completed
+
+- [x] Remove the stale `/circle?action=delete-post&id=...` server-side query action branch.
+- [x] Keep real Circle deletion on the existing dynamic menu form action.
+- [x] Retarget failure-path E2E coverage to the retained share query action.
+- [x] Add route coverage that the old delete query action does not produce Circle action feedback.
+- [x] Run frontend typecheck, focused Circle route E2E, focused API failure E2E, OpenCLI API smoke, and OpenCLI browser extraction/console checks.

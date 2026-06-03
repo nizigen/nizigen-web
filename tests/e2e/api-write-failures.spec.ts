@@ -5,7 +5,7 @@ const realAnimeDetailPath = "/detail/anime/79ccacb6-88eb-47f3-951d-6df75aa10599"
 test("phase4 write failure paths are surfaced (404 / 409)", async ({ page }) => {
   test.setTimeout(90000);
 
-  await page.goto("/circle?action=delete-post&id=00000000-0000-4000-8000-000000000000");
+  await page.goto("/circle?action=share-post&id=00000000-0000-4000-8000-000000000000");
   await expect(page.getByText(/NOT_FOUND|操作失败|mock/).first()).toBeVisible();
 
   await page.goto(`${realAnimeDetailPath}?action=force-rating-conflict`);

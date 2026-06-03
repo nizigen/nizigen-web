@@ -1065,3 +1065,9 @@
 1. `source: "all"` 是稳定内部标识，可以继续保留；用户看到的聚合来源标签不应继续写 `All sources`。
 2. Anime、Comic 两套 source catalog 都会被 Discover 和 Library 复用，因此聚合来源展示名应在 catalog 层统一本地化，而不是在页面里逐处特殊映射。
 3. 本地化展示标签后，测试要断言可见链接而不是裸文本；同一个标签可能同时出现在当前来源徽标和来源卡片里。
+
+# 2026-06-03 - Circle delete query action cleanup findings
+
+1. Circle 删除的真实入口应是动态菜单里的表单动作，而不是 `/circle?action=delete-post&id=...` 这种可复制的直达 URL 写入口。
+2. 为了保留 404 覆盖而保留旧 delete query action 会让测试需求反过来污染产品边界；失败路径可以改测仍来自真实菜单的分享 query action。
+3. 删除反馈不应暴露内部帖子 ID，旧 query action 同时带来了直达写入和内部标识可见两类风险，清掉比继续改文案更稳。

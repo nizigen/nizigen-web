@@ -1,5 +1,5 @@
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
-import { createCircleShare, deleteCirclePost, fetchCirclePosts, revokeCircleShare } from "@/modules/circle/api/circle-api";
+import { createCircleShare, fetchCirclePosts, revokeCircleShare } from "@/modules/circle/api/circle-api";
 
 export type CirclePostVm = {
   id: string;
@@ -81,11 +81,6 @@ export async function runCircleWriteAction(action?: string, id?: string): Promis
   }
 
   try {
-    if (action === "delete-post" && id) {
-      await deleteCirclePost(id);
-      return `已删除帖子: ${id}`;
-    }
-
     if (action === "share-post" && id) {
       const result = await createCircleShare(id, 7);
       return `公开分享链接已生成：${result.shareUrl}`;
