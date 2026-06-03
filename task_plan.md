@@ -633,3 +633,13 @@ Status: Completed
 - [x] Add unit coverage for backend-path honest empty state and explicit local-adapter mode.
 - [x] Run frontend typecheck, focused Discover unit test, focused Discover route E2E, and OpenCLI Discover API smoke.
 - [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
+
+## Phase 3: Discover Local Preview Copy Cleanup
+
+Status: Completed
+
+- [x] Replace local adapter visible `Mock discover item for phase 1 local-first flow` copy with honest local-preview copy.
+- [x] Rename the local adapter builder away from `buildMockItems`.
+- [x] Extend Discover boundary unit coverage so local-preview summaries do not contain `mock` or `phase`.
+- [x] Run frontend typecheck, focused Discover unit test, and OpenCLI Discover API smoke.
+- [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.

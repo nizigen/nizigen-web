@@ -847,6 +847,10 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 远端失败时展示错误态，不再伪造 `Mock discover item for phase 1 local-first flow`。
   - 只有显式 `USE_BACKEND_MAIN_PATH=false` 的本地开发路径继续使用本地 adapter。
   - 本切片不删除真实来源、不改变导入 API，也不新增 mock 搜索能力。
+- [x] Discover 本地 adapter 文案去 mock/phase 化。
+  - 本地开发路径的预览条目改称 `本地开发预览数据`。
+  - 本地 adapter 函数命名从 mock items 收口到 local preview items。
+  - 本切片不把本地预览数据带回默认后端路径，也不伪造远端搜索结果。
 
 ---
 

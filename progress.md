@@ -3930,3 +3930,20 @@ Verification:
 - `opencli nizigen health -f json` passed.
 - `opencli nizigen discover anime -f json` returned real Bangumi source rows.
 - `opencli browser nizigen-discover-no-mock open http://127.0.0.1:3000/discover/anime` remains blocked by the disconnected Browser Bridge extension.
+
+# 2026-06-03 - Phase 3 Discover local preview copy cleanup
+
+- Kept this slice to visible local-preview copy: no source deletion, no import API change, and no default-path mock fallback.
+- Renamed the local adapter builder from `buildMockItems` to `buildLocalPreviewItems`.
+- Changed local adapter subtitles and summaries from English mock/phase wording to honest local-preview wording.
+- Extended the Discover no-mock fallback unit test so local-preview summaries do not contain `mock` or `phase`.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md`, `frontend-design`, and local `FRONTEND_GUIDELINES.md` as guardrails: replace implementation/debug labels with user-language labels and avoid fake source results.
+- Residual search for `Mock discover item`, `phase 1 local-first`, `buildMockItems`, and `mock discover` returned no source matches.
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\discover-no-mock-fallback.test.ts` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen discover anime -f json` returned valid JSON for the current OpenCLI user.
+- `opencli browser nizigen-discover-local-copy open http://127.0.0.1:3000/discover/anime` remains blocked by the disconnected Browser Bridge extension.

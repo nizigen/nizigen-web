@@ -42,5 +42,7 @@ describe("discover remote result boundary", () => {
     expect(vm.state).toBe("ready");
     expect(vm.items).toHaveLength(1);
     expect(vm.items[0]?.title).toBe("鬼人幻灯抄");
+    expect(vm.items[0]?.summary).not.toMatch(/mock|phase/i);
+    expect(vm.items[0]?.summary).toContain("本地开发预览数据");
   });
 });

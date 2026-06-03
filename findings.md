@@ -1035,3 +1035,9 @@
 1. Discover 的默认后端主路径不能在远端为空或失败时回退本地 mock adapter；这会让用户把假搜索结果误认为真实来源结果。
 2. 本地 adapter 仍可保留在显式 `USE_BACKEND_MAIN_PATH=false` 的开发路径里，但页面默认路径必须使用诚实空态或错误态。
 3. 对 Discover 这种外部源页面，最重要的自动化证据是“后端路径空响应不会生成 mock item”，而不是只断言页面有卡片。
+
+# 2026-06-03 - Discover local preview copy findings
+
+1. 即使本地 adapter 只在显式开发模式使用，也不应该输出 `Mock discover item` 或 `phase` 文案；这些词会在截图、测试和手工验证里污染产品心智。
+2. 本地预览数据可以保留，但必须说明它是本地开发预览，不是远端来源结果。
+3. 对本地 preview/fallback 这类边界，函数命名也会影响后续实现判断；从 `buildMockItems` 改成 `buildLocalPreviewItems` 更能约束后续不把它接回默认路径。

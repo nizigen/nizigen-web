@@ -5,7 +5,7 @@ import { ANIME_DISCOVER_SOURCE_IDS, getAnimeSourceCatalogEntry } from "@/modules
 import { COMIC_DISCOVER_SOURCE_IDS, getComicSourceCatalogEntry } from "@/modules/discover/core/comic-source-catalog";
 import { NOVEL_DISCOVER_SOURCE_IDS, getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source-catalog";
 
-function buildMockItems(module: ModuleType, source: string): DiscoverItem[] {
+function buildLocalPreviewItems(module: ModuleType, source: string): DiscoverItem[] {
   const base = [
     { id: "1001", title: "地狱乐 第二季", tags: ["action", "dark"] },
     { id: "1002", title: "鬼人幻灯抄", tags: ["mystery"] },
@@ -17,9 +17,9 @@ function buildMockItems(module: ModuleType, source: string): DiscoverItem[] {
     source,
     sourceItemId: `${module}-${source}-${row.id}`,
     title: row.title,
-    subtitle: `${source} metadata`,
+    subtitle: `${source} 本地预览`,
     coverUrl: "https://placehold.co/320x460",
-    summary: "Mock discover item for phase 1 local-first flow.",
+    summary: "本地开发预览数据；默认后端路径会优先显示真实来源结果或诚实空态。",
     tags: row.tags,
     score: 7.8 + index * 0.3,
     releaseDate: "2026-04-01",
@@ -48,7 +48,7 @@ class ModuleSourceAdapter implements SourceAdapter {
     if (catalog && !["metadata-search", "aggregate", "rss-search"].includes(catalog.capability)) {
       return [];
     }
-    const items = buildMockItems(this.module, this.source);
+    const items = buildLocalPreviewItems(this.module, this.source);
     const keyword = query.keyword?.trim();
     if (!keyword) {
       return items;
