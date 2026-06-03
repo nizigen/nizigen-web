@@ -18,6 +18,12 @@ test("settings exposes real source and cloud storage controls", async ({ page })
   await expect(page.getByText("image_search", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("来源能力：搜索、简介、章节、图片质量").first()).toBeVisible();
   await expect(page.getByText("搜索简介章节图片质量", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("可搜索", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("RSS 可搜索", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("使用内置配置", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("已可搜", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("RSS 已可搜", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("内置源配置", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "导出漫画源配置" })).toBeVisible();
   await expect(page.locator('input[placeholder="Base URL / API 域名"]')).toHaveCount(0);
   await expect(page.locator('input[placeholder*="https://demo.example.org"]')).toHaveCount(0);

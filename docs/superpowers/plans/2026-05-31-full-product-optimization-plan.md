@@ -8,7 +8,7 @@ Scope: 全量功能保留，重组结构、体验、增长闭环和技术落地�
 
 ## 0. 当前进度
 
-- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` 来源能力徽标可读化。
+- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` 来源状态文案收口。
 - 已完成：Dashboard/Calendar/Discover/Detail 主路径、记录闭环、Settings/Library/Mine 分层、AI 任务辅助、Local First 信任说明、分享卡与公开身份增长闭环的多轮切片。
 - 当前约束：继续保留全部功能，只做层级、边界、真实状态和验证补齐；不要新增之前明确不做的假能力。
 - 验证状态：后端依赖通过 Docker/Postgres 恢复后，focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 已在 Library/Detail/Circle 页面恢复可用，早期阻塞只保留为历史记录。
@@ -949,6 +949,14 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 徽标视觉保留，列表默认 marker 关闭，屏幕阅读和 OpenCLI 抽取可按条目读取。
   - MangaDex 的能力组可读为 `来源能力：搜索、简介、章节、图片质量`。
   - 本切片不改变来源能力、不改变设置 key、不新增能力，也不隐藏任何来源入口。
+
+### Step 3.23 Settings 来源状态文案收口
+
+任务日志：
+- [x] Settings 来源卡片状态从缩写文案收口为完整用户语言。
+  - `已可搜` 改为 `可搜索`，`RSS 已可搜` 改为 `RSS 可搜索`。
+  - `内置源配置` 改为 `使用内置配置`，导入过的配置显示为 `已导入配置`。
+  - 本切片不改变 capability、不改变来源配置来源、不改变设置保存行为，也不伪装待接入来源。
 
 ---
 

@@ -760,3 +760,13 @@ Status: Completed
 - [x] Add an accessible group label for readable capability summaries.
 - [x] Keep source capabilities, setting keys, and card behavior unchanged.
 - [x] Run frontend typecheck, focused Settings E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.
+
+## Phase 3: Settings Source Status Copy Cleanup
+
+Status: Completed
+
+- [x] Replace shorthand source status labels such as `已可搜` with complete user-facing copy.
+- [x] Reframe built-in/imported source config labels as `使用内置配置` and `已导入配置`.
+- [x] Keep capability data, source config provenance, and save behavior unchanged.
+- [x] Extend focused Settings E2E to reject the old shorthand labels.
+- [x] Run frontend typecheck, focused Settings E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.

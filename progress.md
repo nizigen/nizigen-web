@@ -4154,3 +4154,20 @@ Verification:
 - `opencli nizigen settings -f json` returned current settings sections.
 - `opencli browser nizigen-settings-source-badge-list extract` read `/settings?tab=discoverSources` and showed source capabilities as list items, including `搜索`, `简介`, `章节`, and `图片质量` under MangaDex.
 - `opencli browser nizigen-settings-source-badge-list console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Settings source status copy cleanup
+
+- Kept this slice to Settings source-card status copy: no capability data change, no source config provenance change, and no save behavior change.
+- Replaced shorthand `已可搜` with `可搜索`.
+- Replaced shorthand `RSS 已可搜` with `RSS 可搜索`.
+- Reframed source config status from `内置源配置` / `已上传配置` to `使用内置配置` / `已导入配置`.
+- Focused Settings E2E now rejects the old shorthand labels.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen settings -f json` returned current settings sections.
+- `opencli browser nizigen-settings-source-status-copy extract` read `/settings?tab=discoverSources` and showed `可搜索`, `RSS 可搜索`, and `使用内置配置`.
+- `opencli browser nizigen-settings-source-status-copy console` returned 0 console messages.

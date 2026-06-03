@@ -857,8 +857,8 @@ function getSourceDescription(module: string, source: string): string | null {
 
 function getCapabilityLabel(capability: string | undefined): string {
   if (capability === "aggregate") return "聚合";
-  if (capability === "metadata-search") return "已可搜";
-  if (capability === "rss-search") return "RSS 已可搜";
+  if (capability === "metadata-search") return "可搜索";
+  if (capability === "rss-search") return "RSS 可搜索";
   if (capability === "rss-config") return "RSS 待接入";
   if (capability === "extension-config") return "扩展待接入";
   if (capability === "catalog-config") return "目录待接入";
@@ -1115,7 +1115,7 @@ export function DiscoverSourcesControls({
                             {description ? <div className="mt-1 truncate text-[11px] text-slate-500">{description}</div> : null}
                             {sourceConfig ? (
                               <div className="mt-1 truncate text-[11px] text-slate-500">
-                                {sourceConfig.uploadedAt ? "已上传配置" : "内置源配置"}
+                                {sourceConfig.uploadedAt ? "已导入配置" : "使用内置配置"}
                               </div>
                             ) : null}
                           </div>
