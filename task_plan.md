@@ -663,3 +663,12 @@ Status: Completed
 - [x] Keep rating action behavior, offline copy, and optimistic-conflict recovery unchanged.
 - [x] Update focused Detail/Circle E2E to assert user-language rating feedback.
 - [x] Run frontend typecheck, focused Detail/Circle E2E, OpenCLI health/API smoke, and OpenCLI browser extraction/console check.
+
+## Phase 3: Circle Publish Feedback Copy Cleanup
+
+Status: Completed
+
+- [x] Replace Circle publish success feedback `帖子已创建` with `动态已发布`.
+- [x] Keep Circle create API behavior, composer flow, delete/update feedback, and share actions unchanged.
+- [x] Update focused Detail/Circle E2E to assert the current publish feedback.
+- [x] Run frontend typecheck, focused Detail/Circle E2E, OpenCLI Circle API smoke, and OpenCLI browser extraction/console check.

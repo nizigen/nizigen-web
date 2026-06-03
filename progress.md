@@ -3981,3 +3981,20 @@ Verification:
 - `opencli nizigen detail anime 79ccacb6-88eb-47f3-951d-6df75aa10599 -f json` returned `404` for the current OpenCLI user, while the Playwright dev-user route remains valid; recorded as user/data mismatch rather than a UI regression.
 - `opencli browser nizigen-detail-rating-copy extract` read the Detail page content successfully.
 - `opencli browser nizigen-detail-rating-copy console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Circle publish feedback copy cleanup
+
+- Kept this slice to Circle publish feedback copy: no create API behavior change, no composer flow change, and no share/platform capability change.
+- Circle publish success now says `动态已发布` instead of `帖子已创建`.
+- The copy now aligns with existing Circle update/delete feedback: `动态已更新` and `动态已删除`.
+- Focused Detail/Circle E2E now asserts the current publish success feedback.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- Residual search for `帖子已创建` in `src` and `tests` returned no matches.
+- `npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium --grep "detail and circle"` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen circle-list -f json` returned valid JSON for the current OpenCLI user.
+- `opencli browser nizigen-circle-create-copy extract` read the Circle page content successfully.
+- `opencli browser nizigen-circle-create-copy console` returned 0 console messages.

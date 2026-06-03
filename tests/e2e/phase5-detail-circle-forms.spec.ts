@@ -80,7 +80,7 @@ test("phase5 detail and circle forms submit with inline feedback", async ({ page
   await page.getByRole("button", { name: "发布文字动态" }).click();
   await page.getByLabel("content").fill("phase5 circle");
   await page.getByRole("button", { name: "发布文字" }).click();
-  await expect(page.getByText(/帖子已创建|创建失败|mock/).first()).toBeVisible();
+  await expect(page.getByText(/动态已发布|创建失败|mock/).first()).toBeVisible();
   await page.getByRole("button", { name: "关闭动态编辑器" }).click();
   const createdPost = page.locator("article").filter({ hasText: "phase5 circle" }).first();
   await expect(createdPost).toBeVisible();

@@ -8,7 +8,7 @@ Scope: 全量功能保留，重组结构、体验、增长闭环和技术落地�
 
 ## 0. 当前进度
 
-- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Detail` 评分反馈文案收口。
+- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Circle` 发布反馈文案收口。
 - 已完成：Dashboard/Calendar/Discover/Detail 主路径、记录闭环、Settings/Library/Mine 分层、AI 任务辅助、Local First 信任说明、分享卡与公开身份增长闭环的多轮切片。
 - 当前约束：继续保留全部功能，只做层级、边界、真实状态和验证补齐；不要新增之前明确不做的假能力。
 - 验证状态：后端依赖通过 Docker/Postgres 恢复后，Library focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 仍被 Browser Bridge extension 未连接阻塞。
@@ -868,6 +868,14 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 评分按钮、离线提示、冲突恢复说明和评分 API 行为不变。
   - Focused E2E 现在以用户语言断言评分反馈，不再把英文实现标签当验收标准。
   - 本切片不改变评分数据结构、不新增评分控件，也不修改进度或感想写入路径。
+
+### Step 3.13 Circle 发布反馈文案收口
+
+任务日志：
+- [x] Circle 发布成功反馈从 `帖子已创建` 收口为 `动态已发布`。
+  - 与同页 `动态已删除`、`动态已更新` 保持同一套用户语言。
+  - Focused E2E 现在断言发布成功反馈为 `动态已发布`。
+  - 本切片不改变 Circle 发布 API、不改变发布菜单、不新增分享或平台发布能力。
 
 ---
 

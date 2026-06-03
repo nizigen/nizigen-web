@@ -57,7 +57,7 @@ export async function submitCreateCirclePostAction(_prev: CircleFormState, formD
         : undefined
     });
     revalidatePath("/circle");
-    return ok("帖子已创建");
+    return ok("动态已发布");
   } catch (error) {
     return fail(`创建失败: ${formatError(error)}`);
   }
