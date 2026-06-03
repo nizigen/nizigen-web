@@ -74,12 +74,10 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
     expect(discoverImportResponse.status()).toBeLessThan(500);
   }
 
-  await expectWriteEvidence(page, {
-    url: "/settings?action=disable-source&module=anime&source=anilist",
-    messagePattern: /已禁用来源|保存失败|mock|ok/,
-    apiPathPattern: /\/api\/v1\/settings\/section$/,
-    method: "PATCH"
-  });
+  await page.goto("/settings?tab=discoverSources");
+  await expect(page.getByRole("heading", { name: "发现来源", exact: true })).toBeVisible();
+  await expect(page.getByText("决定发现页先从哪里拿结果，也可以临时关掉不想用的来源。")).toBeVisible();
+  await expect(page.getByText("Venera 源配置", { exact: true })).toBeVisible();
 
   const mineProfileResponsePromise = page
     .waitForResponse(

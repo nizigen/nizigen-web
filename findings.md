@@ -1017,3 +1017,9 @@
 2. Settings 的真实来源管理已经在 `SectionControls` 的 `discoverSources` tab；删除旧 `submitDiscoverSourceAction` 比维护两个写入口更安全。
 3. 清理 Settings debug 表面时必须保留真实 `submitCloudProviderAction`，因为它仍被当前云存储上传去向控件使用。
 4. 旧 Phase E2E 应改成验证真实 UI 与旧文案缺席，而不是为了覆盖写入反馈重新挂回调试表单。
+
+# 2026-06-03 - Settings query-action cleanup findings
+
+1. `runSettingsWriteAction` 已经没有页面调用，继续保留会让 `/settings?action=...` 成为绕过真实 Settings UI 的旧写入口。
+2. `backup-import-demo` 这种 query action 特别容易把备份恢复演练误导成 demo 自导自演；当前真实导出/导入应只通过备份页控件和 server actions。
+3. 综合写覆盖不应为了覆盖 Settings PATCH 而保留旧 query URL；更稳妥的是让 focused Settings 测试覆盖真实控件，让综合用例确认当前入口仍可达。

@@ -602,3 +602,14 @@ Status: Completed
 - [x] Retarget focused Settings E2E to current real UI and absence of old phase/debug copy.
 - [x] Run frontend typecheck, focused Settings E2E, and OpenCLI Settings API smoke.
 - [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
+
+## Phase 3: Settings Query Action Cleanup
+
+Status: Completed
+
+- [x] Remove the unused `runSettingsWriteAction` helper from Settings service.
+- [x] Drop legacy direct query write paths such as `backup-import-demo`, `disable-source`, and `set-nsfw-provider`.
+- [x] Keep current Settings server actions and `SectionControls` UI as the real write path.
+- [x] Retarget API write coverage away from `/settings?action=...` and toward the current Discover Sources tab.
+- [x] Run frontend typecheck, focused API write E2E, and OpenCLI Settings API smoke.
+- [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.

@@ -3877,3 +3877,21 @@ Verification:
 - `opencli nizigen health -f json` passed.
 - `opencli nizigen settings -f json` returned current settings sections, including `discoverSources` and `cloudStorage`.
 - `opencli browser nizigen-settings-smoke open http://127.0.0.1:3000/settings?tab=cloudStorage` remains blocked by the disconnected Browser Bridge extension.
+
+# 2026-06-03 - Phase 3 Settings query-action cleanup
+
+- Kept this slice to removing direct Settings query writes: no new source capability, no backup schema change, and no cloud-provider behavior change.
+- Removed the unused `runSettingsWriteAction` helper from `settings-service`.
+- Removed legacy direct write paths such as `backup-import-demo`, `disable-source`, `enable-source`, `prefer-source`, `backup-clear-cache`, and `set-nsfw-provider`.
+- Kept current Settings writes on server actions and `SectionControls` real UI.
+- Updated `api-write-coverage.spec.ts` so the combined write coverage no longer visits `/settings?action=...`; it now verifies the current Discover Sources tab remains reachable.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md`, `frontend-design`, and local `FRONTEND_GUIDELINES.md` as guardrails: Settings should expose real controls, not URL-write shortcuts or demo import actions.
+- Residual search for `runSettingsWriteAction`, `backup-import-demo`, and old Settings query actions returned no matches in `src`, `tests`, and the active product plan.
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/api-write-coverage.spec.ts --project=chromium --grep "phase3 write actions"` passed.
+- `opencli nizigen settings -f json` returned current settings sections.
+- `opencli nizigen health -f json` passed after retrying an approval-timeout run.
+- `opencli browser nizigen-settings-query-cleanup open http://127.0.0.1:3000/settings?tab=discoverSources` remains blocked by the disconnected Browser Bridge extension.

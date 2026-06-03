@@ -826,6 +826,15 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 聚焦 E2E 改为验证当前真实 Settings UI，并锁住旧 `Phase 5.1` / `保存 Cloud Provider` / `保存 Discover Source` 文案不再出现。
   - 本切片不新增来源能力、不改变云存储 provider 行为，也不恢复旧调试写入表单。
 
+### Step 3.9 Settings query-action 写入口收口
+
+任务日志：
+- [x] 删除未被 `/settings` 页面调用的 `runSettingsWriteAction`。
+  - Settings 来源、备份、云存储写入继续走当前 server actions 和 `SectionControls` 真实控件。
+  - 移除 `backup-import-demo`、`disable-source`、`set-nsfw-provider` 等旧 query-action 直达写路径。
+  - 综合 E2E 不再访问 `/settings?action=...`，改为验证当前 `discoverSources` tab 真实入口仍可达。
+  - 本切片不新增来源能力、不改变备份文件结构，也不改变云存储 provider 行为。
+
 ---
 
 ## 12.4 Phase 4 AI 任务级执行清单

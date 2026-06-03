@@ -1,5 +1,5 @@
 import { ModuleType } from "@/domain/entities/common";
-import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
+import { shouldUseBackendMainPath } from "@/lib/api/client";
 import { fetchHealthMetrics, fetchHealthStatus, fetchSettingsPayload, patchSettingsSection, type HealthMetricsApi, type HealthStatusApi } from "@/modules/settings/api/settings-api";
 import { ANIME_DISCOVER_SOURCE_IDS, ANIME_SOURCE_CATALOG } from "@/modules/discover/core/anime-source-catalog";
 import { COMIC_DISCOVER_SOURCE_IDS, COMIC_SOURCE_CATALOG } from "@/modules/discover/core/comic-source-catalog";
@@ -635,27 +635,6 @@ export async function getDiscoverSourceSettingsVm(): Promise<DiscoverSourceSetti
   }
 }
 
-function formatSettingsWriteError(error: unknown): string {
-  if (error instanceof ApiClientError) {
-    return `保存失败: ${error.code ?? error.message}`;
-  }
-  return "保存失败: UNKNOWN_ERROR";
-}
-
-async function patchSettingsSectionIfNeeded(
-  section: "discoverSources" | "cloudStorage",
-  payload: Record<string, unknown>
-): Promise<void> {
-  if (!shouldUseBackendMainPath()) {
-    return;
-  }
-
-  await patchSettingsSection({
-    section,
-    payload
-  });
-}
-
 export async function migrateLocalToRemote(): Promise<void> {
   if (!shouldUseBackendMainPath()) return;
   try {
@@ -666,54 +645,4 @@ export async function migrateLocalToRemote(): Promise<void> {
   } catch {
     // Migration failed — retry on next load
   }
-}
-
-export async function runSettingsWriteAction(
-  action?: string,
-  module?: DiscoverModule,
-  source?: string,
-  provider?: string
-): Promise<string | null> {
-  if (!action) {
-    return null;
-  }
-
-  try {
-    if (action === "disable-source" && module && source) {
-      setDiscoverSourceEnabled(module, source, false);
-      await patchSettingsSectionIfNeeded("discoverSources", getDiscoverSourceSettings() as Record<string, unknown>);
-      return `已禁用来源: ${module}/${source}`;
-    }
-    if (action === "enable-source" && module && source) {
-      setDiscoverSourceEnabled(module, source, true);
-      await patchSettingsSectionIfNeeded("discoverSources", getDiscoverSourceSettings() as Record<string, unknown>);
-      return `已启用来源: ${module}/${source}`;
-    }
-    if (action === "prefer-source" && module && source) {
-      const current = getDiscoverSourceSettings()[module].priority;
-      updateDiscoverSourcePriority(module, [source, ...current.filter((entry) => entry !== source)]);
-      await patchSettingsSectionIfNeeded("discoverSources", getDiscoverSourceSettings() as Record<string, unknown>);
-      return `已调整优先级: ${module}/${source} 置顶`;
-    }
-    if (action === "backup-clear-cache") {
-      clearSettingsCache();
-      return "已清理 settings 本地缓存";
-    }
-    if (action === "backup-import-demo") {
-      const exported = exportSettingsBackupJson();
-      const summary = importSettingsBackupJson(exported);
-      await patchSettingsSectionIfNeeded("discoverSources", getDiscoverSourceSettings() as Record<string, unknown>);
-      await patchSettingsSectionIfNeeded("cloudStorage", getCloudStorageConfig() as unknown as Record<string, unknown>);
-      return `导入完成：created=${summary.created} updated=${summary.updated} skipped=${summary.skipped}`;
-    }
-    if (action === "set-nsfw-provider") {
-      setCloudNsfwProvider(provider);
-      await patchSettingsSectionIfNeeded("cloudStorage", getCloudStorageConfig() as unknown as Record<string, unknown>);
-      return provider ? `已绑定 NSFW provider: ${provider}` : "已解绑 NSFW provider";
-    }
-  } catch (error) {
-    return formatSettingsWriteError(error);
-  }
-
-  return null;
 }
