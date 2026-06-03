@@ -3895,3 +3895,20 @@ Verification:
 - `opencli nizigen settings -f json` returned current settings sections.
 - `opencli nizigen health -f json` passed after retrying an approval-timeout run.
 - `opencli browser nizigen-settings-query-cleanup open http://127.0.0.1:3000/settings?tab=discoverSources` remains blocked by the disconnected Browser Bridge extension.
+
+# 2026-06-03 - Phase 3 Circle delete copy cleanup
+
+- Kept this slice to visible Circle copy cleanup: no deletion behavior change, no new confirmation flow, and no platform/share feature change.
+- Replaced the remaining inline delete button copy `表单删除` with `删除动态`.
+- Changed Circle delete success feedback from `帖子已删除: <id>` to `动态已删除`, so the user does not see internal post IDs.
+- Extended Circle route E2E to assert the menu exposes `删除动态` and old form-language copy is absent.
+
+## Verification
+
+- Read VoltAgent `awesome-design-md`, `frontend-design`, and local `FRONTEND_GUIDELINES.md` as guardrails: replace implementation labels with user-language labels and avoid debug/API-console language in visible UI.
+- Residual search for `表单删除` and `帖子已删除:` returned no source matches; only the route test keeps the old text as an absence assertion.
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "circle"` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen circle-list -f json` returned a valid empty list for the current OpenCLI user.
+- `opencli browser nizigen-circle-delete-copy open http://127.0.0.1:3000/circle` remains blocked by the disconnected Browser Bridge extension.

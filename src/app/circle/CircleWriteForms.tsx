@@ -58,7 +58,7 @@ function DeleteSubmitButton({ variant = "inline" }: { variant?: "inline" | "menu
       disabled={pending}
       className="focus-ring min-h-11 rounded-full border border-rose-300/50 bg-rose-500/10 px-4 py-2 text-xs text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-60"
     >
-      {pending ? "提交中..." : "表单删除"}
+      {pending ? "删除中..." : "删除动态"}
     </button>
   );
 }

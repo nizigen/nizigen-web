@@ -1023,3 +1023,9 @@
 1. `runSettingsWriteAction` 已经没有页面调用，继续保留会让 `/settings?action=...` 成为绕过真实 Settings UI 的旧写入口。
 2. `backup-import-demo` 这种 query action 特别容易把备份恢复演练误导成 demo 自导自演；当前真实导出/导入应只通过备份页控件和 server actions。
 3. 综合写覆盖不应为了覆盖 Settings PATCH 而保留旧 query URL；更稳妥的是让 focused Settings 测试覆盖真实控件，让综合用例确认当前入口仍可达。
+
+# 2026-06-03 - Circle delete copy cleanup findings
+
+1. Circle 删除入口即使真实能力已接通，只要按钮还写 `表单删除`，用户仍会把它理解成测试表单而不是动态菜单。
+2. 删除成功反馈不应暴露帖子 ID；公开/手帐类页面的反馈只需要说明动作结果，内部标识留在 API 和日志层。
+3. 这类文案收口适合用路由测试锁住旧文案缺席，防止后续为了调试重新把实现语言带回信息流。

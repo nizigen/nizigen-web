@@ -572,6 +572,16 @@ Status: Completed
 - [x] Add route coverage that a demo query action does not produce a Circle action feedback message.
 - [x] Run frontend typecheck, focused Circle route E2E, API write coverage, and OpenCLI Circle API smoke.
 
+## Phase 3: Circle Delete Copy Cleanup
+
+Status: Completed
+
+- [x] Replace the remaining inline delete button copy `表单删除` with user-language `删除动态`.
+- [x] Remove internal post id from the successful delete feedback.
+- [x] Extend Circle route E2E to assert `删除动态` is visible and old form-language copy is absent.
+- [x] Run frontend typecheck, focused Circle route E2E, and OpenCLI Circle API smoke.
+- [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
+
 ## Phase 3: Album Query Action Cleanup
 
 Status: Completed

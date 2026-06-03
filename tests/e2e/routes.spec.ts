@@ -199,6 +199,8 @@ test("circle page and share landing flow", async ({ page }) => {
   await page.goto("/circle", gotoOptions);
   await expect(page.getByRole("region", { name: "朋友圈动态列表" })).toBeVisible();
   await page.getByRole("button", { name: "更多操作" }).first().click();
+  await expect(page.getByRole("button", { name: "删除动态" })).toBeVisible();
+  await expect(page.getByText("表单删除")).toHaveCount(0);
   await page.getByRole("link", { name: "生成公开分享链接" }).first().click();
   await expect(page).toHaveURL(/\/circle\?action=share-post&id=/);
   await expect(page.getByText(/公开分享链接已生成|操作失败|mock/).first()).toBeVisible();

@@ -75,7 +75,7 @@ export async function submitDeleteCirclePostAction(_prev: CircleFormState, formD
     }
     await deleteCirclePost(id);
     revalidatePath("/circle");
-    return ok(`帖子已删除: ${id}`);
+    return ok("动态已删除");
   } catch (error) {
     return fail(`删除失败: ${formatError(error)}`);
   }
