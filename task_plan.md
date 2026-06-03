@@ -571,3 +571,13 @@ Status: Completed
 - [x] Update write-action coverage so it no longer depends on demo post creation.
 - [x] Add route coverage that a demo query action does not produce a Circle action feedback message.
 - [x] Run frontend typecheck, focused Circle route E2E, API write coverage, and OpenCLI Circle API smoke.
+
+## Phase 3: Album Query Action Cleanup
+
+Status: Completed
+
+- [x] Remove the unused Album query-action write helper, including `create-demo-asset` and `create-folder-demo`.
+- [x] Remove the unused asset-registration server action that created metadata without a real file upload.
+- [x] Keep the current Album homepage folder form as the only homepage write entry.
+- [x] Update stale E2E coverage from debug links to current real UI entrypoints.
+- [x] Run frontend typecheck, focused Album E2E, API UI coverage, and OpenCLI Album API smoke.

@@ -998,3 +998,9 @@
 1. Circle 的真实发布入口已经是 composer 表单；保留 `/circle?action=create-demo-post` 会让用户或测试绕过真实交互，继续制造“自动化/phase3”历史帖子。
 2. 对 query action 清理的测试不能全页否定旧 demo 文案，因为数据库里可能已有历史帖子；应断言本次 action feedback 是否出现，或者直接检查写入前后计数。
 3. 分享和撤销分享 query action 与 demo 创建不同：它们来自帖子菜单真实入口，当前可以保留，但测试需要继续防止公开分享泄露内部字段。
+
+# 2026-06-03 - Album query action cleanup findings
+
+1. 页面上没有 demo 链接还不够；如果 service 里仍保留 `create-demo-asset` / `create-folder-demo` query action，用户或旧测试仍可绕过真实 UI 触发假写入。
+2. Album 资产记录不能通过“只造 metadata + 伪 storageKey”的未挂载表单恢复到首页。没有真实文件上传链路时，Album 首页只应提供目录整理和素材来源说明。
+3. 旧的综合 E2E 容易把已下线的 debug 链接、旧 Calendar URL、旧 Mine label 当成验收标准；维护这类测试时应把它们改成当前真实可见入口，而不是为了测试通过重新暴露 debug UI。

@@ -1,20 +1,11 @@
 import { ModuleType } from "@/domain/entities/common";
-import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
+import { shouldUseBackendMainPath } from "@/lib/api/client";
 import {
   AlbumAssetApiFull,
-  createAlbumAsset,
-  createAlbumFolder,
-  createAlbumReference,
   fetchAlbumAssetsPaginated,
-  fetchAlbumFolders,
   fetchAlbumOverview,
-  fetchAlbumReferences,
   fetchAlbumCustomFolderAssets,
-  fetchAlbumSystemAssets,
-  purgeAlbumAsset,
-  restoreAlbumAsset,
-  trashAlbumAsset,
-  verifyAlbumCleanup
+  fetchAlbumSystemAssets
 } from "@/modules/album/api/album-api";
 
 export type AlbumAssetVm = {
@@ -27,21 +18,6 @@ export type AlbumAssetVm = {
   importedAt?: string;
   width?: number | null;
   height?: number | null;
-};
-
-export type AlbumReferenceVm = {
-  id: string;
-  folderName: string;
-  folderId?: string;
-  refType: string;
-  module?: string;
-  itemId?: string;
-  createdAt?: string;
-};
-
-export type AlbumActionResult = {
-  message: string;
-  references?: AlbumReferenceVm[];
 };
 
 export type AlbumCollectionVm = {
@@ -294,99 +270,6 @@ export async function getAlbumCustomDetailVm(input: {
       meta: { page: 1, pageSize: 24, total: 0, hasMore: false }
     };
   }
-}
-
-function formatAlbumWriteError(error: unknown): string {
-  if (error instanceof ApiClientError) {
-    return `操作失败: ${error.code ?? error.message}`;
-  }
-  return "操作失败: UNKNOWN_ERROR";
-}
-
-export async function runAlbumWriteAction(action?: string, id?: string): Promise<AlbumActionResult | null> {
-  if (!action) {
-    return null;
-  }
-
-  if (!shouldUseBackendMainPath()) {
-    return { message: "无法连接后端" };
-  }
-
-  try {
-    if (action === "create-demo-asset") {
-      const now = Date.now();
-      const hash = `sha256:demo-${now}`;
-      const created = await createAlbumAsset({
-        hash,
-        storageKey: `uploads/demo-${now}.jpg`,
-        cloudProvider: "quark",
-        originalFilename: `demo-${now}.jpg`,
-        mimeType: "image/jpeg",
-        sizeBytes: 1024,
-        width: 300,
-        height: 300,
-        sourceType: "album_local_upload"
-      });
-      return { message: `已创建资产: ${created.id}` };
-    }
-
-    if (action === "trash-asset" && id) {
-      await trashAlbumAsset(id);
-      return { message: `已移入回收站: ${id}` };
-    }
-
-    if (action === "restore-asset" && id) {
-      await restoreAlbumAsset(id);
-      return { message: `已恢复资产: ${id}` };
-    }
-
-    if (action === "purge-asset" && id) {
-      await purgeAlbumAsset(id);
-      return { message: `已永久删除资产: ${id}` };
-    }
-
-    if (action === "create-folder-demo") {
-      const created = await createAlbumFolder(`demo-folder-${Date.now().toString().slice(-6)}`);
-      return { message: `已创建目录: ${created.id}` };
-    }
-
-    if (action === "create-reference-demo" && id) {
-      const folders = await fetchAlbumFolders();
-      const folder = folders.find((entry) => entry.folderType === "custom") ?? folders[0];
-      if (!folder) {
-        return { message: "操作失败: NO_FOLDER_AVAILABLE" };
-      }
-      const created = await createAlbumReference(id, folder.id);
-      return { message: `已创建引用: ${created.id}` };
-    }
-
-    if (action === "verify-cleanup-demo" && id) {
-      const summary = await verifyAlbumCleanup(id, true);
-      return {
-        message: `清理校验: canPurge=${summary.canPurge} refs=${summary.referenceCount} cleaned=${summary.cleanedReferences}`
-      };
-    }
-
-    if (action === "show-references" && id) {
-      const refs = await fetchAlbumReferences(id);
-      return {
-        message: `引用列表已读取: ${refs.length} 条`,
-        references: refs.map((entry) => ({
-          id: entry.id,
-          folderName: entry.folder?.name ?? "unknown-folder",
-          folderId: entry.folderId ?? entry.folder?.id,
-          refType: entry.refType ?? "custom",
-          module: entry.module ?? undefined,
-          itemId: entry.itemId ?? undefined,
-          createdAt: entry.createdAt
-        }))
-      };
-    }
-  } catch (error) {
-    return { message: formatAlbumWriteError(error) };
-  }
-
-  return null;
 }
 
 export const albumModuleLabels: Record<ModuleType, string> = {

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
-import { createAlbumAsset, createAlbumFolder, createAlbumReference, deleteAlbumFolder, fetchAlbumFolders, fetchAlbumReferences, purgeAlbumAsset, restoreAlbumAsset, trashAlbumAsset, verifyAlbumCleanup } from "@/modules/album/api/album-api";
+import { createAlbumFolder, createAlbumReference, deleteAlbumFolder, fetchAlbumFolders, fetchAlbumReferences, purgeAlbumAsset, restoreAlbumAsset, trashAlbumAsset, verifyAlbumCleanup } from "@/modules/album/api/album-api";
 
 export type AlbumFormState = {
   ok: boolean;
@@ -73,32 +73,6 @@ export async function bulkDeleteAlbumFoldersAction(formData: FormData): Promise<
   await Promise.all(ids.map((id) => deleteAlbumFolder(id)));
   const returnPath = getReturnPath(formData);
   await finishAlbumMutation(returnPath);
-}
-
-export async function submitCreateAlbumAssetAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {
-  if (!shouldUseBackendMainPath()) {
-    return fail("无法连接后端");
-  }
-  try {
-    const filenameRaw = typeof formData.get("filename") === "string" ? String(formData.get("filename")).trim() : "";
-    const filename = filenameRaw || `form-${Date.now()}.jpg`;
-    const hash = `sha256:form-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-    const created = await createAlbumAsset({
-      hash,
-      storageKey: `uploads/${filename}`,
-      cloudProvider: "quark",
-      originalFilename: filename,
-      mimeType: "image/jpeg",
-      sizeBytes: 1024,
-      width: 300,
-      height: 300,
-      sourceType: "album_local_upload"
-    });
-    revalidatePath("/album");
-    return ok(`资产已创建: ${created.id}`);
-  } catch (error) {
-    return fail(`创建失败: ${formatError(error)}`);
-  }
 }
 
 export async function submitCreateAlbumFolderAction(_prev: AlbumFormState, formData: FormData): Promise<AlbumFormState> {

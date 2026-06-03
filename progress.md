@@ -3828,3 +3828,19 @@ Verification:
 - `npx playwright test tests/e2e/api-write-coverage.spec.ts --project=chromium --grep "phase3 write actions"` passed (1/1).
 - `opencli nizigen health -f json` passed.
 - `opencli nizigen circle-list -f json` returned a valid empty list for the current OpenCLI user.
+
+# 2026-06-03 - Phase 3 Album query action cleanup
+
+- Removed the unused Album query-action write helper from the Album service, including the direct `create-demo-asset` and `create-folder-demo` branches.
+- Removed the unused asset-registration server action that could create Album metadata with a synthetic `storageKey` but no real uploaded file.
+- Kept the homepage write surface limited to the real custom-folder creation form.
+- Updated stale E2E coverage so it no longer expects old debug links, old Calendar legacy action links, or old Mine labels; coverage now follows current visible UI entrypoints.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "album page"` passed (1/1).
+- `npx playwright test tests/e2e/phase5-album-forms.spec.ts --project=chromium` passed (1/1).
+- `npx playwright test tests/e2e/api-ui-coverage.spec.ts --project=chromium` initially exposed stale Calendar, Circle, and Mine locators; after aligning the test to current UI, it passed (1/1).
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen album-overview -f json` returned featured, system, custom, recent, and totals records.

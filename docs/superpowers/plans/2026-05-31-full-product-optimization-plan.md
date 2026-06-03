@@ -800,6 +800,15 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 写覆盖测试不再依赖 demo post URL，路由测试锁住 demo query action 不产生 action feedback。
   - 本切片不删除历史帖子、不改变真实发帖表单、不新增平台发布能力。
 
+### Step 3.6 Album query action 写入口收口
+
+任务日志：
+- [x] 删除未被页面调用的 Album query-action 写 helper，不再保留 `create-demo-asset` / `create-folder-demo` 直达写入口。
+  - Album 首页继续只提供真实自定义目录创建表单。
+  - 移除未挂载的资产登记 server action，避免用伪 `storageKey` 创建没有真实文件的素材记录。
+  - 旧 E2E 从 debug 链接覆盖改为当前真实 UI 入口覆盖：Circle 分享、Album 目录创建、Mine 公开设置。
+  - 本切片不改变 Detail/Circle/Mine 的真实图片上传链路，也不删除已有历史素材或相册数据。
+
 ---
 
 ## 12.4 Phase 4 AI 任务级执行清单
