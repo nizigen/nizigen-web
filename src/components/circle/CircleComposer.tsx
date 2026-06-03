@@ -227,7 +227,7 @@ export function CircleComposer({
     <>
       {actionMessage ? (
         <div className="px-4 pt-2 md:px-6">
-          <p className={`text-center text-xs ${actionMessage.includes("失败") ? "text-rose-300" : "text-emerald-300"}`}>{actionMessage}</p>
+          <p data-testid="circle-action-feedback" className={`text-center text-xs ${actionMessage.includes("失败") ? "text-rose-300" : "text-emerald-300"}`}>{actionMessage}</p>
         </div>
       ) : null}
 

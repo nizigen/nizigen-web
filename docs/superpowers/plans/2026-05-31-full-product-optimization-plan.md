@@ -791,6 +791,15 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 首页只暴露现有自定义目录创建能力，不伪造手动上传完成态或素材生成能力。
   - 本切片不新增文件上传链路、不改变图片同步策略，也不接入云端图片恢复。
 
+### Step 3.5 Circle demo URL 写入口收口
+
+任务日志：
+- [x] `/circle?action=create-demo-post` 不再触发服务端 demo 帖子创建。
+  - Circle 真实发布继续走右下角 composer 和 `submitCreateCirclePostAction`。
+  - 分享和撤销分享 query action 保留，因为它们来自帖子菜单里的真实用户操作。
+  - 写覆盖测试不再依赖 demo post URL，路由测试锁住 demo query action 不产生 action feedback。
+  - 本切片不删除历史帖子、不改变真实发帖表单、不新增平台发布能力。
+
 ---
 
 ## 12.4 Phase 4 AI 任务级执行清单

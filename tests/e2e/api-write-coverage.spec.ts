@@ -115,13 +115,6 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
   }
 
   await expectWriteEvidence(page, {
-    url: "/circle?action=create-demo-post",
-    messagePattern: /已创建帖子|操作失败|mock/,
-    apiPathPattern: /\/api\/v1\/circle\/posts$/,
-    method: "POST"
-  });
-
-  await expectWriteEvidence(page, {
     url: "/circle?action=share-post&id=11111111-1111-4111-8111-111111111112",
     messagePattern: /已生成分享|操作失败|mock/,
     apiPathPattern: /\/api\/v1\/circle\/posts\/11111111-1111-4111-8111-111111111112\/share$/,

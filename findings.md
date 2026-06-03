@@ -992,3 +992,9 @@
 1. Album 首页不能再提供 `create-demo-asset` 这类看似上传、实际只造素材记录的入口；真实图片来源目前是 Detail/Circle/Mine 的上传链路。
 2. 自定义目录创建是当前首页可公开的真实写能力，适合放在 Album 首页；素材上传本身应继续留在产生素材的记录场景里，直到有完整文件上传链路。
 3. FAB 适合做低频操作收纳，但菜单项必须落到真实页面锚点或真实路由；demo query action 链接会把素材库重新拉回调试台心智。
+
+# 2026-06-03 - Circle demo query action findings
+
+1. Circle 的真实发布入口已经是 composer 表单；保留 `/circle?action=create-demo-post` 会让用户或测试绕过真实交互，继续制造“自动化/phase3”历史帖子。
+2. 对 query action 清理的测试不能全页否定旧 demo 文案，因为数据库里可能已有历史帖子；应断言本次 action feedback 是否出现，或者直接检查写入前后计数。
+3. 分享和撤销分享 query action 与 demo 创建不同：它们来自帖子菜单真实入口，当前可以保留，但测试需要继续防止公开分享泄露内部字段。

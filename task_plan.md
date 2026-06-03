@@ -561,3 +561,13 @@ Status: Completed
 - [x] Extend route E2E to lock the real anchors and absence of demo query-action links.
 - [x] Run frontend typecheck, focused Album route E2E, and OpenCLI Album API smoke.
 - [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
+
+## Phase 3: Circle Demo Query Action Cleanup
+
+Status: Completed
+
+- [x] Remove the `/circle?action=create-demo-post` server-side query action branch.
+- [x] Keep real Circle creation on the existing composer server action instead of direct demo URL writes.
+- [x] Update write-action coverage so it no longer depends on demo post creation.
+- [x] Add route coverage that a demo query action does not produce a Circle action feedback message.
+- [x] Run frontend typecheck, focused Circle route E2E, API write coverage, and OpenCLI Circle API smoke.

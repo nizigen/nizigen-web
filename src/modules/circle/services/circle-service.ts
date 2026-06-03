@@ -1,5 +1,5 @@
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
-import { createCirclePost, createCircleShare, deleteCirclePost, fetchCirclePosts, revokeCircleShare } from "@/modules/circle/api/circle-api";
+import { createCircleShare, deleteCirclePost, fetchCirclePosts, revokeCircleShare } from "@/modules/circle/api/circle-api";
 
 export type CirclePostVm = {
   id: string;
@@ -81,23 +81,6 @@ export async function runCircleWriteAction(action?: string, id?: string): Promis
   }
 
   try {
-    if (action === "create-demo-post") {
-      const result = await createCirclePost({
-        contentText: `自动发布于 ${new Date().toLocaleString("zh-CN", { hour12: false })}`,
-        mood: "calm",
-        tags: ["自动化", "phase3"],
-        media: [
-          {
-            mode: "upload",
-            tempUploadKey: "https://placehold.co/320x200",
-            mimeType: "image/jpeg"
-          }
-        ],
-        boundItem: { module: "anime", itemId: "11111111-1111-4111-8111-111111111111", title: "地狱乐 第二季" }
-      });
-      return `已创建帖子: ${result.id}`;
-    }
-
     if (action === "delete-post" && id) {
       await deleteCirclePost(id);
       return `已删除帖子: ${id}`;

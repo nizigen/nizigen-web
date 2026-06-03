@@ -3812,3 +3812,19 @@ Verification:
 - `opencli nizigen album-overview -f json` returned featured, system, custom, recent, and totals records.
 - Playwright 390x844 page check on `/album` found the source guide and folder field visible, no horizontal overflow, and 0 warning/error console messages.
 - OpenCLI browser page smoke remains blocked by the disconnected Browser Bridge extension.
+
+# 2026-06-03 - Phase 3 Circle demo query action cleanup
+
+- Kept this slice to removing a direct demo URL write path: no changes to the real Circle composer, share menu, or existing historical posts.
+- Removed the `/circle?action=create-demo-post` branch from `runCircleWriteAction`.
+- Added a route check that visiting the old demo action URL does not render a Circle action feedback message.
+- Updated `api-write-coverage.spec.ts` so write coverage no longer depends on direct demo post creation.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- First focused Circle E2E run failed because the test asserted against historical demo post text already present in backend data; the assertion was scoped to the action-feedback surface and rerun.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "circle"` passed (2/2).
+- `npx playwright test tests/e2e/api-write-coverage.spec.ts --project=chromium --grep "phase3 write actions"` passed (1/1).
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen circle-list -f json` returned a valid empty list for the current OpenCLI user.

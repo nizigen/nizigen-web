@@ -204,6 +204,12 @@ test("circle page and share landing flow", async ({ page }) => {
   await expect(page.getByText(/公开分享链接已生成|操作失败|mock/).first()).toBeVisible();
 });
 
+test("circle demo query action is not exposed as a write path", async ({ page }) => {
+  await page.goto("/circle?action=create-demo-post", gotoOptions);
+  await expect(page.getByTestId("circle-action-feedback")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "打开发布菜单" })).toBeVisible();
+});
+
 test("share page supports card and raw public projections", async ({ page }) => {
   await page.goto("/share/circle/share-11111111-1111-4111-8111-111111111199?reset=1", gotoOptions);
   await expect(page.getByRole("link", { name: "分享卡" })).toBeVisible();
