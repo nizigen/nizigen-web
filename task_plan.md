@@ -654,3 +654,12 @@ Status: Completed
 - [x] Extend Library route E2E to cover the source-favorites panel and old `Cloud` label absence.
 - [x] Run frontend typecheck, focused Library route E2E, and OpenCLI Library API smoke.
 - [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
+
+## Phase 3: Detail Rating Feedback Copy Cleanup
+
+Status: Completed
+
+- [x] Replace Detail rating feedback `Rating 已写入` / `Rating 写入失败` with `评分已保存` / `评分保存失败`.
+- [x] Keep rating action behavior, offline copy, and optimistic-conflict recovery unchanged.
+- [x] Update focused Detail/Circle E2E to assert user-language rating feedback.
+- [x] Run frontend typecheck, focused Detail/Circle E2E, OpenCLI health/API smoke, and OpenCLI browser extraction/console check.

@@ -291,9 +291,9 @@ export async function submitDetailRatingAction(_prev: DetailFormState, formData:
       expectedUpdatedAt
     });
     revalidatePath(`/detail/${module}/${id}`);
-    return ok("Rating 已写入");
+    return ok("评分已保存");
   } catch (error) {
-    return fail(`Rating 写入失败: ${formatError(error)}`);
+    return fail(`评分保存失败: ${formatError(error)}`);
   }
 }
 

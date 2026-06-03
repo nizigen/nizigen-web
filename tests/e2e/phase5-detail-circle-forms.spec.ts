@@ -44,7 +44,7 @@ test("phase5 detail and circle forms submit with inline feedback", async ({ page
 
   await ratingEditor.getByLabel("score").fill("8.1");
   await ratingEditor.getByRole("button", { name: "保存评分" }).click();
-  await expect(ratingEditor).toContainText(/Rating 已写入|写入失败|mock/, { timeout: 15000 });
+  await expect(ratingEditor).toContainText(/评分已保存|评分保存失败|mock/, { timeout: 15000 });
 
   await page.goto(`${detailPath}?action=force-rating-conflict`, gotoOptions);
   const conflictGuide = page.getByRole("heading", { name: "刚才的修改没有成功写进去" });

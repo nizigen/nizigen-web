@@ -3964,3 +3964,20 @@ Verification:
 - `opencli nizigen health -f json` passed.
 - `opencli nizigen library anime -f json` returned valid JSON for the current OpenCLI user.
 - `opencli browser nizigen-library-source-favorites open http://127.0.0.1:3000/library/anime?tab=cloud` remains blocked by the disconnected Browser Bridge extension.
+
+# 2026-06-03 - Phase 3 Detail rating feedback copy cleanup
+
+- Kept this slice to Detail feedback copy: no rating behavior change, no new rating control, and no changes to progress or moment writes.
+- Detail rating save success now says `评分已保存` instead of `Rating 已写入`.
+- Detail rating save failure now says `评分保存失败: ...` instead of `Rating 写入失败: ...`.
+- Focused Detail/Circle E2E now asserts the user-language rating feedback.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- Residual search for `Rating 已写入` and `Rating 写入失败` in `src` and `tests` returned no matches.
+- `npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium --grep "detail and circle"` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen detail anime 79ccacb6-88eb-47f3-951d-6df75aa10599 -f json` returned `404` for the current OpenCLI user, while the Playwright dev-user route remains valid; recorded as user/data mismatch rather than a UI regression.
+- `opencli browser nizigen-detail-rating-copy extract` read the Detail page content successfully.
+- `opencli browser nizigen-detail-rating-copy console` returned 0 console messages.
