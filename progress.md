@@ -4106,3 +4106,19 @@ Verification:
 - `opencli nizigen settings -f json` returned current settings sections.
 - `opencli browser nizigen-settings-source-order extract` read `/settings?tab=discoverSources` and showed `当前启用顺序：AniList / Bangumi / 全部来源`.
 - `opencli browser nizigen-settings-source-order console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Settings source provenance copy readability
+
+- Kept this slice to Settings source-card display copy: no catalog key change, no version data change, no submitted field change, and no source capability change.
+- Replaced visible comic source provenance from `Venera: key / version` with `漫画来源配置 · 版本 x.x.x`.
+- Replaced visible anime/novel upstream provenance such as `animeko: mikan` and `manual: nyaa` with capability labels like `RSS 更新来源`, `媒体库来源`, and `目录浏览来源`.
+- Focused Settings E2E now rejects the old `Venera:` / `animeko:` / `manual:` provenance format.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen settings -f json` returned current settings sections.
+- `opencli browser nizigen-settings-source-provenance extract` read `/settings?tab=discoverSources` and showed readable capability labels such as `作品搜索来源`, `RSS 更新来源`, and `漫画来源配置 · 版本 1.1.0`.
+- `opencli browser nizigen-settings-source-provenance console` returned 0 console messages.

@@ -813,6 +813,16 @@ function getSourceLabel(module: string, source: string): string {
   return getSourceCatalogEntry(module, source)?.label ?? source;
 }
 
+const sourceCapabilityLabels: Record<string, string> = {
+  aggregate: "聚合多个已启用来源",
+  "metadata-search": "作品搜索来源",
+  "rss-search": "RSS 更新来源",
+  "media-server": "媒体库来源",
+  "extension-config": "阅读源配置",
+  "catalog-config": "目录浏览来源",
+  "store-config": "书店/平台来源"
+};
+
 function getSourceIcon(module: string, source: string): IconAsset {
   const label = getSourceLabel(module, source);
   if (module === "anime") return getIconAsset(source, label.slice(0, 2).toUpperCase());
@@ -826,12 +836,12 @@ function getSourceDescription(module: string, source: string): string | null {
   if (!entry) return null;
   if ("veneraKey" in entry && entry.veneraKey) {
     const version = "veneraVersion" in entry ? entry.veneraVersion : undefined;
-    return `Venera: ${entry.veneraKey}${version ? ` / ${version}` : ""}`;
+    return version ? `漫画来源配置 · 版本 ${version}` : "漫画来源配置";
   }
   if ("upstream" in entry && entry.upstream !== "native") {
-    return `${entry.upstream}: ${entry.upstreamKey ?? entry.source}`;
+    return sourceCapabilityLabels[entry.capability] ?? "外部来源配置";
   }
-  return null;
+  return sourceCapabilityLabels[entry.capability] ?? null;
 }
 
 function getCapabilityLabel(capability: string | undefined): string {

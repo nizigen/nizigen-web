@@ -730,3 +730,13 @@ Status: Completed
 - [x] Remove the old `来源顺序由源目录决定：` copy from the visible page.
 - [x] Keep source ordering data and enabled states unchanged.
 - [x] Run frontend typecheck, focused Settings E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.
+
+## Phase 3: Settings Source Provenance Copy Readability
+
+Status: Completed
+
+- [x] Replace visible `Venera: key / version` provenance strings with user-facing comic source config labels.
+- [x] Replace visible upstream strings such as `animeko: mikan` and `manual: nyaa` with capability labels.
+- [x] Keep source catalog keys, versions, submitted fields, and enabled source behavior unchanged.
+- [x] Extend focused Settings E2E to reject the old provenance format.
+- [x] Run frontend typecheck, focused Settings E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.

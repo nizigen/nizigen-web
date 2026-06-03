@@ -11,6 +11,9 @@ test("settings exposes real source and cloud storage controls", async ({ page })
   await expect(page.getByText("动画", { exact: true })).toBeVisible();
   await expect(page.getByText(/当前启用顺序：.*AniList \/ Bangumi/)).toBeVisible();
   await expect(page.getByText("来源顺序由源目录决定：")).toHaveCount(0);
+  await expect(page.getByText("漫画来源配置 · 版本 1.1.0", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("RSS 更新来源", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/Venera:|animeko:|manual:/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "导出漫画源配置" })).toBeVisible();
   await expect(page.locator('input[placeholder="Base URL / API 域名"]')).toHaveCount(0);
   await expect(page.locator('input[placeholder*="https://demo.example.org"]')).toHaveCount(0);

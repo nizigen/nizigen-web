@@ -1095,3 +1095,9 @@
 1. Settings 中展示来源顺序时，用 raw source id 会让 OpenCLI、屏幕阅读和普通文本阅读都退化成一串拼接标识。
 2. 顺序摘要可以只做展示名映射，不需要改 priority 数据；这样既可读，也不会误导用户以为新增了排序编辑能力。
 3. 模块标题同样应使用产品语言：`动画 / 漫画 / 小说 / 游戏 / 周边` 比 `anime / comic / novel / game / goods` 更符合 Settings 的偏好中心心智。
+
+# 2026-06-03 - Settings source provenance copy findings
+
+1. `Venera: manga_dex / 1.1.0` 和 `animeko: mikan` 这类谱系说明对维护者有用，但放在用户卡片正文里会把来源管理拉回脚本目录心智。
+2. source catalog 里的原始 key、版本和 upstream 字段应保留给 adapter 和提交逻辑；展示层只需要说明用户能理解的能力类型。
+3. OpenCLI 抽取比视觉截图更容易暴露这类文本问题：同一卡片里如果同时出现标题、source id、谱系和能力徽标，普通阅读会先看到实现语言。
