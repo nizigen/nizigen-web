@@ -16,6 +16,8 @@ test("settings exposes real source and cloud storage controls", async ({ page })
   await expect(page.getByText(/Venera:|animeko:|manual:/)).toHaveCount(0);
   await expect(page.getByText("mangadex", { exact: true })).toHaveCount(0);
   await expect(page.getByText("image_search", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("来源能力：搜索、简介、章节、图片质量").first()).toBeVisible();
+  await expect(page.getByText("搜索简介章节图片质量", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "导出漫画源配置" })).toBeVisible();
   await expect(page.locator('input[placeholder="Base URL / API 域名"]')).toHaveCount(0);
   await expect(page.locator('input[placeholder*="https://demo.example.org"]')).toHaveCount(0);

@@ -4138,3 +4138,19 @@ Verification:
 - `opencli nizigen settings -f json` returned current settings sections.
 - `opencli browser nizigen-settings-source-id-copy extract` read `/settings?tab=discoverSources` and showed `MangaDex` without a repeated `mangadex` line plus `当前启用顺序：Bangumi / 图片搜索`.
 - `opencli browser nizigen-settings-source-id-copy console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Settings source badge list readability
+
+- Kept this slice to Settings source-card badge markup: no source capability change, no setting key change, and no source behavior change.
+- Rendered source feature/settings badges as a semantic list with a readable group label.
+- Preserved the badge visual style and disabled default list markers.
+- Focused Settings E2E now rejects the concatenated `搜索简介章节图片质量` text and checks the readable MangaDex capability label.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen settings -f json` returned current settings sections.
+- `opencli browser nizigen-settings-source-badge-list extract` read `/settings?tab=discoverSources` and showed source capabilities as list items, including `搜索`, `简介`, `章节`, and `图片质量` under MangaDex.
+- `opencli browser nizigen-settings-source-badge-list console` returned 0 console messages.

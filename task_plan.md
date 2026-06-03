@@ -750,3 +750,13 @@ Status: Completed
 - [x] Add display-only fallback labels for game/goods sources without catalogs.
 - [x] Extend focused Settings E2E to reject visible `mangadex` and `image_search` exact text.
 - [x] Run frontend typecheck, focused Settings E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.
+
+## Phase 3: Settings Source Badge List Readability
+
+Status: Completed
+
+- [x] Render source feature/settings badges as a semantic list instead of adjacent loose spans.
+- [x] Keep the badge visual treatment while preventing concatenated text such as `搜索简介章节图片质量`.
+- [x] Add an accessible group label for readable capability summaries.
+- [x] Keep source capabilities, setting keys, and card behavior unchanged.
+- [x] Run frontend typecheck, focused Settings E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.

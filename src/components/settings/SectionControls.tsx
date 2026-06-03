@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useEffect, useRef } from "react";
+import { Fragment, useActionState, useState, useEffect, useRef } from "react";
 import type { SettingsVm, DiscoverSourceSettings } from "@/modules/settings/services/settings-service";
 import type { LibraryBackupPayload, LibraryImportResult } from "@/modules/settings/api/settings-api";
 import { getAnimeSourceCatalogEntry } from "@/modules/discover/core/anime-source-catalog";
@@ -1102,6 +1102,7 @@ export function DiscoverSourcesControls({
                   const settingsKeys = catalog?.settingsKeys ?? [];
                   const visibleSettingsLabels = uniqueLabels(settingsKeys.filter((setting) => setting.toLowerCase() !== "base_url").map(getSourceSettingLabel));
                   const featureBadges = getFeatureBadges(catalog);
+                  const sourceBadges = uniqueLabels([...featureBadges, ...visibleSettingsLabels.slice(0, 3)]);
                   const loginFields = uniqueLabels(accountModes.flatMap((mode) => getSourceLoginFieldsForSettingsCard(source, mode, cookieFields, settingsKeys)).map(getLoginFieldLabel));
                   const sourceFeedback = feedback[key];
                   return (
@@ -1125,15 +1126,24 @@ export function DiscoverSourcesControls({
                           </span>
                         ) : null}
                       </div>
-                      {featureBadges.length > 0 ? (
-                        <div className="mb-3 flex flex-wrap gap-1.5">
-                          {featureBadges.map((badge) => (
-                            <span key={badge} className="rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-400">{badge}</span>
-                          ))}
-                          {visibleSettingsLabels.slice(0, 3).map((setting) => (
-                            <span key={setting} className="rounded-full bg-white/[0.025] px-2 py-0.5 text-[10px] text-slate-500">{setting}</span>
-                          ))}
-                        </div>
+                      {sourceBadges.length > 0 ? (
+                        <ul className="mb-3 flex list-none flex-wrap gap-1.5" aria-label={`来源能力：${sourceBadges.join("、")}`}>
+                          {sourceBadges.map((badge, index) => {
+                            const isSettingBadge = visibleSettingsLabels.includes(badge) && !featureBadges.includes(badge);
+                            return (
+                              <Fragment key={badge}>
+                                <li className={`rounded-full px-2 py-0.5 text-[10px] ${
+                                  isSettingBadge ? "bg-white/[0.025] text-slate-500" : "bg-white/[0.04] text-slate-400"
+                                }`}>
+                                  {badge}
+                                </li>
+                                {index < sourceBadges.length - 1 ? (
+                                  <span aria-hidden="true" className="self-center text-[10px] text-slate-600">/</span>
+                                ) : null}
+                              </Fragment>
+                            );
+                          })}
+                        </ul>
                       ) : null}
                       {mod === "comic" && accountModes.length > 0 ? (
                         <form

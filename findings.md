@@ -1107,3 +1107,9 @@
 1. 来源卡片标题下重复展示裸 source id 没有增加用户决策信息，反而让 Settings 像配置表；内部 id 应留给隐藏字段、路由和 adapter。
 2. 没有 catalog 的来源不能直接 fallback 到 raw id；至少应在展示层给出保守的名称映射，避免 `image_search` 这类字段名进入普通文本。
 3. 这类“去边界化”适合先改展示函数和 focused E2E，不需要重做 source catalog 或 Settings 保存结构。
+
+# 2026-06-03 - Settings source badge list findings
+
+1. 视觉上分开的徽标在文本抽取和辅助技术里仍可能被拼成连续字符串；“看起来分开”不等于“文本层可读”。
+2. 对 Settings 这类密集配置页，徽标组应用语义列表或明确分隔，让 OpenCLI、屏幕阅读和人工复制都能保留条目边界。
+3. 这类可读性修复不应改变能力数据本身；只需换渲染结构和补 focused E2E 锁住旧连读文本。
