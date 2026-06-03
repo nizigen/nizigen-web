@@ -1089,3 +1089,9 @@
 1. 来源配置的真实 key 必须继续留在 catalog 和提交字段里，但用户看到的徽标应该是任务语言，而不是 `apiKey`、`image_quality` 这类字段名。
 2. 多个 setting key 连在同一行时尤其容易变成 `apiapiKey` 这种不可读文本；显示前先映射并去重，比改 catalog 更安全。
 3. 登录提示也需要同样处理：`需填 账号 / 密码 / 访问密钥` 能保留配置边界，同时避免把表单变成接口文档。
+
+# 2026-06-03 - Settings source order summary findings
+
+1. Settings 中展示来源顺序时，用 raw source id 会让 OpenCLI、屏幕阅读和普通文本阅读都退化成一串拼接标识。
+2. 顺序摘要可以只做展示名映射，不需要改 priority 数据；这样既可读，也不会误导用户以为新增了排序编辑能力。
+3. 模块标题同样应使用产品语言：`动画 / 漫画 / 小说 / 游戏 / 周边` 比 `anime / comic / novel / game / goods` 更符合 Settings 的偏好中心心智。

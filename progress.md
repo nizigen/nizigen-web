@@ -4089,3 +4089,20 @@ Verification:
 - `opencli nizigen settings -f json` returned current settings sections.
 - `opencli browser nizigen-settings-source-badges extract` read `/settings?tab=discoverSources` and showed readable labels including `优先域名`, `图片质量`, and `访问密钥`.
 - `opencli browser nizigen-settings-source-badges console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Settings source order summary readability
+
+- Kept this slice to Settings source-order display only: no source ordering data change, no enabled-state change, and no new source management capability.
+- Settings Discover Sources module headings now render as `动画`, `漫画`, `小说`, `游戏`, and `周边` instead of raw module ids.
+- Source order summaries now use source display labels separated by `/`, so OpenCLI and screen text read as `AniList / Bangumi / 全部来源` instead of concatenated ids.
+- Focused Settings E2E locks the old `来源顺序由源目录决定：` copy out of the page.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- Residual search for `来源顺序由源目录决定`, `animebangumi`, and `anilistbangumi` in `src` and `tests` leaves only the old-copy absence assertion.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen settings -f json` returned current settings sections.
+- `opencli browser nizigen-settings-source-order extract` read `/settings?tab=discoverSources` and showed `当前启用顺序：AniList / Bangumi / 全部来源`.
+- `opencli browser nizigen-settings-source-order console` returned 0 console messages.

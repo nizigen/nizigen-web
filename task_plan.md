@@ -720,3 +720,13 @@ Status: Completed
 - [x] Keep catalog keys and form submission fields unchanged.
 - [x] Extend Settings E2E to reject raw setting-key strings in rendered text.
 - [x] Run frontend typecheck, focused Settings E2E, API write E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.
+
+## Phase 3: Settings Source Order Summary Readability
+
+Status: Completed
+
+- [x] Render module headings as `动画`, `漫画`, `小说`, `游戏`, and `周边`.
+- [x] Render source order summaries with source display labels separated by `/`.
+- [x] Remove the old `来源顺序由源目录决定：` copy from the visible page.
+- [x] Keep source ordering data and enabled states unchanged.
+- [x] Run frontend typecheck, focused Settings E2E, OpenCLI Settings API smoke, and OpenCLI browser extraction/console checks.

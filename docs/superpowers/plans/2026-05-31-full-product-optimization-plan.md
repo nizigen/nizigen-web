@@ -8,7 +8,7 @@ Scope: 全量功能保留，重组结构、体验、增长闭环和技术落地�
 
 ## 0. 当前进度
 
-- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` 来源配置徽标可读化。
+- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` 来源顺序摘要可读化。
 - 已完成：Dashboard/Calendar/Discover/Detail 主路径、记录闭环、Settings/Library/Mine 分层、AI 任务辅助、Local First 信任说明、分享卡与公开身份增长闭环的多轮切片。
 - 当前约束：继续保留全部功能，只做层级、边界、真实状态和验证补齐；不要新增之前明确不做的假能力。
 - 验证状态：后端依赖通过 Docker/Postgres 恢复后，focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 已在 Library/Detail/Circle 页面恢复可用，早期阻塞只保留为历史记录。
@@ -917,6 +917,14 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 设置 key 只在展示层映射为 `访问密钥`、`刷新域名`、`优先域名`、`图片质量` 等短标签。
   - 登录字段提示从 `username` / `password` / `apiKey` 收口为 `账号` / `密码` / `访问密钥`。
   - 本切片不改变 source catalog 原始 key、不改变提交字段、不改变来源能力。
+
+### Step 3.19 Settings 来源顺序摘要可读化
+
+任务日志：
+- [x] Settings `discoverSources` 模块标题从内部 module id 收口为 `动画`、`漫画`、`小说`、`游戏`、`周边`。
+  - 来源顺序摘要从 raw source id 徽标改成来源显示名，并使用 `/` 分隔。
+  - 旧 `来源顺序由源目录决定：anilistbangumi...` 读法不再出现在页面。
+  - 本切片不改变来源排序、不改变启用状态、不新增拖拽排序或来源管理能力。
 
 ---
 

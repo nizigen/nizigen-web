@@ -926,6 +926,14 @@ function uniqueLabels(labels: string[]): string[] {
   return Array.from(new Set(labels));
 }
 
+const discoverModuleLabels: Record<string, string> = {
+  anime: "动画",
+  comic: "漫画",
+  novel: "小说",
+  game: "游戏",
+  goods: "周边"
+};
+
 function getDefaultLoginMode(source: string, modes: string[], savedMode?: string): string | undefined {
   if (modes.includes(savedMode ?? "")) return savedMode;
   if (source === "ccc" && modes.includes("webview")) return "webview";
@@ -1052,13 +1060,12 @@ export function DiscoverSourcesControls({
       <div className="space-y-3">
         {modules.map((mod) => {
           const config = sourceSettings[mod] ?? { priority: [], enabled: {} };
+          const prioritySummary = config.priority.map((source) => getSourceLabel(mod, source)).join(" / ");
           return (
             <div key={mod} className={sectionCard}>
-              <h4 className="text-sm font-semibold text-white mb-1 capitalize">{mod}</h4>
+              <h4 className="text-sm font-semibold text-white mb-1">{discoverModuleLabels[mod] ?? mod}</h4>
               <p className="text-xs text-slate-500 mb-4">
-                来源顺序由源目录决定：{config.priority.map((s) => (
-                  <span key={s} className="inline-flex items-center rounded-full bg-white/[0.04] border border-white/[0.06] px-2 py-0.5 text-xs text-slate-300 mr-1">{s}</span>
-                ))}
+                当前启用顺序：<span className="text-slate-300">{prioritySummary || "暂无可用来源"}</span>
               </p>
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {config.priority.map((source) => {
