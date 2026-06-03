@@ -22,7 +22,7 @@ export type ComicSourceCatalogEntry = {
 };
 
 export const COMIC_SOURCE_CATALOG: ComicSourceCatalogEntry[] = [
-  { source: "all", label: "All sources", capability: "aggregate", enabledByDefault: true, supportsFilters: true },
+  { source: "all", label: "全部来源", capability: "aggregate", enabledByDefault: true, supportsFilters: true },
   { source: "bangumi", label: "Bangumi", capability: "metadata-search", enabledByDefault: true, supportsFilters: true },
   { source: "anilist", label: "AniList", capability: "metadata-search", enabledByDefault: true },
   { source: "mangadex", label: "MangaDex", veneraKey: "manga_dex", veneraVersion: "1.1.0", capability: "metadata-search", enabledByDefault: true, supportsFilters: true, settingsKeys: ["image_quality"], features: { detail: true, chapters: true } },

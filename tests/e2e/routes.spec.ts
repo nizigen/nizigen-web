@@ -44,7 +44,9 @@ test("library overview and category page render", async ({ page }) => {
   await expect(page).toHaveURL(/tab=cloud/);
   await expect(page.getByRole("heading", { name: "来源收藏", exact: true })).toBeVisible();
   await expect(page.getByText("来源账号", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /全部来源/ }).first()).toBeVisible();
   await expect(page.getByText("Cloud", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("All sources", { exact: true })).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/library/anime", gotoOptions);

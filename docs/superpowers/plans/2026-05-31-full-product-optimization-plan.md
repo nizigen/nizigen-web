@@ -8,10 +8,10 @@ Scope: 全量功能保留，重组结构、体验、增长闭环和技术落地�
 
 ## 0. 当前进度
 
-- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Circle` 发布反馈文案收口。
+- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Discover/Library` 聚合来源标签本地化。
 - 已完成：Dashboard/Calendar/Discover/Detail 主路径、记录闭环、Settings/Library/Mine 分层、AI 任务辅助、Local First 信任说明、分享卡与公开身份增长闭环的多轮切片。
 - 当前约束：继续保留全部功能，只做层级、边界、真实状态和验证补齐；不要新增之前明确不做的假能力。
-- 验证状态：后端依赖通过 Docker/Postgres 恢复后，Library focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 仍被 Browser Bridge extension 未连接阻塞。
+- 验证状态：后端依赖通过 Docker/Postgres 恢复后，focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 已在 Library/Detail/Circle 页面恢复可用，早期阻塞只保留为历史记录。
 - 下一步：从本计划仍未完全产品化的宽泛交付中拆出小切片，优先选择已有真实能力的边界/空态/验证补强，不引入新大框架或平台专属假集成。
 
 ---
@@ -876,6 +876,14 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 与同页 `动态已删除`、`动态已更新` 保持同一套用户语言。
   - Focused E2E 现在断言发布成功反馈为 `动态已发布`。
   - 本切片不改变 Circle 发布 API、不改变发布菜单、不新增分享或平台发布能力。
+
+### Step 3.14 Discover/Library 聚合来源标签本地化
+
+任务日志：
+- [x] Anime 和 Comic source catalog 的聚合来源展示名从 `All sources` 收口为 `全部来源`。
+  - `source: "all"` 内部 source id 保持不变，确保现有 Discover/Library 路由兼容。
+  - Library 来源收藏页现在展示 `全部来源`，并锁住旧英文标签缺席。
+  - 本切片不改变来源排序、不新增来源能力，也不改外部源 API。
 
 ---
 

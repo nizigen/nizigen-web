@@ -24,7 +24,7 @@ export type AnimeSourceCatalogEntry = {
 export const ANIME_SOURCE_CATALOG: AnimeSourceCatalogEntry[] = [
   {
     source: "all",
-    label: "All sources",
+    label: "全部来源",
     upstream: "native",
     capability: "aggregate",
     enabledByDefault: true,

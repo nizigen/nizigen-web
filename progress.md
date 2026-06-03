@@ -3963,7 +3963,7 @@ Verification:
 - `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library overview"` passed.
 - `opencli nizigen health -f json` passed.
 - `opencli nizigen library anime -f json` returned valid JSON for the current OpenCLI user.
-- `opencli browser nizigen-library-source-favorites open http://127.0.0.1:3000/library/anime?tab=cloud` remains blocked by the disconnected Browser Bridge extension.
+- `opencli browser nizigen-library-source-favorites extract` later read the source-favorites page successfully after the Browser Bridge recovered, and `opencli browser nizigen-library-source-favorites console` returned 0 console messages.
 
 # 2026-06-03 - Phase 3 Detail rating feedback copy cleanup
 
@@ -3998,3 +3998,20 @@ Verification:
 - `opencli nizigen circle-list -f json` returned valid JSON for the current OpenCLI user.
 - `opencli browser nizigen-circle-create-copy extract` read the Circle page content successfully.
 - `opencli browser nizigen-circle-create-copy console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 aggregate source label localization
+
+- Kept this slice to source display labels: no source id change, no source ordering change, and no API behavior change.
+- Anime and Comic source catalogs now display the aggregate source as `全部来源` instead of `All sources`.
+- `source: "all"` remains unchanged internally so Discover and Library URLs stay compatible.
+- Library route E2E now asserts `全部来源` is visible in the source-favorites panel and old `All sources` copy is absent.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- Residual search for `All sources` in `src` returned no matches; only the E2E absence assertion remains in tests.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library overview"` first caught a strict locator ambiguity because `全部来源` appears in both the badge and source card; the assertion was scoped to the source link and the rerun passed.
+- `opencli nizigen health -f json` passed.
+- `opencli nizigen discover anime -f json` returned real Bangumi rows.
+- `opencli browser nizigen-library-source-favorites extract` read the Library source-favorites page and showed `全部来源`.
+- `opencli browser nizigen-library-source-favorites console` returned 0 console messages.

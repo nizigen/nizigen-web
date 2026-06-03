@@ -653,7 +653,7 @@ Status: Completed
 - [x] Update bulk import dialog and malformed source-item feedback away from `云端条目` implementation language.
 - [x] Extend Library route E2E to cover the source-favorites panel and old `Cloud` label absence.
 - [x] Run frontend typecheck, focused Library route E2E, and OpenCLI Library API smoke.
-- [ ] OpenCLI browser page smoke remains blocked until the Browser Bridge extension is connected.
+- [x] OpenCLI browser extraction later verified the Library source-favorites page and 0 console messages after the Browser Bridge recovered.
 
 ## Phase 3: Detail Rating Feedback Copy Cleanup
 
@@ -672,3 +672,12 @@ Status: Completed
 - [x] Keep Circle create API behavior, composer flow, delete/update feedback, and share actions unchanged.
 - [x] Update focused Detail/Circle E2E to assert the current publish feedback.
 - [x] Run frontend typecheck, focused Detail/Circle E2E, OpenCLI Circle API smoke, and OpenCLI browser extraction/console check.
+
+## Phase 3: Aggregate Source Label Localization
+
+Status: Completed
+
+- [x] Replace anime/comic source catalog display label `All sources` with `全部来源`.
+- [x] Keep the internal `source: "all"` id unchanged for route/API compatibility.
+- [x] Extend Library route E2E to assert `全部来源` and old `All sources` absence.
+- [x] Run frontend typecheck, focused Library route E2E, OpenCLI Discover API smoke, and OpenCLI browser extraction/console check.
