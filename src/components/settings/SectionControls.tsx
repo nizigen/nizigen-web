@@ -1403,7 +1403,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
     try {
       const googleDrive = await import("@/modules/settings/cloud/google-drive-browser-sync");
       if (!googleDrive.hasGoogleDriveClientId()) {
-        setAuthMsg("请先保存 Google OAuth Client ID，或使用已内置 Client ID 的构建版本");
+        setAuthMsg("请先保存 Google 授权编号，或使用已内置授权编号的构建版本");
         return;
       }
       await googleDrive.connectGoogleDriveBrowser();
@@ -1769,7 +1769,7 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                   <input
                     value={googleClientId}
                     onChange={(event) => setGoogleClientId(event.target.value)}
-                    placeholder="Google OAuth Client ID"
+                    placeholder="Google 授权编号"
                     className="rounded-lg border border-white/10 bg-[#0f1626] px-3 py-2 text-xs text-slate-200 outline-none"
                   />
                   <button
@@ -1778,9 +1778,9 @@ export function CloudStorageControls({ vm }: { vm: SettingsVm }) {
                         const googleDrive = await import("@/modules/settings/cloud/google-drive-browser-sync");
                         googleDrive.saveGoogleDriveClientId(googleClientId);
                         setGoogleClientReady(true);
-                        setAuthMsg("Client ID 已保存到本机");
+                        setAuthMsg("授权编号已保存到本机");
                       } catch (error) {
-                        setAuthMsg(`Client ID 保存失败：${error instanceof Error ? error.message : "UNKNOWN_ERROR"}`);
+                        setAuthMsg(`授权编号保存失败：${error instanceof Error ? error.message : "UNKNOWN_ERROR"}`);
                       }
                     }}
                     className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.08]"

@@ -4203,3 +4203,18 @@ Verification:
 - `opencli nizigen health -f json` passed.
 - `opencli browser nizigen-settings-cloud-provider-copy extract` read `/settings?tab=cloudStorage` and showed the updated provider support-card copy.
 - `opencli browser nizigen-settings-cloud-provider-copy console` returned 0 console messages.
+
+# 2026-06-03 - Phase 3 Settings Google authorization number copy cleanup
+
+- Kept this slice to Settings Google Drive browser-auth display copy: no Google Drive authorization-number storage change, no connection behavior change, and no cloud-provider capability change.
+- Replaced the visible `Google OAuth Client ID` placeholder with `Google 授权编号`.
+- Replaced `Client ID` save/missing-config feedback with `授权编号` copy.
+- Focused Settings E2E now rejects the old placeholder.
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed.
+- `opencli nizigen health -f json` passed.
+- `opencli browser nizigen-settings-google-auth-copy extract` read `/settings?tab=cloudStorage` without surfacing the old Google OAuth placeholder.
+- `opencli browser nizigen-settings-google-auth-copy console` returned 0 console messages.

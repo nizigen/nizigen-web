@@ -789,3 +789,13 @@ Status: Completed
 - [x] Keep provider ids, auth flows, and sync behavior unchanged.
 - [x] Extend focused Settings E2E to reject the old implementation-heavy support copy.
 - [x] Run frontend typecheck, focused Settings E2E, OpenCLI health smoke, and OpenCLI browser extraction/console checks.
+
+## Phase 3: Settings Google Authorization Number Copy Cleanup
+
+Status: Completed
+
+- [x] Reframe Google Drive browser authorization input copy from `Google OAuth Client ID` to `Google 授权编号`.
+- [x] Reframe save/missing-config feedback away from `Client ID` wording.
+- [x] Keep Google Drive authorization-number storage and connection behavior unchanged.
+- [x] Extend focused Settings E2E to reject the old placeholder.
+- [x] Run frontend typecheck, focused Settings E2E, OpenCLI health smoke, and OpenCLI browser extraction/console checks.

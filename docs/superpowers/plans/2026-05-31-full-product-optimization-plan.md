@@ -8,7 +8,7 @@ Scope: 全量功能保留，重组结构、体验、增长闭环和技术落地�
 
 ## 0. 当前进度
 
-- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` 云存储支持说明收口。
+- 2026-06-03: Phase 1 到 Phase 6 的主要切片已经按 `task_plan.md` 持续落地，最近完成到 Phase 3 `Settings` Google 授权编号文案收口。
 - 已完成：Dashboard/Calendar/Discover/Detail 主路径、记录闭环、Settings/Library/Mine 分层、AI 任务辅助、Local First 信任说明、分享卡与公开身份增长闭环的多轮切片。
 - 当前约束：继续保留全部功能，只做层级、边界、真实状态和验证补齐；不要新增之前明确不做的假能力。
 - 验证状态：后端依赖通过 Docker/Postgres 恢复后，focused E2E 通过；OpenCLI API smoke 可用；OpenCLI browser smoke 已在 Library/Detail/Circle 页面恢复可用，早期阻塞只保留为历史记录。
@@ -973,6 +973,14 @@ Phase 3 产品化所有高级能力，不砍功能，只做分层。
   - 百度网盘说明改为网页登录授权，Google Drive 说明改为本机浏览器授权状态。
   - OneDrive、MEGA、Dropbox 的接入说明改为文件接口/网页登录/接入生态等用户可理解表达。
   - 本切片不改变 provider id、不改变授权流程、不新增云存储 provider，也不伪装未接入网盘。
+
+### Step 3.26 Settings Google 授权编号文案收口
+
+任务日志：
+- [x] Settings Google Drive 浏览器直连配置不再用 `Google OAuth Client ID` / `Client ID 已保存` 作为可见输入与反馈文案。
+  - 输入占位改为 `Google 授权编号`，保存反馈改为 `授权编号已保存到本机`。
+  - 缺少配置时提示 `请先保存 Google 授权编号，或使用已内置授权编号的构建版本`。
+  - 本切片不改变 Google Drive 授权编号存储逻辑、不改变连接动作，也不新增云存储能力。
 
 ---
 

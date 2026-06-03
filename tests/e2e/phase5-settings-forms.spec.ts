@@ -49,6 +49,7 @@ test("settings exposes real source and cloud storage controls", async ({ page })
   await expect(page.getByText("nsfw-dedicated", { exact: true })).toHaveCount(0);
   await expect(page.getByText("已接 OAuth", { exact: true })).toHaveCount(0);
   await expect(page.getByText(/Client ID 配好后|当前浏览器 token|Microsoft Graph 文件 API 完整|官方 Web API|API 成熟/)).toHaveCount(0);
+  await expect(page.locator('input[placeholder="Google OAuth Client ID"]')).toHaveCount(0);
 
   await expect(page.getByText("写入表单（Phase 5.1）")).toHaveCount(0);
   await expect(page.getByText("保存 Cloud Provider")).toHaveCount(0);

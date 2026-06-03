@@ -1131,3 +1131,9 @@
 1. 云存储支持卡片是面向能力理解的区域，不应把 `OAuth`、`token`、`API` 当成主要说明；这些词可以留在代码和具体配置输入里。
 2. Google Drive 的浏览器直连边界需要说清“当前浏览器授权状态”，但不必把用户先拉进 token 语境。
 3. 未接入 provider 的说明应保持诚实：可以说接入生态/文件接口成熟，但不能暗示已经完成绑定或同步。
+
+# 2026-06-03 - Settings Google authorization number copy findings
+
+1. Google Drive 自部署配置确实需要一个 client id，但 Settings 的可见输入可以先称为 `Google 授权编号`，把 OAuth 术语留在实现层。
+2. 反馈文案使用 `授权编号` 能延续同一用户语言，避免保存成功后又跳回 `Client ID`。
+3. 这类改名不能改变本地保存和连接逻辑；测试只锁旧占位缺席，不强制某个环境一定展示输入框。
