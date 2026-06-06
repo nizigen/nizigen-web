@@ -13,6 +13,7 @@ import { LibraryModule } from "./modules/library/library.module";
 import { DetailModule } from "./modules/detail/detail.module";
 import { DiscoverModule } from "./modules/discover/discover.module";
 import { CalendarModule } from "./modules/calendar/calendar.module";
+import { ComicModule } from "./modules/comic/comic.module";
 import { MineModule } from "./modules/mine/mine.module";
 import { SettingsModule } from "./modules/settings/settings.module";
 import { CircleModule } from "./modules/circle/circle.module";
@@ -30,6 +31,7 @@ import { CloudProviderModule } from "./modules/cloud-provider/provider.module";
     DetailModule,
     DiscoverModule,
     CalendarModule,
+    ComicModule,
     MineModule,
     SettingsModule,
     CircleModule,
