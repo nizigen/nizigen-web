@@ -106,6 +106,7 @@ model ContentItem {
   moments         ItemMoment[]
   folderReferences LibraryFolderItem[]
   comicPageAssets ComicPageAsset[]
+  comicDownloadTasks ComicDownloadTask[]
 
   @@index([ownerUserId, module, updatedAt(sort: Desc)])
   @@map("content_items")
@@ -396,6 +397,28 @@ model ComicPageAsset {
   @@unique([ownerUserId, itemId, chapterId, pageIndex])
   @@index([ownerUserId, itemId, chapterId])
   @@map("comic_page_assets")
+}
+
+model ComicDownloadTask {
+  id           String    @id @default(uuid()) @db.Uuid
+  ownerUserId  String    @map("owner_user_id") @db.Uuid
+  itemId       String    @map("item_id") @db.Uuid
+  chapterId    String    @map("chapter_id")
+  chapterTitle String?   @map("chapter_title")
+  status       String
+  pagesTotal   Int       @default(0) @map("pages_total")
+  pagesDone    Int       @default(0) @map("pages_done")
+  queueOrder   Int       @map("queue_order")
+  error        String?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  item ContentItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, itemId, chapterId])
+  @@index([ownerUserId, status, queueOrder])
+  @@map("comic_download_tasks")
 }
 
 model AlbumAsset {
