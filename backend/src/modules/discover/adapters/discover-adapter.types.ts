@@ -47,6 +47,8 @@ export type DiscoverAdapterQuery = {
   q?: string;
   page?: number;
   pageSize?: number;
+  folderId?: string;
+  sourceItemId?: string;
   tag?: string;
   year?: string;
   form?: string;
@@ -61,11 +63,67 @@ export type DiscoverAdapterResult = {
   errorCode?: string;
 };
 
+export type SourceFavoriteFolder = {
+  id: string;
+  name: string;
+  itemCount?: number | null;
+  containsCurrent?: boolean;
+};
+
+export type SourceFavoriteFolderResult = {
+  source: string;
+  healthy: boolean;
+  latencyMs: number;
+  folders: SourceFavoriteFolder[];
+  errorCode?: string;
+};
+
+export type SourceFavoriteMutationAction = "add" | "remove";
+
+export type SourceFavoriteMutationInput = {
+  ownerUserId: string;
+  module: ModuleType;
+  sourceItemId: string;
+  folderId?: string;
+  action: SourceFavoriteMutationAction;
+};
+
+export type SourceFavoriteMutationResult = {
+  source: string;
+  healthy: boolean;
+  latencyMs: number;
+  sourceItemId: string;
+  favorited: boolean;
+  errorCode?: string;
+};
+
+export type SourceFavoriteFolderMutationAction = "create" | "delete";
+
+export type SourceFavoriteFolderMutationInput = {
+  ownerUserId: string;
+  module: ModuleType;
+  folderId?: string;
+  name?: string;
+  action: SourceFavoriteFolderMutationAction;
+};
+
+export type SourceFavoriteFolderMutationResult = {
+  source: string;
+  healthy: boolean;
+  latencyMs: number;
+  folderId?: string | null;
+  folderName?: string | null;
+  errorCode?: string;
+};
+
 export interface DiscoverSourceAdapter {
   readonly source: string;
   search(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
   getBySourceItemId?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null>;
   listChapters?(input: ListChaptersInput): Promise<SourceChapter[]>;
   listFavorites?(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
+  listFavoriteFolders?(input: DiscoverAdapterQuery): Promise<SourceFavoriteFolderResult>;
+  mutateSourceFavorite?(input: SourceFavoriteMutationInput): Promise<SourceFavoriteMutationResult>;
+  mutateSourceFavoriteFolder?(input: SourceFavoriteFolderMutationInput): Promise<SourceFavoriteFolderMutationResult>;
 }
 

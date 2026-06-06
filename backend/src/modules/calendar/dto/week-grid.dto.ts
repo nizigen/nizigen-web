@@ -74,3 +74,30 @@ export type WeekGridResponse = {
     };
   };
 };
+
+export type SeasonalAnimeItem = {
+  source: "bgmlist";
+  sourceItemId: string;
+  title: string;
+  subtitle?: string;
+  airDate?: string;
+  broadcastAt?: string;
+  recurrence?: string;
+  platform?: string;
+  provider: string;
+  sites: string[];
+  importedItemId?: string;
+};
+
+export type SeasonalAnimeResponse = {
+  data: {
+    source: "bgmlist";
+    items: SeasonalAnimeItem[];
+    sourceCandidates: Array<{
+      id: "bgmlist" | "yuc" | "hazx";
+      label: string;
+      role: "active" | "reference";
+      href: string;
+    }>;
+  };
+};

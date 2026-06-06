@@ -41,7 +41,7 @@ export class DiscoverRepository {
 
   async findImportConflict(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {
     return this.prisma.discoverImportRecord.findFirst({
-      where: { ownerUserId, module, source, sourceItemId, deletedAt: null }
+      where: { ownerUserId, module, source, sourceItemId }
     });
   }
 
@@ -208,11 +208,11 @@ export class DiscoverRepository {
         where: {
           id: dto.itemId,
           ownerUserId,
-          module: dto.module,
-          deletedAt: null
+          module: dto.module
         },
         select: {
-          metadata: true
+          metadata: true,
+          deletedAt: true
         }
       });
       const currentMeta = item?.metadata && typeof item.metadata === "object" ? (item.metadata as Record<string, unknown>) : {};
@@ -220,28 +220,30 @@ export class DiscoverRepository {
         where: {
           id: dto.itemId,
           ownerUserId,
-          module: dto.module,
-          deletedAt: null
+          module: dto.module
         },
         data: {
           title: dto.payload.title,
           subtitle: dto.payload.subtitle,
+          status: item?.deletedAt ? "planned" : undefined,
           coverUrl: dto.payload.coverUrl,
           notes: dto.payload.summary,
           metadata: {
             ...currentMeta,
             ...(dto.payload.meta ?? {})
           } as Prisma.InputJsonValue,
+          deletedAt: null,
           updatedByUserId: ownerUserId
         }
       });
       await tx.discoverImportRecord.updateMany({
         where: {
           id: dto.recordId,
-          ownerUserId,
-          deletedAt: null
+          ownerUserId
         },
         data: {
+          importedItemId: dto.itemId,
+          deletedAt: null,
           payloadJson: dto.payload as unknown as Prisma.InputJsonValue
         }
       });
@@ -313,6 +315,42 @@ export class DiscoverRepository {
       },
       data: {
         metadata: next
+      }
+    });
+  }
+
+  async upsertImportedProgressTotal(ownerUserId: string, itemId: string, input: { total: number; unit: string; status: string }) {
+    if (!Number.isFinite(input.total) || input.total <= 0) {
+      return;
+    }
+
+    const current = await this.prisma.progressRecord.findUnique({
+      where: { ownerUserId_itemId: { ownerUserId, itemId } }
+    });
+    if (current) {
+      await this.prisma.progressRecord.update({
+        where: { ownerUserId_itemId: { ownerUserId, itemId } },
+        data: {
+          total: input.total,
+          unit: input.unit,
+          deletedAt: null,
+          updatedByUserId: ownerUserId
+        }
+      });
+      return;
+    }
+
+    await this.prisma.progressRecord.create({
+      data: {
+        ownerUserId,
+        createdByUserId: ownerUserId,
+        updatedByUserId: ownerUserId,
+        itemId,
+        current: 0,
+        total: input.total,
+        unit: input.unit,
+        status: input.status,
+        lastProgressAt: new Date()
       }
     });
   }

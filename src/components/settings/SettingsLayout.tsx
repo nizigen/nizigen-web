@@ -114,13 +114,23 @@ export function SettingsLayout({
           </section>
         ))}
       </nav>
-      <section className="rounded-2xl border border-amber-200/15 bg-amber-200/[0.045] p-4" aria-label="Pro 能力边界">
+      <main className="w-full">
+        <SettingsSectionPanel
+          activeTab={active}
+          vm={vm}
+          sourceSettings={sourceSettings}
+          backupJson={backupJson}
+          health={health}
+          metrics={metrics}
+        />
+      </main>
+      <section className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4" aria-label="Pro 能力边界">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-amber-100">Pro 能力边界</h3>
+            <h3 className="text-sm font-semibold text-slate-200">Pro 能力边界</h3>
             <p className="mt-1 text-xs leading-5 text-slate-400">先把当前可用能力讲清楚；未开放能力只展示规划状态，不拦截现有流程。</p>
           </div>
-          <span className="rounded-full border border-amber-200/20 bg-amber-200/10 px-3 py-1 text-xs text-amber-100">不伪装可用</span>
+          <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-300">不伪装可用</span>
         </div>
         <div className="mt-3 grid gap-2 md:grid-cols-4">
           {proCapabilities.map((item) => (
@@ -134,16 +144,6 @@ export function SettingsLayout({
           ))}
         </div>
       </section>
-      <main className="w-full">
-        <SettingsSectionPanel
-          activeTab={active}
-          vm={vm}
-          sourceSettings={sourceSettings}
-          backupJson={backupJson}
-          health={health}
-          metrics={metrics}
-        />
-      </main>
     </section>
   );
 }

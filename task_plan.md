@@ -5,7 +5,142 @@ Status: Active
 
 ## Current Objective
 
-Execute the full-product optimization plan without removing existing functionality. Start with Phase 0 documentation alignment, then proceed through Phase 1 main-path improvements.
+Execute the audit-driven simplification plan without removing existing functionality. Keep Detail quick recording in its current form, defer full production login, and append unfinished broad capabilities behind the current simplification work.
+
+## 2026-06-05 Venera Library And Source Favorites Parity
+
+Status: In progress
+
+- [x] Compare Venera local favorites, network favorites, history, local comic, follow updates, and source parser contracts against the current Library/Discover implementation.
+- [x] Write the parity checklist: `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`.
+- [x] Start the first narrow adapter slice by wiring nHentai source favorites into the existing Library source-favorites page.
+- [x] Verify backend build, frontend typecheck, focused adapter unit test, and browser page/console smoke.
+- [ ] Extend backend source favorite contracts toward Venera `FavoriteData`: remote folders, add/delete folder, add/remove favorite.
+  - [x] Added the read-only `listFavoriteFolders` contract and `folderId` favorite-list filtering.
+  - [x] Added the first remote favorite mutation slice: nHentai remove favorite.
+  - [x] Added CopyManga remove favorite.
+  - [x] Added Baozi remove favorite.
+  - [x] Added Picacg remove favorite.
+  - [x] Added E-Hentai remove favorite.
+  - [x] Added JM remove favorite.
+  - [x] Added the first remote add favorite slice: nHentai add favorite.
+  - [x] Added CopyManga add favorite.
+  - [x] Added Baozi add favorite.
+  - [x] Added Picacg add favorite, guarded by detail favorite state because the upstream endpoint is a toggle.
+  - [x] Added E-Hentai add favorite to the default remote folder.
+  - [x] Added JM add favorite to the default remote folder.
+  - [x] Added the first remote folder mutation slice: JM create/delete folder backend contract.
+  - [x] Added the first JM remote folder management UI slice on the source-favorites page.
+  - [x] Source-favorites page now shows remote folder management from an explicit catalog capability instead of a hard-coded source id.
+  - [x] Settings source cards now show that same remote-folder capability as `远端目录` instead of leaking the internal `favoriteFolders` flag.
+  - [x] Added the first remote folder selection slice for E-Hentai/JM preview-page source favorite adds.
+  - [x] Added local-folder to source-folder binding, follow-up sync, and last-sync timestamp persistence.
+- [x] Add E-Hentai and JM multi-folder source favorites.
+  - [x] Added E-Hentai read-only remote folders and folder-scoped favorites.
+  - [x] Added JM read-only remote folders and folder-scoped favorites.
+- [x] Add Baozi and Picacg single-folder source favorites.
+  - [x] Added Baozi read-only bookshelf favorites behind logged-in source account state.
+  - [x] Added Picacg read-only favorite list behind logged-in source account state.
+- [x] Make source reading progress visible on source-favorite cards and import feedback.
+  - [x] Covered both bulk import and single-card save progress sync.
+  - [x] Detail comic progress now ignores generic one-chapter placeholders and does not turn source current progress into total chapters.
+  - [x] Detail now exposes and displays the synced source progress summary when metadata contains source reading progress.
+  - [x] Local comic cards now show source-only current progress as `读到第 N 章` instead of wording that can be mistaken for a total chapter count.
+  - [x] Source-favorite cards now show `来源读到：...`, and single-card saves with source progress use `保存并同步进度`.
+  - [x] Bulk source-favorite import now previews how many selected items will sync source reading progress.
+  - [x] Source-favorite page and related save/import/remove actions now map source error codes to user-language messages instead of showing raw `SEARCH_FAILED`/`HTTP_401` style codes.
+- [x] Add comic read/unread local filters that use trusted progress totals and source-synced current progress without guessing unknown totals.
+- [x] Add local-folder to source-folder sync with page-count selection.
+  - [x] Added the first persisted local-folder/source-folder binding slice with page-count selection during source-favorite bulk import.
+  - [x] Added the first follow-up sync action that reads the bound source folder and imports recent pages into the local folder.
+  - [x] Added last-sync timestamp persistence and folder-page display after successful sync.
+  - [x] Added per-sync counts for newly imported, already-existing, failed, and progress-synced source favorites.
+  - [x] Added row-level sync failure details with item titles and user-language reasons.
+  - [x] Added persisted recent sync history with created/existing/failed/progress-synced counts.
+- [ ] Add the Detail unified favorite panel toward Venera local/network favorite behavior.
+  - [x] Added the first Detail favorite panel slice with local favorite add/remove and supported comic source-favorite add entry.
+  - [x] Added the first local-folder slice: list folder add entries when available and show an honest empty state when no local folders exist.
+  - [x] Added local-folder membership and single-folder removal from the Detail favorite panel without deleting the library item.
+  - [x] Added remote folder selection for E-Hentai/JM source-favorite adds on the Detail favorite panel.
+  - [x] Added quick favorite to the first local folder, with a local-record fallback when no folder exists.
+  - [x] Added read-only source favorite status when source detail explicitly reports the item is favorited.
+  - [x] Added source favorite removal from the Detail panel when the source detail explicitly reports the item is favorited.
+  - [x] Added known remote folder membership/status for Detail panel folders when E-Hentai/JM folder scans find the current source item.
+  - [x] Added per-remote-folder remove links for known, actionable remote folders on the Detail panel.
+  - [x] Added idempotent JM per-remote-folder add/move behavior from the Detail panel.
+  - [x] Added E-Hentai per-remote-folder add/move behavior from the Detail panel, backed by explicit `favcat=<folderId>` coverage.
+- [x] Align local Library folder bulk action with Venera multi-folder semantics.
+  - [x] Backend membership coverage proves adding items to a folder preserves existing folder membership.
+  - [x] Library selection UI now says `加入目录` and explains items are not removed from other folders.
+  - [x] Verified with focused unit tests, frontend typecheck, backend membership test, and `opencli` page/console smoke.
+- [x] Add local Library search across title, author/subtitle, tags, aliases, and a small traditional/simplified fold.
+  - [x] Import normalization now preserves source tags into persisted metadata.
+  - [x] Library card API/VM exposes subtitle, tags, and aliases for search.
+  - [x] Main Library and folder pages preserve `q` and filter cards by title/author/tag/alias.
+  - [x] Verified with focused frontend/backend unit tests, frontend typecheck, backend build, and `opencli` main/folder page smoke.
+- [x] Add single local folder JSON import/export toward Venera local folder portability.
+  - [x] Folder export creates a `kind: "library-folder"` package with the folder's visible items, progress records, ratings, and moments.
+  - [x] Folder import accepts same-module folder JSON, restores/refreshes records, then adds restored items to the current folder without removing other folder membership.
+  - [x] Folder page exposes `导出目录`, `选择 JSON`, and `导入目录`.
+  - [x] Folder item counts now ignore stale references to deleted/invisible items so page count and export count match.
+  - [x] Verified with focused frontend action test, backend service test, frontend typecheck, backend build, and `opencli` page/export smoke.
+- [x] Add local folder reverse ordering as the first ordering slice.
+  - [x] Folder pages now expose `新到旧` and `旧到新` controls alongside title and score sorting.
+  - [x] `oldest_updated` reverses the default updated order without mutating card arrays or changing folder membership.
+  - [x] Verified with focused unit test, frontend typecheck, backend build, and `opencli` folder-page smoke.
+
+## 2026-06-05 Discover Aggregate Source Recommendations
+
+Status: Completed
+
+- [x] Confirm `source=all` was returning real anime/comic data but exceeded the frontend 8s Discover timeout.
+- [x] Limit default aggregate recommendations to reliable real source subsets instead of waiting for every configured source.
+- [x] Add per-source aggregate timeout so one slow upstream cannot empty the whole `全部来源` page.
+- [x] Add a real novel `全部来源` entry backed by existing VNDB/Bangumi adapters.
+- [x] Keep game/goods without fake aggregate entries because current source catalog has no honest `all` source for them.
+- [x] Verify backend/frontend typecheck, backend unit tests, focused frontend unit test, Discover route E2E, API smoke, and browser checks.
+
+## 2026-06-05 Comic Discover Common Source Surface
+
+Status: Completed
+
+- [x] Promote common comic sources into the default Discover source rail: 拷贝漫画、MangaDex、包子漫画、E-Hentai、nHentai、Picacg、JM。
+- [x] Add the same common source set to comic `全部来源` aggregation with bounded per-source timeouts.
+- [x] Keep sources that currently return no keywordless results as honest empty source pages instead of fake cards.
+- [x] Verify frontend/backend typecheck, focused Discover route E2E, API smoke, and browser source visibility.
+
+## 2026-06-05 Comic Calendar Update Refresh
+
+Status: Completed
+
+- [x] Let Calendar read latest synced comic chapter timestamps from `metadata.chapters.items`.
+- [x] Persist a latest comic chapter summary when Detail chapter sync runs.
+- [x] Add a bounded Calendar comic refresh action that reuses supported MangaDex/Venera-style chapter adapters.
+- [x] Show the refresh action from the comic Calendar empty state without adding fake update rows.
+- [x] Default the week grid to the first day with updates when today has none.
+- [x] Verify backend/frontend typecheck, focused backend unit tests, Calendar route E2E, API smoke, and browser console check.
+
+## 2026-06-05 Discover Streaming Loading
+
+Status: Completed
+
+- [x] Keep Discover list page shell immediately visible while results load asynchronously.
+- [x] Keep Discover preview top navigation immediately visible while detail/favorite/related data loads asynchronously.
+- [x] Replace Discover route-level spinner and loading copy with gray solid pulsing skeletons.
+- [x] Keep loading states free of blue ping/spinner visuals and explanatory loading text.
+- [x] Verify frontend typecheck, focused Discover route E2E, Impeccable detector, and browser console check.
+
+## 2026-06-04 Seasonal Anime Collection Surface
+
+Status: Completed
+
+- [x] Add a standalone `/calendar/seasonal` page for selecting current-season anime.
+- [x] Use bgmlist as the active machine source because it maps rows to Bangumi subject ids and existing calendar schedule metadata.
+- [x] Keep Yuc and Hazx as visible reference sources only, without fake source switching.
+- [x] Let users collect rows into `生涯记录` through the existing Bangumi Discover import contract.
+- [x] Mark already imported rows and link them to Detail recording.
+- [x] Keep `/calendar` as the current update center while linking its seasonal board to the standalone page.
+- [x] Verify frontend/backend typecheck, backend build/unit tests, route E2E, and Impeccable detector.
 
 ## Phase 0: Documentation And Guardrails
 
@@ -505,12 +640,57 @@ Status: Completed
 
 ## Phase 6: Detail Linked Album Materials Visibility
 
-Status: Completed
+Status: Superseded
 
 - [x] Reuse the existing system-album read path on Detail pages without changing upload/sync behavior.
 - [x] Render `关联素材` with recent synced thumbnails, honest empty copy, total count, and a `查看系统相册` entry.
 - [x] Extend route E2E checks for the Detail linked-materials section and system-album link.
 - [x] Run frontend typecheck and focused Detail route E2E.
+- [x] Superseded by 2026-06-04 audit: Detail should stay as simple as possible, so the page no longer renders a dedicated linked-materials section. Album references and system album routes remain available.
+
+## Audit-Driven Simplification Plan
+
+Status: In progress
+
+Source:
+
+- `C:/Users/l1234/Desktop/1.txt`
+- `docs/superpowers/plans/2026-06-04-audit-driven-simplification-plan.md`
+
+Decisions:
+
+- [x] Detail quick recording remains as-is; do not reopen `+1/-1/manual input` on the first screen.
+- [x] Existing partial AI/sync/report/pro boundaries are accepted as honest current states.
+- [x] Full production login is deferred and should not block the current refactor.
+
+Current slice:
+
+- [x] Remove the Detail linked-materials section from the work page while keeping Album pipeline routes intact.
+- [x] Stop fetching the Detail system-album preview during Detail page render.
+- [x] Increase Detail rating number emphasis for career-record readability.
+- [x] Add Album and Circle entry links to the Mine identity card area.
+- [x] Move desktop Settings navigation to the left-bottom rail.
+- [x] Add main-navigation active states based on product ownership, including Discover under Library and Album/Circle under Mine.
+- [x] Add a low-frequency Settings entry inside the Mine page instead of the mobile bottom nav.
+- [x] Update 404 copy away from old Library/Discover wording.
+- [x] Reduce global navigation to `首页 / 生涯记录 / 追番动态 / 个人名片`.
+- [x] Make `生涯记录` enter `/library/anime` directly instead of a five-module landing page.
+- [x] Move Library module switching tabs to the top of the Library category page.
+- [x] Add a current-module Discover button to the Library category page.
+- [x] Split Calendar page copy into `当季番剧表` and `目前追更表`.
+- [x] Run `npm run typecheck:frontend`.
+- [x] Run `npx playwright test tests/e2e/routes.spec.ts --project=chromium` with 21 passing route checks.
+
+Backlog after this slice:
+
+- [ ] Career scoring model with dimensions and total score.
+- [x] Discover + ACGN entry unification at IA level: Library owns the `生涯记录` entry, and Discover is a per-module action inside it.
+- [ ] Further Detail simplification for lower-frequency sections.
+- [x] Calendar/追番动态 split into seasonal anime table and current update table.
+- [ ] Full AI dedupe/confirmation/OCR/report tasks.
+- [ ] Complete image-file sync and migration tooling.
+- [ ] Source health status.
+- [ ] Production login/session system, deferred until later.
 
 ## Phase 3: Library Ranking Sample Gate
 
@@ -799,3 +979,72 @@ Status: Completed
 - [x] Keep Google Drive authorization-number storage and connection behavior unchanged.
 - [x] Extend focused Settings E2E to reject the old placeholder.
 - [x] Run frontend typecheck, focused Settings E2E, OpenCLI health smoke, and OpenCLI browser extraction/console checks.
+
+## Audit-Driven Phase 1/2 Sync And Discover Return Loop
+
+Status: Completed
+
+- [x] Mark `docs/superpowers/plans/2026-06-04-audit-driven-simplification-plan.md` Phase 1 steps 1.1-1.5 complete with concrete completion notes.
+- [x] Keep Library empty-state CTA as current-module `发现{模块}` rather than a generic content-library explanation.
+- [x] Add `返回生涯记录` to Discover list and preview surfaces, routed to `/library/:module`.
+- [x] Replace Discover import success and duplicate feedback with `已收进生涯记录` / `已在生涯记录里，信息已刷新`.
+- [x] Give imported Discover results one main next action: `去记录`, with `继续发现` or `返回生涯记录` as secondary navigation.
+- [x] Reframe preview-page `收藏` action as `收进记录`, while preserving the existing import/favorite backend behavior.
+- [x] Run Impeccable detector on touched Discover files and clear `gray-on-color` warnings by separating active/inactive pill classes and using `text-[#06121f]` on sky/white active pills.
+- [x] Run frontend typecheck, focused Discover/Library route E2E, and Discover write coverage.
+
+## Audit-Driven Phase 3 Detail Record Surface
+
+Status: Completed
+
+- [x] Keep Detail first screen focused on cover, title, summary, status, rating, private moment entry, and episode/chapter progress.
+- [x] Remove the visible source badge from the Detail first-screen meta chips.
+- [x] Rename visible `收藏语义` to `追看状态`.
+- [x] Stop rendering `角色介绍` and `相关条目` as always-on Detail sections; enriched data remains available in the Detail VM for later scoped views.
+- [x] Add a pure career-score model with dimensions for story, character, craft, sound/mood, and personal affinity.
+- [x] Keep old `score` compatible as total score when no dimension scores exist.
+- [x] Verify the career-score model clamps invalid scores and does not mutate input.
+- [x] Persist dimension scores in the existing Detail record metadata contract instead of keeping them as front-end-only state.
+- [x] Split the rating UI into a quick total-score layer and an expandable dimension-score layer.
+- [x] Verify a saved dimension rating can be read back from the backend Detail API as `scoreDimensions`.
+- [x] Confirm moment image upload, album selection, and Circle sync remain inside the `添加感想` form.
+- [x] Confirm episode/chapter navigation remains the only numeric progress-recording surface.
+- [x] Clear Impeccable detector warnings in touched Detail components.
+- [x] Run frontend typecheck, focused Detail route E2E, focused Detail/Circle form E2E, and focused career-score unit test.
+
+## Audit-Driven Phase 4 Calendar Productization
+
+Status: Completed
+
+- [x] Keep `追番动态` split into `当季番剧表` and `目前追更表`.
+- [x] Keep the seasonal board honest until a real source is wired; no fake seasonal list.
+- [x] Add a pure seasonal-board view model with title, cover, air date, platform, and in-library state.
+- [x] Verify seasonal-board empty state, field normalization, sorting, and immutable input behavior.
+- [x] Keep the current week grid, module tabs, and week navigation for `目前追更表`.
+- [x] Reduce whole-week empty state to one current-module primary action, with previous-week navigation demoted.
+- [x] Keep update cards with Detail targets going to `#record-progress`; no-target cards go to current-module Discover.
+- [x] Clear Impeccable detector warnings in touched Calendar files.
+- [x] Run frontend typecheck, focused Calendar route E2E, Calendar week-grid E2E, and focused seasonal-board unit test.
+
+## Audit-Driven Phase 5 Mine Identity Entrypoints
+
+Status: Completed
+
+- [x] Reframe the Mine right-rail Album entry from module language to `身份素材`, while keeping the existing `/album` target.
+- [x] Reframe the Mine right-rail Circle entry from module language to `公开动态`, while keeping the existing `/circle` target.
+- [x] Keep the low-frequency Settings entry under `偏好与备份` in Mine instead of the mobile bottom nav.
+- [x] Keep Album homepage bounded to real material sources and custom-folder creation; demo asset/folder query links remain absent.
+- [x] Keep Circle homepage publishing behind one publish menu; share/delete remain secondary post-menu actions and old query write paths remain absent.
+- [x] Treat `/mine/share` as an honest public-boundary route: if public profile is disabled, the route smoke accepts the not-open state instead of faking availability.
+- [x] Run frontend typecheck, focused Mine/Album/Circle route E2E, and Impeccable detector on the touched Mine route surface.
+
+## Audit-Driven Phase 6 Settings Containment
+
+Status: Completed
+
+- [x] Keep desktop Settings as the left-bottom icon entry, outside the four main navigation links.
+- [x] Keep mobile Settings reachable from Mine `偏好与备份`, not the mobile bottom nav.
+- [x] Move the Settings `Pro 能力边界` block below the active settings content so daily settings remain the first task surface.
+- [x] Keep Pro, AI, report, sync, and template states as honest boundary copy rather than fake completed actions.
+- [x] Keep report cadence visible in notification settings while Dashboard does not render monthly/annual report bodies as permanent cards.
+- [x] Run frontend typecheck, focused settings route E2E, focused settings form E2E, and Impeccable detector on the touched Settings surface.

@@ -1,12 +1,9 @@
 import Link from "next/link";
-import { LibraryCardVm } from "@/modules/library/services/library-service";
+import { getLibraryCardProgressText, LibraryCardVm } from "@/modules/library/services/library-service";
 
 function LibraryCardBody({ card }: { card: LibraryCardVm }) {
   const stateLabel = card.collectionStateLabel ?? card.statusLabel;
-  const progressText =
-    typeof card.progressCurrent === "number" && typeof card.progressTotal === "number" && card.progressTotal > 0
-      ? `${card.progressCurrent}/${card.progressTotal}`
-      : card.progressLabel;
+  const progressText = getLibraryCardProgressText(card);
 
   return (
     <>
@@ -19,7 +16,7 @@ function LibraryCardBody({ card }: { card: LibraryCardVm }) {
           </div>
         )}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#09101d] via-[#09101d]/78 to-transparent p-3 pt-16">
-          <span className="inline-flex rounded-full bg-sky-400 px-3 py-1 text-[11px] font-semibold text-slate-950">{stateLabel}</span>
+          <span className="inline-flex rounded-full bg-sky-400 px-3 py-1 text-[11px] font-semibold text-[#06121f]">{stateLabel}</span>
         </div>
       </div>
 

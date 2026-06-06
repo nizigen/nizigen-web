@@ -20,12 +20,15 @@ const DOW_LABEL: Record<WeekGridDay["dayOfWeek"], string> = {
   sat: "六",
   sun: "日"
 };
+const activeDayTabClass = "bg-cyan-200 text-[#06121f] shadow-[0_16px_34px_rgba(34,211,238,0.13)]";
+const inactiveDayTabClass = "bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]";
 
 export function WeekGrid({ days, todayDate, renderKebab }: Props) {
   const initialDay = useMemo(() => {
-    return days.find((day) => day.date === todayDate)
-      ?? days.find((day) => day.items.length > 0)
-      ?? days[0];
+    const today = days.find((day) => day.date === todayDate);
+    return (today && today.items.length > 0)
+      ? today
+      : days.find((day) => day.items.length > 0) ?? today ?? days[0];
   }, [days, todayDate]);
   const [selectedDate, setSelectedDate] = useState(initialDay?.date);
   const selectedDay = days.find((day) => day.date === selectedDate) ?? initialDay;
@@ -53,9 +56,7 @@ export function WeekGrid({ days, todayDate, renderKebab }: Props) {
               data-is-today={isToday ? "true" : "false"}
               onClick={() => setSelectedDate(day.date)}
               className={`focus-ring min-w-[92px] rounded-[18px] px-3 py-3 text-left transition md:min-w-0 md:flex-1 ${
-                isSelected
-                  ? "bg-cyan-200 text-slate-950 shadow-[0_16px_34px_rgba(34,211,238,0.13)]"
-                  : "bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]"
+                isSelected ? activeDayTabClass : inactiveDayTabClass
               }`}
             >
               <span className="block text-xs font-semibold">周{DOW_LABEL[day.dayOfWeek]}</span>

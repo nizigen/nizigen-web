@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { DiscoverResultCard } from "@/components/discover/DiscoverResultCard";
 import { ScrollableFilterRail } from "@/components/discover/ScrollableFilterRail";
 import { ModuleType } from "@/domain/entities/common";
@@ -9,7 +10,7 @@ import { getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source
 import { buildDiscoverSourceGroups, type DiscoverSourceGroup } from "@/modules/discover/core/source-groups";
 import { DiscoverBangumiSort, DiscoverFilters } from "@/modules/discover/core/types";
 import { buildDiscoverListHref, buildDiscoverPreviewHref, getDiscoverVm, runDiscoverImportAction } from "@/modules/discover/services/discover-service";
-import { getDiscoverSourceSettings } from "@/modules/settings/services/settings-service";
+import { getDiscoverAvailableSources, getDiscoverPreferredSource, getDiscoverSourceSettings } from "@/modules/settings/services/settings-service";
 
 type DiscoverModule = Extract<ModuleType, "anime" | "comic" | "novel" | "game" | "goods">;
 
@@ -21,6 +22,10 @@ const moduleLabels: Record<DiscoverModule, string> = {
   game: "游戏",
   goods: "周边"
 };
+const activeSkyPillClass = "bg-sky-400 text-[#06121f]";
+const inactivePillClass = "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]";
+const activeWhitePillClass = "bg-white text-[#06121f]";
+const inactiveWhitePillClass = "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]";
 const bangumiSortOptions: Array<{ value: DiscoverBangumiSort; label: string }> = [
   { value: "rank", label: "按排名" },
   { value: "heat", label: "按热度" },
@@ -293,7 +298,7 @@ function SourceLink({
       href={buildDiscoverListHref(activeModule, source, query.q, filtersForTargetSource(source, activeSource, filters, pageSize))}
       data-active={source === activeSource}
       className={`focus-ring shrink-0 rounded-full px-3 py-1 text-xs transition ${
-        source === activeSource ? "bg-white text-slate-950" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
+        source === activeSource ? "bg-white text-[#06121f]" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
       }`}
     >
       {getDiscoverSourceLabel(activeModule, source)}
@@ -352,54 +357,89 @@ function SourceGroupRail({
   );
 }
 
-export default async function DiscoverModulePage({
-  params,
-  searchParams
-}: {
-  params: Promise<{ module: string }>;
-  searchParams: SearchParams;
-}) {
-  const { module } = await params;
-  if (!modules.includes(module as DiscoverModule)) {
-    notFound();
-  }
-  const activeModule = module as DiscoverModule;
+function DiscoverFeedbackSkeleton() {
+  return <div className="h-11 animate-pulse rounded-2xl bg-slate-800/70" aria-hidden="true" />;
+}
 
-  const query = await searchParams;
-  const filters: DiscoverFilters = {
-    tag: query.tag?.trim() || undefined,
-    year: query.year?.trim() || undefined,
-    form: query.form?.trim() || undefined,
-    sort: query.sort,
-    page: parsePositiveInt(query.page, 1, 999),
-    pageSize: parsePositiveInt(query.pageSize, 24, 50)
-  };
-  if (activeModule === "comic" && query.source === "copy-manga" && !query.q?.trim() && !filters.tag) {
-    filters.tag = "ranking";
-    filters.form = "male";
-    filters.sort = "day";
-  }
-  const actionMessage =
+function DiscoverResultsSkeleton() {
+  return (
+    <div className="space-y-5" aria-hidden="true">
+      <div className="flex items-end justify-between px-1">
+        <div className="h-8 w-44 animate-pulse rounded-lg bg-slate-800/70" />
+        <div className="h-5 w-16 animate-pulse rounded bg-slate-800/70" />
+      </div>
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
+        {Array.from({ length: 12 }, (_, index) => (
+          <div key={index} className="overflow-hidden rounded-[28px] bg-[#09101d]">
+            <div className="aspect-[3/4] animate-pulse bg-slate-800/70" />
+            <div className="space-y-2 p-3.5">
+              <div className="h-4 animate-pulse rounded bg-slate-800/70" />
+              <div className="h-3 w-2/3 animate-pulse rounded bg-slate-800/70" />
+              <div className="h-3 animate-pulse rounded bg-slate-800/70" />
+            </div>
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+async function DiscoverActionFeedback({
+  activeModule,
+  query,
+  filters
+}: {
+  activeModule: DiscoverModule;
+  query: Awaited<SearchParams>;
+  filters: DiscoverFilters;
+}) {
+  const actionResult =
     query.action === "import"
       ? await runDiscoverImportAction(activeModule, query.sourceItemId, query.source, query.q, filters)
       : null;
+
+  if (!actionResult) {
+    return null;
+  }
+
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 px-1 py-2 text-sm ${
+        actionResult.ok ? "text-emerald-100" : "text-rose-200"
+      }`}
+    >
+      <p>{actionResult.message}</p>
+      {actionResult.importedItemId ? (
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/detail/${activeModule}/${actionResult.importedItemId}`}
+            className="focus-ring inline-flex h-10 items-center justify-center rounded-full bg-sky-300 px-4 text-sm font-semibold text-[#06121f] transition hover:bg-sky-200"
+          >
+            去记录
+          </Link>
+          <Link href={`/library/${activeModule}`} className="text-sm font-medium text-slate-300 transition hover:text-white">
+            返回生涯记录
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+async function DiscoverResults({
+  activeModule,
+  query,
+  filters
+}: {
+  activeModule: DiscoverModule;
+  query: Awaited<SearchParams>;
+  filters: DiscoverFilters;
+}) {
   const vm = await getDiscoverVm(activeModule, query.source, query.q, filters);
-  const sourceGroups = buildDiscoverSourceGroups(activeModule, vm.availableSources, getDiscoverSourceSettings());
   const keyword = query.q?.trim() ?? "";
   const isSearching = keyword.length > 0;
   const hasActiveFilters = Boolean(filters.tag || filters.year || filters.form || filters.sort);
   const isFilteredView = isSearching || hasActiveFilters;
-  const showBangumiFilters = vm.source === "bangumi" && (module === "anime" || module === "comic");
-  const sourceFilterGroups = vm.source === "copy-manga" ? getCopyMangaFilterGroups(filters, isSearching) : vm.source === "baozi" ? getBaoziFilterGroups(isSearching) : [];
-  const currentTagOptions = bangumiTagOptions[activeModule] ?? [];
-  const currentFormOptions = bangumiFormOptions[activeModule] ?? [];
-  const sortLabelOptions = [...bangumiSortOptions, ...copyMangaSearchTypeOptions, ...copyMangaCategorySortOptions, ...copyMangaRankingDateOptions, ...baoziStateOptions];
-  const activeFilterLabels = [
-    filters.tag ? `分类 ${labelForSourceFilter(vm.source, "tag", filters.tag)}` : null,
-    filters.form ? `形式 ${labelForSourceFilter(vm.source, "form", filters.form)}` : null,
-    filters.year ? `${vm.source === "baozi" ? "首字母" : "年份"} ${labelForSourceFilter(vm.source, "year", filters.year)}` : null,
-    filters.sort ? `排序 ${sortLabelOptions.find((option) => option.value === filters.sort)?.label ?? filters.sort}` : null
-  ].filter((entry): entry is string => Boolean(entry));
   const currentPage = filters.page ?? 1;
   const pageSize = filters.pageSize ?? 24;
   const perSourcePageSize = vm.source === "all" ? Math.max(1, Math.min(12, pageSize)) : pageSize;
@@ -416,241 +456,7 @@ export default async function DiscoverModulePage({
       : "这个来源目前只作为配置入口展示，还没有接到可用搜索适配器。";
 
   return (
-    <div className="space-y-6 pb-4">
-      {actionMessage ? <p className="rounded-2xl border border-emerald-300/20 bg-emerald-500/10 p-3 text-xs text-emerald-100">{actionMessage}</p> : null}
-
-      <section className="overflow-hidden rounded-[34px] bg-[#09101d]/96 shadow-[0_24px_90px_-48px_rgba(15,23,42,0.95)]">
-        <div className="space-y-5 p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs text-sky-300">下一部看什么</p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">{moduleLabels[activeModule]}发现</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">先挑一部感兴趣的，再决定是收藏起来还是直接收进内容库。</p>
-            </div>
-            <div className="rounded-2xl bg-sky-400 px-4 py-3 text-slate-950">
-              <p className="text-xs font-semibold">当前可见</p>
-              <p className="text-2xl font-bold">{vm.items.length}</p>
-            </div>
-          </div>
-
-          <ScrollableFilterRail ariaLabel="模块筛选">
-            {modules.map((entry) => (
-              <Link
-                key={entry}
-                href={`/discover/${entry}`}
-                data-active={entry === module}
-                className={`focus-ring rounded-full px-3 py-1.5 text-sm transition ${
-                  entry === module ? "bg-sky-400 text-slate-950" : "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"
-                }`}
-              >
-                {moduleLabels[entry]}
-              </Link>
-            ))}
-          </ScrollableFilterRail>
-
-          <form className="flex items-center gap-3" action={`/discover/${module}`} method="get">
-          <input type="hidden" name="source" value={vm.source} />
-          {filters.tag ? <input type="hidden" name="tag" value={filters.tag} /> : null}
-          {filters.year ? <input type="hidden" name="year" value={filters.year} /> : null}
-          {filters.form ? <input type="hidden" name="form" value={filters.form} /> : null}
-          {filters.sort ? <input type="hidden" name="sort" value={filters.sort} /> : null}
-          <div className="flex h-12 flex-1 items-center rounded-full border border-white/10 bg-gradient-to-b from-[#2b2f39] to-[#1d2129] px-4 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_10px_30px_rgba(0,0,0,0.35)]">
-            <input
-              name="q"
-              defaultValue={query.q ?? ""}
-              placeholder={`搜一部想看的${moduleLabels[activeModule]}`}
-              className="h-full w-full bg-transparent text-[16px] leading-none text-slate-100 outline-none placeholder:text-slate-400"
-            />
-          </div>
-          <button
-            type="submit"
-            className="flex h-12 min-w-20 items-center justify-center rounded-full border border-white/15 bg-white/10 px-4 text-sm font-semibold text-slate-100 outline-none transition hover:bg-white/15 focus-visible:border-white/40"
-            aria-label="搜索"
-          >
-            搜索
-          </button>
-          {isSearching ? (
-            <Link
-              href={buildDiscoverListHref(activeModule, vm.source, undefined, filters)}
-              className="flex h-12 min-w-20 items-center justify-center rounded-full border border-white/15 bg-white/10 px-3 text-xs font-medium text-slate-100 outline-none transition hover:bg-white/15 focus-visible:border-white/40"
-            >
-              返回推荐
-            </Link>
-          ) : null}
-          </form>
-
-          <div className="space-y-2 border-t border-white/8 pt-4">
-            {sourceGroups.map((group) => (
-              <SourceGroupRail
-                key={group.key}
-                group={group}
-                activeModule={activeModule}
-                activeSource={vm.source}
-                query={query}
-                filters={filters}
-                pageSize={pageSize}
-              />
-            ))}
-          </div>
-
-          {activeSource && !sourceIsSearchCapable ? (
-            <div className="rounded-2xl border border-amber-300/20 bg-amber-300/8 p-4 text-sm text-amber-100">
-              这个源已经进入目录，账号和源配置可以在设置页维护；搜索适配器还没接线，所以不会伪造结果。
-            </div>
-          ) : null}
-
-          {isFilteredView && activeFilterLabels.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium uppercase tracking-[0.22em] text-slate-500">当前筛选</span>
-              {activeFilterLabels.map((label) => (
-                <span key={label} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-200">
-                  {label}
-                </span>
-              ))}
-            </div>
-          ) : null}
-
-          {showBangumiFilters ? (
-            <div className="space-y-4 rounded-[28px] bg-[#0b1120]/72 p-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="w-10 shrink-0 text-sm font-semibold text-slate-200">分类</span>
-                <ScrollableFilterRail className="flex-1" ariaLabel="分类筛选">
-                <Link
-                  href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, tag: undefined })}
-                  data-active={!filters.tag}
-                  className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
-                    !filters.tag ? "bg-sky-400 text-slate-950" : "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"
-                  }`}
-                >
-                  全部
-                </Link>
-                {currentTagOptions.map((tag) => (
-                  <Link
-                    key={tag}
-                    href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, tag })}
-                    data-active={filters.tag === tag}
-                    className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
-                      filters.tag === tag ? "bg-sky-400 text-slate-950" : "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"
-                    }`}
-                  >
-                    {tag}
-                  </Link>
-                ))}
-                </ScrollableFilterRail>
-              </div>
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="w-10 shrink-0 text-sm font-semibold text-slate-200">形式</span>
-                <ScrollableFilterRail className="flex-1" ariaLabel="形式筛选">
-                <Link
-                  href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, form: undefined })}
-                  data-active={!filters.form}
-                  className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
-                    !filters.form ? "bg-sky-400 text-slate-950" : "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"
-                  }`}
-                >
-                  全部
-                </Link>
-                {currentFormOptions.map((form) => (
-                  <Link
-                    key={form}
-                    href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, form })}
-                    data-active={filters.form === form}
-                    className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
-                      filters.form === form ? "bg-sky-400 text-slate-950" : "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"
-                    }`}
-                  >
-                    {form}
-                  </Link>
-                ))}
-                </ScrollableFilterRail>
-              </div>
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="w-10 shrink-0 text-sm font-semibold text-slate-200">年份</span>
-                <ScrollableFilterRail className="flex-1" ariaLabel="年份筛选">
-                <Link
-                  href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, year: undefined })}
-                  data-active={!filters.year}
-                  className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
-                    !filters.year ? "bg-sky-400 text-slate-950" : "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"
-                  }`}
-                >
-                  全部
-                </Link>
-                {bangumiYearOptions.map((year) => (
-                  <Link
-                    key={year}
-                    href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, year })}
-                    data-active={filters.year === year}
-                    className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
-                      filters.year === year ? "bg-sky-400 text-slate-950" : "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"
-                    }`}
-                  >
-                    {year}
-                  </Link>
-                ))}
-                </ScrollableFilterRail>
-              </div>
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="w-10 shrink-0 text-sm font-semibold text-slate-200">排序</span>
-                <ScrollableFilterRail className="flex-1" ariaLabel="排序筛选">
-                {bangumiSortOptions.map((option) => (
-                  <Link
-                    key={option.value}
-                    href={buildDiscoverListHref(activeModule, vm.source, query.q, { ...filters, sort: option.value })}
-                    data-active={(filters.sort ?? "rank") === option.value}
-                    className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
-                      (filters.sort ?? "rank") === option.value ? "bg-white text-slate-950" : "bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]"
-                    }`}
-                  >
-                    {option.label}
-                  </Link>
-                ))}
-                </ScrollableFilterRail>
-              </div>
-            </div>
-          ) : null}
-
-          {sourceFilterGroups.length > 0 ? (
-            <div className="space-y-4 rounded-[28px] bg-[#0b1120]/72 p-4">
-              {sourceFilterGroups.map((group) => {
-                const activeValue = readFilterValue(filters, group.key);
-                const defaultActive = !activeValue || activeValue === group.defaultValue;
-                return (
-                  <div key={group.key} className="flex min-w-0 items-center gap-3">
-                    <span className="w-10 shrink-0 text-sm font-semibold text-slate-200">{group.label}</span>
-                    <ScrollableFilterRail className="flex-1" ariaLabel={`${group.label}筛选`}>
-                    <Link
-                      href={buildDiscoverListHref(activeModule, vm.source, query.q, writeFilterValue(filters, group.key, undefined))}
-                      data-active={defaultActive}
-                      className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
-                        defaultActive ? "bg-sky-400 text-slate-950" : "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"
-                      }`}
-                    >
-                      {group.defaultLabel}
-                    </Link>
-                    {group.options
-                      .filter((option) => option.value && option.value !== group.defaultValue)
-                      .map((option) => (
-                        <Link
-                          key={option.value}
-                          href={buildDiscoverListHref(activeModule, vm.source, query.q, writeFilterValue(filters, group.key, option.value))}
-                          data-active={activeValue === option.value}
-                          className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
-                            activeValue === option.value ? "bg-sky-400 text-slate-950" : "bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]"
-                          }`}
-                        >
-                          {option.label}
-                        </Link>
-                      ))}
-                    </ScrollableFilterRail>
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      </section>
-
+    <>
       {!isFilteredView && vm.items.length > 0 ? (
         <section className="overflow-hidden rounded-[30px] bg-[#0b1120]/72">
           <div className="aspect-[16/8] bg-slate-900/50">
@@ -661,7 +467,7 @@ export default async function DiscoverModulePage({
         </section>
       ) : null}
 
-      <section className="flex items-end justify-between">
+      <section className="flex items-end justify-between px-1">
         <h2 className={`font-semibold tracking-tight text-white ${isFilteredView ? "text-2xl" : "text-3xl"}`}>
           {isSearching
             ? `关键词结果：${keyword}`
@@ -710,6 +516,303 @@ export default async function DiscoverModulePage({
           ) : null}
         </nav>
       ) : null}
+    </>
+  );
+}
+
+export default async function DiscoverModulePage({
+  params,
+  searchParams
+}: {
+  params: Promise<{ module: string }>;
+  searchParams: SearchParams;
+}) {
+  const { module } = await params;
+  if (!modules.includes(module as DiscoverModule)) {
+    notFound();
+  }
+  const activeModule = module as DiscoverModule;
+
+  const query = await searchParams;
+  const filters: DiscoverFilters = {
+    tag: query.tag?.trim() || undefined,
+    year: query.year?.trim() || undefined,
+    form: query.form?.trim() || undefined,
+    sort: query.sort,
+    page: parsePositiveInt(query.page, 1, 999),
+    pageSize: parsePositiveInt(query.pageSize, 24, 50)
+  };
+  if (activeModule === "comic" && query.source === "copy-manga" && !query.q?.trim() && !filters.tag) {
+    filters.tag = "ranking";
+    filters.form = "male";
+    filters.sort = "day";
+  }
+  const availableSources = getDiscoverAvailableSources(activeModule);
+  const activeSourceId = getDiscoverPreferredSource(activeModule, query.source);
+  const sourceGroups = buildDiscoverSourceGroups(activeModule, availableSources, getDiscoverSourceSettings());
+  const keyword = query.q?.trim() ?? "";
+  const isSearching = keyword.length > 0;
+  const hasActiveFilters = Boolean(filters.tag || filters.year || filters.form || filters.sort);
+  const isFilteredView = isSearching || hasActiveFilters;
+  const showBangumiFilters = activeSourceId === "bangumi" && (module === "anime" || module === "comic");
+  const sourceFilterGroups = activeSourceId === "copy-manga" ? getCopyMangaFilterGroups(filters, isSearching) : activeSourceId === "baozi" ? getBaoziFilterGroups(isSearching) : [];
+  const currentTagOptions = bangumiTagOptions[activeModule] ?? [];
+  const currentFormOptions = bangumiFormOptions[activeModule] ?? [];
+  const sortLabelOptions = [...bangumiSortOptions, ...copyMangaSearchTypeOptions, ...copyMangaCategorySortOptions, ...copyMangaRankingDateOptions, ...baoziStateOptions];
+  const activeFilterLabels = [
+    filters.tag ? `分类 ${labelForSourceFilter(activeSourceId, "tag", filters.tag)}` : null,
+    filters.form ? `形式 ${labelForSourceFilter(activeSourceId, "form", filters.form)}` : null,
+    filters.year ? `${activeSourceId === "baozi" ? "首字母" : "年份"} ${labelForSourceFilter(activeSourceId, "year", filters.year)}` : null,
+    filters.sort ? `排序 ${sortLabelOptions.find((option) => option.value === filters.sort)?.label ?? filters.sort}` : null
+  ].filter((entry): entry is string => Boolean(entry));
+  const pageSize = filters.pageSize ?? 24;
+  const activeSource = getDiscoverSourceCatalog(activeModule, activeSourceId);
+  const sourceCapability = activeSource?.capability;
+  const sourceIsSearchCapable = sourceCapability === "aggregate" || sourceCapability === "metadata-search" || sourceCapability === "rss-search";
+
+  return (
+    <div className="space-y-6 pb-4">
+      <Suspense fallback={query.action === "import" ? <DiscoverFeedbackSkeleton /> : null}>
+        <DiscoverActionFeedback activeModule={activeModule} query={query} filters={filters} />
+      </Suspense>
+
+      <section className="bg-[#09101d]/96">
+        <div className="space-y-5 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <Link href={`/library/${activeModule}`} className="text-xs font-medium text-sky-300 transition hover:text-sky-100">
+                返回生涯记录
+              </Link>
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">{moduleLabels[activeModule]}发现</h1>
+              <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">先挑一部感兴趣的，收进记录后就能去作品页继续评分、进度和感想。</p>
+            </div>
+            <div className="rounded-full bg-sky-300 px-4 py-2 text-[#06121f]">
+              <p className="text-xs font-semibold">当前来源</p>
+              <p className="text-2xl font-bold">{getDiscoverSourceLabel(activeModule, activeSourceId)}</p>
+            </div>
+          </div>
+
+          <ScrollableFilterRail ariaLabel="模块筛选">
+            {modules.map((entry) => (
+              <Link
+                key={entry}
+                href={`/discover/${entry}`}
+                data-active={entry === module}
+                className={`focus-ring rounded-full px-3 py-1.5 text-sm transition ${
+                  entry === module ? activeSkyPillClass : inactivePillClass
+                }`}
+              >
+                {moduleLabels[entry]}
+              </Link>
+            ))}
+          </ScrollableFilterRail>
+
+          <form className="flex items-center gap-3" action={`/discover/${module}`} method="get">
+          <input type="hidden" name="source" value={activeSourceId} />
+          {filters.tag ? <input type="hidden" name="tag" value={filters.tag} /> : null}
+          {filters.year ? <input type="hidden" name="year" value={filters.year} /> : null}
+          {filters.form ? <input type="hidden" name="form" value={filters.form} /> : null}
+          {filters.sort ? <input type="hidden" name="sort" value={filters.sort} /> : null}
+          <div className="flex h-12 flex-1 items-center rounded-full border border-white/10 bg-gradient-to-b from-[#2b2f39] to-[#1d2129] px-4 text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_10px_30px_rgba(0,0,0,0.35)]">
+            <input
+              name="q"
+              defaultValue={query.q ?? ""}
+              placeholder={`搜一部想看的${moduleLabels[activeModule]}`}
+              className="h-full w-full bg-transparent text-[16px] leading-none text-slate-100 outline-none placeholder:text-slate-400"
+            />
+          </div>
+          <button
+            type="submit"
+            className="flex h-12 min-w-20 items-center justify-center rounded-full border border-white/15 bg-white/10 px-4 text-sm font-semibold text-slate-100 outline-none transition hover:bg-white/15 focus-visible:border-white/40"
+            aria-label="搜索"
+          >
+            搜索
+          </button>
+          {isSearching ? (
+            <Link
+              href={buildDiscoverListHref(activeModule, activeSourceId, undefined, filters)}
+              className="flex h-12 min-w-20 items-center justify-center rounded-full border border-white/15 bg-white/10 px-3 text-xs font-medium text-slate-100 outline-none transition hover:bg-white/15 focus-visible:border-white/40"
+            >
+              返回推荐
+            </Link>
+          ) : null}
+          </form>
+
+          <div className="space-y-2 border-t border-white/8 pt-4">
+            {sourceGroups.map((group) => (
+              <SourceGroupRail
+                key={group.key}
+                group={group}
+                activeModule={activeModule}
+                activeSource={activeSourceId}
+                query={query}
+                filters={filters}
+                pageSize={pageSize}
+              />
+            ))}
+          </div>
+
+          {activeSource && !sourceIsSearchCapable ? (
+            <div className="rounded-2xl border border-amber-300/20 bg-amber-300/8 p-4 text-sm text-amber-100">
+              这个源已经进入目录，账号和源配置可以在设置页维护；搜索适配器还没接线，所以不会伪造结果。
+            </div>
+          ) : null}
+
+          {isFilteredView && activeFilterLabels.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium uppercase tracking-[0.22em] text-slate-500">当前筛选</span>
+              {activeFilterLabels.map((label) => (
+                <span key={label} className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-200">
+                  {label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+
+          {showBangumiFilters ? (
+            <div className="space-y-4 rounded-[28px] bg-[#0b1120]/72 p-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="w-10 shrink-0 text-sm font-semibold text-slate-200">分类</span>
+                <ScrollableFilterRail className="flex-1" ariaLabel="分类筛选">
+                <Link
+              href={buildDiscoverListHref(activeModule, activeSourceId, query.q, { ...filters, tag: undefined })}
+                  data-active={!filters.tag}
+                  className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
+                    !filters.tag ? activeSkyPillClass : inactivePillClass
+                  }`}
+                >
+                  全部
+                </Link>
+                {currentTagOptions.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={buildDiscoverListHref(activeModule, activeSourceId, query.q, { ...filters, tag })}
+                    data-active={filters.tag === tag}
+                    className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
+                      filters.tag === tag ? activeSkyPillClass : inactivePillClass
+                    }`}
+                  >
+                    {tag}
+                  </Link>
+                ))}
+                </ScrollableFilterRail>
+              </div>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="w-10 shrink-0 text-sm font-semibold text-slate-200">形式</span>
+                <ScrollableFilterRail className="flex-1" ariaLabel="形式筛选">
+                <Link
+                  href={buildDiscoverListHref(activeModule, activeSourceId, query.q, { ...filters, form: undefined })}
+                  data-active={!filters.form}
+                  className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
+                    !filters.form ? activeSkyPillClass : inactivePillClass
+                  }`}
+                >
+                  全部
+                </Link>
+                {currentFormOptions.map((form) => (
+                  <Link
+                    key={form}
+                    href={buildDiscoverListHref(activeModule, activeSourceId, query.q, { ...filters, form })}
+                    data-active={filters.form === form}
+                    className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
+                      filters.form === form ? activeSkyPillClass : inactivePillClass
+                    }`}
+                  >
+                    {form}
+                  </Link>
+                ))}
+                </ScrollableFilterRail>
+              </div>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="w-10 shrink-0 text-sm font-semibold text-slate-200">年份</span>
+                <ScrollableFilterRail className="flex-1" ariaLabel="年份筛选">
+                <Link
+                  href={buildDiscoverListHref(activeModule, activeSourceId, query.q, { ...filters, year: undefined })}
+                  data-active={!filters.year}
+                  className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
+                    !filters.year ? activeSkyPillClass : inactivePillClass
+                  }`}
+                >
+                  全部
+                </Link>
+                {bangumiYearOptions.map((year) => (
+                  <Link
+                    key={year}
+                    href={buildDiscoverListHref(activeModule, activeSourceId, query.q, { ...filters, year })}
+                    data-active={filters.year === year}
+                    className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
+                      filters.year === year ? activeSkyPillClass : inactivePillClass
+                    }`}
+                  >
+                    {year}
+                  </Link>
+                ))}
+                </ScrollableFilterRail>
+              </div>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="w-10 shrink-0 text-sm font-semibold text-slate-200">排序</span>
+                <ScrollableFilterRail className="flex-1" ariaLabel="排序筛选">
+                {bangumiSortOptions.map((option) => (
+                  <Link
+                    key={option.value}
+                    href={buildDiscoverListHref(activeModule, activeSourceId, query.q, { ...filters, sort: option.value })}
+                    data-active={(filters.sort ?? "rank") === option.value}
+                    className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
+                      (filters.sort ?? "rank") === option.value ? activeWhitePillClass : inactiveWhitePillClass
+                    }`}
+                  >
+                    {option.label}
+                  </Link>
+                ))}
+                </ScrollableFilterRail>
+              </div>
+            </div>
+          ) : null}
+
+          {sourceFilterGroups.length > 0 ? (
+            <div className="space-y-4 rounded-[28px] bg-[#0b1120]/72 p-4">
+              {sourceFilterGroups.map((group) => {
+                const activeValue = readFilterValue(filters, group.key);
+                const defaultActive = !activeValue || activeValue === group.defaultValue;
+                return (
+                  <div key={group.key} className="flex min-w-0 items-center gap-3">
+                    <span className="w-10 shrink-0 text-sm font-semibold text-slate-200">{group.label}</span>
+                    <ScrollableFilterRail className="flex-1" ariaLabel={`${group.label}筛选`}>
+                    <Link
+                      href={buildDiscoverListHref(activeModule, activeSourceId, query.q, writeFilterValue(filters, group.key, undefined))}
+                      data-active={defaultActive}
+                      className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
+                        defaultActive ? activeSkyPillClass : inactivePillClass
+                      }`}
+                    >
+                      {group.defaultLabel}
+                    </Link>
+                    {group.options
+                      .filter((option) => option.value && option.value !== group.defaultValue)
+                      .map((option) => (
+                        <Link
+                          key={option.value}
+                          href={buildDiscoverListHref(activeModule, activeSourceId, query.q, writeFilterValue(filters, group.key, option.value))}
+                          data-active={activeValue === option.value}
+                          className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
+                            activeValue === option.value ? activeSkyPillClass : inactivePillClass
+                          }`}
+                        >
+                          {option.label}
+                        </Link>
+                      ))}
+                    </ScrollableFilterRail>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <Suspense fallback={<DiscoverResultsSkeleton />}>
+        <DiscoverResults activeModule={activeModule} query={query} filters={filters} />
+      </Suspense>
     </div>
   );
 }

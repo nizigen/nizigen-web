@@ -7,6 +7,9 @@ type LibraryFilterLink = {
 };
 
 type Props = {
+  searchAction: string;
+  searchQuery?: string;
+  hiddenFields?: Record<string, string | undefined>;
   stateLinks: LibraryFilterLink[];
   sortLinks: LibraryFilterLink[];
   scoreLink: LibraryFilterLink;
@@ -37,9 +40,40 @@ function FilterGroup({ label, children }: { label: string; children: React.React
   );
 }
 
-function FilterContent({ stateLinks, sortLinks, scoreLink, clearHref }: Omit<Props, "activeSummary">) {
+function SearchForm({
+  action,
+  query,
+  hiddenFields
+}: {
+  action: string;
+  query?: string;
+  hiddenFields?: Record<string, string | undefined>;
+}) {
+  return (
+    <form action={action} className="space-y-2">
+      {Object.entries(hiddenFields ?? {}).map(([name, value]) => (
+        value ? <input key={name} type="hidden" name={name} value={value} /> : null
+      ))}
+      <p className="text-xs text-slate-500">搜索</p>
+      <div className="flex flex-wrap gap-2">
+        <input
+          name="q"
+          defaultValue={query}
+          className="focus-ring min-h-10 min-w-0 flex-1 rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm text-slate-100 placeholder:text-slate-600"
+          placeholder="搜标题、作者或标签"
+        />
+        <button type="submit" className="focus-ring inline-flex min-h-10 items-center rounded-full bg-white px-4 text-sm font-medium text-slate-950 hover:bg-slate-200">
+          搜索
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function FilterContent({ searchAction, searchQuery, hiddenFields, stateLinks, sortLinks, scoreLink, clearHref }: Omit<Props, "activeSummary">) {
   return (
     <>
+      <SearchForm action={searchAction} query={searchQuery} hiddenFields={hiddenFields} />
       <FilterGroup label="状态">
         {stateLinks.map((link) => (
           <FilterPill key={link.label} {...link} />
@@ -60,7 +94,7 @@ function FilterContent({ stateLinks, sortLinks, scoreLink, clearHref }: Omit<Pro
   );
 }
 
-export function LibraryFilterControls({ stateLinks, sortLinks, scoreLink, clearHref, activeSummary }: Props) {
+export function LibraryFilterControls({ searchAction, searchQuery, hiddenFields, stateLinks, sortLinks, scoreLink, clearHref, activeSummary }: Props) {
   return (
     <>
       <details className="rounded-2xl bg-white/[0.04] sm:hidden">
@@ -69,12 +103,28 @@ export function LibraryFilterControls({ stateLinks, sortLinks, scoreLink, clearH
           <span className="min-w-0 truncate text-xs text-slate-500">{activeSummary}</span>
         </summary>
         <div className="space-y-4 border-t border-white/8 px-3 py-4">
-          <FilterContent stateLinks={stateLinks} sortLinks={sortLinks} scoreLink={scoreLink} clearHref={clearHref} />
+          <FilterContent
+            searchAction={searchAction}
+            searchQuery={searchQuery}
+            hiddenFields={hiddenFields}
+            stateLinks={stateLinks}
+            sortLinks={sortLinks}
+            scoreLink={scoreLink}
+            clearHref={clearHref}
+          />
         </div>
       </details>
 
       <div className="hidden space-y-4 border-t border-white/8 pt-4 sm:block">
-        <FilterContent stateLinks={stateLinks} sortLinks={sortLinks} scoreLink={scoreLink} clearHref={clearHref} />
+        <FilterContent
+          searchAction={searchAction}
+          searchQuery={searchQuery}
+          hiddenFields={hiddenFields}
+          stateLinks={stateLinks}
+          sortLinks={sortLinks}
+          scoreLink={scoreLink}
+          clearHref={clearHref}
+        />
       </div>
     </>
   );

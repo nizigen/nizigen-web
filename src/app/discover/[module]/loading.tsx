@@ -1,15 +1,51 @@
+function SkeletonCard() {
+  return (
+    <div className="overflow-hidden rounded-[28px] bg-[#09101d]" aria-hidden="true">
+      <div className="aspect-[3/4] animate-pulse bg-slate-800/70" />
+      <div className="space-y-2 p-3.5">
+        <div className="h-4 animate-pulse rounded bg-slate-800/70" />
+        <div className="h-3 w-2/3 animate-pulse rounded bg-slate-800/70" />
+        <div className="h-3 animate-pulse rounded bg-slate-800/70" />
+      </div>
+    </div>
+  );
+}
+
 export default function DiscoverModuleLoading() {
   return (
-    <div className="grid min-h-[520px] place-items-center pb-8">
-      <div className="flex flex-col items-center gap-5 text-center">
-        <div className="relative h-16 w-16" aria-hidden="true">
-          <span className="absolute inset-0 rounded-full border border-sky-300/30" />
-          <span className="absolute inset-2 animate-ping rounded-full bg-sky-300/20" />
-          <span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-200 shadow-[0_0_28px_rgba(125,211,252,0.8)]" />
-          <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-sky-200" />
+    <div className="space-y-6 pb-8" aria-hidden="true">
+      <section className="bg-[#09101d]/96">
+        <div className="space-y-5 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-3">
+              <div className="h-4 w-24 animate-pulse rounded bg-slate-800/70" />
+              <div className="h-10 w-44 animate-pulse rounded-xl bg-slate-800/70" />
+              <div className="h-4 w-72 max-w-full animate-pulse rounded bg-slate-800/70" />
+            </div>
+            <div className="h-16 w-32 animate-pulse rounded-full bg-slate-800/70" />
+          </div>
+          <div className="flex gap-2 overflow-hidden">
+            {Array.from({ length: 5 }, (_, index) => (
+              <div key={index} className="h-8 w-16 shrink-0 animate-pulse rounded-full bg-slate-800/70" />
+            ))}
+          </div>
+          <div className="h-12 animate-pulse rounded-full bg-slate-800/70" />
+          <div className="space-y-2 border-t border-white/8 pt-4">
+            <div className="h-8 animate-pulse rounded-full bg-slate-800/70" />
+            <div className="h-8 w-3/4 animate-pulse rounded-full bg-slate-800/70" />
+          </div>
         </div>
-        <p className="text-sm font-medium text-slate-300">加载中...</p>
+      </section>
+
+      <div className="flex items-end justify-between px-1">
+        <div className="h-8 w-44 animate-pulse rounded-lg bg-slate-800/70" />
+        <div className="h-5 w-16 animate-pulse rounded bg-slate-800/70" />
       </div>
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6">
+        {Array.from({ length: 12 }, (_, index) => (
+          <SkeletonCard key={index} />
+        ))}
+      </section>
     </div>
   );
 }

@@ -115,9 +115,18 @@ export type DetailApiVm = {
   animeDetail?: DetailApiAnimeDetail | null;
   progressSummary: string;
   score?: number | null;
+  scoreDimensions?: Record<string, number | null> | null;
   favorite: boolean;
   tags: string[];
   source?: string | null;
+  sourceItemId?: string | null;
+  sourceProgress?: {
+    current: number;
+    unit: string;
+    chapterTitle?: string | null;
+    chapterId?: string | null;
+    updatedAt?: string | null;
+  } | null;
   summary?: string | null;
   totalEpisodes?: number | null;
   episodes?: DetailApiEpisode[];
@@ -151,6 +160,7 @@ export type PatchDetailProgressPayload = {
 
 export type PatchDetailRatingPayload = {
   score: number;
+  dimensions?: Record<string, number | null>;
   expectedUpdatedAt: string;
 };
 

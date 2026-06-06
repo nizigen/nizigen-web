@@ -6,7 +6,13 @@ import {
   DiscoverHit,
   DiscoverSourceAdapter,
   ListChaptersInput,
-  SourceChapter
+  SourceChapter,
+  SourceFavoriteFolder,
+  SourceFavoriteFolderResult,
+  SourceFavoriteFolderMutationInput,
+  SourceFavoriteFolderMutationResult,
+  SourceFavoriteMutationInput,
+  SourceFavoriteMutationResult
 } from "@/modules/discover/adapters/discover-adapter.types";
 import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
 import {
@@ -144,9 +150,10 @@ function slicePage<T>(items: T[], input: DiscoverAdapterQuery): T[] {
 
 function parseCopyLike(source: string, items: unknown[]): DiscoverHit[] {
   return items
-    .map((raw) => object(object(raw).comic ?? raw))
-    .map((comic) => {
+    .map((raw) => ({ raw: object(raw), comic: object(object(raw).comic ?? raw) }))
+    .map(({ raw, comic }) => {
       const author = list(comic.author).map((entry) => text(object(entry).name)).find(Boolean) ?? null;
+      const sourceProgress = readCopyLikeSourceProgress(source, raw, comic);
       return makeHit(source, {
         id: comic.path_word ?? comic.uuid ?? comic.id,
         title: comic.name,
@@ -158,11 +165,75 @@ function parseCopyLike(source: string, items: unknown[]): DiscoverHit[] {
         sourceUrl: text(comic.path_word) ? `https://www.copy20.com/comic/${text(comic.path_word)}` : null,
         meta: {
           uuid: comic.uuid ?? null,
-          pathWord: comic.path_word ?? null
+          pathWord: comic.path_word ?? null,
+          ...(sourceProgress ? { sourceProgress } : {})
         }
       });
     })
     .filter((hit): hit is DiscoverHit => Boolean(hit));
+}
+
+function parseProgressChapterNumber(value: string | null): number | null {
+  if (!value) return null;
+  const match = value.match(/(?:第\s*)?(\d+(?:\.\d+)?)\s*(?:话|話|章|回)?/u);
+  if (!match) return null;
+  const parsed = Number.parseFloat(match[1] ?? "");
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : null;
+}
+
+function readCopyLikeSourceProgress(source: string, raw: Record<string, unknown>, comic: Record<string, unknown>): Record<string, unknown> | null {
+  const browse = object(raw.browse ?? raw.last_browse ?? raw.lastBrowse ?? comic.browse);
+  const chapterTitle =
+    text(browse.chapter_name) ??
+    text(browse.chapterName) ??
+    text(browse.name) ??
+    text(raw.chapter_name) ??
+    text(raw.last_chapter_name);
+  const chapterId =
+    text(browse.chapter_uuid) ??
+    text(browse.chapterUuid) ??
+    text(browse.uuid) ??
+    text(raw.chapter_uuid) ??
+    text(raw.last_chapter_uuid);
+  const numericCurrent =
+    typeof browse.chapter_index === "number" ? browse.chapter_index :
+    typeof browse.chapterIndex === "number" ? browse.chapterIndex :
+    typeof raw.chapter_index === "number" ? raw.chapter_index :
+    null;
+  const current = Number.isFinite(numericCurrent) && numericCurrent !== null
+    ? Math.max(0, Math.floor(numericCurrent))
+    : parseProgressChapterNumber(chapterTitle);
+  const updatedAt =
+    text(browse.datetime_updated) ??
+    text(browse.updated_at) ??
+    text(raw.browse_updated_at) ??
+    text(raw.datetime_updated);
+
+  if (!chapterTitle && !chapterId && current === null) {
+    return null;
+  }
+
+  return {
+    source,
+    unit: "章",
+    current,
+    chapterTitle,
+    chapterId,
+    updatedAt
+  };
+}
+
+function mergeHitSourceProgress(hit: DiscoverHit, progress: Record<string, unknown> | undefined): DiscoverHit {
+  if (!progress) {
+    return hit;
+  }
+  return {
+    ...hit,
+    meta: {
+      ...(hit.meta ?? {}),
+      sourceProgress: progress
+    }
+  };
 }
 
 function parseCopyChapterGroups(input: Record<string, unknown>): Array<{ key: string; name: string; pathWord: string }> {
@@ -222,6 +293,52 @@ function parseCopyEmbeddedChapters(groupsRaw: Record<string, unknown>, page: num
   return chapters.slice(offset, offset + safePageSize);
 }
 
+function isGenericCopyMangaReadEntry(title: string): boolean {
+  return /^(?:开始阅读|開始閱讀|立即阅读|立即閱讀|开始看|開始看|阅读|閱讀|start reading|read now)$/i.test(title.trim());
+}
+
+function parseCopyMangaHtmlChapters(html: string, base: string, pathWord: string, page = 1, pageSize = 500): SourceChapter[] {
+  const chapters = new Map<string, SourceChapter>();
+  const chapterPattern = new RegExp(String.raw`<a\b[^>]+href=["']([^"']*/comic/${escapeRegExp(pathWord)}/chapter/[^"']+)["'][\s\S]*?</a>`, "gi");
+  for (const match of html.matchAll(chapterPattern)) {
+    const anchor = match[0];
+    const href = decodeHtml(match[1] ?? "");
+    const id = href.split("/chapter/")[1]?.split(/[?#]/)[0];
+    if (!id) {
+      continue;
+    }
+    const title =
+      decodeHtml(stripTags(anchor.match(/<span[^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? "")) ||
+      decodeHtml(anchor.match(/\btitle=["']([^"']+)["']/i)?.[1] ?? "") ||
+      decodeHtml(stripTags(anchor)) ||
+      "最新章节";
+    if (isGenericCopyMangaReadEntry(title)) {
+      continue;
+    }
+    const number = title.match(/(?:第\s*)?(\d+(?:\.\d+)?)\s*(?:话|話|章|回)?/u)?.[1] ?? null;
+    const sort = number ? Number.parseFloat(number) : chapters.size + 1;
+    chapters.set(id, {
+      id,
+      sort: Number.isFinite(sort) ? sort : chapters.size + 1,
+      title,
+      number,
+      group: null,
+      externalUrl: absoluteUrl(href, base)
+    });
+  }
+  const offset = Math.max(0, (Math.max(1, page) - 1) * Math.max(1, pageSize));
+  return [...chapters.values()].sort((left, right) => left.sort - right.sort).slice(offset, offset + Math.max(1, pageSize));
+}
+
+function copyMangaPublicBaseCandidates(account: Record<string, unknown> | null): string[] {
+  return Array.from(new Set([
+    normalizeBaseUrl(accountString(account, "publicBaseUrl") ?? accountString(account, "webBaseUrl"), "https://www.copy20.com"),
+    "https://www.copy20.com",
+    "https://www.mangacopy.com",
+    "https://www.2026copy.com"
+  ]));
+}
+
 function parseCopySourceItemId(sourceItemId: string): string {
   return sourceItemId.startsWith("copy-manga-")
     ? sourceItemId.slice("copy-manga-".length)
@@ -270,11 +387,16 @@ function unixTimestampToIso(value: unknown): string | null {
   return new Date(milliseconds).toISOString();
 }
 
+function readExplicitBoolean(input: unknown): boolean | null {
+  return typeof input === "boolean" ? input : null;
+}
+
 function parseCopyLikeDetail(source: string, comic: Record<string, unknown>, fallbackPathWord: string, groupsRaw: Record<string, unknown> = {}): DiscoverHit | null {
   const authors = list(comic.author).map((entry) => text(object(entry).name)).filter(Boolean);
   const themes = list(comic.theme).map((entry) => text(object(entry).name)).filter(Boolean);
   const status = object(comic.status);
   const statusLabel = text(status.display) ?? text(status.name);
+  const sourceFavorite = readExplicitBoolean(comic.is_collect ?? comic.is_collected ?? comic.is_favourite ?? comic.isFavorite);
   const chapterCount = parseCopyChapterGroups(groupsRaw)
     .map((group) => parseCopyChapterTotal(groupsRaw, group) ?? 0)
     .reduce((sum, total) => sum + total, 0);
@@ -298,7 +420,8 @@ function parseCopyLikeDetail(source: string, comic: Record<string, unknown>, fal
       popular: comic.popular ?? null,
       region: comic.region ?? null,
       datetimeUpdated: comic.datetime_updated ?? null,
-      lastChapter: object(comic.last_chapter).name ?? null
+      lastChapter: object(comic.last_chapter).name ?? null,
+      ...(sourceFavorite !== null ? { sourceFavorite: { favorited: sourceFavorite } } : {})
     }
   });
 }
@@ -388,6 +511,35 @@ function parseBaoziCards(html: string, base: string): DiscoverHit[] {
       const summary = decodeHtml(stripTags(card.match(/<small[^>]*>([\s\S]*?)<\/small>/i)?.[1] ?? ""));
       const tags = uniqueText([...card.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/gi)].map((tag) => decodeHtml(stripTags(tag[1]))));
       return makeHit("baozi", { id, title, cover: absoluteUrl(cover, base), summary, tags, sourceUrl: absoluteUrl(href, base) });
+    })
+    .filter((hit): hit is DiscoverHit => Boolean(hit)));
+}
+
+function parseBaoziBookshelf(html: string, base: string): DiscoverHit[] {
+  return dedupeHits([...html.matchAll(/<div[^>]+class=["'][^"']*\bbookshelf-items\b[^"']*["'][^>]*>[\s\S]*?<\/div>\s*<\/div>/gi)]
+    .map((match) => match[0])
+    .map((card) => {
+      const href = card.match(/<h4[^>]*>\s*<a[^>]+href=["']([^"']+)["'][^>]*>/i)?.[1] ??
+        card.match(/<a[^>]+href=["']([^"']*\/comic\/[^"']+)["'][^>]*>/i)?.[1] ??
+        null;
+      const id = href?.split("/").filter(Boolean).pop();
+      const title = decodeHtml(stripTags(card.match(/<h4[^>]*>\s*<a[^>]*>([\s\S]*?)<\/a>/i)?.[1] ?? "")) ||
+        decodeHtml(card.match(/\btitle=["']([^"']+)["']/i)?.[1] ?? "");
+      const cover = card.match(/<(?:amp-img|img)[^>]+(?:src|data-src)=["']([^"']+)["']/i)?.[1] ?? null;
+      const lines = [...card.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)].map((line) => decodeHtml(stripTags(line[1])));
+      const author = lines.find((line) => /作者|作家|Author/i.test(line))?.replace(/^[^:：]*[:：]\s*/, "").trim() ?? null;
+      const latest = lines.find((line) => /更新|最新|chapter|章节|章|話|话/i.test(line)) ?? null;
+      return makeHit("baozi", {
+        id,
+        title,
+        subtitle: author,
+        cover: absoluteUrl(cover, base),
+        summary: latest,
+        sourceUrl: absoluteUrl(href, base),
+        meta: {
+          pathWord: id ?? null
+        }
+      });
     })
     .filter((hit): hit is DiscoverHit => Boolean(hit)));
 }
@@ -571,6 +723,30 @@ function parsePicacg(items: unknown[], base: string): DiscoverHit[] {
     .filter((hit): hit is DiscoverHit => Boolean(hit));
 }
 
+function parsePicacgDetail(comic: Record<string, unknown>, base: string, fallbackId: string): DiscoverHit | null {
+  const thumb = object(comic.thumb);
+  const cover = text(thumb.fileServer) && text(thumb.path) ? `${text(thumb.fileServer)}/static/${text(thumb.path)}` : null;
+  const creator = object(comic._creator);
+  return makeHit("picacg", {
+    id: comic._id ?? fallbackId,
+    title: comic.title,
+    subtitle: comic.author ?? creator.name,
+    cover,
+    summary: comic.description,
+    tags: uniqueText([...list(comic.tags), ...list(comic.categories)]),
+    releaseDate: text(comic.updated_at),
+    sourceUrl: `${base}/comics/${text(comic._id) ?? fallbackId}`,
+    meta: {
+      pagesCount: comic.pagesCount ?? null,
+      totalLikes: comic.totalLikes ?? comic.likesCount ?? null,
+      commentsCount: comic.commentsCount ?? null,
+      sourceFavorite: {
+        favorited: comic.isFavourite === true
+      }
+    }
+  });
+}
+
 function parseKomga(items: unknown[], base: string): DiscoverHit[] {
   return items
     .map((raw) => object(raw))
@@ -636,6 +812,20 @@ function accountToken(account: Record<string, unknown> | null): string | undefin
 
 function accountCookie(account: Record<string, unknown> | null): string | undefined {
   return accountString(account, "cookie");
+}
+
+function accountCookieFromFields(account: Record<string, unknown> | null, fields: string[]): string | undefined {
+  const direct = accountCookie(account);
+  if (direct) {
+    return direct;
+  }
+  const pairs = fields
+    .map((field) => {
+      const value = accountString(account, field);
+      return value ? `${field}=${value}` : null;
+    })
+    .filter((pair): pair is string => Boolean(pair));
+  return pairs.length > 0 ? pairs.join("; ") : undefined;
 }
 
 function accountAuth(account: Record<string, unknown> | null): string | undefined {
@@ -795,6 +985,21 @@ function normalizeNhentaiSort(sort: string | undefined): string | null {
   return allowed.has(sort) ? sort : null;
 }
 
+function normalizeNhentaiId(sourceItemId: string): string {
+  const raw = parseVeneraSourceItemId("nhentai", sourceItemId);
+  if (raw.startsWith("nhentai")) {
+    return raw.slice("nhentai".length);
+  }
+  if (raw.startsWith("nh")) {
+    return raw.slice(2);
+  }
+  return raw;
+}
+
+function parseNhentaiCsrfToken(html: string): string | null {
+  return html.match(/csrf_token:\s*["']([^"']+)["']/i)?.[1] ?? null;
+}
+
 function parseNhentaiHtml(html: string, base: string): DiscoverHit[] {
   return parseAnchorCards("nhentai", html, base, /<div[^>]+class=["'][^"']*gallery[^"']*["'][\s\S]*?<\/div>\s*<\/div>/gi)
     .map((hit) => {
@@ -852,6 +1057,11 @@ function codeForSearchError(error: unknown): string {
   return "SEARCH_FAILED";
 }
 
+function codeForAccountSourceError(error: unknown): string {
+  const code = codeForSearchError(error);
+  return code === "HTTP_401" || code === "HTTP_403" ? "LOGIN_REQUIRED" : code;
+}
+
 function parseCcc(items: unknown[]): DiscoverHit[] {
   return items
     .map((raw) => object(raw))
@@ -890,6 +1100,61 @@ function parseEhentai(html: string, base: string): DiscoverHit[] {
   }));
 }
 
+function parseEhentaiGalleryIdentity(sourceItemId: string): { gid: string; token: string; url: string } | null {
+  const raw = parseVeneraSourceItemId("ehentai", sourceItemId);
+  let url = raw;
+  try {
+    url = decodeURIComponent(raw);
+  } catch {
+    url = raw;
+  }
+  const match = url.match(/\/g\/(\d+)\/([^/?#]+)\/?/i);
+  return match ? { gid: match[1], token: match[2], url } : null;
+}
+
+function sourceFavoriteIdsMatch(source: string, left: string, right: string): boolean {
+  if (source === "ehentai") {
+    const leftGallery = parseEhentaiGalleryIdentity(left);
+    const rightGallery = parseEhentaiGalleryIdentity(right);
+    if (leftGallery && rightGallery) {
+      return leftGallery.gid === rightGallery.gid && leftGallery.token === rightGallery.token;
+    }
+  }
+  if (source === "jm") {
+    return parseVeneraSourceItemId("jm", left) === parseVeneraSourceItemId("jm", right);
+  }
+  return left === right;
+}
+
+function parseEhentaiFavoriteFolders(html: string): SourceFavoriteFolder[] {
+  const folders: SourceFavoriteFolder[] = [{ id: "-1", name: "全部收藏", itemCount: null }];
+  let total = 0;
+  for (const [index, match] of [...html.matchAll(/<div[^>]+class=["'][^"']*\bfp\b[^"']*["'][^>]*>[\s\S]*?<\/div>/gi)].entries()) {
+    const block = match[0];
+    const explicitId =
+      block.match(/[?&]favcat=(\d+)/i)?.[1] ??
+      block.match(/\bvalue=["'](\d+)["']/i)?.[1] ??
+      block.match(/\bdata-(?:folder|favcat|id)=["'](\d+)["']/i)?.[1];
+    const rawLabel =
+      decodeHtml(block.match(/\btitle=["']([^"']+)["']/i)?.[1] ?? "") ||
+      decodeHtml(stripTags(block));
+    const countMatch = rawLabel.match(/\(?\s*(\d+)\s*\)?\s*$/);
+    const itemCount = countMatch ? Number.parseInt(countMatch[1] ?? "0", 10) : null;
+    if (itemCount !== null) {
+      total += itemCount;
+    }
+    const name = rawLabel.replace(/\(?\s*\d+\s*\)?\s*$/u, "").trim() || `收藏夹 ${index}`;
+    folders.push({
+      id: explicitId ?? String(index),
+      name,
+      itemCount
+    });
+  }
+  return total > 0
+    ? [{ ...folders[0], name: `全部收藏 (${total})`, itemCount: total }, ...folders.slice(1)]
+    : folders;
+}
+
 function decodeJmData(input: string, secret: string): string {
   const key = Buffer.from(createHash("md5").update(secret, "utf8").digest("hex"), "utf8");
   const decipher = createDecipheriv("aes-256-ecb", key, null);
@@ -925,6 +1190,24 @@ function parseJm(items: unknown[], base: string, imageBase: string): DiscoverHit
       });
     })
     .filter((hit): hit is DiscoverHit => Boolean(hit));
+}
+
+function parseJmFavoriteFolders(payload: Record<string, unknown>): SourceFavoriteFolder[] {
+  const folders: SourceFavoriteFolder[] = [{ id: "0", name: "全部收藏", itemCount: typeof payload.total === "number" ? payload.total : null }];
+  for (const raw of list(payload.folder_list)) {
+    const folder = object(raw);
+    const id = text(folder.FID ?? folder.id ?? folder.folder_id);
+    const name = text(folder.name ?? folder.title);
+    if (!id || !name) {
+      continue;
+    }
+    folders.push({
+      id,
+      name,
+      itemCount: typeof folder.total === "number" ? folder.total : null
+    });
+  }
+  return folders;
 }
 
 const SEARCHERS: Record<string, SourceSearcher> = {
@@ -1299,6 +1582,21 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
       return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "UNSUPPORTED_MODULE" };
     }
     if (this.source !== "copy-manga") {
+      if (this.source === "baozi") {
+        return this.listBaoziFavorites(input, start);
+      }
+      if (this.source === "picacg") {
+        return this.listPicacgFavorites(input, start);
+      }
+      if (this.source === "nhentai") {
+        return this.listNhentaiFavorites(input, start);
+      }
+      if (this.source === "ehentai") {
+        return this.listEhentaiFavorites(input, start);
+      }
+      if (this.source === "jm") {
+        return this.listJmFavorites(input, start);
+      }
       return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "FAVORITES_NOT_IMPLEMENTED" };
     }
 
@@ -1317,7 +1615,12 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
         { headers: buildCopyMangaHeadersForAccount(account, token) }
       );
       const hits = parseCopyLike("copy-manga", list(object(payload.results).list));
-      return { source: this.source, healthy: true, latencyMs: Date.now() - start, hits };
+      const progressByPath = await this.fetchCopyMangaBrowseProgressByPath(account, token, hits).catch(() => new Map<string, Record<string, unknown>>());
+      const hitsWithProgress = hits.map((hit) => {
+        const pathWord = typeof hit.meta?.pathWord === "string" ? hit.meta.pathWord : null;
+        return mergeHitSourceProgress(hit, pathWord ? progressByPath.get(pathWord) : undefined);
+      });
+      return { source: this.source, healthy: true, latencyMs: Date.now() - start, hits: hitsWithProgress };
     } catch (error) {
       return {
         source: this.source,
@@ -1327,6 +1630,1022 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
         errorCode: codeForSearchError(error)
       };
     }
+  }
+
+  private async listBaoziFavorites(input: DiscoverAdapterQuery, start: number): Promise<DiscoverAdapterResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const cookie = accountCookie(account);
+      if (!cookie) {
+        return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "LOGIN_REQUIRED" };
+      }
+      const base = normalizeBaseUrl(accountString(account, "baseUrl"), "https://cn.baozimh.com");
+      const html = await this.fetchText(`${base}/user/my_bookshelf`, {
+        headers: {
+          cookie,
+          referer: `${base}/`,
+          "user-agent": DESKTOP_UA,
+          accept: "text/html,application/xhtml+xml"
+        }
+      });
+      return {
+        source: this.source,
+        healthy: true,
+        latencyMs: Date.now() - start,
+        hits: parseBaoziBookshelf(html, base).slice(0, Math.max(1, Math.min(30, input.pageSize ?? 30)))
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        hits: [],
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async listPicacgFavorites(input: DiscoverAdapterQuery, start: number): Promise<DiscoverAdapterResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const token = accountToken(account);
+      if (!token) {
+        return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "LOGIN_REQUIRED" };
+      }
+      const base = normalizeBaseUrl(accountString(account, "baseUrl"), "https://picaapi.picacomic.com");
+      const host = new URL(base).host;
+      const page = Math.max(1, input.page ?? 1);
+      const pageSize = Math.max(1, Math.min(30, input.pageSize ?? 30));
+      const sort = input.sort?.trim() || accountString(account, "favoriteSort") || "dd";
+      const path = `users/favourite?page=${page}&s=${encodeURIComponent(sort)}`;
+      const payload = await this.fetchJson<Record<string, unknown>>(`${base}/${path}`, {
+        headers: buildPicacgHeaders({ method: "GET", path, token, host })
+      });
+      return {
+        source: this.source,
+        healthy: true,
+        latencyMs: Date.now() - start,
+        hits: parsePicacg(list(object(object(payload.data).comics).docs), base).slice(0, pageSize)
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        hits: [],
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  async listFavoriteFolders(input: DiscoverAdapterQuery): Promise<SourceFavoriteFolderResult> {
+    const start = Date.now();
+    if (input.module !== "comic") {
+      return { source: this.source, healthy: false, latencyMs: Date.now() - start, folders: [], errorCode: "UNSUPPORTED_MODULE" };
+    }
+    if (this.source === "ehentai") {
+      return this.listEhentaiFavoriteFolders(input, start);
+    }
+    if (this.source === "jm") {
+      return this.listJmFavoriteFolders(input, start);
+    }
+    return { source: this.source, healthy: false, latencyMs: Date.now() - start, folders: [], errorCode: "FAVORITE_FOLDERS_NOT_IMPLEMENTED" };
+  }
+
+  private async markCurrentFavoriteFolders(input: DiscoverAdapterQuery, folders: SourceFavoriteFolder[]): Promise<SourceFavoriteFolder[]> {
+    const targetId = input.sourceItemId?.trim();
+    if (!targetId || folders.length === 0) {
+      return folders;
+    }
+
+    const containsById = new Set<string>();
+    const pageSize = 30;
+    const maxPages = 3;
+    const scanFolders = folders.filter((folder) => {
+      if (this.source === "ehentai" && folder.id === "-1") {
+        return false;
+      }
+      return folder.itemCount !== 0;
+    });
+
+    for (const folder of scanFolders) {
+      for (let page = 1; page <= maxPages; page += 1) {
+        const result = await this.listFavorites({
+          ...input,
+          folderId: folder.id,
+          page,
+          pageSize
+        }).catch(() => null);
+        if (!result?.healthy) {
+          break;
+        }
+        if (result.hits.some((hit) => sourceFavoriteIdsMatch(this.source, hit.sourceItemId, targetId))) {
+          containsById.add(folder.id);
+          break;
+        }
+        if (result.hits.length < pageSize) {
+          break;
+        }
+      }
+    }
+
+    const matchedAny = containsById.size > 0;
+    return folders.map((folder) => ({
+      ...folder,
+      ...(containsById.has(folder.id) || (this.source === "ehentai" && folder.id === "-1" && matchedAny)
+        ? { containsCurrent: true }
+        : {})
+    }));
+  }
+
+  async mutateSourceFavorite(input: SourceFavoriteMutationInput): Promise<SourceFavoriteMutationResult> {
+    const start = Date.now();
+    if (input.module !== "comic") {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: input.action === "add",
+        errorCode: "SOURCE_FAVORITE_MUTATION_NOT_SUPPORTED"
+      };
+    }
+    if (this.source === "copy-manga" && (input.action === "add" || input.action === "remove")) {
+      return this.mutateCopyMangaFavorite(input, start);
+    }
+    if (this.source === "baozi" && (input.action === "add" || input.action === "remove")) {
+      return this.mutateBaoziFavorite(input, start);
+    }
+    if (this.source === "picacg" && (input.action === "add" || input.action === "remove")) {
+      return this.mutatePicacgFavorite(input, start);
+    }
+    if (this.source === "ehentai" && (input.action === "add" || input.action === "remove")) {
+      return this.mutateEhentaiFavorite(input, start);
+    }
+    if (this.source === "jm" && (input.action === "add" || input.action === "remove")) {
+      return this.mutateJmFavorite(input, start);
+    }
+    if (this.source === "nhentai" && (input.action === "add" || input.action === "remove")) {
+      return this.mutateNhentaiFavorite(input, start);
+    }
+    return {
+      source: this.source,
+      healthy: false,
+      latencyMs: Date.now() - start,
+      sourceItemId: input.sourceItemId,
+      favorited: input.action === "add",
+      errorCode: "SOURCE_FAVORITE_MUTATION_NOT_SUPPORTED"
+    };
+  }
+
+  async mutateSourceFavoriteFolder(input: SourceFavoriteFolderMutationInput): Promise<SourceFavoriteFolderMutationResult> {
+    const start = Date.now();
+    if (input.module !== "comic") {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        folderId: input.folderId ?? null,
+        folderName: input.name ?? null,
+        errorCode: "SOURCE_FAVORITE_FOLDER_MUTATION_NOT_SUPPORTED"
+      };
+    }
+    if (this.source === "jm" && (input.action === "create" || input.action === "delete")) {
+      return this.mutateJmFavoriteFolder(input, start);
+    }
+    return {
+      source: this.source,
+      healthy: false,
+      latencyMs: Date.now() - start,
+      folderId: input.folderId ?? null,
+      folderName: input.name ?? null,
+      errorCode: "SOURCE_FAVORITE_FOLDER_MUTATION_NOT_SUPPORTED"
+    };
+  }
+
+  private async listEhentaiFavoriteFolders(input: DiscoverAdapterQuery, start: number): Promise<SourceFavoriteFolderResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const cookie = accountCookieFromFields(account, ["ipb_member_id", "ipb_pass_hash", "igneous", "star"]);
+      if (!cookie) {
+        return { source: this.source, healthy: false, latencyMs: Date.now() - start, folders: [], errorCode: "LOGIN_REQUIRED" };
+      }
+      const base = normalizeBaseUrl(accountString(account, "baseUrl") ?? accountString(account, "domain"), "https://e-hentai.org");
+      const html = await this.fetchText(`${base}/favorites.php`, {
+        headers: {
+          cookie,
+          referer: `${base}/`,
+          "user-agent": DESKTOP_UA,
+          accept: "text/html,application/xhtml+xml"
+        }
+      });
+      return {
+        source: this.source,
+        healthy: true,
+        latencyMs: Date.now() - start,
+        folders: await this.markCurrentFavoriteFolders(input, parseEhentaiFavoriteFolders(html))
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        folders: [],
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async listEhentaiFavorites(input: DiscoverAdapterQuery, start: number): Promise<DiscoverAdapterResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const cookie = accountCookieFromFields(account, ["ipb_member_id", "ipb_pass_hash", "igneous", "star"]);
+      if (!cookie) {
+        return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "LOGIN_REQUIRED" };
+      }
+      const base = normalizeBaseUrl(accountString(account, "baseUrl") ?? accountString(account, "domain"), "https://e-hentai.org");
+      const page = Math.max(1, input.page ?? 1);
+      const pageParam = page > 1 ? `page=${page - 1}` : "";
+      const folderId = input.folderId?.trim();
+      const folderParam = folderId && folderId !== "-1" ? `favcat=${encodeURIComponent(folderId)}` : "";
+      const query = [folderParam, pageParam].filter(Boolean).join("&");
+      const url = `${base}/favorites.php${query ? `?${query}` : ""}`;
+      const html = await this.fetchText(url, {
+        headers: {
+          cookie,
+          referer: `${base}/favorites.php`,
+          "user-agent": DESKTOP_UA,
+          accept: "text/html,application/xhtml+xml"
+        }
+      });
+      return {
+        source: this.source,
+        healthy: true,
+        latencyMs: Date.now() - start,
+        hits: dedupeHits(parseEhentai(html, base)).slice(0, Math.max(1, Math.min(30, input.pageSize ?? 30)))
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        hits: [],
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async listJmFavoriteFolders(input: DiscoverAdapterQuery, start: number): Promise<SourceFavoriteFolderResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      if (!accountCookie(account)) {
+        return { source: this.source, healthy: false, latencyMs: Date.now() - start, folders: [], errorCode: "LOGIN_REQUIRED" };
+      }
+      const base = normalizeBaseUrl(accountString(account, "apiDomain") ?? accountString(account, "baseUrl"), "https://www.cdntwice.org");
+      const payload = await this.fetchJmJsonWithAccount(account, `${base}/favorite`);
+      return {
+        source: this.source,
+        healthy: true,
+        latencyMs: Date.now() - start,
+        folders: await this.markCurrentFavoriteFolders(input, parseJmFavoriteFolders(payload))
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        folders: [],
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async listJmFavorites(input: DiscoverAdapterQuery, start: number): Promise<DiscoverAdapterResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      if (!accountCookie(account)) {
+        return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "LOGIN_REQUIRED" };
+      }
+      const base = normalizeBaseUrl(accountString(account, "apiDomain") ?? accountString(account, "baseUrl"), "https://www.cdntwice.org");
+      const imageBase = accountString(account, "imageBaseUrl") ?? "https://cdn-msp.jmapinodeudzn.net";
+      const folderId = input.folderId?.trim() || "0";
+      const page = Math.max(1, input.page ?? 1);
+      const pageSize = Math.max(1, Math.min(30, input.pageSize ?? 30));
+      const order = input.sort?.trim() || accountString(account, "favoriteOrder") || "";
+      const payload = await this.fetchJmJsonWithAccount(
+        account,
+        `${base}/favorite?folder_id=${encodeURIComponent(folderId)}&page=${page}${order ? `&o=${encodeURIComponent(order)}` : ""}`
+      );
+      return {
+        source: this.source,
+        healthy: true,
+        latencyMs: Date.now() - start,
+        hits: parseJm(list(payload.list), base, imageBase).slice(0, pageSize)
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        hits: [],
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async listNhentaiFavorites(input: DiscoverAdapterQuery, start: number): Promise<DiscoverAdapterResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const cookie = accountCookie(account);
+      if (!cookie) {
+        return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "LOGIN_REQUIRED" };
+      }
+
+      const page = Math.max(1, input.page ?? 1);
+      const pageSize = Math.max(1, Math.min(30, input.pageSize ?? 30));
+      const headers = {
+        cookie,
+        referer: "https://nhentai.net/",
+        accept: "application/json, text/html;q=0.9,*/*;q=0.8",
+        "x-requested-with": "XMLHttpRequest"
+      };
+
+      try {
+        const payload = await this.fetchJson<Record<string, unknown>>(
+          `https://nhentai.net/api/v2/favorites?page=${page}`,
+          { headers }
+        );
+        return {
+          source: this.source,
+          healthy: true,
+          latencyMs: Date.now() - start,
+          hits: parseNhentai(list(payload.result)).slice(0, pageSize)
+        };
+      } catch (error) {
+        if (error instanceof Error && error.message === "HTTP_401") {
+          return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "LOGIN_REQUIRED" };
+        }
+      }
+
+      const html = await this.fetchText(`https://nhentai.net/favorites?page=${page}`, {
+        headers: {
+          ...headers,
+          accept: "text/html,application/xhtml+xml"
+        }
+      });
+      return {
+        source: this.source,
+        healthy: true,
+        latencyMs: Date.now() - start,
+        hits: parseNhentaiHtml(html, "https://nhentai.net").slice(0, pageSize)
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        hits: [],
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async mutateCopyMangaFavorite(input: SourceFavoriteMutationInput, start: number): Promise<SourceFavoriteMutationResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const token = accountToken(account);
+      if (!token) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "LOGIN_REQUIRED"
+        };
+      }
+
+      const pathWord = parseCopySourceItemId(input.sourceItemId);
+      if (!pathWord) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "SOURCE_FAVORITE_ITEM_REQUIRED"
+        };
+      }
+
+      const bases = apiBaseCandidates(account, "https://api.copy2000.online", ["https://api.copy-manga.com"]);
+      const headers = buildCopyMangaHeadersForAccount(account, token);
+      const detail = await this.fetchFirstJson<Record<string, unknown>>(
+        bases,
+        (apiBase) => `${apiBase}/api/v3/comic2/${encodeURIComponent(pathWord)}?in_mainland=true&platform=3`,
+        { headers }
+      );
+      const comicUuid = text(object(object(detail.results).comic).uuid);
+      if (!comicUuid) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "SOURCE_FAVORITE_ITEM_REQUIRED"
+        };
+      }
+
+      let lastStatus = 0;
+      for (const base of bases) {
+        const response = await this.fetchWithTimeout(`${base}/api/v3/member/collect/comic`, {
+          method: "POST",
+          headers: {
+            ...headers,
+            "content-type": "application/x-www-form-urlencoded;charset=utf-8"
+          },
+          body: new URLSearchParams({
+            comic_id: comicUuid,
+            is_collect: input.action === "add" ? "1" : "0",
+            authorization: `Token ${token}`
+          }).toString()
+        });
+        lastStatus = response.status;
+        if (response.ok) {
+          return {
+            source: this.source,
+            healthy: true,
+            latencyMs: Date.now() - start,
+            sourceItemId: input.sourceItemId,
+            favorited: input.action === "add"
+          };
+        }
+        if (response.status === 401 || response.status === 403) {
+          return {
+            source: this.source,
+            healthy: false,
+            latencyMs: Date.now() - start,
+            sourceItemId: input.sourceItemId,
+            favorited: input.action !== "add",
+            errorCode: "LOGIN_REQUIRED"
+          };
+        }
+      }
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: input.action !== "add",
+        errorCode: lastStatus === 0 ? "SOURCE_FAVORITE_MUTATION_FAILED" : `HTTP_${lastStatus}`
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: input.action !== "add",
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async mutateBaoziFavorite(input: SourceFavoriteMutationInput, start: number): Promise<SourceFavoriteMutationResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const cookie = accountCookie(account);
+      if (!cookie) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "LOGIN_REQUIRED"
+        };
+      }
+      const comicId = parseBaoziSourceItemId(input.sourceItemId);
+      if (!comicId) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "SOURCE_FAVORITE_ITEM_REQUIRED"
+        };
+      }
+      const base = normalizeBaseUrl(accountString(account, "baseUrl"), "https://cn.baozimh.com");
+      const operation = input.action === "add" ? "set_bookmark" : "del_bookmark";
+      const chapterSlot = input.action === "add" ? "&chapter_slot=0" : "";
+      const response = await this.fetchWithTimeout(
+        `${base}/user/operation_v2?op=${operation}&comic_id=${encodeURIComponent(comicId)}${chapterSlot}`,
+        {
+          method: "POST",
+          headers: {
+            cookie,
+            referer: `${base}/comic/${encodeURIComponent(comicId)}`,
+            "user-agent": DESKTOP_UA
+          }
+        }
+      );
+      return {
+        source: this.source,
+        healthy: response.ok,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: response.ok ? input.action === "add" : input.action !== "add",
+        ...(response.ok
+          ? {}
+          : { errorCode: response.status === 401 || response.status === 403 ? "LOGIN_REQUIRED" : `HTTP_${response.status}` })
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: input.action !== "add",
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async mutateJmFavorite(input: SourceFavoriteMutationInput, start: number): Promise<SourceFavoriteMutationResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      if (!accountCookie(account)) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "LOGIN_REQUIRED"
+        };
+      }
+      const comicId = parseVeneraSourceItemId("jm", input.sourceItemId);
+      if (!comicId) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "SOURCE_FAVORITE_ITEM_REQUIRED"
+        };
+      }
+      const base = normalizeBaseUrl(accountString(account, "apiDomain") ?? accountString(account, "baseUrl"), "https://www.cdntwice.org");
+      const time = Math.floor(Date.now() / 1000).toString();
+      const headers = {
+        ...buildJmHeaders(time),
+        cookie: accountCookie(account) ?? "",
+        "content-type": "application/x-www-form-urlencoded"
+      };
+      const configuredFolder = accountString(account, "defaultFavoriteFolderId") ?? accountString(account, "favoriteFolderId");
+      const folderId = input.folderId || configuredFolder || "0";
+      if (input.action === "add" && input.folderId?.trim()) {
+        const folders = await this.listJmFavoriteFolders({ ownerUserId: input.ownerUserId, module: input.module, sourceItemId: input.sourceItemId }, start).catch(() => null);
+        const alreadyFavorited = Boolean(folders?.healthy && folders.folders.some((folder) => folder.containsCurrent));
+        if (alreadyFavorited) {
+          return this.moveJmFavoriteToFolder(base, headers, folderId, comicId, input.sourceItemId, start);
+        }
+      }
+      const response = await this.fetchWithTimeout(`${base}/favorite`, {
+        method: "POST",
+        headers,
+        body: `aid=${encodeURIComponent(comicId)}`
+      });
+      if (response.ok && input.action === "add") {
+        return this.moveJmFavoriteToFolder(base, headers, folderId, comicId, input.sourceItemId, start);
+      }
+      return {
+        source: this.source,
+        healthy: response.ok,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: response.ok ? input.action === "add" : input.action !== "add",
+        ...(response.ok
+          ? {}
+          : { errorCode: response.status === 401 || response.status === 403 ? "LOGIN_REQUIRED" : "SOURCE_FAVORITE_MUTATION_FAILED" })
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: input.action !== "add",
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async moveJmFavoriteToFolder(
+    base: string,
+    headers: Record<string, string>,
+    folderId: string,
+    comicId: string,
+    sourceItemId: string,
+    start: number
+  ): Promise<SourceFavoriteMutationResult> {
+    const moveResponse = await this.fetchWithTimeout(`${base}/favorite_folder`, {
+      method: "POST",
+      headers,
+      body: new URLSearchParams({
+        type: "move",
+        folder_id: folderId,
+        aid: comicId
+      }).toString()
+    });
+    return {
+      source: this.source,
+      healthy: moveResponse.ok,
+      latencyMs: Date.now() - start,
+      sourceItemId,
+      favorited: moveResponse.ok,
+      ...(moveResponse.ok
+        ? {}
+        : { errorCode: moveResponse.status === 401 || moveResponse.status === 403 ? "LOGIN_REQUIRED" : "SOURCE_FAVORITE_MUTATION_FAILED" })
+    };
+  }
+
+  private async mutateJmFavoriteFolder(input: SourceFavoriteFolderMutationInput, start: number): Promise<SourceFavoriteFolderMutationResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const cookie = accountCookie(account);
+      if (!cookie) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          folderId: input.folderId ?? null,
+          folderName: input.name ?? null,
+          errorCode: "LOGIN_REQUIRED"
+        };
+      }
+      const base = normalizeBaseUrl(accountString(account, "apiDomain") ?? accountString(account, "baseUrl"), "https://www.cdntwice.org");
+      const time = Math.floor(Date.now() / 1000).toString();
+      const headers = {
+        ...buildJmHeaders(time),
+        cookie,
+        "content-type": "application/x-www-form-urlencoded"
+      };
+      const folderName = input.name?.trim();
+      const folderId = input.folderId?.trim();
+      if (input.action === "create") {
+        if (!folderName) {
+          return {
+            source: this.source,
+            healthy: false,
+            latencyMs: Date.now() - start,
+            folderId: null,
+            folderName: null,
+            errorCode: "SOURCE_FAVORITE_FOLDER_NAME_REQUIRED"
+          };
+        }
+        const response = await this.fetchWithTimeout(`${base}/favorite_folder`, {
+          method: "POST",
+          headers,
+          body: new URLSearchParams({
+            type: "add",
+            folder_name: folderName
+          }).toString()
+        });
+        return {
+          source: this.source,
+          healthy: response.ok,
+          latencyMs: Date.now() - start,
+          folderId: null,
+          folderName,
+          ...(response.ok
+            ? {}
+            : { errorCode: response.status === 401 || response.status === 403 ? "LOGIN_REQUIRED" : "SOURCE_FAVORITE_FOLDER_MUTATION_FAILED" })
+        };
+      }
+      if (!folderId || folderId === "0") {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          folderId: folderId ?? null,
+          folderName: null,
+          errorCode: "SOURCE_FAVORITE_FOLDER_REQUIRED"
+        };
+      }
+      const response = await this.fetchWithTimeout(`${base}/favorite_folder`, {
+        method: "POST",
+        headers,
+        body: new URLSearchParams({
+          type: "del",
+          folder_id: folderId
+        }).toString()
+      });
+      return {
+        source: this.source,
+        healthy: response.ok,
+        latencyMs: Date.now() - start,
+        folderId,
+        folderName: null,
+        ...(response.ok
+          ? {}
+          : { errorCode: response.status === 401 || response.status === 403 ? "LOGIN_REQUIRED" : "SOURCE_FAVORITE_FOLDER_MUTATION_FAILED" })
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        folderId: input.folderId ?? null,
+        folderName: input.name ?? null,
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async mutateEhentaiFavorite(input: SourceFavoriteMutationInput, start: number): Promise<SourceFavoriteMutationResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const cookie = accountCookieFromFields(account, ["ipb_member_id", "ipb_pass_hash", "igneous", "star"]);
+      if (!cookie) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "LOGIN_REQUIRED"
+        };
+      }
+      const gallery = parseEhentaiGalleryIdentity(input.sourceItemId);
+      if (!gallery) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "SOURCE_FAVORITE_ITEM_REQUIRED"
+        };
+      }
+      const base = normalizeBaseUrl(accountString(account, "baseUrl") ?? accountString(account, "domain"), "https://e-hentai.org");
+      const configuredFolder = accountString(account, "defaultFavoriteFolderId") ?? accountString(account, "favoriteFolderId");
+      const folderId = input.folderId && input.folderId !== "-1" ? input.folderId : (configuredFolder && configuredFolder !== "-1" ? configuredFolder : "0");
+      const response = await this.fetchWithTimeout(
+        `${base}/gallerypopups.php?gid=${encodeURIComponent(gallery.gid)}&t=${encodeURIComponent(gallery.token)}&act=addfav`,
+        {
+          method: "POST",
+          headers: {
+            cookie,
+            "content-type": "application/x-www-form-urlencoded",
+            referer: gallery.url,
+            "user-agent": DESKTOP_UA,
+            accept: "text/html,application/xhtml+xml"
+          },
+          body: input.action === "add"
+            ? new URLSearchParams({
+                favcat: folderId,
+                favnote: "",
+                apply: "Add to Favorites",
+                update: "1"
+              }).toString()
+            : "favcat=favdel&favnote=&apply=Apply+Changes&update=1"
+        }
+      );
+      const body = await response.text();
+      const changed = response.ok && body.trimStart().startsWith("<");
+      return {
+        source: this.source,
+        healthy: changed,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: changed ? input.action === "add" : input.action !== "add",
+        ...(changed
+          ? {}
+          : { errorCode: response.status === 401 || response.status === 403 ? "LOGIN_REQUIRED" : "SOURCE_FAVORITE_MUTATION_FAILED" })
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: input.action !== "add",
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async mutatePicacgFavorite(input: SourceFavoriteMutationInput, start: number): Promise<SourceFavoriteMutationResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const token = accountToken(account);
+      if (!token) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "LOGIN_REQUIRED"
+        };
+      }
+      const comicId = parseVeneraSourceItemId("picacg", input.sourceItemId);
+      if (!comicId) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "SOURCE_FAVORITE_ITEM_REQUIRED"
+        };
+      }
+      const base = normalizeBaseUrl(accountString(account, "baseUrl"), "https://picaapi.picacomic.com");
+      const host = new URL(base).host;
+      const path = `comics/${encodeURIComponent(comicId)}/favourite`;
+      const response = await this.fetchWithTimeout(`${base}/${path}`, {
+        method: "POST",
+        headers: buildPicacgHeaders({ method: "POST", path, token, host }),
+        body: "{}"
+      });
+      return {
+        source: this.source,
+        healthy: response.ok,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: response.ok ? input.action === "add" : input.action !== "add",
+        ...(response.ok
+          ? {}
+          : { errorCode: response.status === 401 || response.status === 403 ? "LOGIN_REQUIRED" : `HTTP_${response.status}` })
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: input.action !== "add",
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async mutateNhentaiFavorite(input: SourceFavoriteMutationInput, start: number): Promise<SourceFavoriteMutationResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const cookie = accountCookie(account);
+      if (!cookie) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: true,
+          errorCode: "LOGIN_REQUIRED"
+        };
+      }
+
+      const comicId = normalizeNhentaiId(input.sourceItemId);
+      if (!comicId || !/^\d+$/.test(comicId)) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: true,
+          errorCode: "SOURCE_FAVORITE_ITEM_REQUIRED"
+        };
+      }
+
+      const headers = {
+        cookie,
+        referer: "https://nhentai.net/",
+        "x-requested-with": "XMLHttpRequest"
+      };
+      const v2Response = await this.fetchWithTimeout(`https://nhentai.net/api/v2/galleries/${comicId}/favorite`, {
+        method: input.action === "add" ? "POST" : "DELETE",
+        headers
+      });
+      if (v2Response.ok) {
+        return {
+          source: this.source,
+          healthy: true,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action === "add"
+        };
+      }
+      if (v2Response.status === 401 || v2Response.status === 403) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: true,
+          errorCode: "LOGIN_REQUIRED"
+        };
+      }
+
+      const html = await this.fetchText(`https://nhentai.net/g/${comicId}/`, {
+        headers: {
+          cookie,
+          referer: "https://nhentai.net/",
+          accept: "text/html,application/xhtml+xml"
+        }
+      });
+      const csrfToken = parseNhentaiCsrfToken(html);
+      if (!csrfToken) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: true,
+          errorCode: "SOURCE_FAVORITE_MUTATION_FAILED"
+        };
+      }
+
+      const legacyAction = input.action === "add" ? "favorite" : "unfavorite";
+      const legacyResponse = await this.fetchWithTimeout(`https://nhentai.net/api/gallery/${comicId}/${legacyAction}`, {
+        method: "POST",
+        headers: {
+          cookie,
+          referer: `https://nhentai.net/g/${comicId}/`,
+          "x-csrftoken": csrfToken,
+          "x-requested-with": "XMLHttpRequest"
+        }
+      });
+      return {
+        source: this.source,
+        healthy: legacyResponse.ok,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: legacyResponse.ok ? input.action === "add" : input.action !== "add",
+        ...(legacyResponse.ok
+          ? {}
+          : { errorCode: legacyResponse.status === 401 || legacyResponse.status === 403 ? "LOGIN_REQUIRED" : "SOURCE_FAVORITE_MUTATION_FAILED" })
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: true,
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async fetchCopyMangaBrowseProgressByPath(
+    account: Record<string, unknown> | null,
+    token: string,
+    favorites: DiscoverHit[]
+  ): Promise<Map<string, Record<string, unknown>>> {
+    const needed = new Set(
+      favorites
+        .map((hit) => (typeof hit.meta?.pathWord === "string" ? hit.meta.pathWord : null))
+        .filter((pathWord): pathWord is string => Boolean(pathWord))
+    );
+    const progressByPath = new Map<string, Record<string, unknown>>();
+    if (needed.size === 0) {
+      return progressByPath;
+    }
+
+    const pageSize = 100;
+    const maxPages = 5;
+    const bases = apiBaseCandidates(account, "https://api.copy2000.online", ["https://api.copy-manga.com"]);
+    const headers = buildCopyMangaHeadersForAccount(account, token);
+    for (let page = 1; page <= maxPages && progressByPath.size < needed.size; page += 1) {
+      const offset = (page - 1) * pageSize;
+      const payload = await this.fetchFirstJson<Record<string, unknown>>(
+        bases,
+        (apiBase) => `${apiBase}/api/v3/member/browse/comics?limit=${pageSize}&offset=${offset}&platform=3`,
+        { headers }
+      );
+      const rows = list(object(payload.results).list);
+      if (rows.length === 0) {
+        break;
+      }
+      for (const rawRow of rows) {
+        const raw = object(rawRow);
+        const comic = object(object(raw).comic ?? raw);
+        const pathWord = text(comic.path_word ?? comic.pathWord);
+        if (!pathWord || !needed.has(pathWord) || progressByPath.has(pathWord)) {
+          continue;
+        }
+        const progress = readCopyLikeSourceProgress("copy-manga", raw, comic);
+        if (progress) {
+          progressByPath.set(pathWord, progress);
+        }
+      }
+      if (rows.length < pageSize) {
+        break;
+      }
+    }
+    return progressByPath;
   }
 
   async getBySourceItemId(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null> {
@@ -1386,6 +2705,24 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
       );
       return parseHotMangaDetail(object(object(detail.results).comic), pathWord, readCopyGroups(detail));
     }
+    if (this.source === "picacg") {
+      const comicId = parseVeneraSourceItemId("picacg", input.sourceItemId);
+      if (!comicId) {
+        return null;
+      }
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const token = accountToken(account);
+      if (!token) {
+        return null;
+      }
+      const base = normalizeBaseUrl(accountString(account, "baseUrl"), "https://picaapi.picacomic.com");
+      const host = new URL(base).host;
+      const path = `comics/${encodeURIComponent(comicId)}`;
+      const payload = await this.fetchJson<Record<string, unknown>>(`${base}/${path}`, {
+        headers: buildPicacgHeaders({ method: "GET", path, token, host })
+      });
+      return parsePicacgDetail(object(object(payload.data).comic), base, comicId);
+    }
     if (this.source === "manhuagui") {
       const id = parseVeneraSourceItemId("manhuagui", input.sourceItemId);
       if (!id) {
@@ -1435,6 +2772,21 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
       }
     }
     throw lastError instanceof Error ? lastError : new Error("SOURCE_REQUEST_FAILED");
+  }
+
+  private async fetchJmJsonWithAccount(account: Record<string, unknown> | null, url: string): Promise<Record<string, unknown>> {
+    const time = Math.floor(Date.now() / 1000).toString();
+    const cookie = accountCookie(account);
+    const payload = await this.fetchJson<Record<string, unknown>>(url, {
+      headers: {
+        ...buildJmHeaders(time),
+        ...(cookie ? { cookie } : {})
+      }
+    });
+    if (typeof payload.data !== "string") {
+      throw new Error("JM_INVALID_DATA");
+    }
+    return JSON.parse(decodeJmData(payload.data, `${time}185Hcomic3PAPP7R`)) as Record<string, unknown>;
   }
 
   private async fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -1548,7 +2900,31 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
       if (chapters.length >= requestedPageSize) break;
     }
 
-    return chapters;
+    if (chapters.length > 0) {
+      return chapters;
+    }
+    return await this.listCopyMangaHtmlChapters(account, pathWord, requestedPage, requestedPageSize);
+  }
+
+  private async listCopyMangaHtmlChapters(account: Record<string, unknown> | null, pathWord: string, page: number, pageSize: number): Promise<SourceChapter[]> {
+    for (const base of copyMangaPublicBaseCandidates(account)) {
+      try {
+        const html = await this.fetchText(`${base}/comic/${encodeURIComponent(pathWord)}`, {
+          headers: {
+            referer: `${base}/`,
+            "user-agent": DESKTOP_UA,
+            accept: "text/html,application/xhtml+xml"
+          }
+        });
+        const chapters = parseCopyMangaHtmlChapters(html, base, pathWord, page, pageSize);
+        if (chapters.length > 0) {
+          return chapters;
+        }
+      } catch {
+        // Try the next public Copy Manga domain.
+      }
+    }
+    return [];
   }
 
   private async fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {

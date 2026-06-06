@@ -1,6 +1,7 @@
 type ImportPayload = {
   title: string;
   subtitle?: string | null;
+  tags?: string[];
   meta?: Record<string, unknown>;
 };
 
@@ -51,6 +52,7 @@ export function normalizeImportTitleMetadata<T extends ImportPayload>(payload: T
   const existingCandidates = readCandidateMap(meta.titleCandidates);
   const title = normalizeText(payload.title);
   const subtitle = normalizeText(payload.subtitle);
+  const tags = unique([...readStringList(meta.tags), ...readStringList(payload.tags)]);
   const candidateValues = unique([
     ...Object.values(existingCandidates),
     ...readStringList(meta.aliases),
@@ -65,6 +67,7 @@ export function normalizeImportTitleMetadata<T extends ImportPayload>(payload: T
     ...payload,
     meta: {
       ...meta,
+      ...(tags.length > 0 ? { tags } : {}),
       aliases,
       titleCandidates: existingCandidates
     }

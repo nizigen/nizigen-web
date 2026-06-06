@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, NotFoundException, Param, Post, Query } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
 import { ParseContentModulePipe } from "@/common/pipes/parse-content-module.pipe";
 import { LibraryQueryDto } from "@/modules/library/dto/library-query.dto";
-import { CreateLibraryFolderDto, DeleteLibraryFolderDto, LibraryFolderItemsQueryDto, MoveLibraryItemsDto } from "@/modules/library/dto/library-folder.dto";
+import { BindLibraryFolderSourceSyncDto, CreateLibraryFolderDto, DeleteLibraryFolderDto, LibraryFolderItemsQueryDto, MoveLibraryItemsDto, RefreshLibraryItemsSourceDto } from "@/modules/library/dto/library-folder.dto";
 import { LibraryService } from "@/modules/library/services/library.service";
 
 @Controller("library")
@@ -45,6 +45,28 @@ export class LibraryController {
     };
   }
 
+  @Get(":module/items/:itemId/folders")
+  async listItemFolders(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Param("itemId") itemId: string
+  ) {
+    return {
+      data: await this.service.listItemFolders(user.userId, module, itemId)
+    };
+  }
+
+  @Post(":module/items/refresh-source")
+  async refreshItemsSourceMetadata(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Body() dto: RefreshLibraryItemsSourceDto
+  ) {
+    return {
+      data: await this.service.refreshItemsSourceMetadata(user.userId, module, dto.itemIds)
+    };
+  }
+
   @Get(":module/folders/:folderId/items")
   async listFolderItems(
     @CurrentUserCtx() user: CurrentUser,
@@ -57,6 +79,31 @@ export class LibraryController {
     };
   }
 
+  @Get(":module/folders/:folderId/export")
+  async exportFolder(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Param("folderId") folderId: string
+  ) {
+    const data = await this.service.exportFolder(user.userId, module, folderId);
+    if (!data) {
+      throw new NotFoundException("LIBRARY_FOLDER_NOT_FOUND");
+    }
+    return { data };
+  }
+
+  @Post(":module/folders/:folderId/import")
+  async importFolder(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Param("folderId") folderId: string,
+    @Body() payload: unknown
+  ) {
+    return {
+      data: await this.service.importFolder(user.userId, module, folderId, payload)
+    };
+  }
+
   @Post(":module/folders/:folderId/items")
   async moveItemsToFolder(
     @CurrentUserCtx() user: CurrentUser,
@@ -66,6 +113,30 @@ export class LibraryController {
   ) {
     return {
       data: await this.service.moveItemsToFolder(user.userId, module, folderId, dto.itemIds)
+    };
+  }
+
+  @Delete(":module/folders/:folderId/items/:itemId")
+  async removeItemFromFolder(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Param("folderId") folderId: string,
+    @Param("itemId") itemId: string
+  ) {
+    return {
+      data: await this.service.removeItemFromFolder(user.userId, module, folderId, itemId)
+    };
+  }
+
+  @Post(":module/folders/:folderId/source-sync")
+  async bindFolderSourceSync(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Param("folderId") folderId: string,
+    @Body() dto: BindLibraryFolderSourceSyncDto
+  ) {
+    return {
+      data: await this.service.bindFolderSourceSync(user.userId, module, folderId, dto)
     };
   }
 

@@ -2,6 +2,7 @@ import { mockItems, mockProgress, mockRatings } from "@/data/mock-content";
 import { ModuleType } from "@/domain/entities/common";
 import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
+import type { CareerScoreDimensionKey } from "@/modules/detail/shared/services/career-score";
 import {
   createDetailMoment,
   deleteDetailItem,
@@ -11,6 +12,9 @@ import {
   patchDetailRating,
   syncDetailChapters
 } from "@/modules/detail/shared/api/detail-api";
+import { removeDiscoverSourceFavorite } from "@/modules/discover/api/discover-api";
+import { runDiscoverPreviewSourceFavoriteAction } from "@/modules/discover/services/discover-service";
+import { moveLibraryItemsToFolder, removeLibraryItemFromFolder } from "@/modules/library/api/library-api";
 
 export type DetailEpisode = {
   id: number;
@@ -95,9 +99,18 @@ export type DetailVm = {
   animeDetail?: DetailAnimeLayers | null;
   progressSummary: string;
   score?: number;
+  scoreDimensions?: Partial<Record<CareerScoreDimensionKey, number | null>>;
   favorite: boolean;
   tags: string[];
   source?: string;
+  sourceItemId?: string;
+  sourceProgress?: {
+    current: number;
+    unit: string;
+    chapterTitle?: string | null;
+    chapterId?: string | null;
+    updatedAt?: string | null;
+  } | null;
   summary?: string;
   totalEpisodes?: number;
   episodes?: DetailEpisode[];
@@ -143,9 +156,11 @@ function getDetailVmFromMock(ownerUserId: string, module: ModuleType, id: string
     animeDetail: null,
     progressSummary: progress ? `${progress.current}${progress.total ? `/${progress.total}` : ""} ${progress.unit}` : "未开始",
     score: rating?.score,
+    scoreDimensions: {},
     favorite: Boolean(item.favorite),
     tags: item.tags,
     source: item.source,
+    sourceItemId: item.sourceItemId,
     moments: [
       { id: `${id}-m1`, text: "这集演出节奏非常好", anchor: module === "anime" ? "EP 6" : undefined },
       { id: `${id}-m2`, text: "角色塑造更完整了" }
@@ -232,9 +247,12 @@ async function getDetailVmFromApi(module: ModuleType, id: string, nonce?: string
     animeDetail: remote.animeDetail ?? undefined,
     progressSummary: remote.progressSummary,
     score: remote.score ?? undefined,
+    scoreDimensions: normalizeScoreDimensions(remote.scoreDimensions),
     favorite: remote.favorite,
     tags: remote.tags,
     source: remote.source ?? undefined,
+    sourceItemId: remote.sourceItemId ?? undefined,
+    sourceProgress: remote.sourceProgress ?? undefined,
     summary: remote.summary ?? undefined,
     totalEpisodes: remote.totalEpisodes ?? undefined,
     episodes: remote.episodes ?? undefined,
@@ -253,6 +271,18 @@ async function getDetailVmFromApi(module: ModuleType, id: string, nonce?: string
       }))
     }))
   };
+}
+
+function normalizeScoreDimensions(value: unknown): Partial<Record<CareerScoreDimensionKey, number | null>> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  const allowedKeys = new Set(["story", "character", "craft", "soundMood", "personalAffinity"]);
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter(([key]) => allowedKeys.has(key))
+      .map(([key, score]) => [key, typeof score === "number" && Number.isFinite(score) ? score : null])
+  ) as Partial<Record<CareerScoreDimensionKey, number | null>>;
 }
 
 export async function getDetailVm(ownerUserId: string, module: ModuleType, id: string): Promise<DetailVm | null> {
@@ -285,6 +315,11 @@ export type DetailWriteAction =
   | "force-rating-conflict"
   | "set-favorite-true"
   | "set-favorite-false"
+  | "quick-favorite"
+  | "add-to-folder"
+  | "remove-from-folder"
+  | "add-source-favorite"
+  | "remove-source-favorite"
   | "sync-chapters";
 
 export function formatDetailWriteError(error: unknown): string {
@@ -299,6 +334,20 @@ export function formatDetailWriteError(error: unknown): string {
     return "保存失败: OPTIMISTIC_LOCK_CONFLICT。当前记录已被更新，请刷新后再重新提交，避免覆盖新数据。";
   }
   return "保存失败: UNKNOWN_ERROR";
+}
+
+function formatSourceFavoriteRemoveError(error: unknown): string {
+  const message = error instanceof ApiClientError ? (error.code ?? error.message) : error instanceof Error ? error.message : "UNKNOWN_ERROR";
+  if (message.includes("LOGIN_REQUIRED") || message.includes("HTTP_401") || message.includes("HTTP_403")) {
+    return "需要重新登录这个来源账号";
+  }
+  if (message.includes("SOURCE_FAVORITE_MUTATION_NOT_SUPPORTED")) {
+    return "这个来源暂时不支持远端移除收藏";
+  }
+  if (message.includes("SOURCE_FAVORITE_ITEM_REQUIRED")) {
+    return "来源条目信息不完整";
+  }
+  return "来源请求失败，请稍后再试";
 }
 
 export async function runDetailWriteAction(
@@ -319,6 +368,11 @@ export async function runDetailWriteAction(
       action === "create-moment" ||
       action === "set-favorite-true" ||
       action === "set-favorite-false" ||
+      action === "quick-favorite" ||
+      action === "add-to-folder" ||
+      action === "remove-from-folder" ||
+      action === "add-source-favorite" ||
+      action === "remove-source-favorite" ||
       action === "sync-chapters"
     ) {
       return "当前离线，这次修改还没有真正写进去。";
@@ -335,6 +389,73 @@ export async function runDetailWriteAction(
     if (action === "set-favorite-false") {
       await deleteDetailItem(module, id);
       return "已从内容库移除。";
+    }
+
+    if (action === "quick-favorite") {
+      const folderId = params?.target?.trim();
+      await patchDetailFavorite(module, id, true);
+      if (!folderId) {
+        return "已快速收藏到本地记录。";
+      }
+      const result = await moveLibraryItemsToFolder(module, folderId, [id]);
+      return result.moved > 0 ? "已快速收藏到默认目录。" : "已加入本地记录，但默认目录暂时不可用。";
+    }
+
+    if (action === "add-to-folder") {
+      const folderId = params?.target?.trim();
+      if (!folderId) {
+        return "加入本地目录失败：没有选中目录";
+      }
+      const result = await moveLibraryItemsToFolder(module, folderId, [id]);
+      return result.moved > 0 ? "已加入本地目录。" : "加入本地目录失败：目录不存在或作品不在内容库";
+    }
+
+    if (action === "remove-from-folder") {
+      const folderId = params?.target?.trim();
+      if (!folderId) {
+        return "移出本地目录失败：没有选中目录";
+      }
+      const result = await removeLibraryItemFromFolder(module, folderId, id);
+      return result.removed > 0 ? "已从本地目录移出，作品仍保留在内容库。" : "移出本地目录失败：作品不在这个目录里";
+    }
+
+    if (action === "add-source-favorite") {
+      if (module === "circle") {
+        return "加入来源收藏失败：这个来源暂时不支持远端收藏";
+      }
+      const vm = await getDetailVmForWrite(ownerUserId, module, id);
+      if (!vm) {
+        return "加入来源收藏失败：NOT_FOUND";
+      }
+      if (!vm.source || !vm.sourceItemId) {
+        return "加入来源收藏失败：来源条目信息不完整";
+      }
+      const result = await runDiscoverPreviewSourceFavoriteAction(module, vm.sourceItemId, vm.source, params?.target);
+      return result.message;
+    }
+
+    if (action === "remove-source-favorite") {
+      if (module === "circle") {
+        return "移除来源收藏失败：这个来源暂时不支持远端收藏";
+      }
+      const vm = await getDetailVmForWrite(ownerUserId, module, id);
+      if (!vm) {
+        return "移除来源收藏失败：NOT_FOUND";
+      }
+      if (!vm.source || !vm.sourceItemId) {
+        return "移除来源收藏失败：来源条目信息不完整";
+      }
+      try {
+        await removeDiscoverSourceFavorite({
+          module,
+          source: vm.source,
+          sourceItemId: vm.sourceItemId,
+          folderId: params?.target?.trim() || undefined
+        });
+        return "已从来源收藏移除。";
+      } catch (error) {
+        return `移除来源收藏失败：${formatSourceFavoriteRemoveError(error)}`;
+      }
     }
 
     if (action === "sync-chapters") {

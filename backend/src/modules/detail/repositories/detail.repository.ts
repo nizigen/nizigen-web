@@ -67,12 +67,30 @@ export class DetailRepository {
     });
   }
 
-  createProgress(ownerUserId: string, itemId: string, input: {
+  async createProgress(ownerUserId: string, itemId: string, input: {
     current: number;
     total?: number;
     unit: string;
     status: string;
   }) {
+    const existing = await this.prisma.progressRecord.findUnique({
+      where: { ownerUserId_itemId: { ownerUserId, itemId } }
+    });
+    if (existing) {
+      return this.prisma.progressRecord.update({
+        where: { ownerUserId_itemId: { ownerUserId, itemId } },
+        data: {
+          current: input.current,
+          total: input.total,
+          unit: input.unit,
+          status: input.status,
+          deletedAt: null,
+          updatedByUserId: ownerUserId,
+          lastProgressAt: new Date()
+        }
+      });
+    }
+
     return this.prisma.progressRecord.create({
       data: {
         ownerUserId,

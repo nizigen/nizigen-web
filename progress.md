@@ -1,5 +1,1598 @@
 # Progress Log
 
+## 2026-06-06 - 本地目录反转排序
+
+- 继续 Venera 本地收藏目录对齐：不做阅读器/图片阅读，先补本地目录的反转浏览顺序；手动拖拽重排仍留作后续独立切片。
+- `src/modules/library/services/library-service.ts`
+  - `LibrarySort` 新增 `oldest_updated`。
+  - `filterAndSortCards` 导出给 focused test，并支持旧到新排序；排序仍复制数组，不 mutation 输入。
+- `src/app/library/[category]/folder/[folderId]/page.tsx`
+  - 目录页新增排序入口：`新到旧`、`旧到新`、`标题`、`高分`。
+  - 搜索表单会保留当前排序，排序链接会保留当前搜索词。
+- `src/app/library/[category]/page.tsx`
+  - 主列表 parse 兼容 `oldest_updated`，避免同一排序值在 Library 内部被吞掉。
+- `tests/unit/library-read-filter.test.ts`
+  - 覆盖 `recent_updated` 与 `oldest_updated` 的顺序相反，并确认输入卡片数组未被 mutation。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-read-filter.test.ts --testNamePattern "reverse folder ordering|local library search"` passed：2 passed，5 skipped。
+- `npm run typecheck:frontend` passed。
+- `npm run build:backend` passed。
+- `opencli nizigen health -f json` passed。
+- `opencli browser nizigen-library-folder-order state` 打开 `/library/comic/folder/fa851975-38f7-4049-b816-8b7dc14bcc6f?sort=oldest_updated` 后显示 `新到旧`、`旧到新`、`标题`、`高分`，并且第一张卡为旧到新顺序下的 `碧蓝之海`。
+- `opencli browser nizigen-library-folder-order console` 返回 0 条 console message。
+
+## 2026-06-06 - 本地目录单目录 JSON 导入导出
+
+- 继续 Venera 本地收藏目录对齐：不做阅读器/图片阅读，只补本地目录便携能力，让单个目录可以导出 JSON，也能把同类 JSON 导入到当前目录。
+- `backend/src/modules/library/repositories/library.repository.ts`
+  - 新增单目录导出查询，导出当前目录可见条目及其进度、评分、感想。
+  - 修正目录计数：只统计未删除、仍属于当前模块的真实内容项，避免 stale membership 让目录条目数虚高。
+- `backend/src/modules/library/services/library.service.ts`
+  - 新增 `kind: "library-folder"` 的单目录导出包。
+  - 新增单目录导入：只接受当前模块条目，恢复/刷新记录后把条目加入目标目录，保留其它目录 membership。
+- `backend/src/modules/library/controllers/library.controller.ts`
+  - 新增 `/library/:module/folders/:folderId/export` 与 `/library/:module/folders/:folderId/import` 后端接口。
+- `src/modules/library/api/library-api.ts`
+  - 新增目录导入/导出 API 类型与调用。
+- `src/app/library/actions.ts`
+  - 新增目录 JSON 文件导入 server action，成功后用自动消失提示说明加入当前目录的条目数。
+- `src/app/library/[category]/folder/[folderId]/export/route.ts`
+  - 新增前端下载桥接 route，返回带下载头的目录 JSON，避免依赖不存在的前端 `/api/v1` 代理。
+- `src/components/library/LibraryFolderJsonControls.tsx`
+  - 目录页新增 `导出目录`、`选择 JSON`、`导入目录` 控件。
+- `src/components/ui/FaIcon.tsx`
+  - 新增下载图标供导出按钮使用。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts --testNamePattern "imports a single folder JSON|adds selected local library items"` passed：2 passed，12 skipped。
+- `npm run typecheck:frontend` passed。
+- `npm run build:backend` passed。
+- `node backend\tests\unit\library-folder-membership.mjs` passed：5 passed。
+- `opencli nizigen health -f json` passed。
+- `opencli browser nizigen-library-folder-json state` 打开 `/library/comic/folder/fa851975-38f7-4049-b816-8b7dc14bcc6f?check=folder-json` 后显示 `导出目录`、`选择 JSON`、`导入目录`，并显示 `29 个本地条目`。
+- `Invoke-WebRequest http://localhost:3000/library/comic/folder/fa851975-38f7-4049-b816-8b7dc14bcc6f/export` 返回 200，`Content-Disposition` 为 `attachment; filename="nizigen-comic-copy.json"`，JSON `kind` 为 `library-folder`，`folder.itemCount` 为 29。
+- `opencli browser nizigen-library-folder-json console` 返回 0 条 console message。
+- 未通过页面上传 JSON 文件，避免对真实本地目录执行写入；写入路径由 focused action/backend 单测覆盖。
+
+## 2026-06-06 - 本地搜索作者标签简繁匹配
+
+- 继续 Venera 本地收藏对齐：不做阅读器/图片阅读，只补本地内容库搜索能力，让漫画记录能按标题、作者、副标题、标签和别名被找到。
+- `backend/src/modules/discover/services/title-normalization.ts`
+  - 来源导入 payload 支持 `tags`，并把来源标签去重保存在 `metadata.tags`。
+- `backend/src/modules/library/services/library.service.ts`
+  - Library card row/API 映射补充 `subtitle`、`tags`、`aliases`，从作者、艺术家、别名、候选标题和来源标签里读取可搜索文本。
+- `src/modules/library/services/library-service.ts`
+  - 本地筛选新增 `q` 查询，匹配标题、副标题、标签和别名，并加入小范围简繁折叠。
+- `src/components/library/LibraryFilterControls.tsx`
+  - 本地内容库增加搜索框，占位文案为 `搜标题、作者或标签`。
+- `src/app/library/[category]/page.tsx`
+  - 本地列表支持并保留 `q` 参数，状态/排序/评分筛选链接不会丢失搜索条件。
+- `src/app/library/[category]/folder/[folderId]/page.tsx`
+  - 目录详情页也支持同一套搜索和清除搜索入口。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-read-filter.test.ts` passed：6 passed。
+- `npm run typecheck:frontend` passed。
+- `npm run build:backend` passed。
+- `node backend\tests\unit\library-comic-total.mjs` passed：10 passed。
+- `node backend\tests\unit\discover-title-normalization.mjs` passed：2 passed。
+- `opencli browser nizigen-library-local-search extract` 打开 `/library/comic?q=%E6%81%8B%E7%88%B1` 后，简体 `恋爱` 能匹配繁体标题 `戀愛從「想要觸摸」開始`，页面显示搜索摘要和 `当前可见 1`。
+- `opencli browser nizigen-library-local-search console` 返回 0 条 console message。
+- `opencli browser nizigen-library-folder-search extract/state/console` 打开目录搜索页后显示搜索框、清除入口和过滤后的 1 张卡片，console 为 0。
+
+## 2026-06-06 - 本地目录批量加入语义
+
+- 继续 Venera 本地收藏目录对齐：不做阅读器/图片阅读，只修正本地目录批量操作从“移动”到“加入多个目录”的用户语义。
+- `src/app/library/[category]/page.tsx`
+  - 整理中心说明改为“批量加入目录，作品也能保留在其它目录里”。
+- `src/components/library/LibrarySelectionControls.tsx`
+  - 选择态提示、批量按钮、弹窗标题和提交按钮统一为 `加入目录`。
+  - 弹窗说明明确“不会从其它目录移除”。
+- `src/app/library/actions.ts`
+  - 批量目录 action 的反馈改为 `已加入 N 项到目录`，避免让用户以为是单归属移动。
+- `backend/tests/unit/library-folder-membership.mjs`
+  - 覆盖同一作品可以同时留在多个本地目录里。
+- `tests/unit/library-cloud-import.test.ts`
+  - 覆盖选择态批量加入目录的 action 文案。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts --testNamePattern "adds selected local library items"` passed：1 passed，12 skipped。
+- `npm run typecheck:frontend` passed。
+- `node backend\tests\unit\library-folder-membership.mjs` passed：3 passed。
+- `opencli nizigen health -f json` passed。
+- `opencli browser nizigen-library-folder-add-copy extract` 打开 `/library/comic` 后显示整理中心“批量加入目录，作品也能保留在其它目录里”；进入选择态、选择 1 项并打开弹窗后显示 `加入目录` 和“不会从其它目录移除”。
+- `opencli browser nizigen-library-folder-add-copy console` 返回 0 条 console message。
+- 未点击弹窗内目录 `加入` 提交按钮，避免写入真实本地记录。
+
+## 2026-06-06 - 设置页远端目录能力徽标
+
+- 继续 Venera 来源收藏 UI 对齐：不新增来源能力，只让设置页把已存在的远端收藏夹能力说清楚。
+- `src/components/settings/SectionControls.tsx`
+  - `getFeatureBadges` 新增 `favoriteFolders -> 远端目录` 显示映射，并导出给 focused unit test。
+- `tests/unit/settings-and-share-tasks.test.ts`
+  - 覆盖 JM 会显示 `远端目录`，E-Hentai 当前不会误显示，且不会把 `favoriteFolders` 原始字段展示出来。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts --testNamePattern "settings source badges|Copy Manga login card"` passed：2 passed，22 skipped。
+- `npm run typecheck:frontend` passed。
+- Playwright 只读打开 `/settings?tab=discoverSources`：页面正文包含 `远端目录`，不包含 `favoriteFolders`；控制台 warning/error 为 0。
+
+## 2026-06-06 - 来源收藏错误提示收口
+
+- 继续 Venera 来源收藏 UI 对齐：不做阅读器/图片阅读，只把来源收藏页和相关 toast 的错误反馈改成用户语言。
+- `src/modules/library/services/source-favorite-errors.ts`
+  - 新增 `formatSourceFavoriteErrorMessage`，统一映射登录过期、未接入收藏读取、远端收藏写入不支持、网络失败和来源返回异常。
+  - 未识别错误回到“来源收藏暂时不可用，稍后再试”，不再把内部错误码直接露给用户。
+- `src/app/library/[category]/page.tsx`
+  - 来源收藏列表拉取失败时使用统一错误文案服务。
+- `src/app/library/actions.ts`
+  - 单条保存、批量导入、来源目录同步、远端移除/目录管理失败时使用统一用户语言兜底。
+- `tests/unit/library-source-favorite-errors.test.ts`
+  - 覆盖 `SEARCH_FAILED`、`FAVORITES_FETCH_FAILED`、`HTTP_401`、`NETWORK_FAILED` 和未知错误码不会原样展示。
+- `tests/unit/library-cloud-import.test.ts`
+  - 覆盖单条来源收藏保存失败时，server action 返回用户语言错误文案，不把 `SEARCH_FAILED` 传给 toast。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-source-favorite-errors.test.ts tests/unit/library-source-progress-summary.test.ts` passed：7 passed。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts --testNamePattern "single favorite save failures|syncs source reading progress when saving"` passed：2 passed，10 skipped。
+- `npm run typecheck:frontend` passed。
+- Playwright 只读打开 `/library/comic?tab=cloud&source=jm`：页面显示 `JM 来源收藏暂时拉不到：需要重新登录这个来源账号。`，没有 Runtime overlay；控制台 warning/error 为 0。
+
+## 2026-06-05 - 本地漫画来源进度文案
+
+- 继续 Venera 进度同步 UI 对齐：不做阅读器/图片阅读，只修正本地漫画卡片对来源进度的表达。
+- 继续 Venera 来源收藏目录管理边界对齐：不新增远端目录写入来源，只把现有 JM 远端目录管理 UI 从硬编码来源 id 改成 catalog 能力位。
+- `src/modules/library/services/library-service.ts`
+  - 新增 `getLibraryCardProgressText`，有可信总章节数时显示 `N/M`。
+  - 漫画只有来源当前进度、没有可信总数时显示 `读到第 N 章`，避免被误解成总章节数。
+- `src/modules/library/services/source-progress-summary.ts`
+  - 新增来源收藏进度摘要 helper，统一显示 `来源读到：...` 或 `来源读到第 N 章`。
+- `src/modules/discover/core/comic-source-catalog.ts`
+  - 新增 `features.favoriteFolders` 和 `supportsComicSourceFavoriteFolders`，当前仅 JM 标记为可远端管理收藏夹。
+- `src/app/library/[category]/page.tsx`
+  - 来源收藏页的远端目录管理 UI 改为按 catalog 能力位显示，不再写死 `source === "jm"`。
+- `src/components/library/LibraryCard.tsx`
+  - 卡片进度文案改用统一 helper。
+- `src/components/library/LibrarySelectionControls.tsx`
+  - 来源收藏卡片改用 `来源读到：...`，不再用容易被误读的 `来源进度 N 章`。
+  - 批量导入目录选择弹窗会统计已选择条目里有多少项带来源已读进度，并提示这些进度会一起同步到本地记录。
+- `src/components/library/CloudFavoriteSaveButton.tsx`
+  - 有来源进度的单条保存按钮显示 `保存并同步进度`。
+- `tests/unit/library-read-filter.test.ts`
+  - 覆盖未知总数显示 `读到第 N 章`，以及有可信总数才显示 `N/M`。
+- `tests/unit/library-source-progress-summary.test.ts`
+  - 覆盖来源收藏进度摘要文案和无效进度空态。
+  - 覆盖无效来源进度不会被计入可同步进度。
+- `tests/unit/comic-source-catalog.test.ts`
+  - 覆盖 JM 有远端目录管理能力，E-Hentai 和 CopyManga 当前不会误显示该能力。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-source-progress-summary.test.ts tests/unit/library-read-filter.test.ts` passed：9 passed。
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts tests/unit/library-source-progress-summary.test.ts` passed：5 passed。
+- `npm run typecheck:frontend` passed。
+- Playwright 只读打开 `/library/comic` 和 `/library/comic?state=unread`：页面无 Runtime/ApiClientError；控制台 warning/error 为 0。
+- Playwright 只读打开 `/library/comic?tab=cloud&source=copy-manga`：页面显示 `来源读到：...` 和 `保存并同步进度`；页面无 Runtime/ApiClientError；控制台 warning/error 为 0；未点击任何保存或远端移除按钮。
+- Playwright 只读在同一来源收藏页进入选择态、选中 1 个带来源进度的条目并打开目录弹窗：显示 `其中 1 项会把来源已读进度一起同步到本地记录。`；未点击目录导入提交；控制台 warning/error 为 0。
+- Playwright 只读打开 `/library/comic?tab=cloud&source=jm`：当前来源返回 `SEARCH_FAILED`，页面按保护规则不显示远端目录写入控件；无 Runtime/ApiClientError。
+- Playwright 只读打开 `/library/comic?tab=cloud&source=ehentai`：未登录状态不显示 `新建远端目录` / `远端目录名称`；无 Runtime/ApiClientError；控制台 warning/error 为 0。
+
+## 2026-06-05 - 漫画本地记录已读/未读筛选
+
+- 继续 Venera 进度同步 UI 对齐：不做阅读器/图片阅读，只让本地漫画记录可以按同步后的真实进度整理。
+- `src/modules/library/services/library-service.ts`
+  - 新增 `getLibraryCardReadState`，只在漫画条目有可信 `progressTotal > 0` 时返回 `read/unread`。
+  - 本地筛选支持 `read/unread`，并把非动画的 `in_progress` 归到现有 `continue` 状态，避免“正在看”筛选失效。
+- `src/app/library/[category]/page.tsx`
+  - 漫画本地记录筛选新增 `未读完` 和 `已读完`。
+  - 未知总章节数的漫画不会被误塞进 `未读完/已读完`。
+- `tests/unit/library-read-filter.test.ts`
+  - 覆盖可信总数下的未读、已读，以及未知总数不猜测阅读状态。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-read-filter.test.ts` passed：3 passed。
+- `npm run typecheck:frontend` passed。
+- Playwright 只读打开 `/library/comic` 和 `/library/comic?state=unread`：页面无 Runtime/ApiClientError；页面文本包含 `未读完` / `已读完`；控制台 warning/error 为 0。
+
+## 2026-06-05 - Detail 来源进度同步摘要
+
+- 继续 Venera 进度同步对齐：不做阅读器/图片阅读，只让已同步到本地 metadata 的来源阅读进度在详情页可见。
+- `backend/src/modules/detail/services/comic-metadata.ts`
+  - 新增结构化读取 `metadata.sourceProgress` 的 helper，保留当前章节、单位、章节标题、章节 id 和来源更新时间。
+- `backend/src/modules/detail/services/detail.service.ts`
+  - Detail VM 对漫画返回 `sourceProgress`，仍然沿用原先可信总数规则，不把来源当前进度当成总章节数。
+- `src/modules/detail/shared/api/detail-api.ts`、`src/modules/detail/shared/services/detail-service.ts`
+  - 前端 Detail API/VM 类型透传 `sourceProgress`。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 首屏元信息在有来源进度时显示 `来源同步：第 N 章`，带章节标题时一起展示。
+
+## Verification
+
+- `npm run build:backend` passed。
+- `npm run typecheck:frontend` passed。
+- `node backend\tests\unit\detail-comic-progress.mjs` passed：2 passed。
+- `npm run test:frontend -- tests/unit/detail-source-favorite-panel.test.ts` passed：9 passed。
+- Playwright 只读打开 `/detail/comic/449c4601-0dcc-4158-908c-088ec519d550`：页面显示 `收藏面板`，没有 Runtime/ApiClientError；控制台 warning/error 为 0；未点击任何真实远端写入/移除按钮。
+
+## 2026-06-05 - E-Hentai 远端目录逐项移入
+
+- 继续 Venera 收藏面板对齐：不做阅读器/图片阅读，只把 E-Hentai 已知远端目录 membership 后的逐目录 add/move 打通。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 E-Hentai 指定远端目录 add/move 覆盖，断言写入 body 为 `favcat=3&favnote=&apply=Add+to+Favorites&update=1`。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 详情页来源收藏面板在 E-Hentai/JM 已知当前远端目录 membership 时，对其它可写目录显示 `移入`。
+  - E-Hentai `-1` 全部收藏聚合入口仍被过滤，不作为移入/移出目标展示。
+
+## Verification
+
+- `npm run build:backend` passed。
+- `npm run typecheck:frontend` passed。
+- `npm run test:frontend -- tests/unit/detail-source-favorite-panel.test.ts` passed：9 passed。
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：42 passed。
+- Playwright 只读打开 `/detail/comic/449c4601-0dcc-4158-908c-088ec519d550`：页面显示 `收藏面板`，没有 Runtime/ApiClientError；控制台 warning/error 为 0；未点击任何真实远端写入/移除按钮。
+
+## 2026-06-05 - JM 远端目录幂等移入
+
+- 继续 Venera 收藏面板对齐：不做阅读器/图片阅读，只把 JM 远端目录 add/move 做成不会误触 toggle 取消收藏的安全路径。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - JM `mutateSourceFavorite(action=add, folderId=...)` 会先用目录 membership 查询判断当前漫画是否已在远端收藏。
+  - 如果已收藏，不再 POST `/favorite` toggle，而是直接 POST `/favorite_folder type=move` 移到目标目录。
+  - 如果未收藏，保持原来的“先 `/favorite` 加入，再 `/favorite_folder type=move`”流程。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 详情页来源收藏面板在 JM 已知远端目录 membership 时，对未命中的可操作目录显示 `移入`。
+  - `移入` 复用现有 `add-source-favorite&target=<folderId>`，由后端保证 JM 已收藏时只移动目录。
+  - E-Hentai 的逐目录 add/move 暂不开放，避免在未确认来源语义前伪装成安全能力。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 覆盖 JM 已收藏时 add 只移动远端目录，不向 `/favorite` 发 POST toggle。
+
+## Verification
+
+- `npm run build:backend` passed。
+- `npm run typecheck:frontend` passed。
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：41 passed。
+- `npm run test:frontend -- tests/unit/detail-source-favorite-panel.test.ts` passed：9 passed。
+- Playwright 只读打开 `/detail/comic/449c4601-0dcc-4158-908c-088ec519d550`：页面显示 `收藏面板`，没有 Runtime/ApiClientError；当前 CopyManga 条目不是 JM 多目录来源，所以不显示 `移入`；未点击任何真实远端写入/移除按钮；控制台 warning/error 为 0。
+
+## 2026-06-05 - 详情页远端目录逐项移出
+
+- 继续 Venera 收藏面板对齐：不做阅读器/图片阅读，不开放 JM 这种 toggle 来源的逐目录 add/move，先补已命中远端目录的逐项移出。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 来源收藏面板在已命中的 E-Hentai/JM 可操作远端目录下方显示 `远端目录` 列表。
+  - 每个已命中目录提供 `移出` 链接，URL 携带 `action=remove-source-favorite&target=<folderId>`。
+  - E-Hentai `-1` 和 JM `0` 这类聚合/全部收藏入口不会显示为逐目录操作项。
+- `tests/unit/detail-source-favorite-panel.test.ts`
+  - 覆盖详情页从指定来源收藏目录移除时，`removeDiscoverSourceFavorite` 会收到对应 `folderId`。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/detail-source-favorite-panel.test.ts` passed：9 passed。
+- `npm run typecheck:frontend` passed。
+- Playwright 只读打开 `/detail/comic/449c4601-0dcc-4158-908c-088ec519d550`：页面显示 `收藏面板`，没有 Runtime/ApiClientError；当前 CopyManga 条目不是多目录来源，所以不显示 `远端目录` 块；未点击任何真实远端写入/移除按钮；控制台 warning/error 为 0。
+
+## 2026-06-05 - 详情页远端目录 membership 状态
+
+- 继续 Venera 收藏面板对齐：不做阅读器/图片阅读，不做全量远端历史扫描，只在详情页读取 E-Hentai/JM 远端目录时带上当前来源条目 ID。
+- `backend/src/modules/discover/controllers/discover.controller.ts`、`backend/src/modules/discover/services/discover.service.ts`
+  - `source-favorite-folders` 读取接口新增可选 `sourceItemId` 查询参数。
+  - service 把当前来源条目 ID 传给 adapter 的 `listFavoriteFolders` 契约。
+- `backend/src/modules/discover/adapters/discover-adapter.types.ts`
+  - `DiscoverAdapterQuery` 新增可选 `sourceItemId`，用于来源目录 membership 查询。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - E-Hentai/JM 远端目录读取后，会用现有来源收藏列表能力按目录查找当前条目。
+  - 只在命中时给目录标记 `containsCurrent: true`；没命中不显示“未收藏”，避免 bounded 查询被误当作全量证明。
+- `src/modules/discover/api/discover-api.ts`、`src/app/detail/[module]/[id]/page.tsx`
+  - 前端目录读取 API 透传当前 `sourceItemId`。
+  - 详情页如果远端目录命中当前条目，会把来源收藏状态视为已收藏。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 来源收藏区在知道具体远端目录时显示 `已在{来源}：{目录}`，否则保持原来的来源级已收藏文案。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 JM 目录 membership 单测，覆盖 `containsCurrent` 标记。
+
+## Verification
+
+- `npm run typecheck:frontend` passed。
+- `npm run build:backend` passed。
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：40 passed。
+- `npm run test:frontend -- tests/unit/detail-source-favorite-panel.test.ts` passed：8 passed。
+- Playwright 只读打开 `/detail/comic/449c4601-0dcc-4158-908c-088ec519d550`：页面显示 `收藏面板`，没有 Runtime/ApiClientError；当前 CopyManga 条目不是多目录来源，仍显示 `加入拷贝漫画收藏`；未点击任何真实远端写入/移除按钮；控制台 warning/error 为 0。
+
+## 2026-06-05 - 详情页来源收藏移除入口
+
+- 继续 Venera 收藏面板对齐：不做阅读器/图片阅读，不扫描远端收藏列表，只在来源详情已经明确返回已收藏状态时提供移除入口。
+- `src/modules/detail/shared/services/detail-service.ts`
+  - 新增 `remove-source-favorite` 详情写动作。
+  - 写入前先读取当前 Detail VM，使用作品自己的 `source/sourceItemId` 调用来源收藏 DELETE，避免把本地内容库 id 传给来源站点。
+  - 登录过期、来源不支持、来源条目信息缺失会转换成用户语言反馈，不把 raw code 直接抛到页面。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 来源收藏明确已收藏时，在 `已在{来源}收藏` 旁显示轻量 `移除` 入口。
+  - 未明确已收藏时继续显示原添加入口或不可写状态，不用收藏列表空结果推断未收藏。
+- `tests/unit/detail-source-favorite-panel.test.ts`
+  - 覆盖详情页来源收藏移除会调用现有 `removeDiscoverSourceFavorite` API，并传入来源条目 id。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/detail-source-favorite-panel.test.ts` passed：8 passed。
+- `npm run typecheck:frontend` passed。
+- `npm run build:backend` passed。
+- Playwright 只读打开 `/detail/comic/449c4601-0dcc-4158-908c-088ec519d550`：页面显示 `收藏面板`，没有 Runtime/ApiClientError；当前条目未明确返回已收藏态，所以仍显示 `加入拷贝漫画收藏`，未点击任何真实远端写入/移除按钮；控制台 warning/error 为 0。
+
+## 2026-06-05 - 详情页来源收藏状态只读显示
+
+- 继续 Venera 收藏面板对齐：不做阅读器/图片阅读，不扫描远端收藏列表分页，只接入来源详情明确返回的收藏状态。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - CopyManga/Hot Manga 风格详情如果返回明确布尔字段 `is_collect/is_collected/is_favourite/isFavorite`，会规范成 `meta.sourceFavorite.favorited`。
+  - 不把缺失字段或字符串猜成收藏状态，避免误显示“已收藏”。
+- `src/app/detail/[module]/[id]/page.tsx`
+  - 详情页在已有本地 Detail VM 之外，额外只读获取当前来源 preview。
+  - 只把明确的 `meta.sourceFavorite.favorited` 传给收藏面板；读取失败时保持原有按钮，不阻断详情页。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 来源明确返回已收藏时显示 `已在{来源}收藏`，不再展示添加来源收藏按钮。
+  - Picacg 可显示已收藏状态，但仍不开放添加按钮，避免 toggle 误取消真实收藏。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 覆盖 CopyManga 详情返回 `is_collect: true` 时输出统一收藏状态。
+
+## Verification
+
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：39 passed。
+- `npm run typecheck:frontend` passed。
+- `npm run build:backend` passed。
+- Playwright 打开 `/detail/comic/449c4601-0dcc-4158-908c-088ec519d550`：页面包含 `收藏面板` 和 `来源收藏`，没有 Runtime overlay，控制台 warning/error 为 0。
+
+## 2026-06-05 - 详情页 quick favorite 第一刀
+
+- 继续 Venera 收藏面板对齐：不做阅读器/图片阅读，不读取或写入真实远端来源状态，只补详情页本地快捷收藏。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 收藏面板新增 `快捷收藏` 行。
+  - 当前有本地目录时，把第一个本地目录作为默认目录：未加入时显示 `加入 {目录名}`，已加入时显示已在该目录。
+  - 当前没有本地目录时，快捷收藏退回 `加入本地记录`。
+- `src/modules/detail/shared/services/detail-service.ts`
+  - 新增 `quick-favorite` 写动作。
+  - 先把作品标记为本地收藏；如果传入默认目录 id，再移动到该目录。
+  - 默认目录不可用时返回用户语言反馈，不删除作品也不触发来源账号写入。
+- `tests/unit/detail-source-favorite-panel.test.ts`
+  - 覆盖 quick favorite 到默认本地目录。
+  - 覆盖没有本地目录时 quick favorite 只加入本地记录。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/detail-source-favorite-panel.test.ts` passed：7 passed。
+- `npm run typecheck:frontend` passed。
+- `npm run build:backend` passed。
+- Playwright 打开 `/detail/comic/449c4601-0dcc-4158-908c-088ec519d550`：页面包含 `收藏面板` 和 `快捷收藏`；未点击按钮，控制台 warning/error 为 0。
+
+## 2026-06-05 - 本地目录来源同步历史持久化
+
+- 继续 Venera `folder_sync` 对齐：不做阅读器/图片阅读，只让来源目录同步结果可回看。
+- `backend/src/modules/library/services/library.service.ts`
+  - `sourceSync` 规范化新增 `syncHistory`。
+  - 同源目录同步时保留原 `boundAt`，更新 `lastSyncedAt`，并把本次新增、已存在、失败、来源进度同步和总条目数追加到最近同步历史。
+  - 最近同步历史最多保留 5 条，避免把目录配置 JSON 膨胀成日志表。
+- `backend/src/modules/library/dto/library-folder.dto.ts`、`src/modules/library/api/library-api.ts`
+  - 目录来源同步绑定契约新增 `lastSyncSummary` 输入和 `syncHistory` 返回类型。
+- `src/app/library/actions.ts`
+  - `syncBoundSourceFolderAction` 在完成导入、移动和来源进度同步后，把同步摘要随 `lastSyncedAt` 写回目录绑定。
+- `src/components/library/LibraryFolderSourceSyncButton.tsx`
+  - 目录同步卡片展示常用来源中文名。
+  - 有同步历史时展示最近一次同步时间、新增、已存在、失败和进度同步计数；toast 仍只做自动消失的即时反馈。
+- `tests/unit/library-cloud-import.test.ts`
+  - 覆盖来源目录同步会把同步摘要传给持久化接口。
+- `backend/tests/unit/library-comic-total.mjs`
+  - 覆盖目录返回同步历史。
+  - 覆盖同源目录再次同步会追加历史并保留原绑定时间。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：11 passed。
+- `npm run typecheck:frontend` passed。
+- `npm run build:backend` passed。
+- `node backend\tests\unit\library-comic-total.mjs` passed：9 passed。
+
+## 2026-06-05 - 详情页统一收藏面板第一刀
+
+- 继续 Venera 收藏面板对齐：不做阅读器/图片阅读，不点击真实远端写入按钮，只把详情页的本地收藏和来源收藏入口放到同一块面板里。
+- `backend/src/modules/detail/services/detail.service.ts`
+  - Detail VM 返回 `sourceItemId`，让前端能用当前作品自己的来源条目 ID 写来源收藏。
+- `src/modules/detail/shared/api/detail-api.ts`、`src/modules/detail/shared/services/detail-service.ts`
+  - Detail VM 贯通 `sourceItemId`。
+  - 新增 `add-source-favorite` 写动作，复用 Discover preview 已有来源收藏 mutation；缺少来源信息时返回用户语言失败原因。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 首屏新增 `收藏面板`。
+  - 本地记录支持已收藏时取消收藏，未收藏时加入本地记录。
+  - 本地目录区会读取当前作品 membership；未加入目录时显示加入，已在目录中时显示移出，当前没有目录时显示“暂无目录”空态。
+  - 漫画来源收藏先支持 CopyManga、包子漫画、E-Hentai、JM、nHentai；Picacg 暂不在详情页开放，避免 toggle 语义误取消真实收藏。
+- `backend/src/modules/library/*`、`src/modules/library/api/library-api.ts`
+  - 新增当前作品目录 membership 读取契约。
+  - 新增从单个本地目录软删除当前作品引用的契约；不会删除内容库作品本身。
+- `src/app/detail/[module]/[id]/page.tsx`
+  - 详情页读取 `fetchLibraryItemFolders`，把 `containsItem` 传给收藏面板。
+  - E-Hentai/JM 详情页会尝试读取远端来源收藏目录；读取失败时回退普通来源收藏按钮，不阻断详情页。
+- `src/modules/detail/shared/services/detail-service.ts`
+  - 新增 `remove-from-folder` 写动作，反馈明确“作品仍保留在内容库”。
+  - `add-source-favorite` 会把选中的远端目录 id 透传给来源收藏 mutation。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 多目录来源在来源收藏区显示目录下拉与加入按钮；CopyManga/包子/nHentai 等单目录来源仍显示单按钮。
+  - E-Hentai 的 `全部收藏` 聚合入口不会作为可写目标目录展示。
+- `backend/src/modules/detail/services/detail.service.ts`
+  - Detail 漫画进度复用 Library 的可信总数规则，忽略 `開始閱讀` 这类一章入口占位。
+  - 当来源进度有已读章节但没有可信总数时，只展示已读到第几章，不把已读章节伪造成总章节数。
+- `tests/unit/detail-source-favorite-panel.test.ts`
+  - 覆盖详情页 action 能把当前条目加入来源收藏。
+  - 覆盖缺少 `sourceItemId` 时不会发远端写入。
+  - 覆盖详情页 action 能把当前条目加入本地目录。
+  - 覆盖详情页 action 能从本地目录移出当前作品且不删除作品。
+  - 覆盖详情页 action 能把远端目录 id 透传给来源收藏写入。
+- `backend/tests/unit/library-folder-membership.mjs`
+  - 覆盖目录 membership 返回 `containsItem`。
+  - 覆盖移出目录调用 repository 契约。
+- `backend/tests/unit/detail-comic-progress.mjs`
+  - 覆盖 Detail 不再显示泛入口占位导致的 `0/1`。
+  - 覆盖来源已读章节不会被当作总章节数。
+- 本地开发数据库
+  - 补跑 `library_folders.source_sync_json` 非破坏性迁移列；此前目录接口因为缺列返回 400，导致详情页只能落到目录空态。
+
+## Verification
+
+- `npm run typecheck:frontend` passed。
+- `npm run test:frontend -- tests/unit/detail-source-favorite-panel.test.ts` passed：5 passed。
+- `npm run test:frontend -- tests/unit/discover-no-mock-fallback.test.ts` passed：12 passed。
+- `npm run build:backend` passed。
+- `node backend\tests\unit\library-folder-membership.mjs` passed：2 passed。
+- `node backend\tests\unit\detail-comic-progress.mjs` passed：2 passed。
+- 只读 API smoke：`/api/v1/library/comic/folders` 和 `/api/v1/library/comic/items/449c4601-0dcc-4158-908c-088ec519d550/folders` 均返回 200。
+- Playwright 打开 `/detail/comic/449c4601-0dcc-4158-908c-088ec519d550`：页面显示 `收藏面板`、`本地记录`、`取消收藏`、`来源收藏`、`加入拷贝漫画收藏`、本地目录 `copy` 和 `移出 · 30 项`；同一个条目的总进度保持 `0/99`，没有 `0/1` 回归；没有 Runtime overlay，控制台 warning/error 为 0。未点击真实来源收藏写入或目录移出按钮，避免修改真实账号/目录数据。
+- 同一详情页为 CopyManga 单目录来源，来源收藏区没有渲染远端目录下拉，保持单按钮；控制台 warning/error 为 0。
+
+## 2026-06-05 - 本地目录来源同步逐条失败明细
+
+- 继续 Venera `folder_sync` 对齐：不做阅读器/图片阅读，只补同步失败后的可理解明细。
+- `src/app/library/actions.ts`
+  - `LibraryActionState` 新增可选 `details`。
+  - 来源目录同步的单条导入失败会记录作品标题和用户语言原因。
+  - 失败原因会把登录过期、重复解析异常、来源条目信息不完整等情况转成用户可读文案，不把 `P2002/HTTP_401` 这类 raw code 展示给用户。
+  - 成功无失败时不返回空 `details`。
+- `src/components/library/LibraryFolderSourceSyncButton.tsx`
+  - 同步卡片在 action 返回失败明细时显示一个紧凑的失败列表。
+  - toast 仍只负责自动消失的总结果提示，不把明细堆到页面顶部。
+- `tests/unit/library-cloud-import.test.ts`
+  - 更新局部失败用例，锁住失败作品标题和用户语言原因。
+
+## Verification
+
+- `npm run typecheck:frontend` passed。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：11 passed。
+- Playwright 打开 `/library/comic`：没有 Runtime overlay，控制台 warning/error 为 0；未点击任何真实同步/导入按钮。
+
+## 2026-06-05 - 本地目录来源同步结果明细
+
+- 继续 Venera `folder_sync` 对齐：不做阅读器/图片阅读，只让“同步来源目录”反馈更接近真实同步结果。
+- `src/app/library/actions.ts`
+  - `importOrResolveCloudFavorite` 返回 `created/existing` 状态，保留现有重复导入恢复逻辑。
+  - `syncBoundSourceFolderAction` 逐条导入来源收藏时捕获单条失败，其他条目继续同步。
+  - 同步成功反馈改为显示：新增 N 项、已存在 N 项、失败 N 项、同步 N 项来源进度。
+  - 来源目录拉取失败仍走整体失败路径，不回写成功反馈。
+- `tests/unit/library-cloud-import.test.ts`
+  - 更新成功同步用例，锁住新增/已存在/失败计数文案。
+  - 新增局部失败用例：1 项新增、1 项已存在、1 项失败时仍移动成功条目并回写同步时间。
+
+## Verification
+
+- `npm run typecheck:frontend` passed。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：11 passed。
+- Playwright 打开 `/library/comic`：没有 Runtime overlay，控制台 warning/error 为 0；未点击任何真实同步/导入按钮。
+
+## 2026-06-05 - 本地目录来源同步时间回写
+
+- 继续 Venera `folder_sync` 对齐，但仍不做阅读器/图片阅读：只补“同步来源目录”成功后的本地同步状态。
+- `src/app/library/actions.ts`
+  - `syncBoundSourceFolderAction` 在拉取最近 N 页、导入、移动到当前本地目录成功后，回写绑定配置的 `lastSyncedAt`。
+  - 同步到 0 项也会更新时间，表示这次来源目录检查已经完成；失败路径不更新时间。
+- `backend/src/modules/library/*`
+  - 绑定来源目录接口接收可选 `lastSyncedAt`。
+  - 同一个来源目录更新同步时间时保留原 `boundAt`，避免“绑定时间”和“上次同步时间”混在一起。
+- `src/components/library/LibraryFolderSourceSyncButton.tsx`
+  - 目录详情页展示 `还没有同步过` 或 `上次同步：YYYY-MM-DD HH:mm`。
+- `tests/unit/library-cloud-import.test.ts`、`backend/tests/unit/library-comic-total.mjs`
+  - 前端 action 覆盖同步后回写可解析时间。
+  - 后端 service 覆盖同源目录同步时保留原绑定时间并更新 `lastSyncedAt`。
+
+## Verification
+
+- `npm run typecheck:frontend` passed。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：10 passed。
+- `npm run build:backend` passed。
+- `node backend\tests\unit\library-comic-total.mjs` passed：8 passed。
+- Playwright 打开 `/library/comic`：没有 Runtime overlay，控制台 warning/error 为 0；当前账号下漫画目录数为 0，所以未打开绑定目录页，也未触发真实同步/导入写入。
+
+## 2026-06-05 - JM 远端收藏夹管理 UI 第一刀
+
+- 继续 Venera 来源收藏目录方向：不做阅读器/图片阅读，不做添加收藏时的目录选择，先把 JM 远端收藏夹创建/删除入口挂到来源收藏页。
+- `src/app/library/[category]/page.tsx`
+  - 在 `/library/comic?tab=cloud&source=jm` 接入 `SourceFavoriteFolderControls`。
+  - 只有漫画模块、JM 来源、账号已连接且当前来源收藏列表没有错误时才显示远端目录管理，避免登录过期时暴露写入控件。
+- `src/components/library/SourceFavoriteFolderControls.tsx`
+  - 新增远端目录名称输入、新建按钮、目录删除的二次确认 UI。
+  - 删除列表过滤 `0/-1` 特殊入口，不把“全部收藏”等来源内置入口当成普通目录删除。
+  - 创建/删除结果使用自动消失 toast，不堆到页面顶部。
+- `src/app/library/actions.ts`
+  - 新增 `createSourceFavoriteFolderAction` 与 `deleteSourceFavoriteFolderAction`，把已知后端错误码转换成用户语言。
+- `tests/unit/library-cloud-import.test.ts`
+  - 新增创建/删除远端目录 action 单测，锁定传给 discover API 的 module/source/name/folderId。
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：8 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=jm`：当前来源收藏拉取提示“需要重新登录这个来源账号”时，不显示远端目录写入控件；没有 Runtime overlay，控制台 warning/error 为 0。
+- 未点击新建/删除远端目录，避免写入真实来源账号；真实远端写入仍由后端/前端单测锁定请求契约。
+
+## 2026-06-05 - 来源收藏单条保存进度同步覆盖
+
+- 继续“不做阅读器但同步进度要稳”的小切片：不改产品代码，只补单条来源收藏保存的回归测试。
+- `tests/unit/library-cloud-import.test.ts`
+  - 新增 `saveCloudFavoriteToLibraryAction` 覆盖：卡片 hidden `meta.sourceProgress` 会同步到本地进度。
+  - 成功提示锁定为“已保存到本地内容库，同步到第 N 章 / 共 M 章”，避免以后退回只保存收藏、不写进度。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：8 passed。
+- `npm run typecheck:frontend` passed。
+
+## 2026-06-05 - 预览页来源收藏远端目录选择第一刀
+
+- 继续 Venera 多目录来源收藏方向：不做统一详情收藏面板，不做阅读器，只让 E-Hentai/JM 在预览页添加来源收藏时可以带远端目录。
+- `src/modules/discover/services/discover-service.ts`
+  - `runDiscoverPreviewSourceFavoriteAction` 新增可选 `folderId`，只在非空时传给 `addDiscoverSourceFavorite`。
+- `src/app/discover/[module]/preview/page.tsx`
+  - 对 E-Hentai/JM 尝试读取远端收藏夹；拿到多个目录时显示目录下拉和“加入来源收藏”表单。
+  - 目录读取失败或只有默认目录时，继续使用原来的加入来源收藏按钮，避免把目录读取失败扩大成预览页失败。
+- `tests/unit/discover-no-mock-fallback.test.ts`
+  - 新增 JM 选定远端目录添加收藏的单测，锁定 `folderId` 会传给 discover API。
+
+## Verification
+
+- `npm run typecheck:frontend` passed。
+- `npm run test:frontend -- tests/unit/discover-no-mock-fallback.test.ts` passed：12 passed。
+- `npm run test:frontend -- tests/unit/discover-no-mock-fallback.test.ts tests/unit/library-cloud-import.test.ts` passed：20 passed。
+- Playwright 打开包子漫画预览页确认 Discover preview 页面无 Runtime overlay，控制台 warning/error 为 0；未点击任何来源收藏写入按钮。
+
+## 2026-06-05 - 本地目录绑定来源目录配置第一刀
+
+- 继续 Venera `folder_sync` 方向：不做阅读器、不做图片阅读、不做后台同步 worker，先让本地目录能持久化“绑定哪个来源目录 + 同步最近 N 页”。
+- `backend/prisma/schema.prisma` 与 `backend/prisma/migrations/20260605134500_add_library_folder_source_sync/migration.sql`
+  - `library_folders` 新增可空 `source_sync_json`，兼容已有目录。
+- `backend/src/modules/library/*`
+  - 新增 `POST /api/v1/library/:module/folders/:folderId/source-sync`。
+  - 保存绑定配置：`source/sourceFolderId/sourceFolderName/pageLimit/boundAt/lastSyncedAt`，并把目录列表返回的 `sourceSync` 规范化。
+- `src/modules/library/api/library-api.ts`、`src/app/library/actions.ts`
+  - 新增 `bindLibraryFolderSourceSync` 前端 API。
+  - 来源收藏批量导入到本地目录成功后，如表单带绑定信息，则保存本地目录与来源目录绑定。
+- `src/components/library/LibrarySelectionControls.tsx`
+  - 来源收藏导入弹窗在有远端目录上下文时显示“绑定这个来源目录”和“同步最近 N 页”。
+  - 没有远端目录上下文时保持原来的导入到目录 fallback，不伪造同步能力。
+- `tests/unit/library-cloud-import.test.ts`
+  - 新增批量导入后保存目录绑定的前端 action 覆盖。
+- `backend/tests/unit/library-comic-total.mjs`
+  - 新增目录列表返回 `sourceSync`、绑定写入前规范化的后端 service 覆盖。
+
+## Verification
+
+- `npm run build:backend` passed。
+- `npm run typecheck:frontend` passed。
+- `node backend\tests\unit\library-comic-total.mjs` passed：7 passed。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：9 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=copy-manga`，进入选择态并打开导入到目录弹窗，没有 Runtime overlay，控制台 warning/error 为 0；未提交导入。
+- `npm --prefix backend run prisma:generate` 两次被 Windows 文件锁挡住：`EPERM rename query_engine-windows.dll.node...`。后端 build 已通过；实际部署迁移前需要释放占用 Prisma engine 的 node 进程后再 generate/deploy。
+
+## 2026-06-05 - 本地目录同步来源目录执行第一刀
+
+- 继续 Venera `folder_sync` 方向：不做阅读器、不做图片阅读、不写远端来源，只从已绑定的来源目录读取最近 N 页并导入到当前本地目录。
+- `src/app/library/actions.ts`
+  - 新增 `syncBoundSourceFolderAction`。
+  - 按 `source/sourceFolderId/pageLimit` 调用 `fetchDiscoverSourceFavorites`，每页最多 30 条，遇到空页停止。
+  - 复用现有来源收藏导入逻辑，保留重复导入恢复、详情补全、来源进度同步，再把导入结果移动到当前本地目录。
+- `src/components/library/LibraryFolderSourceSyncButton.tsx`
+  - 新增目录详情页同步按钮，展示绑定来源目录和最近 N 页设置。
+- `src/app/library/[category]/folder/[folderId]/page.tsx`
+  - 目录有 `sourceSync` 时显示同步入口。
+- `tests/unit/library-cloud-import.test.ts`
+  - 新增同步绑定来源目录的 action 覆盖：分页拉取、导入、移动到本地目录、来源进度同步计数。
+
+## Verification
+
+- `npm run typecheck:frontend` passed。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：10 passed。
+- `node backend\tests\unit\library-comic-total.mjs` passed：7 passed。
+- `npm run build:backend` passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=copy-manga`，没有 Runtime overlay，控制台 warning/error 为 0；未触发真实导入或同步写入。
+
+## 2026-06-05 - JM 远端收藏夹增删契约
+
+- 继续 Venera 来源收藏目录方向：不做阅读器/图片阅读，不做完整远端目录管理 UI，先补 JM 远端收藏夹创建/删除后端契约。
+- `backend/src/modules/discover/adapters/discover-adapter.types.ts`
+  - 新增 `mutateSourceFavoriteFolder` adapter 契约，支持 `create/delete` 远端收藏夹。
+- `backend/src/modules/discover/controllers/discover.controller.ts`、`backend/src/modules/discover/services/discover.service.ts`
+  - 新增 `POST /api/v1/discover/:module/source-favorite-folders?source=...`，body `name` 用于创建远端收藏夹。
+  - 新增 `DELETE /api/v1/discover/:module/source-favorite-folders?source=...&folderId=...`，用于删除远端收藏夹。
+  - 未接入来源继续返回 `SOURCE_FAVORITE_FOLDER_MUTATION_NOT_SUPPORTED`，不伪装为支持。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - JM 创建远端收藏夹走 `POST /favorite_folder`，提交 `type=add&folder_name=:name`。
+  - JM 删除远端收藏夹走 `POST /favorite_folder`，提交 `type=del&folder_id=:id`。
+  - 拒绝删除 `folderId=0` 的全部收藏入口，避免把特殊入口当普通目录删除。
+- `src/modules/discover/api/discover-api.ts`
+  - 新增 `createDiscoverSourceFavoriteFolder` 与 `deleteDiscoverSourceFavoriteFolder` API 封装；本刀不开放可点击 UI。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 JM 创建目录、删除目录、拒绝删除 0 号入口的 adapter 单测。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：38 passed。
+- `npm run test:frontend -- tests/unit/discover-no-mock-fallback.test.ts` passed：11 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=jm`，当前账号过期时显示“需要重新登录这个来源账号”，没有 Runtime overlay，控制台 warning/error 为 0。
+- 未触发真实远端目录创建/删除；远端写入行为由单测锁定请求 URL、method、cookie 和 form body。
+
+## 2026-06-05 - JM 来源收藏远端添加
+
+- 继续 Venera 来源收藏 mutation 的添加方向：不做阅读器/图片阅读，不做完整详情收藏面板，补 JM 远端添加收藏。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - 将 JM 远端收藏 helper 从只移除泛化为添加/移除共用。
+  - 添加收藏先 `POST /favorite`，提交 `aid=:id`，再 `POST /favorite_folder`，提交 `type=move&folder_id=0&aid=:id`。
+  - 移除收藏继续只走 `/favorite` toggle；两者都带保存的 JM cookie 和签名 headers。
+- `src/modules/discover/services/discover-service.ts`
+  - 预览页“加入来源收藏”支持列表新增 JM。
+- `backend/tests/unit/copy-manga-chapters.mjs`、`tests/unit/discover-no-mock-fallback.test.ts`
+  - 新增 JM 远端添加收藏单测，锁住 toggle + move 两段请求。
+  - 新增前端 action 覆盖，确认 JM 会调用远端来源收藏 API。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：35 passed。
+- `npm run test:frontend -- tests/unit/discover-no-mock-fallback.test.ts` passed：11 passed。
+- Playwright 打开 `/discover/comic?source=jm&pageSize=24`，当前环境返回诚实空态，没有 Runtime overlay，控制台 warning/error 为 0。
+- 未点击“加入来源收藏”，避免把验证漫画写进真实来源账号；远端写入行为由单测锁定 `/favorite` 与 `/favorite_folder` 两段请求。
+
+## 2026-06-05 - E-Hentai 来源收藏远端添加
+
+- 继续 Venera 来源收藏 mutation 的添加方向：不做阅读器/图片阅读，不做完整详情收藏面板，补 E-Hentai 远端添加收藏。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - 将 E-Hentai 远端收藏 helper 从只移除泛化为添加/移除共用。
+  - 添加收藏走 `POST /gallerypopups.php?gid=:gid&t=:token&act=addfav`，提交 `favcat=0&favnote=&apply=Add+to+Favorites&update=1`。
+  - 保留已有移除收藏 `favcat=favdel` 路径；两者都带保存的 E-Hentai cookie。
+- `src/modules/discover/services/discover-service.ts`
+  - 预览页“加入来源收藏”支持列表新增 E-Hentai。
+- `backend/tests/unit/copy-manga-chapters.mjs`、`tests/unit/discover-no-mock-fallback.test.ts`
+  - 新增 E-Hentai 远端添加收藏单测，锁住默认远端收藏夹和请求体。
+  - 新增前端 action 覆盖，确认 E-Hentai 会调用远端来源收藏 API。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：34 passed。
+- `npm run test:frontend -- tests/unit/discover-no-mock-fallback.test.ts` passed：10 passed。
+- Playwright 打开 `/discover/comic?source=ehentai&pageSize=24`，当前环境返回诚实空态，没有 Runtime overlay，控制台 warning/error 为 0。
+- Playwright 打开占位 E-Hentai 预览 URL，正常落到项目 not-found 页面，没有 Runtime overlay，控制台 warning/error 为 0。
+- 未点击“加入来源收藏”，避免把验证漫画写进真实来源账号；远端写入行为由单测锁定请求 URL、method、cookie 和默认 `favcat=0`。
+
+## 2026-06-05 - Picacg 来源收藏远端添加防 toggle
+
+- 继续 Venera 来源收藏 mutation 的添加方向：不做阅读器/图片阅读，不做完整详情收藏面板，补 Picacg 远端添加收藏。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - Picacg 预览详情改为读取 `/comics/:id`，把 `isFavourite` 写入 `meta.sourceFavorite.favorited`。
+  - Picacg 添加/移除收藏共用 Venera 同类 toggle 接口 `POST /comics/:id/favourite`。
+- `src/modules/discover/services/discover-service.ts`
+  - Picacg “加入来源收藏”前会重新读取详情状态；只有远端明确未收藏才执行 toggle。
+  - 远端明确已收藏时返回“已在来源收藏里”，不发送写请求，避免误把收藏取消。
+- `src/app/discover/[module]/preview/page.tsx`
+  - Picacg 预览页只有在详情状态确认未收藏时显示“加入来源收藏”。
+- `backend/tests/unit/copy-manga-chapters.mjs`、`tests/unit/discover-no-mock-fallback.test.ts`
+  - 新增 Picacg 详情收藏状态、远端添加 toggle、前端已收藏不发写请求的覆盖。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：33 passed。
+- `npm run test:frontend -- tests/unit/discover-no-mock-fallback.test.ts` passed：9 passed。
+- Playwright 打开 `/discover/comic?source=picacg&pageSize=24`，当前环境返回诚实空态，没有 Runtime overlay，控制台 warning/error 为 0。
+- 未点击“加入来源收藏”，避免把验证漫画写进真实来源账号；远端写入行为由单测锁定请求 URL、method、token 和 toggle 防护。
+
+## 2026-06-05 - 包子漫画来源收藏远端添加
+
+- 继续 Venera 来源收藏 mutation 的添加方向：不做阅读器/图片阅读，不做完整详情收藏面板，补包子漫画远端添加收藏。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - 将包子漫画远端收藏 helper 从只移除泛化为添加/移除共用。
+  - 添加收藏走 `POST /user/operation_v2?op=set_bookmark&comic_id=:slug&chapter_slot=0`。
+  - 移除收藏继续走 `op=del_bookmark`；两者都带保存的来源 cookie。
+- `src/modules/discover/services/discover-service.ts`
+  - 预览页“加入来源收藏”支持列表新增包子漫画。
+- `backend/tests/unit/copy-manga-chapters.mjs`、`tests/unit/discover-no-mock-fallback.test.ts`
+  - 新增包子漫画远端添加收藏单测，锁住 `set_bookmark` 和 `chapter_slot=0`。
+  - 新增前端 action 覆盖，确认包子漫画会调用远端来源收藏 API。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：31 passed。
+- `npm run test:frontend -- tests/unit/discover-no-mock-fallback.test.ts` passed：7 passed。
+- Playwright 打开包子漫画预览页，页面显示“加入来源收藏”，没有 Runtime overlay，控制台 warning/error 为 0。
+- 未点击“加入来源收藏”，避免把验证漫画写进真实来源账号收藏；远端写入行为由单测锁定请求 URL、method、cookie 和 `set_bookmark`。
+
+## 2026-06-05 - CopyManga 来源收藏远端添加
+
+- 继续 Venera 来源收藏 mutation 的添加方向：不做阅读器/图片阅读，不做完整详情收藏面板，补 CopyManga 远端添加收藏。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - 将 CopyManga 远端收藏 helper 从只移除泛化为添加/移除共用。
+  - 仍先读 `/api/v3/comic2/:path_word` 获取 `results.comic.uuid`。
+  - 添加收藏 POST `/api/v3/member/collect/comic`，提交 `is_collect=1`；移除继续提交 `is_collect=0`。
+- `src/modules/discover/services/discover-service.ts`
+  - 预览页“加入来源收藏”支持列表新增 CopyManga；未支持来源继续不显示按钮。
+- `backend/tests/unit/copy-manga-chapters.mjs`、`tests/unit/discover-no-mock-fallback.test.ts`
+  - 新增 CopyManga 远端添加收藏单测，锁住 `is_collect=1`。
+  - 新增前端 action 覆盖，确认 CopyManga 会调用远端来源收藏 API。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：30 passed。
+- `npm run test:frontend -- tests/unit/discover-no-mock-fallback.test.ts` passed：6 passed。
+- Playwright 打开真实 CopyManga 预览页，页面显示“加入来源收藏”，没有 Runtime overlay，控制台 warning/error 为 0。
+- 未点击“加入来源收藏”，避免把验证漫画写进真实来源账号收藏；远端写入行为由单测锁定请求 URL、method、token 和 `is_collect=1`。
+
+## 2026-06-05 - nHentai 来源收藏远端添加第一刀
+
+- 继续 Venera 来源收藏 mutation 的添加方向：不做阅读器/图片阅读，不做完整详情收藏面板，先支持 nHentai 单收藏夹远端添加。
+- `backend/src/modules/discover/controllers/discover.controller.ts`
+  - 新增 `POST /api/v1/discover/:module/source-favorites?source=...&sourceItemId=...`，复用现有 `mutateSourceFavorite` 契约写 `action=add`。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - nHentai 添加收藏优先 `POST /api/v2/galleries/:id/favorite`。
+  - v2 失败时读取详情页 `csrf_token`，回退 `/api/gallery/:id/favorite`。
+  - 删除收藏继续走原来的 DELETE / legacy unfavorite 路径。
+- `src/modules/discover/api/discover-api.ts`、`src/modules/discover/services/discover-service.ts`
+  - 新增 `addDiscoverSourceFavorite` 和预览页来源收藏 action。
+  - 目前只对 `comic + nhentai` 公开远端添加，未支持来源返回用户语言错误，不伪装可用。
+- `src/app/discover/[module]/preview/page.tsx`
+  - 支持来源显示次级按钮“加入来源收藏”；主按钮仍保留本地“收藏/去记录”路径。
+- `backend/tests/unit/copy-manga-chapters.mjs`、`tests/unit/discover-no-mock-fallback.test.ts`
+  - 覆盖 nHentai v2 添加、legacy CSRF 添加、前端 action 只允许支持来源。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：29 passed。
+- `npm run test:frontend -- tests/unit/discover-no-mock-fallback.test.ts tests/unit/library-cloud-import.test.ts` passed：10 passed。
+- Playwright 打开 `/discover/comic?source=nhentai&q=touhou&pageSize=24`，当前上游真实空态正常显示，没有 Runtime overlay，控制台 warning/error 为 0。
+- Playwright 打开 Baozi 预览页，确认未支持来源不会显示“加入来源收藏”，没有 Runtime overlay，控制台 warning/error 为 0。
+
+## 2026-06-05 - JM 来源收藏远端移除
+
+- 继续 Venera 来源收藏 mutation 第 6 个来源切片：不做阅读器/图片阅读，不改远端收藏夹增删，只支持从 JM 远端收藏里移除当前来源条目。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - JM 远端移除走 Venera 同类 toggle：`POST /favorite`，提交 `aid=:id`。
+  - 请求复用 JM headers 和保存的 cookie；缺 cookie 或 401/403 继续归类为 `LOGIN_REQUIRED`。
+- `src/components/library/LibrarySelectionControls.tsx`
+  - “从来源移除”按钮现在也出现在 JM 来源收藏卡片上。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 JM 远端移除收藏单测，锁住 `POST /favorite`、form body 和 cookie 透传。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 标记 JM 远端移除收藏完成，远端添加收藏和远端目录增删仍保留待办。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：27 passed。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：5 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=jm`，当前 cookie 过期时页面显示“需要重新登录这个来源账号”，没有 Runtime overlay，控制台 warning/error 为 0。
+
+## 2026-06-05 - E-Hentai 来源收藏远端移除
+
+- 继续 Venera 来源收藏 mutation 第 5 个来源切片：不做阅读器/图片阅读，不改远端收藏夹增删，只支持从 E-Hentai 远端收藏里移除当前来源条目。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - 从 E-Hentai `sourceItemId` 的 gallery URL 解析 `gid/token`。
+  - 远端移除走 `POST /gallerypopups.php?gid=...&t=...&act=addfav`，提交 `favcat=favdel&favnote=&apply=Apply+Changes&update=1`。
+  - 请求带保存的 E-Hentai cookie；缺 cookie 或 401/403 继续归类为 `LOGIN_REQUIRED`。
+- `src/components/library/LibrarySelectionControls.tsx`
+  - “从来源移除”按钮现在也出现在 E-Hentai 来源收藏卡片上。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 E-Hentai 远端移除收藏单测，锁住 URL、form body 和 cookie 透传。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 标记 E-Hentai 远端移除收藏完成，远端添加收藏和 JM 移除仍保留待办。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：26 passed。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：5 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=ehentai`，当前未登录时页面显示“需要先登录账号”，没有 Runtime overlay，控制台 warning/error 为 0。
+
+## 2026-06-05 - Picacg 来源收藏远端移除
+
+- 继续 Venera 来源收藏 mutation 第 4 个来源切片：不做阅读器/图片阅读，不改本地内容库删除，只支持从 Picacg 远端收藏里移除当前来源条目。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - Picacg 远端移除走 Venera 同类 toggle 接口 `POST /comics/:id/favourite`。
+  - 请求复用 Picacg token 签名头；缺 token 或 401/403 继续归类为 `LOGIN_REQUIRED`。
+- `src/components/library/LibrarySelectionControls.tsx`
+  - “从来源移除”按钮现在也出现在 Picacg 来源收藏卡片上。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 Picacg 远端移除收藏单测，锁住签名 favorite toggle 请求。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 标记 Picacg 远端移除收藏完成，远端添加收藏和 E-Hentai/JM 移除仍保留待办。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：25 passed。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：5 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=picacg`，当前 token 过期时页面显示“需要重新登录这个来源账号”，没有 Runtime overlay，控制台 warning/error 为 0。
+
+## 2026-06-05 - 包子漫画来源收藏远端移除
+
+- 继续 Venera 来源收藏 mutation 第 3 个来源切片：不做阅读器/图片阅读，不改本地内容库删除，只支持从包子漫画远端书架移除当前来源条目。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - 包子漫画远端移除走 `POST /user/operation_v2?op=del_bookmark&comic_id=...`。
+  - 请求带保存的来源 cookie；缺 cookie 或 401/403 继续归类为 `LOGIN_REQUIRED`。
+- `src/components/library/LibrarySelectionControls.tsx`
+  - “从来源移除”按钮现在只出现在已支持 mutation 的包子漫画、CopyManga 和 nHentai 来源收藏卡片上。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增包子漫画远端移除收藏单测，锁住 `del_bookmark` 请求和 cookie 透传。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 标记包子漫画远端移除收藏完成，远端添加收藏和 E-Hentai/Picacg/JM 移除仍保留待办。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：24 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=baozi`，未登录状态正常显示“需要先登录账号”，控制台 warning/error 为 0。
+
+## 2026-06-05 - CopyManga 来源收藏远端移除
+
+- 继续 Venera 来源收藏 mutation 第 2 个来源切片：不做阅读器/图片阅读，不改本地内容库删除，只支持从 CopyManga 远端收藏里移除当前来源条目。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - CopyManga 远端移除先从 `/api/v3/comic2/:path_word` 读取 `results.comic.uuid`。
+  - 再 POST `/api/v3/member/collect/comic`，提交 `comic_id=<uuid>&is_collect=0&authorization=Token+...`。
+  - 缺 token 或 401/403 归类为 `LOGIN_REQUIRED`。
+- `src/components/library/LibrarySelectionControls.tsx`
+  - “从来源移除”按钮现在只出现在已支持 mutation 的 CopyManga 和 nHentai 来源收藏卡片上。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 CopyManga 远端移除收藏单测，锁住 path_word -> uuid -> collect off 的请求顺序。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 标记 CopyManga 远端移除收藏完成，远端添加收藏和其它来源移除仍保留待办。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：23 passed。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：5 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=copy-manga`，CopyManga 来源收藏正常渲染，`来源进度` 仍显示，卡片出现“从来源移除”，控制台 warning/error 为 0。
+
+## 2026-06-05 - nHentai 来源收藏远端移除第一刀
+
+- 继续 Venera 来源收藏 mutation 契约小切片：不做阅读器/图片阅读，不改本地内容库删除，只支持从 nHentai 远端收藏里移除当前来源条目。
+- `backend/src/modules/discover/adapters/discover-adapter.types.ts`
+  - 新增 `mutateSourceFavorite` 契约与 mutation result/input 类型。
+- `backend/src/modules/discover/controllers/discover.controller.ts`、`backend/src/modules/discover/services/discover.service.ts`
+  - 新增 `DELETE /api/v1/discover/:module/source-favorites?source=...&sourceItemId=...`。
+  - 未接 mutation 的来源继续返回 `SOURCE_FAVORITE_MUTATION_NOT_SUPPORTED`，不伪装为已接入。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - nHentai 远端移除优先走 `DELETE /api/v2/galleries/:id/favorite`。
+  - v2 删除失败时读取详情页 `csrf_token`，回退 `/api/gallery/:id/unfavorite`。
+  - 未登录或登录过期归类为 `LOGIN_REQUIRED`。
+- `src/modules/discover/api/discover-api.ts`、`src/app/library/actions.ts`
+  - 前端新增远端移除 API 和 server action，错误码转成用户语言。
+- `src/components/library/CloudFavoriteSaveButton.tsx`、`src/components/library/LibrarySelectionControls.tsx`
+  - nHentai 来源收藏卡片展示“从来源移除”，二次确认后提交，反馈用自动消失 toast。
+- `backend/tests/unit/copy-manga-chapters.mjs`、`tests/unit/library-cloud-import.test.ts`
+  - 覆盖 nHentai v2 删除、CSRF fallback、前端 server action。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：5 passed。
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：22 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=nhentai`，未登录状态正常显示“需要先登录账号”，控制台 warning/error 为 0。
+
+## 2026-06-05 - 来源收藏页账号状态文案收口
+
+- 继续 Goal 模式的 UI 对齐小切片：不做阅读器，不加远端写操作，只调整来源收藏页的来源卡片和远端目录展示。
+- `src/app/library/[category]/page.tsx`
+  - 来源卡片不再展示 `metadata-search` 这类内部 capability 字段。
+  - 来源卡片副标题改为“登录后读取来源收藏 / 可读取来源收藏 / 暂不能读取账号收藏”。
+  - 远端收藏夹 pill 在来源返回 `itemCount` 时显示条目数。
+- `tests/e2e/routes.spec.ts`
+  - 扩展 Library route smoke，锁住漫画来源收藏页不再显示 `metadata-search`。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 补齐 E-Hentai/JM、包子/Picacg 只读来源收藏父项完成状态。
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "library overview"` passed.
+- Playwright 打开 `/library/comic?tab=cloud&source=baozi`，来源卡片显示“可读取来源收藏 / 登录后读取来源收藏”，页面文本不包含 `metadata-search`，控制台 warning/error 为 0。
+
+## 2026-06-05 - Picacg 来源收藏只读接入
+
+- 继续 Venera 来源收藏第 4 切片，补 Picacg 单收藏夹收藏列表；不接远端添加/删除收藏，不做阅读器。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - 新增 Picacg `/users/favourite?page=...&s=...` 收藏列表读取。
+  - 复用现有 Picacg 签名请求头与 `parsePicacg` 映射。
+  - 未保存 token 或 token 过期时返回 `LOGIN_REQUIRED`。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 Picacg 登录收藏列表读取单测。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 勾选 Picacg 单收藏夹只读列表；第 4 切片包子/Picacg 只读列表完成。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：20 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=picacg`，当前 token 过期时页面显示“需要重新登录这个来源账号。”，没有 Runtime overlay，控制台 warning/error 为 0。
+
+## 2026-06-05 - 包子漫画来源收藏只读接入
+
+- 继续 Venera 来源收藏第 4 切片，先接包子漫画单收藏夹书架；不接远端添加/删除收藏，不做阅读器。
+- `src/modules/discover/core/comic-source-catalog.ts`
+  - 包子漫画来源收藏改为需要来源账号登录，避免 UI 显示“可收藏”但实际无法读取用户书架。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - 新增包子漫画 `/user/my_bookshelf` 只读书架解析。
+  - 未保存 cookie 时返回 `LOGIN_REQUIRED`，不伪造空收藏。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增包子漫画登录书架读取单测。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 勾选包子漫画单收藏夹只读列表，Picacg 仍未完成。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：19 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=baozi`，当前未登录时页面显示“需要先登录账号”，没有 Runtime overlay，控制台 warning/error 为 0。
+
+## 2026-06-05 - 来源收藏进度同步可见化
+
+- Goal 模式启动后按 Karpathy guidelines 收敛范围：不做阅读器/图片阅读，只补来源收藏里的已读进度同步和 UI 可见性。
+- `src/app/library/actions.ts`
+  - 来源收藏导入不再依赖章节总数同步成功才写入来源已读进度。
+  - 单个保存成功提示会显示“同步到第 N 章”，如果有可信总数则显示“第 N 章 / 共 M 章”。
+  - 批量导入成功提示会显示同步了几项来源进度。
+- `src/components/library/LibrarySelectionControls.tsx`
+  - 来源收藏卡片会读取 `meta.sourceProgress` 并展示 `来源进度 ...` 徽标。
+  - 展示层修复 CopyManga 偶发的章节标题 mojibake，不改原始 metadata。
+- `tests/unit/library-cloud-import.test.ts`
+  - 新增章节同步失败时仍写来源进度的覆盖。
+  - 批量导入反馈覆盖同步来源进度数量。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 标记来源进度同步可见化完成，阅读器仍明确不在本轮范围内。
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed：4 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=copy-manga`，页面显示 `来源进度` 徽标，mojibake 检查为 false，控制台 warning/error 为 0。
+
+## 2026-06-05 - Venera JM 多目录来源收藏只读接入
+
+- 继续 Venera 收藏对齐的第 3 切片，补齐 JM 多收藏夹的只读目录和按目录列表；不接入远端添加/移除收藏、创建/删除远端目录。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - 新增 JM 收藏夹解析：`/favorite` 的 `folder_list` 映射为来源收藏目录，`0` 作为全部收藏入口。
+  - 新增 JM 收藏列表读取：`/favorite?folder_id=...&page=...&o=...`，复用已有 JM 解密与 `parseJm` 映射。
+  - JM 收藏接口要求登录 cookie；未登录返回 `LOGIN_REQUIRED`，不伪造空收藏。
+- `src/app/library/[category]/page.tsx`
+  - 来源收藏错误展示把 `LOGIN_REQUIRED`、未接入、网络失败等错误码映射成用户可读中文提示。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 JM 收藏夹读取、目录内收藏读取、过期登录归类单测，测试响应沿用 JM 加密 payload 路径。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 勾选 JM 多目录只读列表完成；远端写操作、包子/Picacg、目录绑定同步仍保留未完成。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：18 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=jm`，当前账号 cookie 过期时页面显示“需要重新登录这个来源账号。”，没有 Runtime overlay，控制台 warning/error 为 0。
+
+## 2026-06-05 - Venera 来源收藏目录契约 + E-Hentai 多目录只读列表
+
+- 继续 Venera 收藏对齐清单的第 2/3 切片，范围收敛为只读目录契约和 E-Hentai 多目录读取，不把远端增删收藏/文件夹伪装成已完成。
+- `backend/src/modules/discover/adapters/discover-adapter.types.ts`
+  - 新增 `SourceFavoriteFolder`、`SourceFavoriteFolderResult` 和 `DiscoverAdapterQuery.folderId`。
+  - `DiscoverSourceAdapter` 新增可选 `listFavoriteFolders`。
+- `backend/src/modules/discover/controllers/discover.controller.ts`、`backend/src/modules/discover/services/discover.service.ts`
+  - 新增 `GET /api/v1/discover/:module/source-favorite-folders?source=...`。
+  - `source-favorites` 支持 `folderId`，并继续记录来源健康快照。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - E-Hentai 来源收藏支持解析 `favorites.php` 的远端收藏夹。
+  - E-Hentai 来源收藏列表支持 `folderId=-1` 全部收藏与具体 `favcat` 目录。
+  - E-Hentai cookie 读取兼容整串 `cookie` 与 `ipb_member_id/ipb_pass_hash/igneous/star` 字段。
+- `src/modules/discover/api/discover-api.ts`、`src/app/library/[category]/page.tsx`
+  - 前端接入来源收藏目录 API。
+  - 来源收藏页在远端目录真实存在时显示目录 pill，并按目录筛选收藏。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 E-Hentai 收藏夹解析和按目录读取收藏的单测。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`、`task_plan.md`
+  - 勾选只读目录契约和 E-Hentai 多目录只读部分，保留 JM 与远端写操作为未完成项。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：15 passed。
+- Playwright 打开 `/library/comic?tab=cloud&source=ehentai`，没有 Runtime overlay；当前账号未登录 E-Hentai 时页面诚实显示需要登录，控制台 warning/error 为 0。
+
+## 2026-06-05 - Venera 收藏与来源适配对齐文档 + nHentai 来源收藏
+
+- 按 `$karpathy-guidelines` 收敛范围：先做 Venera 能力差距文档和一个可验证来源切片，不一次性改完整收藏/阅读器架构。
+- 拉取并只读对照 `venera-app/venera` 与 `venera-app/venera-configs`，确认 Venera 的本地收藏、网络收藏、历史、本地漫画、追更、来源脚本能力形状。
+- `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md`
+  - 新增 Venera 与本项目差距文档。
+  - 写入全局 checkbox、常用漫画源适配矩阵、实施顺序和当前验收项。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - nHentai `listFavorites` 接入 Venera 同类逻辑：优先 `/api/v2/favorites`，失败回退网页 `/favorites`。
+  - 未保存 webview/cookie 登录态时返回 `LOGIN_REQUIRED`，不伪造空收藏。
+- `src/app/library/[category]/page.tsx`
+  - 来源收藏请求不再硬限定 CopyManga；已登录且 catalog 声明支持收藏的漫画来源会走后端 `source-favorites`。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增 nHentai 来源收藏单测，覆盖 API 收藏返回到 Discover item 的映射。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：13 passed。
+- HTTP smoke：`/library/comic?tab=cloud&source=nhentai` 返回 200。
+- Playwright 打开 `/library/comic?tab=cloud&source=nhentai`，Runtime overlay 未出现，控制台 warning/error 为 0。
+
+## 2026-06-05 - CopyManga 章节总数不再被开始阅读占位压成 1
+
+- 追加修正：不能把 `sourceProgress.current` 当作总章节数。上一轮虽然避免了 `*/1`，但会把 `106` 章已读显示成 `106/106`，这是假的完成态。
+- 根因确认：CopyManga app 章节列表偶发拿不到时，公开 HTML fallback 会把详情页的 `開始閱讀` 入口解析成 1 个章节，随后导入同步把 `metadata.chapters.total` 和进度总数覆盖为 1。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - 公开 HTML fallback 过滤 `開始閱讀 / 开始阅读 / Start reading` 等泛阅读入口，不再把它当章节。
+- `backend/src/modules/detail/services/comic-metadata.ts`
+  - 读取漫画总数时会忽略这种单条泛入口缓存。
+  - 来源阅读进度 `sourceProgress.current` 只作为当前进度读取，不再进入总章节数候选。
+  - 对上一轮写出的空章节缓存 `chapters.total=current, items=[]` 做兼容忽略，避免旧数据继续显示 `106/106`。
+- `backend/src/modules/discover/services/discover.service.ts`、`backend/src/modules/detail/services/detail.service.ts`
+  - 章节列表为空时，会继续用来源详情或来源进度里的总数 hint 写回总数，不伪造章节明细。
+- `backend/src/modules/library/services/library.service.ts`
+  - Library 卡片不再让旧进度行 `total=1` 遮住来源进度或真实章节总数。
+  - 没有可信总数的旧 CopyManga 占位显示为 `0 章`，已读来源进度显示为 `106 章`，而不是 `0/1` 或 `106/106`。
+  - 追加共性修复：漫画库发现条目缺少可信总数时，会按来源回读详情并写回 `chapterCount/totalChapters`，旧 CopyManga 占位记录不再长期停在 `0 章`。
+- `backend/src/modules/library/repositories/library.repository.ts`
+  - 新增 Library 侧 metadata patch，用于回填来源详情总数。
+- `src/app/library/actions.ts`
+  - 导入来源收藏时，若来源已读进度大于同步返回总数，不再把进度 clamp 到 1，也不把当前进度写成总数。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed.
+- `node backend\tests\unit\discover-import-chapters.mjs` passed.
+- `node backend\tests\unit\library-comic-total.mjs` passed.
+- `node backend\tests\unit\comic-metadata.mjs` passed.
+- 重启 4000 后端后 `/api/v1/health` 返回 200。
+- 真实 `/api/v1/library/comic` smoke：旧 CopyManga 记录已回源补齐，如 `灰宮學姐可怕但又很可愛 0/31`、`三流反派的學院生存記 106/107`、`我的可愛對黑岩目高不管用 129/185`。
+- Playwright 刷新 `/library/comic`，页面文本确认原先 `0 章` 的 CopyManga 条目已补成 `0/31`、`0/48`、`0/111` 等真实总数，控制台 warning/error 为 0。
+
+## 2026-06-05 - Library 导入反馈改为自动消失 Toast
+
+- 按 Karpathy guidelines 收敛范围：只处理 Library 导入/移动后的可见反馈与返回操作状态，不新增全局通知系统。
+- `src/components/ui/AutoDismissToast.tsx`
+  - 新增固定底部浮层提示，成功/失败都可展示，2.6 秒后自动消失。
+- `src/components/library/CloudFavoriteSaveButton.tsx`
+  - 单个云收藏保存后不再把消息放在卡片内小字里，而是弹出自动消失 toast。
+- `src/components/library/LibrarySelectionControls.tsx`
+  - 批量导入到目录、批量移动到目录改用 `useActionState` 包装。
+  - 成功后弹出 toast，并退出选择态、关闭目录弹窗、清空选中，回到导入/移动前的列表界面。
+  - 失败时不关闭弹窗，只弹 toast，方便用户重试或换目录。
+- `src/app/library/actions.ts`
+  - 新增 `submitBulkImportCloudFavoritesAction` 与 `submitMoveLibraryItemsAction`，保留原始 action，同时返回可展示的 `LibraryActionState`。
+- `tests/unit/library-cloud-import.test.ts`
+  - 覆盖批量导入 submit action 会返回成功提示文案。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed.
+- `npm run typecheck:frontend` passed.
+- Playwright 刷新 `/library/comic?tab=cloud`，页面正常渲染；控制台只有 Fast Refresh / React DevTools / HMR 信息。
+
+## 2026-06-05 - Library 云收藏导入软删除 P2002 修复
+
+- 复现现象：云收藏导入时再次出现 `ApiClientError P2002` Runtime overlay。
+- 根因确认：删除本地条目时会软删 `content_items`、`discover_import_records` 和 `progress_records`，但 Prisma 唯一键仍然占用。
+  - `discover_import_records` 唯一键是 `ownerUserId + module + source + sourceItemId`。
+  - `progress_records` 唯一键是 `ownerUserId + itemId`。
+  - 旧逻辑只查 `deletedAt: null`，重新导入软删过的来源条目时会漏掉旧记录，创建新记录直接撞 `P2002`。
+- `backend/src/modules/discover/repositories/discover.repository.ts`
+  - 导入冲突查询不再过滤软删除记录。
+  - 刷新已有导入条目时，会恢复软删的内容条目和导入记录，清掉 `deletedAt` 并合并最新 metadata。
+- `backend/src/modules/detail/repositories/detail.repository.ts`
+  - `createProgress` 发现同一个 `ownerUserId + itemId` 的软删进度时，不再 create，而是恢复并更新进度。
+- `backend/tests/unit/soft-delete-reimport.mjs`
+  - 覆盖软删进度恢复与软删导入记录/内容条目恢复。
+
+## Verification
+
+- `npm run build:backend` passed.
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed.
+- `node backend\tests\unit\soft-delete-reimport.mjs` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed.
+- 重启 `4000` 后端后，`/api/v1/health` 返回 200。
+- Playwright 刷新 `/library/comic?tab=cloud`，Runtime overlay 消失；控制台只有 React DevTools / HMR 信息。
+
+## 2026-06-05 - Library 云收藏导入同步来源阅读进度
+
+- 检查确认：此前云收藏导入只会同步漫画章节总数，若来源收藏列表携带当前阅读进度，前端没有透传，导入 action 也不会写入 `progress.current`。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - CopyManga 收藏列表额外读取 `/api/v3/member/browse/comics` 浏览历史，并按 `path_word` 合并到收藏条目。
+  - 解析 `browse` / `last_browse` 等阅读位置字段。
+  - 将来源阅读位置写入 `meta.sourceProgress`，包括当前章数、章节标题、章节 id 和更新时间。
+- `src/components/library/CloudFavoriteSaveButton.tsx`、`src/components/library/LibrarySelectionControls.tsx`
+  - 单个保存与批量导入都会把来源 meta 透传到 Server Action。
+- `src/app/library/actions.ts`
+  - 导入后从 `meta.sourceProgress` 读取来源进度。
+  - 同步章节总数后，若来源提供当前进度，会写入 `progress.current`，状态写为 `in_progress` / `completed`。
+  - 仍保留重复导入兜底，已有本地条目也可补写来源进度。
+- `tests/unit/library-cloud-import.test.ts`
+  - 覆盖云收藏导入会把 `sourceProgress.current` 写进 Detail 进度。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 覆盖 CopyManga 收藏列表会暴露来源阅读进度 meta。
+
+## Verification
+
+- `npm run typecheck:frontend` passed.
+- `npm run build:backend` passed.
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed.
+- 重启 `4000` 后端后，`/api/v1/health` 返回 200；`/library/comic?tab=cloud` 返回 200。
+- 真实 CopyManga 收藏接口 smoke：`/api/v1/discover/comic/source-favorites?source=copy-manga&page=1&pageSize=5` 返回的部分条目已包含 `meta.sourceProgress.current`，如 `21`、`1`、`11`。
+
+## 2026-06-05 - Library 云收藏批量导入重复项修复
+
+- `src/app/library/actions.ts`
+  - 批量导入来源收藏时，遇到 `DISCOVER_IMPORT_DUPLICATE` 或 Prisma `P2002` 不再让 Server Action 抛出 Runtime Error。
+  - 复用单个收藏的幂等逻辑：解析已有导入记录、确认收藏、best-effort 同步章节，再继续移动到目标目录。
+  - 批量导入完成后仍调用 `revalidateLibrary(module)`，目录条目数由后端 `listFolders` 实时 groupBy 重新计算，刷新后会反映最新数量。
+- `tests/unit/library-cloud-import.test.ts`
+  - 覆盖批量导入遇到 `P2002` 时解析已有本地条目并移动到目录。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts` passed.
+- `npm run typecheck:frontend` passed.
+
+## 2026-06-05 - CopyManga 章节同步修复
+
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - CopyManga app API 拿不到章节时，不再直接返回空列表。
+  - 增加公开详情页 fallback，解析 `/comic/:path/chapter/:id` 章节入口；未登录或 app API 被 210 拦截时至少能同步到公开章节入口。
+- `backend/src/modules/discover/services/discover.service.ts`
+  - 漫画导入或重复刷新后，若来源支持章节同步，会 best-effort 预取第一页章节并写入 `metadata.chapters`。
+  - 同步成功后补写进度总数为 `N 章`，让 Library 卡片不再停在 `0 章`。
+- `backend/src/modules/discover/repositories/discover.repository.ts`
+  - 新增导入后补写进度总数的 upsert 方法。
+- `backend/src/modules/library/services/library.service.ts`
+  - Library 卡片不再让进度表里的 `total=0` 遮住 `metadata.chapters.total`。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 覆盖 CopyManga app API 被拦截时走公开详情页 fallback。
+- `backend/tests/unit/discover-import-chapters.mjs`
+  - 覆盖漫画导入后写入章节缓存和进度总数。
+- `backend/tests/unit/library-comic-total.mjs`
+  - 覆盖 Library 卡片会使用章节缓存总数。
+
+## 验证
+
+- `npm run build:backend` 通过。
+- `npm run typecheck:frontend` 通过。
+- `npm run test:backend:unit` 通过：118 passed。
+- `npm run build` 通过。
+- 重启 4000 后端与 3000 前端后，两个端口 health/page smoke 均返回 200。
+- 真实 API smoke：临时导入 `copy-manga-renzheshenguihuoyingrenzhe` 后写入 `metadata.chapters.total=1`、进度 `total=1` / `unit=章`，随后已删除该临时记录。
+- Playwright 打开 `/library/comic`，确认漫画库未留下临时测试项；控制台 warning/error 为 0。
+
+## 2026-06-05 - 漫画库测试收藏数据清理
+
+- 通过 `GET /api/v1/library/backup/export` 检查当前开发用户的漫画记录。
+- 发现漫画库剩余记录均来自近期发现页/来源验证导入批次，包括拷贝漫画默认推荐、包子漫画预览收藏测试，以及 One Piece 多来源验证数据。
+- 使用真实应用删除路径 `DELETE /api/v1/detail/comic/:id` 软删除这些测试记录，没有直接改数据库。
+- 第一轮删除包子漫画测试记录 4 条，第二轮删除剩余漫画测试记录 48 条，总计 52 条。
+
+## 验证
+
+- 重新导出备份后，当前用户活跃漫画条目数为 0。
+- Playwright 打开 `/library/comic`，页面显示 `当前可见 0` 与空书架状态。
+- 浏览器控制台 warning/error 为 0。
+
+## 2026-06-05 - 漫画发现页常用来源上架
+
+- `src/modules/discover/core/comic-source-catalog.ts`
+  - 将拷贝漫画、Picacg、nHentai、E-Hentai、JM 改为默认启用来源。
+  - MangaDex 与包子漫画已默认启用，保持不变。
+  - nHentai 展示名调整为 `nHentai`，贴近用户说法。
+- `backend/src/modules/discover/services/discover.service.ts`
+  - 漫画 `全部来源` 聚合加入拷贝漫画、MangaDex、包子漫画、E-Hentai、nHentai、Picacg、JM。
+  - 默认聚合优先这组常用漫画源，仍保留单源 6s 超时，避免空/慢来源拖垮整页。
+- `tests/e2e/routes.spec.ts`
+  - Discover 路由测试锁住漫画发现页可见这 7 个常用漫画来源入口。
+
+## 验证
+
+- 单源 API smoke：拷贝漫画、MangaDex、包子漫画无关键词均返回 8 条真实结果。
+- 单源 API smoke：E-Hentai、nHentai、Picacg、JM 当前无关键词返回 0 条，页面保持诚实空态。
+- `GET /api/v1/discover/comic?source=all&pageSize=24` 约 4.1s 返回 36 条，来源为拷贝漫画、MangaDex、包子漫画。
+- `npm run typecheck:backend` 通过。
+- `npm run typecheck:frontend` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "discover"` 通过：1 passed。
+- Playwright 打开 `/discover/comic`，确认拷贝漫画、MangaDex、包子漫画、E-Hentai、nHentai、Picacg、JM 都可见；控制台 warning/error 为 0。
+
+## 2026-06-05 - Discover 预览收藏按钮文案
+
+- `src/app/discover/[module]/preview/page.tsx`
+  - Discover 预览页主动作从 `收进记录` 改为 `收藏`。
+  - 已收藏状态从 `已收进记录` 改为 `已收藏`。
+  - 行为仍沿用现有收藏/导入链路，没有改 API 或记录写入语义。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `rg "已收进记录|收进记录" src\app\discover\[module]\preview\page.tsx tests -n` 确认预览页按钮旧文案已移除。
+- Playwright 打开未收藏的包子漫画预览页，主动作显示 `收藏`，旧的 `收进记录` 不存在；控制台 warning/error 为 0。
+
+## 2026-06-05 - Discover 全部来源聚合推荐
+
+- `backend/src/modules/discover/services/discover.service.ts`
+  - `source=all` 不再等待每个上游全部结束；默认推荐只合并当前可稳定返回真实结果的来源子集。
+  - 动画默认聚合 AniList、Mikan、DMHY、Bangumi.moe、ACG.RIP、Nyaa。
+  - 漫画默认聚合 AniList、MangaDex、包子漫画。
+  - 小说新增真实聚合，默认使用 VNDB；带关键词/筛选时会同时尝试 Bangumi 与 VNDB。
+  - 聚合内每个来源有 6s 上限，慢来源记录 `AGGREGATE_SOURCE_TIMEOUT` 后返回已有真实结果，避免前端 8s 超时后显示空态。
+- `src/modules/discover/core/novel-source-catalog.ts`
+  - 小说来源目录新增 `全部来源`，并把 aggregate capability 视为可搜索来源。
+- `src/modules/discover/services/discover-service.ts`
+  - 小说 `aggregate` 来源不再被前端误判为 catalog-only 来源。
+- `backend/tests/unit/discover-aggregate.mjs`
+  - 覆盖聚合遇到慢来源时仍返回已完成来源结果。
+- `tests/unit/discover-no-mock-fallback.test.ts`
+  - 覆盖小说 `全部来源` 会走真实后端请求，不回退本地预览数据。
+
+## 验证
+
+- `npm run build:backend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm run typecheck:frontend` 通过。
+- `node backend\tests\unit\discover-aggregate.mjs` 通过。
+- `npm run test:backend:unit` 通过：115 passed。
+- `npx vitest run tests/unit/discover-no-mock-fallback.test.ts` 通过：3 passed。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "discover"` 通过：1 passed。
+- API smoke：`/api/v1/discover/comic?source=all` 约 2.3s 返回 24 条，来源为 AniList、MangaDex、包子漫画。
+- API smoke：`/api/v1/discover/anime?source=all` 约 5.4s 返回 48 条，来源为 AniList 与 5 个 RSS 源。
+- API smoke：`/api/v1/discover/novel?source=all` 约 4.5s 返回 8 条，来源为 VNDB。
+- 浏览器打开 `/discover/comic?source=all` 显示 `共 36 条` 与真实卡片；打开 `/discover/novel?source=all` 显示 `共 12 条`；控制台 warning/error 为 0。
+
+## 2026-06-05 - 漫画追更刷新接入追番动态
+
+- `backend/src/modules/discover/services/calendar-schedule-meta.ts`
+  - `readCalendarScheduleMeta(..., { sourceUpdates: true })` 现在会从漫画 `metadata.chapters.items` 里选最近更新章节。
+  - 条目级 `datetimeUpdated/updatedAt` 与章节级 `updatedAt` 同时存在时，选择时间最新的一条作为 Calendar 更新来源。
+- `backend/src/modules/detail/services/detail.service.ts`
+  - Detail 漫画章节同步后，除了写入章节缓存，也同步写入 `datetimeUpdated`、`lastChapter` 和 `sourceProvider` 摘要。
+- `backend/src/modules/calendar/*`
+  - 新增 `POST /api/v1/calendar/comic-updates/refresh`。
+  - 刷新动作只处理已收进的漫画，复用现有 MangaDex、拷贝漫画、包子漫画章节 adapter。
+  - 默认最多刷新 5 本，每本最多拉 100 章，避免 Calendar 按钮变成全库慢扫描。
+- `backend/src/modules/discover/adapters/mangadex-adapter.ts`
+  - `listChapters` 开始尊重调用方传入的 `page/pageSize`，Calendar 刷新不再固定扫到 500 章。
+- `src/app/calendar/page.tsx`、`src/app/calendar/actions.ts`、`src/modules/calendar/*`
+  - 漫画 Calendar 空态提供 `刷新漫画更新` 主动作，仍保留 `发现漫画` 次要入口。
+  - 前端 server action 调用后端刷新并 revalidate `/calendar`。
+- `src/components/calendar/WeekGrid.tsx`
+  - 如果今天没有更新而本周其他日期有更新，默认选中第一个有更新的日期，避免页面看起来仍是 0。
+
+## 验证
+
+- `npm run build:backend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm run typecheck:frontend` 通过。
+- `node backend\tests\unit\calendar-schedule-meta.mjs` 通过：4 passed。
+- `node backend\tests\unit\calendar-week-grid-metadata.mjs` 通过：4 passed。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "calendar"` 通过：1 passed。
+- 本地 API smoke：`POST /api/v1/calendar/comic-updates/refresh` 返回 `201 {"checked":5,"refreshed":5,"unsupported":0,"failed":0}`。
+- 本地 API smoke：`GET /api/v1/calendar/week-grid?module=comic` 返回当前周 `Total=2`、`Notifications=2`，首条为 `One Piece / 第 1181 话 / 2026-06-03`。
+- Playwright 浏览器打开 `/calendar?module=comic`，页面显示 `本周 2`、`未读更新 2`，默认选中 `周三 06/03 2 部` 并展示两条漫画更新；控制台 warning/error 为 0。
+
+## 2026-06-05 - Discover 流式加载与灰色骨架
+
+- `src/app/discover/[module]/page.tsx`
+  - Discover 列表页拆成同步页面外壳与异步结果区。
+  - 顶部导航、模块切换、搜索框、来源筛选和筛选项立即显示，不再等待远端 Discover 结果。
+  - 导入反馈与结果网格分别用 `Suspense` 包裹；等待期间只显示灰色纯色 `animate-pulse` 骨架块，不显示转圈、蓝色 ping 或加载文案。
+  - 顶部统计从依赖远端结果数的 `当前可见` 改成不阻塞首屏的 `当前来源`。
+- `src/app/discover/[module]/preview/page.tsx`
+  - 预览页顶部 `返回生涯记录 / 继续发现` 先渲染。
+  - 详情主体、收藏动作、简介和相关推荐进入异步子组件，慢来源加载时显示封面/信息行/简介/推荐位置的灰色骨架。
+  - 保留原有 `收进记录`、`去记录`、继续发现和 not-found 行为。
+- `src/app/discover/[module]/loading.tsx`
+  - 路由级 loading 从蓝色 spinner 与 `加载中...` 文案改成整页灰色骨架。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "discover"` 通过：1 passed。
+- `node C:\Users\l1234\.codex\skills\impeccable\scripts\detect.mjs --json ...` 覆盖 Discover 列表、预览和 loading，返回 `[]`。
+- Playwright 打开 `http://127.0.0.1:3000/discover/anime`，页面可渲染，控制台 warning/error 为 0。
+
+## 2026-06-04 - 当季番剧独立选择收藏界面
+
+- 反馈修正
+  - `/calendar` 不再用 100% 宽的当季入口块。
+  - `发现当季新番` 改为页面右上角轻量入口。
+  - `/calendar/seasonal` 改成接近 Discover 的标题区和卡片网格，不再展示重边界的来源说明条。
+  - `/calendar/seasonal` 不再放收藏按钮或表单，整张卡复用 Discover 卡片样式并跳到 Discover 预览页，由预览页承接收藏。
+  - 移除逐条预拉 Bangumi detail 的实现，避免当季页打开被批量详情请求拖慢。
+  - 后端对当季列表前 12 个 Bangumi 条目做短超时封面/简介回填；bgmlist 自带图片时直接保留，Bangumi 回填失败时仍保持快速列表。
+- `backend/src/modules/discover/services/bgmlist-schedule-fetcher.ts`
+  - 将现有 bgmlist 排期抓取器扩展为当季番剧列表源。
+  - 只输出带 Bangumi subject id 的条目，生成 `bangumi-{id}`，确保能复用现有 Bangumi 导入链路。
+  - 保留首播日、下次更新时间、递归排期、平台和 provider。
+- `backend/src/modules/calendar/controllers/calendar.controller.ts`、`backend/src/modules/calendar/services/calendar.service.ts`
+  - 新增 `GET /api/v1/calendar/seasonal-anime`。
+  - 返回 bgmlist 当季番剧，并标记当前用户已收进生涯记录的条目。
+  - Yuc 与 Hazx 作为人工核对参考返回，不伪造成已接入机器源。
+- `src/app/calendar/seasonal/page.tsx`
+  - 新增独立 `当季番剧` 页面。
+  - 条目支持 `收进生涯记录`、`预览`；已收藏条目显示 `去记录`。
+  - bgmlist 不可用时显示诚实降级，并提供 Bangumi 搜索入口。
+- `src/app/calendar/page.tsx`
+  - 当季番剧表入口从占位动作改为 `/calendar/seasonal`。
+- `tests/e2e/routes.spec.ts`
+  - 路由 smoke 覆盖当季入口和独立页面。
+- `backend/tests/unit/bgmlist-schedule-fetcher.mjs`
+  - 用 `data:` JSON 源覆盖 bgmlist 当季条目映射，不依赖外网。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npm run build:backend` 通过。
+- `npm run test:backend:unit` 通过：111 passed。
+- `npx vitest run tests/unit/calendar-seasonal-board.test.ts` 通过：3 passed。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium` 通过：22 passed。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "seasonal anime|calendar week-grid"` 通过：2 passed。
+- Impeccable detector 覆盖 Calendar 当季页面与入口，返回 `[]`。
+
+## 2026-06-04 - 审计驱动简化重构最终验收
+
+- `docs/superpowers/plans/2026-06-04-audit-driven-simplification-plan.md`
+  - 主执行计划从 `Active` 收口为 `Completed`。
+  - 总体验收记录已补入计划底部。
+- 验收边界
+  - 本次完成的是审计驱动简化重构：四入口导航、生涯记录收口、Discover 并入记录、Detail 记录页简化、追番动态产品化、个人名片承接外显入口、Settings 低频收纳。
+  - 完整生产登录、完整 AI 去重/OCR、完整图片二进制同步、Pro 订阅闭环仍按计划列为后续 backlog，不作为本轮完成阻塞。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npx vitest run tests/unit/detail-career-score.test.ts tests/unit/calendar-seasonal-board.test.ts` 通过：6 passed。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium` 通过：21 passed。
+- `npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium` 通过：1 passed。
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` 通过：1 passed。
+- `npm run test:backend:unit` 通过：110 passed。
+- `node C:\Users\l1234\.codex\skills\impeccable\scripts\detect.mjs --json ...` 覆盖 Library、Discover、Detail、Calendar、Mine、Settings、AppShell 及相关 E2E 文件，返回 `[]`。
+
+## 2026-06-04 - Calendar Phase 4 与 Mine Phase 5 收口
+
+- `src/modules/calendar/services/seasonal-board.ts`
+  - 新增当季表纯 view-model，字段包含标题、封面、放送日、更新平台和是否已收进生涯记录。
+  - 保持当季表接入前的诚实边界：只定义显示模型，不接假数据，不改变 Calendar 上游。
+- `tests/unit/calendar-seasonal-board.test.ts`
+  - 覆盖空态、字段归一、排序和输入不可变。
+- `src/components/mine/MineRightRail.tsx`
+  - 个人名片右侧入口从模块名 `相册 / 朋友圈` 收成任务语义 `身份素材 / 公开动态`。
+  - 入口仍指向现有真实 `/album` 与 `/circle`，不新增假公开能力。
+- `tests/e2e/routes.spec.ts`
+  - 更新 Mine 入口断言，锁住 `身份素材` 与 `公开动态`。
+  - `/mine/share` 若公开资料未启用，则接受诚实不可访问边界；公开页可达时仍保留完整公开页断言。
+- `docs/superpowers/plans/2026-06-04-audit-driven-simplification-plan.md`
+  - Phase 4 Step 4.2 已补完成记录。
+  - Phase 5 Step 5.1-5.5 已按真实能力完成并记录验证边界。
+- `task_plan.md`
+  - 追加 Audit-Driven Phase 4/5 的完成项，方便后续继续执行 Phase 6。
+
+## 验证
+
+- `npx vitest run tests/unit/calendar-seasonal-board.test.ts` 通过：3 passed。
+- `npm run typecheck:frontend` 通过。
+- `npx playwright test tests/e2e/calendar-week-grid.spec.ts --project=chromium` 通过：8 passed。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "calendar|mine|album|circle"` 通过：6 passed。
+- `node C:\Users\l1234\.codex\skills\impeccable\scripts\detect.mjs --json src\app\calendar\page.tsx src\components\calendar\WeekGrid.tsx src\components\calendar\WeekGridCard.tsx src\modules\calendar\services\seasonal-board.ts` 返回 `[]`。
+- `node C:\Users\l1234\.codex\skills\impeccable\scripts\detect.mjs --json src\components\mine\MineRightRail.tsx tests\e2e\routes.spec.ts` 返回 `[]`。
+
+## 2026-06-04 - Settings Phase 6 降级收纳
+
+- `src/components/settings/SettingsLayout.tsx`
+  - 保留日常设置 / 高级能力分组，不新增设置入口。
+  - 将 `Pro 能力边界` 从具体设置内容前移到内容后方，并把琥珀提示视觉降为普通低频说明。
+  - Pro、AI、报告和模板仍只展示规划/边界状态，不伪装可用。
+- `docs/superpowers/plans/2026-06-04-audit-driven-simplification-plan.md`
+  - Phase 6 Step 6.1-6.4 已按当前实现与本次调整打勾。
+- `task_plan.md`
+  - 追加 Audit-Driven Phase 6 完成项。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "settings|global navigation|mine"` 通过：5 passed。
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` 通过：1 passed。
+- `node C:\Users\l1234\.codex\skills\impeccable\scripts\detect.mjs --json src\components\settings\SettingsLayout.tsx src\components\mine\MineRightRail.tsx tests\e2e\routes.spec.ts` 返回 `[]`。
+
+## 2026-06-04 - Detail 维度评分真实落库
+
+- `backend/src/modules/detail/dto/detail-write.dto.ts`
+  - `PatchDetailRatingDto` 增加可选 `dimensions` 对象。
+- `backend/src/modules/detail/services/detail.service.ts`
+  - Detail 读取时从 `content_items.metadata.careerScoreDimensions` 返回 `scoreDimensions`。
+  - 保存评分时，只有请求明确携带 `dimensions` 才更新维度分，避免旧 query action 只改总分时清空维度。
+- `src/modules/detail/shared/api/detail-api.ts` 与 `src/modules/detail/shared/services/detail-service.ts`
+  - 前端 Detail API/VM 增加 `scoreDimensions` 和 rating payload `dimensions`。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - Detail 主显示分数改用 `buildCareerScore`，有维度时显示维度平均，没有维度时继续显示旧 `score`。
+- `src/components/detail/DetailRatingEditor.tsx`
+  - 第一层保留总分快速评分和 `保存评分`。
+  - 第二层用 `填写维度分` 展开剧情、角色、表现、音乐或氛围、个人喜爱度。
+  - 维度分随评分表单以 JSON 提交，不再是假 UI。
+- `src/app/detail/actions.ts`
+  - 解析 `scoreDimensions` 隐藏字段并随 `patchDetailRating` 提交。
+- `tests/e2e/phase5-detail-circle-forms.spec.ts`
+  - 保存评分时填写剧情/角色维度；保存成功后直接读取后端 Detail API，确认 `scoreDimensions` 已落库。
+- `docs/superpowers/plans/2026-06-04-audit-driven-simplification-plan.md`
+  - Phase 3 Step 3.3 已从延期状态改为完成。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npm run typecheck:backend` 通过。
+- `npx vitest run tests/unit/detail-career-score.test.ts` 通过：3 passed。
+- `npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium --grep "detail and circle"` 通过：1 passed，并读回后端 `scoreDimensions.story/character`。
+- `node C:\Users\l1234\.codex\skills\impeccable\scripts\detect.mjs --json src\components\detail\DetailRatingEditor.tsx src\components\detail\DetailSharedFrame.tsx tests\e2e\phase5-detail-circle-forms.spec.ts` 返回 `[]`。
+
+## 2026-06-04 - Impeccable 安装与 Discover 并入生涯记录
+
+- 安装 `pbakaus/impeccable` 到 `C:/Users/l1234/.codex/skills/impeccable`，并按技能要求新增：
+  - `PRODUCT.md`
+  - `.impeccable/live/config.json`
+- 同步 `docs/superpowers/plans/2026-06-04-audit-driven-simplification-plan.md`：
+  - Phase 1 `生涯记录页收口` 的 Step 1.1-1.5 已按当前实现打勾。
+  - Phase 2 `发现动作并入生涯记录` 的 Step 2.1-2.4 已完成并补充完成记录。
+- `src/app/discover/[module]/page.tsx`
+  - 顶部加入 `返回生涯记录`，按当前模块回到 `/library/:module`。
+  - 导入反馈从 `导入成功: id` / `已在内容库...: id` 改为 `已收进生涯记录` / `已在生涯记录里，信息已刷新`。
+  - 导入后提供一个主动作 `去记录`，辅助入口为 `返回生涯记录`。
+  - 去掉 Discover 顶部强圆角外壳，并将 active pill 样式拆成变量以清除 Impeccable 的灰字误报。
+- `src/app/discover/[module]/preview/page.tsx`
+  - 顶部返回从泛化 `返回` 改成 `返回生涯记录`，旁边保留 `继续发现`。
+  - 主按钮从 `收藏` 改成 `收进记录`，已导入后显示 `去记录`。
+  - 隐藏可见 source id 行，不再让用户把预览页理解成来源调试页。
+- `src/modules/discover/services/discover-service.ts`
+  - `runDiscoverImportAction` 返回结构化结果，携带 `importedItemId` 供页面生成 `去记录`。
+  - Discover 导入和预览收藏分支统一为“收进生涯记录”语言。
+- `tests/e2e/routes.spec.ts` 与 `tests/e2e/api-write-coverage.spec.ts`
+  - 更新 Discover 断言，锁住 `返回生涯记录`、新导入反馈和旧内容库/导入实现语言缺席。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "discover|library"` 通过：3 passed。
+- `npx playwright test tests/e2e/api-write-coverage.spec.ts --project=chromium --grep "phase3 write actions"` 通过：1 passed。
+- `node C:\Users\l1234\.codex\skills\impeccable\scripts\detect.mjs --json src\app\discover\[module]\page.tsx src\app\discover\[module]\preview\page.tsx src\modules\discover\services\discover-service.ts` 返回 `[]`。
+
+## 2026-06-04 - Detail 记录页 Phase 3 收口
+
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 移除首屏左侧裸 source 徽标，避免作品页暴露来源调试心智。
+  - 将 `收藏语义` 改为 `追看状态`。
+  - 不再常驻渲染 `角色介绍` 和 `相关条目`，让 Detail 回到记录页而不是百科页。
+  - 保持状态、评分、私人感想和 `#record-progress` 集数/章节导航的主路径不变。
+- `src/modules/detail/shared/services/career-score.ts`
+  - 新增纯函数评分模型：剧情、角色、表现、音乐或氛围、个人喜爱度。
+  - 旧 `score` 在没有维度分时继续作为总分。
+  - 维度分只做计算模型，不改数据库和保存接口。
+- `tests/unit/detail-career-score.test.ts`
+  - 覆盖旧单分兼容、部分维度平均、分数归一和输入不可变。
+- `src/components/detail/DetailRatingEditor.tsx` 与 `src/components/detail/DetailMomentComposer.tsx`
+  - 按 Impeccable 审计将 sky 色按钮文字从 `text-slate-950` 收成 `text-[#06121f]`。
+
+## 验证
+
+- `npx vitest run tests/unit/detail-career-score.test.ts` 通过：3 passed。
+- `npm run typecheck:frontend` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium --grep "detail"` 通过：1 passed。
+- `npx playwright test tests/e2e/phase5-detail-circle-forms.spec.ts --project=chromium --grep "detail"` 通过：1 passed。
+- `node C:\Users\l1234\.codex\skills\impeccable\scripts\detect.mjs --json src\components\detail\DetailSharedFrame.tsx src\components\detail\DetailRatingEditor.tsx src\components\detail\DetailMomentComposer.tsx src\components\detail\DetailProgressEditor.tsx` 返回 `[]`。
+
+## 2026-06-04 - 审计驱动首轮简化重构
+
+- 读取用户提供的审计文档 `C:/Users/l1234/Desktop/1.txt`，确认本轮设计宗旨为“用户操作越无脑、核心功能越清晰”。
+- 新增 `docs/superpowers/plans/2026-06-04-audit-driven-simplification-plan.md`，记录快速记录保持现状、完整登录延后、部分 AI/同步/报告能力按当前诚实边界保存。
+- `src/app/detail/[module]/[id]/page.tsx`
+  - 移除 Detail 页面为了 `关联素材` 预览而读取系统相册的请求。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 删除作品页常驻 `关联素材` 区块，保留 Album pipeline 和系统相册路由能力。
+  - 放大评分数字，让评分更像生涯记录核心指标。
+- `src/components/mine/MineRightRail.tsx`
+  - 在个人名片预览区域加入 `相册` 与 `朋友圈` 入口，指向现有真实页面。
+  - 增加 `偏好与备份` 低频设置入口，让移动端也能从个人名片进入设置，但不占底部主导航。
+- `src/components/layout/AppShell.tsx`
+  - 全局主导航收口为 `首页 / 生涯记录 / 追番动态 / 个人名片` 四个入口。
+  - 桌面 `设置` 保留为左下角图标入口，不再占主导航。
+- `src/components/layout/AppNavLink.tsx`
+  - 新增主导航 active 状态，按产品归属高亮：`发现` 归到生涯记录，`相册 / 朋友圈 / share` 归到个人名片。
+- `src/app/not-found.tsx`
+  - 404 文案从旧的“内容库、发现页”改成“生涯记录”，避免旧入口心智回流。
+- `src/config/nav.ts`
+  - `生涯记录` 直接指向 `/library/anime`。
+- `src/app/library/page.tsx` 与 `src/app/library/[category]/page.tsx`
+  - `/library` 直接跳转到动画内容库，不再展示五个模块中转页。
+  - 内容库页顶部增加模块切换 tab，右上角增加当前模块的 `发现` 入口。
+- `src/app/calendar/page.tsx`
+  - 页面标题收口为 `追番动态`。
+  - 页面内分出 `当季番剧表` 和 `目前追更表`，当季表暂不伪造未接入数据。
+- `tests/e2e/routes.spec.ts`
+  - 更新 Detail、Mine、全局导航、Library 和 Calendar 路由断言，锁住四入口导航、生涯记录直达动画内容库、名片里的相册/朋友圈入口，以及作品页不再展示 `关联素材`。
+- `task_plan.md` 与 `docs/superpowers/plans/2026-05-31-full-product-optimization-plan.md`
+  - 同步审计驱动简化计划、登录延后、快速记录保持现状和后续未实现队列。
+
+## 验证
+
+- `npm run typecheck:frontend` 通过。
+- `npx playwright test tests/e2e/routes.spec.ts --project=chromium` 通过：21 passed。
+
+## 2026-06-06 · Venera 收藏对齐：收藏批量刷新来源信息（计划第 169 行）
+
+### 背景
+- 计划 `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md` 第 169 行：选中收藏批量从来源刷新封面/标题/作者/标签，保留当前阅读进度（venera：历史/收藏条目都能批量刷新来源详情且保留进度）。
+- 已有 folder 级 `refreshFolderSourceMetadata`，但未配线到 UI；缺「选择态批量刷新」。复用其 per-item 逻辑补齐。
+
+### 改动
+- `backend/src/modules/library/services/library.service.ts`：抽出 `refreshItemSourceMetadata` per-item 助手与 `tallySourceRefresh`，重构 `refreshFolderSourceMetadata`，新增 `refreshItemsSourceMetadata(ownerUserId, module, itemIds)`（去重、最多 100、按 itemId 拉来源详情更新 title/subtitle/coverUrl/tags，保留 `ProgressRecord` 不动）。
+- `backend/src/modules/library/repositories/library.repository.ts`：新增 `listItemsByIds`（owner+module+未删除）。
+- `backend/.../dto/library-folder.dto.ts` + `controllers/library.controller.ts`：新增 `RefreshLibraryItemsSourceDto` 与 `POST :module/items/refresh-source`。
+- `src/modules/library/api/library-api.ts`：新增 `refreshLibraryItemsSource` 与 `LibrarySourceRefreshResult`。
+- `src/app/library/actions.ts`：新增 `submitRefreshLibraryItemsSourceAction`，反馈用用户语言，不暴露原始来源错误码。
+- `src/components/library/LibrarySelectionControls.tsx`：本地记录选择态新增「刷新来源信息」批量入口（复用 `useActionState` + `AutoDismissToast`）。
+- `src/components/ui/FaIcon.tsx`：新增 `arrows-rotate` 图标。
+- 测试：`backend/tests/unit/library-source-refresh.mjs`（5 例，已注册进 `backend/tests.unit.mjs`）；`tests/unit/library-cloud-import.test.ts` 新增 3 例。
+
+### 验证
+- `npm run build:backend` 通过。
+- `node backend/tests.unit.mjs`：169 通过 / 0 失败（含新增 5 例）。
+- `npm run typecheck:frontend` 通过。
+- `npm run test:frontend -- tests/unit/library-cloud-import.test.ts`：17 通过。
+- 待办：浏览器冒烟（`opencli browser`，需运行栈+登录态）确认 `/library/comic` 选择态展示「刷新来源信息」且 console 为 0。
+
 ## 2026-05-24 - Discover Bangumi 排序与占位图修正
 
 - 按用户反馈，恢复 `/discover/anime` Bangumi 的三个真实排序入口：`按排名`、`按热度`、`按评分`，不再把热度/评分标成暂未开放。

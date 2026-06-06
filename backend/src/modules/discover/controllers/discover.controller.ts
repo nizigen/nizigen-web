@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Post, Query } from "@nestjs/common";
 import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
 import { ParseContentModulePipe } from "@/common/pipes/parse-content-module.pipe";
@@ -39,15 +39,93 @@ export class DiscoverController {
     @CurrentUserCtx() user: CurrentUser,
     @Param("module", ParseContentModulePipe) module: ModuleType,
     @Query("source") source: string,
+    @Query("folderId") folderId?: string,
     @Query("sort") sort?: string,
     @Query("page") page?: string,
     @Query("pageSize") pageSize?: string
   ) {
     return {
       data: await this.service.listSourceFavorites(user.userId, module, source, {
+        folderId,
         sort,
         page: page ? Number(page) : undefined,
         pageSize: pageSize ? Number(pageSize) : undefined
+      })
+    };
+  }
+
+  @Get(":module/source-favorite-folders")
+  async listSourceFavoriteFolders(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Query("source") source: string,
+    @Query("sourceItemId") sourceItemId?: string
+  ) {
+    return {
+      data: await this.service.listSourceFavoriteFolders(user.userId, module, source, sourceItemId)
+    };
+  }
+
+  @Post(":module/source-favorite-folders")
+  async createSourceFavoriteFolder(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Query("source") source: string,
+    @Body("name") name?: string
+  ) {
+    return {
+      data: await this.service.mutateSourceFavoriteFolder(user.userId, module, source, {
+        name,
+        action: "create"
+      })
+    };
+  }
+
+  @Delete(":module/source-favorite-folders")
+  async deleteSourceFavoriteFolder(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Query("source") source: string,
+    @Query("folderId") folderId?: string
+  ) {
+    return {
+      data: await this.service.mutateSourceFavoriteFolder(user.userId, module, source, {
+        folderId,
+        action: "delete"
+      })
+    };
+  }
+
+  @Delete(":module/source-favorites")
+  async removeSourceFavorite(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Query("source") source: string,
+    @Query("sourceItemId") sourceItemId: string,
+    @Query("folderId") folderId?: string
+  ) {
+    return {
+      data: await this.service.mutateSourceFavorite(user.userId, module, source, {
+        sourceItemId,
+        folderId,
+        action: "remove"
+      })
+    };
+  }
+
+  @Post(":module/source-favorites")
+  async addSourceFavorite(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Query("source") source: string,
+    @Query("sourceItemId") sourceItemId: string,
+    @Query("folderId") folderId?: string
+  ) {
+    return {
+      data: await this.service.mutateSourceFavorite(user.userId, module, source, {
+        sourceItemId,
+        folderId,
+        action: "add"
       })
     };
   }

@@ -1,4 +1,4 @@
-export type NovelSourceCapability = "metadata-search" | "extension-config" | "catalog-config" | "store-config";
+export type NovelSourceCapability = "aggregate" | "metadata-search" | "extension-config" | "catalog-config" | "store-config";
 
 export type NovelSourceCatalogEntry = {
   source: string;
@@ -21,6 +21,14 @@ export type NovelSourceCatalogEntry = {
 };
 
 export const NOVEL_SOURCE_CATALOG: NovelSourceCatalogEntry[] = [
+  {
+    source: "all",
+    label: "全部来源",
+    upstream: "native",
+    capability: "aggregate",
+    enabledByDefault: true,
+    features: { search: true, detail: true }
+  },
   {
     source: "bangumi",
     label: "Bangumi",
@@ -160,7 +168,7 @@ export const NOVEL_SOURCE_CATALOG: NovelSourceCatalogEntry[] = [
 export const NOVEL_DISCOVER_SOURCE_IDS = NOVEL_SOURCE_CATALOG.map((entry) => entry.source);
 
 export const NOVEL_SEARCHABLE_SOURCE_IDS = NOVEL_SOURCE_CATALOG.filter(
-  (entry) => entry.capability === "metadata-search"
+  (entry) => entry.capability === "aggregate" || entry.capability === "metadata-search"
 ).map((entry) => entry.source);
 
 export function getNovelSourceCatalogEntry(source: string): NovelSourceCatalogEntry | undefined {

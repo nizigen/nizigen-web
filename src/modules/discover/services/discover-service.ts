@@ -3,7 +3,13 @@ import { ApiClientError, shouldUseBackendMainPath } from "@/lib/api/client";
 import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { DiscoverFilters, DiscoverItem, DiscoverState } from "@/modules/discover/core/types";
 import { ADAPTER_REGISTRY } from "@/modules/discover/adapters/mock-adapters";
-import { fetchDiscoverItems, fetchDiscoverPreviewItem, importDiscoverItem, resolveDiscoverImportedItem } from "@/modules/discover/api/discover-api";
+import {
+  addDiscoverSourceFavorite,
+  fetchDiscoverItems,
+  fetchDiscoverPreviewItem,
+  importDiscoverItem,
+  resolveDiscoverImportedItem
+} from "@/modules/discover/api/discover-api";
 import { ANIME_DISCOVER_SOURCE_IDS, ANIME_SEARCHABLE_SOURCE_IDS, getAnimeSourceCatalogEntry } from "@/modules/discover/core/anime-source-catalog";
 import { COMIC_DISCOVER_SOURCE_IDS, COMIC_SEARCHABLE_SOURCE_IDS, getComicSourceCatalogEntry } from "@/modules/discover/core/comic-source-catalog";
 import { NOVEL_DISCOVER_SOURCE_IDS, NOVEL_SEARCHABLE_SOURCE_IDS, getNovelSourceCatalogEntry } from "@/modules/discover/core/novel-source-catalog";
@@ -36,6 +42,17 @@ export type DiscoverPreviewVm = {
 
 type DiscoverVmOptions = {
   proxyImages?: boolean;
+};
+
+export type DiscoverImportActionResult = {
+  ok: boolean;
+  message: string;
+  importedItemId: string | null;
+};
+
+export type DiscoverSourceFavoriteActionResult = {
+  ok: boolean;
+  message: string | null;
 };
 
 function isPlaceholderCoverUrl(url?: string | null): boolean {
@@ -117,7 +134,11 @@ export async function getDiscoverVm(
         configuredAnimeSource.capability !== "rss-search"
     ) ||
     Boolean(configuredComicSource && configuredComicSource.capability === "configured") ||
-    Boolean(configuredNovelSource && configuredNovelSource.capability !== "metadata-search");
+    Boolean(
+      configuredNovelSource &&
+        configuredNovelSource.capability !== "aggregate" &&
+        configuredNovelSource.capability !== "metadata-search"
+    );
   try {
     if (shouldUseBackendMainPath()) {
       const remoteItems =
@@ -325,9 +346,57 @@ export async function getDiscoverPreviewVm(
 
 function formatDiscoverImportError(error: unknown): string {
   if (error instanceof ApiClientError) {
-    return `导入失败: ${error.code ?? error.message}`;
+    return `收进记录失败: ${error.code ?? error.message}`;
   }
-  return "导入失败: UNKNOWN_ERROR";
+  return "收进记录失败: UNKNOWN_ERROR";
+}
+
+function okDiscoverImportResult(importedItemId: string, updatedExisting?: boolean): DiscoverImportActionResult {
+  return {
+    ok: true,
+    message: updatedExisting ? "已在生涯记录里，信息已刷新" : "已收进生涯记录",
+    importedItemId
+  };
+}
+
+function failDiscoverImportResult(message: string): DiscoverImportActionResult {
+  return { ok: false, message, importedItemId: null };
+}
+
+function readRemoteSourceFavoriteState(item?: DiscoverItem): boolean | null {
+  const raw = item?.meta?.sourceFavorite;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const favorited = (raw as Record<string, unknown>).favorited;
+  return typeof favorited === "boolean" ? favorited : null;
+}
+
+export function canAddDiscoverSourceFavorite(module: DiscoverModule, source?: string, item?: DiscoverItem): boolean {
+  if (module !== "comic") {
+    return false;
+  }
+  if (source === "baozi" || source === "copy-manga" || source === "ehentai" || source === "jm" || source === "nhentai") {
+    return true;
+  }
+  if (source === "picacg") {
+    return readRemoteSourceFavoriteState(item) === false;
+  }
+  return false;
+}
+
+function formatDiscoverSourceFavoriteError(error: unknown): string {
+  const message = error instanceof ApiClientError ? (error.code ?? error.message) : "UNKNOWN_ERROR";
+  if (message.includes("LOGIN_REQUIRED")) {
+    return "加入来源收藏失败：需要重新登录这个来源账号";
+  }
+  if (message.includes("SOURCE_FAVORITE_MUTATION_NOT_SUPPORTED")) {
+    return "加入来源收藏失败：这个来源暂时不支持远端收藏";
+  }
+  if (message.includes("SOURCE_FAVORITE_ITEM_REQUIRED")) {
+    return "加入来源收藏失败：来源条目信息不完整";
+  }
+  return `加入来源收藏失败：${message}`;
 }
 
 export async function runDiscoverImportAction(
@@ -336,7 +405,7 @@ export async function runDiscoverImportAction(
   source?: string,
   keyword?: string,
   filters?: DiscoverFilters
-): Promise<string | null> {
+): Promise<DiscoverImportActionResult | null> {
   if (!sourceItemId) {
     return null;
   }
@@ -344,11 +413,11 @@ export async function runDiscoverImportAction(
   const vm = await getDiscoverVm(module, source, keyword, filters);
   const target = vm.items.find((item) => item.sourceItemId === sourceItemId);
   if (!target) {
-    return "导入失败: ITEM_NOT_FOUND";
+    return failDiscoverImportResult("收进记录失败: ITEM_NOT_FOUND");
   }
 
   if (!shouldUseBackendMainPath()) {
-    return "当前离线，暂时不能把这部作品真正收进内容库。";
+    return failDiscoverImportResult("当前离线，暂时不能把这部作品真正收进生涯记录。");
   }
 
   try {
@@ -365,9 +434,9 @@ export async function runDiscoverImportAction(
         meta: target.meta
       }
     });
-    return result.updatedExisting ? `已在内容库，已刷新信息: ${result.importedItemId}` : `导入成功: ${result.importedItemId}`;
+    return okDiscoverImportResult(result.importedItemId, result.updatedExisting);
   } catch (error) {
-    return formatDiscoverImportError(error);
+    return failDiscoverImportResult(formatDiscoverImportError(error));
   }
 }
 
@@ -384,18 +453,17 @@ export async function runDiscoverPreviewFavoriteAction(
 
   const previewVm = await getDiscoverPreviewVm(module, sourceItemId, source, keyword, filters);
   if (!previewVm) {
-    return { message: "收藏失败: ITEM_NOT_FOUND", importedItemId: null };
+    return { message: "收进记录失败: ITEM_NOT_FOUND", importedItemId: null };
   }
 
   if (!shouldUseBackendMainPath()) {
-    return { message: "当前离线，暂时不能把这部作品真正加入收藏。", importedItemId: null };
+    return { message: "当前离线，暂时不能把这部作品真正收进生涯记录。", importedItemId: null };
   }
 
   if (previewVm.favorite && previewVm.importedItemId) {
-    return { message: "已在收藏中。", importedItemId: previewVm.importedItemId };
+    return { message: "已在生涯记录里，信息已刷新", importedItemId: previewVm.importedItemId };
   }
 
-  const rawVm = await getDiscoverVm(module, source, keyword, filters, { proxyImages: false });
   const rawItem = previewVm.item;
   let importedItemId: string | null = null;
   try {
@@ -422,21 +490,54 @@ export async function runDiscoverPreviewFavoriteAction(
       });
       importedItemId = existing.importedItemId;
     } else {
-      return { message: formatDiscoverImportError(error).replace("导入失败", "收藏失败"), importedItemId: null };
+      return { message: formatDiscoverImportError(error), importedItemId: null };
     }
   }
 
   if (!importedItemId) {
-    return { message: "收藏失败: IMPORTED_ITEM_NOT_FOUND", importedItemId: null };
+    return { message: "收进记录失败: IMPORTED_ITEM_NOT_FOUND", importedItemId: null };
   }
 
   try {
     await patchDetailFavorite(module, importedItemId, true);
-    return { message: "已加入收藏。", importedItemId };
+    return { message: "已收进生涯记录", importedItemId };
   } catch (error) {
     if (error instanceof ApiClientError) {
-      return { message: `收藏失败: ${error.code ?? error.message}`, importedItemId: null };
+      return { message: `收进记录失败: ${error.code ?? error.message}`, importedItemId: null };
     }
-    return { message: "收藏失败: UNKNOWN_ERROR", importedItemId: null };
+    return { message: "收进记录失败: UNKNOWN_ERROR", importedItemId: null };
+  }
+}
+
+export async function runDiscoverPreviewSourceFavoriteAction(
+  module: DiscoverModule,
+  sourceItemId?: string,
+  source?: string,
+  folderId?: string
+): Promise<DiscoverSourceFavoriteActionResult> {
+  if (!sourceItemId || !source) {
+    return { ok: false, message: "加入来源收藏失败：来源条目信息不完整" };
+  }
+  const guardItem = source === "picacg" ? await fetchDiscoverPreviewItem({ module, source, sourceItemId }).catch(() => null) : undefined;
+  const remoteFavoriteState = source === "picacg" ? readRemoteSourceFavoriteState(guardItem ?? undefined) : null;
+  if (remoteFavoriteState === true) {
+    return { ok: true, message: "已在来源收藏里" };
+  }
+  if (!canAddDiscoverSourceFavorite(module, source, guardItem ?? undefined)) {
+    return { ok: false, message: "加入来源收藏失败：这个来源暂时不支持远端收藏" };
+  }
+  if (!shouldUseBackendMainPath()) {
+    return { ok: false, message: "当前离线，暂时不能写入来源收藏。" };
+  }
+  try {
+    await addDiscoverSourceFavorite({
+      module,
+      source,
+      sourceItemId,
+      ...(folderId?.trim() ? { folderId: folderId.trim() } : {})
+    });
+    return { ok: true, message: "已加入来源收藏" };
+  } catch (error) {
+    return { ok: false, message: formatDiscoverSourceFavoriteError(error) };
   }
 }

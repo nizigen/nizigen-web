@@ -16,6 +16,7 @@ export type ComicSourceCatalogEntry = {
   features?: {
     favorites?: boolean;
     favoriteList?: boolean;
+    favoriteFolders?: boolean;
     detail?: boolean;
     chapters?: boolean;
   };
@@ -29,14 +30,14 @@ export const COMIC_SOURCE_CATALOG: ComicSourceCatalogEntry[] = [
   { source: "comick", label: "Comick", veneraKey: "comick", veneraVersion: "1.2.0", capability: "metadata-search", enabledByDefault: true, settingsKeys: ["domains"], features: { detail: true } },
   { source: "comic-walker", label: "ComicWalker", veneraKey: "comic_walker", veneraVersion: "1.0.0", capability: "metadata-search", enabledByDefault: true, features: { detail: true } },
   { source: "shonen-jump-plus", label: "Shonen Jump+", veneraKey: "shonen_jump_plus", veneraVersion: "1.1.1", capability: "metadata-search", enabledByDefault: true, features: { detail: true } },
-  { source: "copy-manga", label: "拷贝漫画", veneraKey: "copy_manga", veneraVersion: "1.4.1", capability: "metadata-search", enabledByDefault: false, requiresLogin: true, accountModes: ["account-password"], settingsKeys: ["favorites_ordering", "region", "image_quality", "search_api", "base_url", "clear_device_info"], features: { favorites: true, favoriteList: true, detail: true, chapters: true } },
+  { source: "copy-manga", label: "拷贝漫画", veneraKey: "copy_manga", veneraVersion: "1.4.1", capability: "metadata-search", enabledByDefault: true, requiresLogin: true, accountModes: ["account-password"], settingsKeys: ["favorites_ordering", "region", "image_quality", "search_api", "base_url", "clear_device_info"], features: { favorites: true, favoriteList: true, detail: true, chapters: true } },
   { source: "komiic", label: "Komiic", veneraKey: "Komiic", veneraVersion: "1.0.3", capability: "metadata-search", enabledByDefault: false, requiresLogin: true, accountModes: ["account-password"], features: { favorites: true, favoriteList: true, detail: true } },
-  { source: "baozi", label: "包子漫画", veneraKey: "baozi", veneraVersion: "1.1.6", capability: "metadata-search", enabledByDefault: true, supportsFilters: true, settingsKeys: ["language", "domains", "cdn_domains", "image_quality", "base_url"], features: { favorites: true, favoriteList: true, detail: true, chapters: true } },
-  { source: "picacg", label: "Picacg", veneraKey: "picacg", veneraVersion: "1.0.5", capability: "metadata-search", enabledByDefault: false, requiresLogin: true, accountModes: ["account-password"], settingsKeys: ["base_url", "imageQuality", "appChannel", "favoriteSort"], features: { favorites: true, favoriteList: true, detail: true } },
-  { source: "nhentai", label: "nhentai", veneraKey: "nhentai", veneraVersion: "1.0.6", capability: "metadata-search", enabledByDefault: false, requiresLogin: true, accountModes: ["webview"], features: { favorites: true, favoriteList: true, detail: true } },
+  { source: "baozi", label: "包子漫画", veneraKey: "baozi", veneraVersion: "1.1.6", capability: "metadata-search", enabledByDefault: true, requiresLogin: true, accountModes: ["webview", "cookies"], supportsFilters: true, settingsKeys: ["language", "domains", "cdn_domains", "image_quality", "base_url"], features: { favorites: true, favoriteList: true, detail: true, chapters: true } },
+  { source: "picacg", label: "Picacg", veneraKey: "picacg", veneraVersion: "1.0.5", capability: "metadata-search", enabledByDefault: true, requiresLogin: true, accountModes: ["account-password"], settingsKeys: ["base_url", "imageQuality", "appChannel", "favoriteSort"], features: { favorites: true, favoriteList: true, detail: true } },
+  { source: "nhentai", label: "nHentai", veneraKey: "nhentai", veneraVersion: "1.0.6", capability: "metadata-search", enabledByDefault: true, requiresLogin: true, accountModes: ["webview"], features: { favorites: true, favoriteList: true, detail: true } },
   { source: "wnacg", label: "WNACG", veneraKey: "wnacg", veneraVersion: "1.0.4", capability: "metadata-search", enabledByDefault: false, requiresLogin: true, accountModes: ["account-password"], settingsKeys: ["refreshDomains", "refreshDomainsOnStart", "base_url", "domainSelection", "domain0"], features: { favorites: true, favoriteList: true, detail: true } },
-  { source: "ehentai", label: "E-Hentai", veneraKey: "ehentai", veneraVersion: "1.1.8", capability: "metadata-search", enabledByDefault: false, requiresLogin: true, accountModes: ["webview", "cookies"], cookieFields: ["ipb_member_id", "ipb_pass_hash", "igneous", "star"], settingsKeys: ["ehevent", "hvevent", "base_url"], features: { favorites: true, detail: true } },
-  { source: "jm", label: "JM", veneraKey: "jm", veneraVersion: "1.4.0", capability: "metadata-search", enabledByDefault: false, requiresLogin: true, accountModes: ["account-password"], settingsKeys: ["refreshDomains", "refreshDomainsOnStart", "base_url", "apiDomain", "imageStream", "favoriteOrder", "dailyCheckInTask", "dailyCheckIn"], features: { favorites: true, favoriteList: true, detail: true } },
+  { source: "ehentai", label: "E-Hentai", veneraKey: "ehentai", veneraVersion: "1.1.8", capability: "metadata-search", enabledByDefault: true, requiresLogin: true, accountModes: ["webview", "cookies"], cookieFields: ["ipb_member_id", "ipb_pass_hash", "igneous", "star"], settingsKeys: ["ehevent", "hvevent", "base_url"], features: { favorites: true, detail: true } },
+  { source: "jm", label: "JM", veneraKey: "jm", veneraVersion: "1.4.0", capability: "metadata-search", enabledByDefault: true, requiresLogin: true, accountModes: ["account-password"], settingsKeys: ["refreshDomains", "refreshDomainsOnStart", "base_url", "apiDomain", "imageStream", "favoriteOrder", "dailyCheckInTask", "dailyCheckIn"], features: { favorites: true, favoriteList: true, favoriteFolders: true, detail: true } },
   { source: "ikmmh", label: "IKMMH", veneraKey: "ikmmh", veneraVersion: "1.0.5", capability: "metadata-search", enabledByDefault: false, requiresLogin: true, accountModes: ["account-password"], features: { favorites: true, favoriteList: true, detail: true } },
   { source: "hitomi", label: "hitomi.la", veneraKey: "hitomi", veneraVersion: "1.1.2", capability: "metadata-search", enabledByDefault: false, features: { detail: true } },
   { source: "ykmh", label: "YKMH", veneraKey: "ykmh", veneraVersion: "1.0.0", capability: "metadata-search", enabledByDefault: false, features: { detail: true } },
@@ -66,5 +67,9 @@ export const COMIC_SEARCHABLE_SOURCE_IDS = COMIC_SOURCE_CATALOG.filter(
 
 export function getComicSourceCatalogEntry(source: string): ComicSourceCatalogEntry | undefined {
   return COMIC_SOURCE_CATALOG.find((entry) => entry.source === source);
+}
+
+export function supportsComicSourceFavoriteFolders(source: string): boolean {
+  return Boolean(getComicSourceCatalogEntry(source)?.features?.favoriteFolders);
 }
 

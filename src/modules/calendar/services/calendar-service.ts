@@ -1,7 +1,7 @@
 import { shouldUseBackendMainPath } from "@/lib/api/client";
 import { formatIsoWeek, getDayOfWeekKey, getWeekRange } from "@/lib/date/iso-week";
 import { buildImageProxyUrl } from "@/lib/image/proxy";
-import { fetchCalendarWeekGrid } from "@/modules/calendar/api/calendar-api";
+import { fetchCalendarWeekGrid, refreshComicCalendarUpdates } from "@/modules/calendar/api/calendar-api";
 import type { CalendarModule, WeekGridResponse } from "@/modules/calendar/types/week-grid";
 
 function buildSeed(module: CalendarModule, weekKey?: string): WeekGridResponse {
@@ -51,4 +51,11 @@ export async function getCalendarWeekGrid(
   } catch {
     return buildSeed(module, weekKey);
   }
+}
+
+export async function runComicUpdateRefreshAction(): Promise<void> {
+  if (!shouldUseBackendMainPath()) {
+    return;
+  }
+  await refreshComicCalendarUpdates();
 }

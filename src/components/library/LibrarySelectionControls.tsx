@@ -1,19 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { bulkImportCloudFavoritesAction, moveLibraryItemsAction } from "@/app/library/actions";
-import { CloudFavoriteSaveButton } from "@/components/library/CloudFavoriteSaveButton";
+import { useActionState, useEffect, useMemo, useState } from "react";
+import {
+  submitBulkImportCloudFavoritesAction,
+  submitMoveLibraryItemsAction,
+  submitRefreshLibraryItemsSourceAction,
+  type LibraryActionState
+} from "@/app/library/actions";
+import { CloudFavoriteSaveButton, SourceFavoriteRemoveButton } from "@/components/library/CloudFavoriteSaveButton";
 import { LibraryCard } from "@/components/library/LibraryCard";
+import { AutoDismissToast } from "@/components/ui/AutoDismissToast";
 import { FaIcon, type FaIconName } from "@/components/ui/FaIcon";
 import { ModuleType } from "@/domain/entities/common";
 import { DiscoverItem } from "@/modules/discover/core/types";
 import { LibraryCardVm } from "@/modules/library/services/library-service";
+import { getSourceProgressSummaryFromMeta, hasSourceProgressMeta } from "@/modules/library/services/source-progress-summary";
 
 export type LibraryFolderOption = {
   id: string;
   name: string;
   itemCount: number;
+};
+
+export type SourceFolderSyncOption = {
+  source: string;
+  folderId: string;
+  folderName: string;
 };
 
 type BulkAction = {
@@ -49,6 +62,7 @@ function FolderPickerDialog({
   description,
   emptyText,
   folders,
+  extraContent,
   onClose,
   renderFolderForm
 }: {
@@ -58,6 +72,7 @@ function FolderPickerDialog({
   description: string;
   emptyText: string;
   folders: LibraryFolderOption[];
+  extraContent?: React.ReactNode;
   onClose: () => void;
   renderFolderForm: (folder: LibraryFolderOption) => React.ReactNode;
 }) {
@@ -85,6 +100,7 @@ function FolderPickerDialog({
             <FaIcon name="xmark" />
           </button>
         </div>
+        {extraContent ? <div className="mt-4">{extraContent}</div> : null}
         <div className="mt-4 space-y-2">
           {folders.length > 0 ? (
             folders.map((folder) => renderFolderForm(folder))
@@ -109,6 +125,7 @@ export function SelectableLibraryGrid({
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [folderPickerOpen, setFolderPickerOpen] = useState(false);
+  const [toast, setToast] = useState<{ id: number; ok: boolean; message: string } | null>(null);
   const selectedIdsJson = useMemo(() => JSON.stringify(selectedIds), [selectedIds]);
   const allSelected = cards.length > 0 && selectedIds.length === cards.length;
 
@@ -128,15 +145,29 @@ export function SelectableLibraryGrid({
         selectionMode={selectionMode}
         selectedCount={selectedIds.length}
         allSelected={allSelected}
-        hint="进入选择态后可以批量移动到本地目录。"
+        hint="进入选择态后可以批量加入本地目录或刷新来源信息；作品可同时留在多个目录里。"
         bulkAction={
           selectedIds.length > 0
             ? {
-                label: "移到目录",
+                label: "加入目录",
                 icon: "object-group",
                 onClick: () => setFolderPickerOpen(true)
               }
             : undefined
+        }
+        bulkContent={
+          selectedIds.length > 0 ? (
+            <RefreshSelectedSourceButton
+              module={module}
+              idsJson={selectedIdsJson}
+              onResult={(result) => {
+                setToast({ id: Date.now(), ok: result.ok, message: result.message });
+                if (result.ok) {
+                  exitSelection();
+                }
+              }}
+            />
+          ) : undefined
         }
         onToggleMode={() => (selectionMode ? exitSelection() : setSelectionMode(true))}
         onToggleAll={() => setSelectedIds(allSelected ? [] : cards.map((card) => card.id))}
@@ -158,20 +189,39 @@ export function SelectableLibraryGrid({
       <FolderPickerDialog
         open={selectionMode && selectedIds.length > 0 && folderPickerOpen}
         selectedCount={selectedIds.length}
-        title="移动到目录"
-        description="把选中的内容移动进本地内容库目录。"
-        emptyText="还没有本地目录，先在本地页顶部创建一个。"
+        title="加入目录"
+        description="把选中的内容加入本地记录目录；不会从其它目录移除。"
+        emptyText="还没有目录，先在整理里创建一个。"
         folders={folders}
         onClose={() => setFolderPickerOpen(false)}
         renderFolderForm={(folder) => (
-          <form key={folder.id} action={moveLibraryItemsAction}>
+          <FolderActionForm
+            key={folder.id}
+            action={submitMoveLibraryItemsAction}
+            actionLabel="加入"
+            folder={folder}
+            icon="object-group"
+            onResult={(result) => {
+              setToast({ id: Date.now(), ok: result.ok, message: result.message });
+              if (result.ok) {
+                exitSelection();
+              }
+            }}
+          >
             <input type="hidden" name="module" value={module} />
             <input type="hidden" name="ids" value={selectedIdsJson} />
             <input type="hidden" name="folderId" value={folder.id} />
-            <FolderSubmit folder={folder} actionLabel="移动" icon="object-group" />
-          </form>
+          </FolderActionForm>
         )}
       />
+      {toast ? (
+        <AutoDismissToast
+          key={toast.id}
+          kind={toast.ok ? "success" : "error"}
+          message={toast.message}
+          onDismiss={() => setToast(null)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -182,6 +232,7 @@ function SelectionHeader({
   allSelected,
   hint,
   bulkAction,
+  bulkContent,
   onToggleMode,
   onToggleAll
 }: {
@@ -190,6 +241,7 @@ function SelectionHeader({
   allSelected: boolean;
   hint: string;
   bulkAction?: BulkAction;
+  bulkContent?: React.ReactNode;
   onToggleMode: () => void;
   onToggleAll: () => void;
 }) {
@@ -203,6 +255,7 @@ function SelectionHeader({
             {bulkAction.label}
           </LibraryActionButton>
         ) : null}
+        {selectionMode && bulkContent ? bulkContent : null}
         {selectionMode ? (
           <button
             type="button"
@@ -232,7 +285,7 @@ function SelectionOverlay({ selected }: { selected: boolean }) {
       <div className={`absolute inset-0 rounded-[28px] transition ${selected ? "bg-sky-500/18" : "bg-slate-950/10"}`} />
       <span
         className={`absolute right-4 top-4 inline-flex h-7 w-7 items-center justify-center rounded-full border ${
-          selected ? "border-sky-300 bg-sky-400 text-slate-950" : "border-white/35 bg-slate-950/55 text-transparent"
+          selected ? "border-sky-300 bg-sky-400 text-[#06121f]" : "border-white/35 bg-slate-950/55 text-transparent"
         }`}
       >
         <FaIcon name="check" className="h-3.5 w-3.5" />
@@ -241,10 +294,46 @@ function SelectionOverlay({ selected }: { selected: boolean }) {
   );
 }
 
-function FolderSubmit({ folder, actionLabel, icon }: { folder: LibraryFolderOption; actionLabel: string; icon: FaIconName }) {
+function FolderActionForm({
+  action,
+  actionLabel,
+  children,
+  folder,
+  icon,
+  onResult
+}: {
+  action: (prev: LibraryActionState, formData: FormData) => Promise<LibraryActionState>;
+  actionLabel: string;
+  children: React.ReactNode;
+  folder: LibraryFolderOption;
+  icon: FaIconName;
+  onResult: (result: LibraryActionState) => void;
+}) {
+  const [state, formAction, pending] = useActionState<LibraryActionState, FormData>(action, {
+    ok: true,
+    message: ""
+  });
+
+  useEffect(() => {
+    if (!state.message) {
+      return;
+    }
+    onResult(state);
+  }, [state]);
+
+  return (
+    <form action={formAction}>
+      {children}
+      <FolderSubmit folder={folder} actionLabel={actionLabel} icon={icon} pending={pending} />
+    </form>
+  );
+}
+
+function FolderSubmit({ folder, actionLabel, icon, pending }: { folder: LibraryFolderOption; actionLabel: string; icon: FaIconName; pending: boolean }) {
   return (
     <button
       type="submit"
+      disabled={pending}
       className="focus-ring flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-white/[0.04] px-4 text-left text-sm text-slate-100 transition hover:bg-white/[0.08]"
     >
       <span className="flex min-w-0 items-center gap-3">
@@ -253,25 +342,68 @@ function FolderSubmit({ folder, actionLabel, icon }: { folder: LibraryFolderOpti
       </span>
       <span className="inline-flex shrink-0 items-center gap-2 text-slate-400">
         <FaIcon name={icon} className="h-3.5 w-3.5" />
-        {actionLabel}
+        {pending ? "请稍候" : actionLabel}
       </span>
     </button>
+  );
+}
+
+function RefreshSelectedSourceButton({
+  module,
+  idsJson,
+  onResult
+}: {
+  module: ModuleType;
+  idsJson: string;
+  onResult: (result: LibraryActionState) => void;
+}) {
+  const [state, formAction, pending] = useActionState<LibraryActionState, FormData>(submitRefreshLibraryItemsSourceAction, {
+    ok: true,
+    message: ""
+  });
+
+  useEffect(() => {
+    if (!state.message) {
+      return;
+    }
+    onResult(state);
+  }, [state]);
+
+  return (
+    <form action={formAction}>
+      <input type="hidden" name="module" value={module} />
+      <input type="hidden" name="ids" value={idsJson} />
+      <button
+        type="submit"
+        disabled={pending}
+        className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-4 text-sm text-slate-100 transition hover:bg-white/[0.08] disabled:opacity-60"
+      >
+        <FaIcon name="arrows-rotate" />
+        {pending ? "刷新中" : "刷新来源信息"}
+      </button>
+    </form>
   );
 }
 
 export function SelectableCloudFavoriteGrid({
   module,
   items,
-  folders
+  folders,
+  sourceSync
 }: {
   module: ModuleType;
   items: DiscoverItem[];
   folders: LibraryFolderOption[];
+  sourceSync?: SourceFolderSyncOption | null;
 }) {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [folderPickerOpen, setFolderPickerOpen] = useState(false);
+  const [bindSourceFolder, setBindSourceFolder] = useState(Boolean(sourceSync));
+  const [sourceSyncPageLimit, setSourceSyncPageLimit] = useState(3);
+  const [toast, setToast] = useState<{ id: number; ok: boolean; message: string } | null>(null);
   const selectedItems = items.filter((item) => selectedIds.includes(item.sourceItemId));
+  const selectedProgressCount = selectedItems.filter((item) => hasSourceProgressMeta(item.meta)).length;
   const selectedItemsJson = useMemo(
     () =>
       JSON.stringify(
@@ -282,7 +414,8 @@ export function SelectableCloudFavoriteGrid({
           subtitle: item.subtitle,
           coverUrl: item.coverUrl,
           summary: item.summary,
-          tags: item.tags
+          tags: item.tags,
+          meta: item.meta
         }))
       ),
     [selectedItems]
@@ -305,7 +438,7 @@ export function SelectableCloudFavoriteGrid({
         selectionMode={selectionMode}
         selectedCount={selectedIds.length}
         allSelected={allSelected}
-        hint="进入选择态后可以批量导入到本地目录。"
+        hint="进入选择态后可以批量导入到本地记录。"
         bulkAction={
           selectedItems.length > 0
             ? {
@@ -335,6 +468,9 @@ export function SelectableCloudFavoriteGrid({
                   </Link>
                   <div className="p-2 pt-0">
                     <CloudFavoriteSaveButton module={module} item={item} />
+                    {item.source === "baozi" || item.source === "copy-manga" || item.source === "ehentai" || item.source === "jm" || item.source === "nhentai" || item.source === "picacg" ? (
+                      <SourceFavoriteRemoveButton module={module} item={item} />
+                    ) : null}
                   </div>
                 </>
               )}
@@ -347,24 +483,97 @@ export function SelectableCloudFavoriteGrid({
         open={selectionMode && selectedItems.length > 0 && folderPickerOpen}
         selectedCount={selectedItems.length}
         title="导入到目录"
-        description="把选中的来源收藏保存到本地内容库目录。"
-        emptyText="还没有本地目录，先回到本地页顶部创建一个。"
+        description="把选中的来源收藏保存到本地记录目录。"
+        emptyText="还没有目录，先回到本地记录的整理里创建一个。"
         folders={folders}
+        extraContent={selectedProgressCount > 0 || sourceSync ? (
+          <div className="space-y-3">
+            {selectedProgressCount > 0 ? (
+              <p className="rounded-2xl border border-cyan-200/15 bg-cyan-200/10 px-3 py-2 text-xs leading-5 text-cyan-100">
+                其中 {selectedProgressCount} 项会把来源已读进度一起同步到本地记录。
+              </p>
+            ) : null}
+            {sourceSync ? (
+              <div className="rounded-2xl bg-white/[0.035] p-3">
+                <label className="flex items-start gap-3 text-sm text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={bindSourceFolder}
+                    onChange={(event) => setBindSourceFolder(event.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-white/20 bg-white/[0.04]"
+                  />
+                  <span className="min-w-0">
+                    <span className="block font-medium">绑定这个来源目录</span>
+                    <span className="mt-1 block text-xs leading-5 text-slate-500">
+                      后续同步会从 {sourceSync.folderName} 读取最近几页，补进你选的本地目录。
+                    </span>
+                  </span>
+                </label>
+                {bindSourceFolder ? (
+                  <label className="mt-3 flex items-center gap-2 text-xs text-slate-400">
+                    同步最近
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={sourceSyncPageLimit}
+                      onChange={(event) => {
+                        const next = Number.parseInt(event.target.value || "1", 10);
+                        setSourceSyncPageLimit(Number.isFinite(next) ? Math.max(1, Math.min(20, next)) : 1);
+                      }}
+                      className="focus-ring h-8 w-16 rounded-lg border border-white/10 bg-white/[0.04] px-2 text-center text-sm text-slate-100 outline-none"
+                    />
+                    页
+                  </label>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         onClose={() => setFolderPickerOpen(false)}
         renderFolderForm={(folder) => (
-          <form key={folder.id} action={bulkImportCloudFavoritesAction}>
+          <FolderActionForm
+            key={folder.id}
+            action={submitBulkImportCloudFavoritesAction}
+            actionLabel="导入"
+            folder={folder}
+            icon="file-import"
+            onResult={(result) => {
+              setToast({ id: Date.now(), ok: result.ok, message: result.message });
+              if (result.ok) {
+                exitSelection();
+              }
+            }}
+          >
             <input type="hidden" name="module" value={module} />
             <input type="hidden" name="items" value={selectedItemsJson} />
             <input type="hidden" name="folderId" value={folder.id} />
-            <FolderSubmit folder={folder} actionLabel="导入" icon="file-import" />
-          </form>
+            {sourceSync && bindSourceFolder ? (
+              <>
+                <input type="hidden" name="bindSourceFolder" value="1" />
+                <input type="hidden" name="sourceSyncSource" value={sourceSync.source} />
+                <input type="hidden" name="sourceSyncFolderId" value={sourceSync.folderId} />
+                <input type="hidden" name="sourceSyncFolderName" value={sourceSync.folderName} />
+                <input type="hidden" name="sourceSyncPageLimit" value={sourceSyncPageLimit} />
+              </>
+            ) : null}
+          </FolderActionForm>
         )}
       />
+      {toast ? (
+        <AutoDismissToast
+          key={toast.id}
+          kind={toast.ok ? "success" : "error"}
+          message={toast.message}
+          onDismiss={() => setToast(null)}
+        />
+      ) : null}
     </div>
   );
 }
 
 function CloudFavoriteCardBody({ item }: { item: DiscoverItem }) {
+  const sourceProgress = getSourceProgressSummaryFromMeta(item.meta);
   return (
     <>
       <div className="aspect-[3/4] bg-white/[0.04]">
@@ -373,6 +582,11 @@ function CloudFavoriteCardBody({ item }: { item: DiscoverItem }) {
       <div className="p-2">
         <p className="line-clamp-2 text-xs font-medium text-slate-100">{item.title}</p>
         {item.subtitle ? <p className="mt-1 truncate text-[11px] text-slate-500">{item.subtitle}</p> : null}
+        {sourceProgress ? (
+          <p className="mt-2 inline-flex max-w-full rounded-full border border-cyan-200/20 bg-cyan-200/10 px-2 py-1 text-[11px] text-cyan-100">
+            <span className="truncate">{sourceProgress}</span>
+          </p>
+        ) : null}
       </div>
     </>
   );

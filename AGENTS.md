@@ -1,5 +1,11 @@
 # AGENTS.md
 
+## 浏览器冒烟测试优先级
+
+1. 页面/浏览器冒烟测试优先使用 `opencli browser ... open/extract/console`。
+2. 需要浏览器证据时，先记录 `opencli` 抽取文本和 console 结果；不要默认切到 Playwright MCP 手工检查。
+3. Playwright 保留给自动化 E2E 回归或必须执行的测试套件。
+
 ## Playwright 正确测试方式（已验证）
 
 1. 先确保 `3000` 端口没有僵死监听进程；若有非本项目进程占用或服务无响应，先释放端口再测。  

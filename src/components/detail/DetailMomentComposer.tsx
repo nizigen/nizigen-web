@@ -375,7 +375,7 @@ export function DetailMomentComposer({
                   <button type="button" onClick={() => setOpen(false)} className="focus-ring rounded-full bg-white/[0.06] px-4 py-2 text-sm text-slate-300">
                     取消
                   </button>
-                  <button type="submit" className="focus-ring rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950">
+                  <button type="submit" className="focus-ring rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-[#06121f]">
                     发布
                   </button>
                 </div>

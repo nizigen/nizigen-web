@@ -71,6 +71,7 @@ export async function fetchDiscoverPreviewItem(payload: {
 export async function fetchDiscoverSourceFavorites(payload: {
   module: ModuleType;
   source: string;
+  folderId?: string;
   sort?: string;
   page?: number;
   pageSize?: number;
@@ -78,9 +79,92 @@ export async function fetchDiscoverSourceFavorites(payload: {
   return apiRequest<DiscoverItem[]>(`/api/v1/discover/${payload.module}/source-favorites`, {
     query: {
       source: payload.source,
+      folderId: payload.folderId,
       sort: payload.sort,
       page: payload.page,
       pageSize: payload.pageSize
+    }
+  });
+}
+
+export type DiscoverSourceFavoriteFolder = {
+  id: string;
+  name: string;
+  itemCount?: number | null;
+  containsCurrent?: boolean;
+};
+
+export async function fetchDiscoverSourceFavoriteFolders(payload: {
+  module: ModuleType;
+  source: string;
+  sourceItemId?: string;
+}): Promise<DiscoverSourceFavoriteFolder[]> {
+  return apiRequest<DiscoverSourceFavoriteFolder[]>(`/api/v1/discover/${payload.module}/source-favorite-folders`, {
+    query: {
+      source: payload.source,
+      sourceItemId: payload.sourceItemId
+    }
+  });
+}
+
+export async function removeDiscoverSourceFavorite(payload: {
+  module: ModuleType;
+  source: string;
+  sourceItemId: string;
+  folderId?: string;
+}): Promise<{ source: string; sourceItemId: string; favorited: boolean }> {
+  return apiRequest<{ source: string; sourceItemId: string; favorited: boolean }>(`/api/v1/discover/${payload.module}/source-favorites`, {
+    method: "DELETE",
+    query: {
+      source: payload.source,
+      sourceItemId: payload.sourceItemId,
+      folderId: payload.folderId
+    }
+  });
+}
+
+export async function addDiscoverSourceFavorite(payload: {
+  module: ModuleType;
+  source: string;
+  sourceItemId: string;
+  folderId?: string;
+}): Promise<{ source: string; sourceItemId: string; favorited: boolean }> {
+  return apiRequest<{ source: string; sourceItemId: string; favorited: boolean }>(`/api/v1/discover/${payload.module}/source-favorites`, {
+    method: "POST",
+    query: {
+      source: payload.source,
+      sourceItemId: payload.sourceItemId,
+      folderId: payload.folderId
+    }
+  });
+}
+
+export async function createDiscoverSourceFavoriteFolder(payload: {
+  module: ModuleType;
+  source: string;
+  name: string;
+}): Promise<{ source: string; folderId: string | null; folderName: string | null }> {
+  return apiRequest<{ source: string; folderId: string | null; folderName: string | null }>(`/api/v1/discover/${payload.module}/source-favorite-folders`, {
+    method: "POST",
+    query: {
+      source: payload.source
+    },
+    body: {
+      name: payload.name
+    }
+  });
+}
+
+export async function deleteDiscoverSourceFavoriteFolder(payload: {
+  module: ModuleType;
+  source: string;
+  folderId: string;
+}): Promise<{ source: string; folderId: string | null; folderName: string | null }> {
+  return apiRequest<{ source: string; folderId: string | null; folderName: string | null }>(`/api/v1/discover/${payload.module}/source-favorite-folders`, {
+    method: "DELETE",
+    query: {
+      source: payload.source,
+      folderId: payload.folderId
     }
   });
 }

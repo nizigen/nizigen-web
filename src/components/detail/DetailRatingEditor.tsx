@@ -3,6 +3,11 @@
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { submitDetailRatingAction, type DetailFormState } from "@/app/detail/actions";
 import { ModuleType } from "@/domain/entities/common";
+import {
+  buildCareerScore,
+  CAREER_SCORE_DIMENSIONS,
+  type CareerScoreDimensionKey
+} from "@/modules/detail/shared/services/career-score";
 
 const initialState: DetailFormState = {
   ok: false,
@@ -24,24 +29,57 @@ function SaveIcon() {
   );
 }
 
+type DimensionValues = Record<CareerScoreDimensionKey, string>;
+
+function toInitialDimensionValues(dimensions?: Partial<Record<CareerScoreDimensionKey, number | null>>): DimensionValues {
+  return Object.fromEntries(
+    CAREER_SCORE_DIMENSIONS.map((dimension) => {
+      const score = dimensions?.[dimension.key];
+      return [dimension.key, typeof score === "number" ? score.toFixed(1) : ""];
+    })
+  ) as DimensionValues;
+}
+
+function toDimensionPayload(values: DimensionValues): Partial<Record<CareerScoreDimensionKey, number | null>> {
+  return Object.fromEntries(
+    CAREER_SCORE_DIMENSIONS.map((dimension) => {
+      const parsed = Number.parseFloat(values[dimension.key]);
+      return [dimension.key, Number.isFinite(parsed) ? parsed : null];
+    }).filter(([, score]) => typeof score === "number")
+  ) as Partial<Record<CareerScoreDimensionKey, number | null>>;
+}
+
 export function DetailRatingEditor({
   module,
   id,
   score,
+  dimensions,
   expectedUpdatedAt
 }: {
   module: ModuleType;
   id: string;
   score?: number;
+  dimensions?: Partial<Record<CareerScoreDimensionKey, number | null>>;
   expectedUpdatedAt?: string | null;
 }) {
-  const [value, setValue] = useState(typeof score === "number" ? score.toFixed(1) : "7.5");
+  const initialScore = buildCareerScore({ legacyScore: score, dimensions }).totalScore ?? 7.5;
+  const [value, setValue] = useState(initialScore.toFixed(1));
+  const [dimensionValues, setDimensionValues] = useState<DimensionValues>(() => toInitialDimensionValues(dimensions));
   const [hydrated, setHydrated] = useState(false);
   const [state, action] = useActionState(submitDetailRatingAction, initialState);
+  const dimensionPayload = useMemo(() => toDimensionPayload(dimensionValues), [dimensionValues]);
+  const careerScore = useMemo(
+    () =>
+      buildCareerScore({
+        legacyScore: Number.parseFloat(value),
+        dimensions: dimensionPayload
+      }),
+    [dimensionPayload, value]
+  );
   const sliderValue = useMemo(() => {
-    const parsed = Number.parseFloat(value);
-    return Number.isFinite(parsed) ? parsed : 7.5;
-  }, [value]);
+    return careerScore.totalScore ?? 7.5;
+  }, [careerScore.totalScore]);
+  const scoreSourceText = careerScore.source === "dimension_average" ? `维度平均 · 已填 ${careerScore.completedDimensionCount} 项` : "总分快速保存";
 
   useEffect(() => {
     setHydrated(true);
@@ -52,9 +90,10 @@ export function DetailRatingEditor({
       <input type="hidden" name="module" value={module} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="expectedUpdatedAt" value={expectedUpdatedAt ?? ""} />
+      <input type="hidden" name="scoreDimensions" value={JSON.stringify(dimensionPayload)} />
 
       <div className="flex items-center justify-between text-sm text-slate-300">
-        <span>我的评分</span>
+        <span>{scoreSourceText}</span>
         <span className="text-base font-semibold text-amber-300">{sliderValue.toFixed(1)}</span>
       </div>
       <input
@@ -71,15 +110,40 @@ export function DetailRatingEditor({
         <input
           aria-label="score"
           name="score"
-          value={value}
+          value={sliderValue.toFixed(1)}
           onChange={(event) => setValue(event.target.value)}
           className="focus-ring h-11 min-w-[160px] flex-1 rounded-full border border-white/10 bg-[#111827] px-4 text-base text-slate-100 outline-none transition hover:border-white/18"
         />
-        <button type="submit" className="focus-ring inline-flex items-center gap-2 rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-slate-950">
+        <button type="submit" className="focus-ring inline-flex items-center gap-2 rounded-full bg-sky-400 px-4 py-2 text-sm font-medium text-[#06121f]">
           <SaveIcon />
           保存评分
         </button>
       </div>
+
+      <details className="rounded-2xl bg-white/[0.03] p-3">
+        <summary className="cursor-pointer text-sm font-medium text-slate-200">填写维度分</summary>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          {CAREER_SCORE_DIMENSIONS.map((dimension) => (
+            <label key={dimension.key} className="block text-xs text-slate-400">
+              <span>{dimension.label}</span>
+              <input
+                aria-label={`${dimension.label}维度评分`}
+                inputMode="decimal"
+                value={dimensionValues[dimension.key]}
+                onChange={(event) =>
+                  setDimensionValues((current) => ({
+                    ...current,
+                    [dimension.key]: event.target.value
+                  }))
+                }
+                placeholder="0-10"
+                className="focus-ring mt-1 h-10 w-full rounded-xl border border-white/10 bg-[#111827] px-3 text-sm text-slate-100 outline-none transition hover:border-white/18"
+              />
+            </label>
+          ))}
+        </div>
+        <p className="mt-3 text-xs leading-5 text-slate-500">填写维度后，总分按已填写维度平均；只想快速打分时，保持这里为空即可。</p>
+      </details>
 
       {state.message ? <p className={`text-sm ${state.ok ? "text-emerald-300" : "text-rose-300"}`}>{state.message}</p> : null}
     </form>

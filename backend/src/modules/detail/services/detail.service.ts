@@ -13,13 +13,13 @@ import {
 import { readAnimeTotalEpisodes } from "@/modules/detail/services/anime-metadata";
 import { buildAnimeDetailLayers } from "@/modules/detail/services/anime-detail-view-model";
 import { deriveAnimeCollectionState } from "@/modules/detail/services/anime-collection-state";
-import { readComicTotalChapters } from "@/modules/detail/services/comic-metadata";
+import { hasGenericComicChapterPlaceholder, readComicSourceProgress, readComicSourceProgressCurrent, readComicTotalChapters } from "@/modules/detail/services/comic-metadata";
 import { normalizeChapterTitle } from "@/modules/detail/services/chapter-title-normalization";
-import { readCalendarScheduleMeta } from "@/modules/discover/services/calendar-schedule-meta";
+import { readCalendarScheduleMeta, summarizeComicChapterUpdates } from "@/modules/discover/services/calendar-schedule-meta";
 import { MangaDexAdapter } from "@/modules/discover/adapters/mangadex-adapter";
 import { createVeneraComicSearchAdapters } from "@/modules/discover/adapters/venera-comic-search-adapter";
 import { DiscoverRepository } from "@/modules/discover/repositories/discover.repository";
-import { ListChaptersInput, SourceChapter } from "@/modules/discover/adapters/discover-adapter.types";
+import { DiscoverHit, ListChaptersInput, SourceChapter } from "@/modules/discover/adapters/discover-adapter.types";
 import { suggestMomentTags } from "@/modules/detail/services/moment-suggestions";
 import { buildScreenshotOcrSuggestion, mergeScreenshotOcrIntoAnchor } from "@/modules/detail/services/screenshot-ocr";
 import {
@@ -29,6 +29,51 @@ import {
   PatchDetailProgressDto,
   PatchDetailRatingDto
 } from "@/modules/detail/dto/detail-write.dto";
+
+const CAREER_SCORE_DIMENSION_KEYS = ["story", "character", "craft", "soundMood", "personalAffinity"] as const;
+
+type CareerScoreDimensionKey = (typeof CAREER_SCORE_DIMENSION_KEYS)[number];
+type CareerScoreDimensions = Partial<Record<CareerScoreDimensionKey, number | null>>;
+
+function normalizeCareerScoreValue(value: unknown): number | null {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number.parseFloat(value) : Number.NaN;
+  if (!Number.isFinite(parsed)) {
+    return null;
+  }
+  return Math.min(10, Math.max(0, Number(parsed.toFixed(1))));
+}
+
+function normalizeCareerScoreDimensions(value: unknown): CareerScoreDimensions {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  const row = value as Record<string, unknown>;
+  return Object.fromEntries(
+    CAREER_SCORE_DIMENSION_KEYS.map((key) => [key, normalizeCareerScoreValue(row[key])]).filter(([, score]) => typeof score === "number")
+  ) as CareerScoreDimensions;
+}
+
+function readCareerScoreDimensions(metadata: unknown): CareerScoreDimensions {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return {};
+  }
+  return normalizeCareerScoreDimensions((metadata as { careerScoreDimensions?: unknown }).careerScoreDimensions);
+}
+
+function formatProgressSummary(module: ModuleType, metadata: unknown, progress: { current: number; total: number | null; unit: string } | null): string {
+  if (!progress) {
+    return "未开始";
+  }
+  if (module !== "comic") {
+    return `${progress.current}${progress.total ? `/${progress.total}` : ""} ${progress.unit}`;
+  }
+  const sourceCurrent = readComicSourceProgressCurrent(metadata);
+  const current = sourceCurrent !== null ? Math.max(progress.current, sourceCurrent) : progress.current;
+  const trustedTotal = readComicTotalChapters(metadata);
+  const rawTotal = typeof progress.total === "number" && progress.total > 0 ? progress.total : null;
+  const total = trustedTotal ?? (hasGenericComicChapterPlaceholder(metadata) && rawTotal === 1 ? null : rawTotal);
+  return `${current}${total ? `/${total}` : ""} ${progress.unit}`;
+}
 
 function readComicChapterCache(metadata: unknown): { total: number; items: DetailEpisodeRow[] } | null {
   if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
@@ -149,7 +194,10 @@ function stableNumericId(value: string): number {
 
 @Injectable()
 export class DetailService {
-  private readonly chapterAdapters: Record<string, { listChapters(input: ListChaptersInput): Promise<SourceChapter[]> }>;
+  private readonly chapterAdapters: Record<string, {
+    listChapters(input: ListChaptersInput): Promise<SourceChapter[]>;
+    getBySourceItemId?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null>;
+  }>;
 
   constructor(
     private readonly repo: DetailRepository,
@@ -212,11 +260,12 @@ export class DetailService {
     }
     if (item.module === "comic") {
       const cachedChapters = readComicChapterCache(item.metadata);
+      const trustedTotal = readComicTotalChapters(item.metadata);
       if (cachedChapters) {
         episodes = cachedChapters.items;
-        totalEpisodes = cachedChapters.total;
+        totalEpisodes = trustedTotal ?? (hasGenericComicChapterPlaceholder(item.metadata) && cachedChapters.total === 1 ? null : cachedChapters.total);
       } else {
-        totalEpisodes = readComicTotalChapters(item.metadata);
+        totalEpisodes = trustedTotal;
       }
     }
     const progressCurrent = progress?.current ?? 0;
@@ -249,11 +298,14 @@ export class DetailService {
       subtitle: item.subtitle,
       coverUrl: item.coverUrl,
       status: item.status,
-      progressSummary: progress ? `${progress.current}${progress.total ? `/${progress.total}` : ""} ${progress.unit}` : "未开始",
+      progressSummary: formatProgressSummary(item.module, item.metadata, progress),
       score: rating ? Number(rating.score) : null,
+      scoreDimensions: readCareerScoreDimensions(item.metadata),
       favorite: item.favorite,
       tags: [],
       source: item.source,
+      sourceItemId: item.sourceItemId,
+      sourceProgress: item.module === "comic" ? readComicSourceProgress(item.metadata) : null,
       collectionState,
       animeDetail,
       progressUpdatedAt: progress?.updatedAt.toISOString() ?? null,
@@ -326,24 +378,40 @@ export class DetailService {
       existingCount: existingItems.length
     });
     const normalized = normalizeSourceChapters([...existingItems, ...chapters]);
+    const totalHint = readComicTotalChapters(item.metadata);
+    const sourceDetailTotalHint = normalized.length === 0 || (totalHint ?? 0) <= normalized.length
+      ? readComicTotalChapters((await adapter.getBySourceItemId?.({ ownerUserId, module, sourceItemId: item.sourceItemId }).catch(() => null))?.meta)
+      : null;
+    const total = Math.max(normalized.length, totalHint ?? 0, sourceDetailTotalHint ?? 0);
+    const syncedAt = new Date().toISOString();
+    const chapterMetadata = {
+      source: item.source,
+      syncedAt,
+      page,
+      pageSize,
+      hasMore: chapters.length >= pageSize,
+      total,
+      items: normalized
+    };
+    const latestUpdate = summarizeComicChapterUpdates({ chapters: chapterMetadata });
+    const summaryPatch = latestUpdate
+      ? {
+          datetimeUpdated: latestUpdate.occurAt,
+          ...(latestUpdate.episodeLabel ? { lastChapter: latestUpdate.episodeLabel } : {}),
+          ...(latestUpdate.provider ? { sourceProvider: latestUpdate.provider } : {})
+        }
+      : {};
     await this.repo.patchItemMetadata(ownerUserId, id, {
-      chapters: {
-        source: item.source,
-        syncedAt: new Date().toISOString(),
-        page,
-        pageSize,
-        hasMore: chapters.length >= pageSize,
-        total: normalized.length,
-        items: normalized
-      }
+      chapters: chapterMetadata,
+      ...summaryPatch
     });
     return {
-      total: normalized.length,
+      total,
       fetched: chapters.length,
       page,
       pageSize,
       hasMore: chapters.length >= pageSize,
-      syncedAt: new Date().toISOString()
+      syncedAt
     };
   }
 
@@ -354,14 +422,26 @@ export class DetailService {
     }
 
     const current = await this.repo.getRating(ownerUserId, id);
+    const shouldPatchDimensions = Object.prototype.hasOwnProperty.call(dto, "dimensions");
+    const dimensions = normalizeCareerScoreDimensions(dto.dimensions);
     if (!current) {
       const created = await this.repo.createRating(ownerUserId, id, dto.score);
+      if (shouldPatchDimensions) {
+        await this.repo.patchItemMetadata(ownerUserId, id, {
+          careerScoreDimensions: dimensions
+        });
+      }
       return { id: created.id, updatedAt: created.updatedAt.toISOString() };
     }
 
     const result = await this.repo.patchRatingWithLock(ownerUserId, id, dto.score, new Date(dto.expectedUpdatedAt));
     if (!result.count) {
       throw new ConflictException("OPTIMISTIC_LOCK_CONFLICT");
+    }
+    if (shouldPatchDimensions) {
+      await this.repo.patchItemMetadata(ownerUserId, id, {
+        careerScoreDimensions: dimensions
+      });
     }
     const next = await this.repo.getRating(ownerUserId, id);
     return { id: next?.id, updatedAt: next?.updatedAt.toISOString() };

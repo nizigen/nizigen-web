@@ -43,12 +43,61 @@ export class LibraryRepository {
     });
   }
 
+  async listItemsByIds(ownerUserId: string, module: ModuleType, itemIds: string[]) {
+    if (itemIds.length === 0) {
+      return [];
+    }
+    return this.prisma.contentItem.findMany({
+      where: { id: { in: itemIds }, ownerUserId, module, deletedAt: null }
+    });
+  }
+
   async listRatings(ownerUserId: string) {
     return this.prisma.itemRating.findMany({ where: { ownerUserId, deletedAt: null } });
   }
 
   async listProgress(ownerUserId: string) {
     return this.prisma.progressRecord.findMany({ where: { ownerUserId, deletedAt: null } });
+  }
+
+  async patchItemMetadata(ownerUserId: string, itemId: string, metadataPatch: Record<string, unknown>) {
+    const item = await this.prisma.contentItem.findFirst({
+      where: { id: itemId, ownerUserId, deletedAt: null },
+      select: { metadata: true }
+    });
+    const current = item?.metadata && typeof item.metadata === "object" ? (item.metadata as Record<string, unknown>) : {};
+    return this.prisma.contentItem.updateMany({
+      where: { id: itemId, ownerUserId, deletedAt: null },
+      data: {
+        metadata: {
+          ...current,
+          ...metadataPatch
+        } as Prisma.InputJsonValue,
+        updatedByUserId: ownerUserId
+      }
+    });
+  }
+
+  async patchItemSourceMetadata(
+    ownerUserId: string,
+    itemId: string,
+    input: {
+      title: string;
+      subtitle?: string | null;
+      coverUrl?: string | null;
+      metadata: Record<string, unknown>;
+    }
+  ) {
+    return this.prisma.contentItem.updateMany({
+      where: { id: itemId, ownerUserId, deletedAt: null },
+      data: {
+        title: input.title,
+        subtitle: input.subtitle ?? null,
+        coverUrl: input.coverUrl ?? null,
+        metadata: input.metadata as Prisma.InputJsonValue,
+        updatedByUserId: ownerUserId
+      }
+    });
   }
 
   async listFolders(ownerUserId: string, module: ModuleType) {
@@ -59,7 +108,16 @@ export class LibraryRepository {
       }),
       this.prisma.libraryFolderItem.groupBy({
         by: ["folderId"],
-        where: { ownerUserId, module, deletedAt: null },
+        where: {
+          ownerUserId,
+          module,
+          deletedAt: null,
+          item: {
+            ownerUserId,
+            module,
+            deletedAt: null
+          }
+        },
         _count: { itemId: true }
       })
     ]);
@@ -75,6 +133,53 @@ export class LibraryRepository {
         module,
         name: input.name,
         parentId: input.parentId
+      }
+    });
+  }
+
+  async listItemFolderIds(ownerUserId: string, module: ModuleType, itemId: string) {
+    const refs = await this.prisma.libraryFolderItem.findMany({
+      where: {
+        ownerUserId,
+        module,
+        itemId,
+        deletedAt: null,
+        folder: {
+          ownerUserId,
+          module,
+          deletedAt: null
+        },
+        item: {
+          ownerUserId,
+          module,
+          deletedAt: null
+        }
+      },
+      select: { folderId: true }
+    });
+    return refs.map((ref) => ref.folderId);
+  }
+
+  async getFolderSourceSync(ownerUserId: string, module: ModuleType, folderId: string) {
+    const folder = await this.prisma.libraryFolder.findFirst({
+      where: { id: folderId, ownerUserId, module, deletedAt: null },
+      select: { sourceSyncJson: true }
+    });
+    return folder?.sourceSyncJson ?? null;
+  }
+
+  async updateFolderSourceSync(ownerUserId: string, module: ModuleType, folderId: string, sourceSync: Record<string, unknown>) {
+    const folder = await this.prisma.libraryFolder.findFirst({
+      where: { id: folderId, ownerUserId, module, deletedAt: null }
+    });
+    if (!folder) {
+      return null;
+    }
+    return this.prisma.libraryFolder.update({
+      where: { id: folderId },
+      data: {
+        sourceSyncJson: sourceSync as Prisma.InputJsonValue,
+        updatedByUserId: ownerUserId
       }
     });
   }
@@ -147,6 +252,22 @@ export class LibraryRepository {
     });
   }
 
+  async removeItemFromFolder(ownerUserId: string, module: ModuleType, folderId: string, itemId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.libraryFolderItem.updateMany({
+        where: { ownerUserId, module, folderId, itemId, deletedAt: null },
+        data: { deletedAt: new Date() }
+      });
+      if (result.count > 0) {
+        await tx.libraryFolder.updateMany({
+          where: { id: folderId, ownerUserId, module, deletedAt: null },
+          data: { updatedByUserId: ownerUserId }
+        });
+      }
+      return { removed: result.count };
+    });
+  }
+
   async listFolderItems(ownerUserId: string, module: ModuleType, folderId: string, opts: { page: number; pageSize: number }) {
     const where: Prisma.ContentItemWhereInput = {
       ownerUserId,
@@ -171,6 +292,49 @@ export class LibraryRepository {
       this.prisma.contentItem.count({ where })
     ]);
     return { items, total };
+  }
+
+  async exportFolder(ownerUserId: string, module: ModuleType, folderId: string) {
+    const folder = await this.prisma.libraryFolder.findFirst({
+      where: { id: folderId, ownerUserId, module, deletedAt: null }
+    });
+    if (!folder) {
+      return null;
+    }
+
+    const items = await this.prisma.contentItem.findMany({
+      where: {
+        ownerUserId,
+        module,
+        deletedAt: null,
+        folderReferences: {
+          some: {
+            ownerUserId,
+            module,
+            folderId,
+            deletedAt: null
+          }
+        }
+      },
+      orderBy: { updatedAt: "desc" }
+    });
+    const itemIds = items.map((item) => item.id);
+    const [progressRecords, ratings, moments] = await Promise.all([
+      this.prisma.progressRecord.findMany({
+        where: { ownerUserId, itemId: { in: itemIds }, deletedAt: null },
+        orderBy: { updatedAt: "desc" }
+      }),
+      this.prisma.itemRating.findMany({
+        where: { ownerUserId, itemId: { in: itemIds }, deletedAt: null },
+        orderBy: { updatedAt: "desc" }
+      }),
+      this.prisma.itemMoment.findMany({
+        where: { ownerUserId, module, itemId: { in: itemIds }, deletedAt: null },
+        orderBy: { updatedAt: "desc" }
+      })
+    ]);
+
+    return { folder, items, progressRecords, ratings, moments };
   }
 
   async exportAll(ownerUserId: string) {

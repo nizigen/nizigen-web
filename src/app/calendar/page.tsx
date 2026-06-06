@@ -5,6 +5,7 @@ import { WeekNav } from "@/components/calendar/WeekNav";
 import { getCurrentIsoWeek } from "@/lib/date/iso-week";
 import { getCalendarWeekGrid } from "@/modules/calendar/services/calendar-service";
 import type { CalendarModule } from "@/modules/calendar/types/week-grid";
+import { refreshComicUpdatesAction } from "./actions";
 
 type SearchParams = Promise<{
   module?: string;
@@ -80,6 +81,14 @@ function UpdateIcon() {
   );
 }
 
+function discoverHrefFor(moduleName: CalendarModule): string {
+  return moduleName === "comic" ? "/discover/comic" : "/discover/anime";
+}
+
+function discoverLabelFor(moduleName: CalendarModule): string {
+  return moduleName === "comic" ? "发现漫画" : "发现动画";
+}
+
 export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
 
@@ -99,6 +108,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   const todayItems = days.find((day) => day.date === today)?.items ?? [];
   const prevWeekKey = shiftWeek(weekMeta.weekKey, -1);
   const nextWeekKey = shiftWeek(weekMeta.weekKey, 1);
+  const discoverHref = discoverHrefFor(moduleName);
+  const discoverLabel = discoverLabelFor(moduleName);
 
   return (
     <div className="relative space-y-7 overflow-hidden">
@@ -108,8 +119,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="space-y-4">
             <div>
-              <h1 className="text-2xl font-semibold leading-tight text-white md:text-3xl">追更中心</h1>
-              <p className="mt-1 text-sm text-slate-400">本周该看的更新都在这里。</p>
+              <h1 className="text-2xl font-semibold leading-tight text-white md:text-3xl">追番动态</h1>
+              <p className="mt-1 text-sm text-slate-400">先看当季入口，再处理目前正在追的更新。</p>
             </div>
             <div className="flex flex-wrap items-center gap-8">
               <MetricCell icon={<WeekIcon />} value={String(totalItems)} label="本周" />
@@ -118,6 +129,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
             </div>
           </div>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            {moduleName === "anime" ? (
+              <a className="focus-ring rounded-full border border-cyan-200/18 bg-cyan-200/[0.08] px-4 py-2 text-sm text-cyan-100 transition hover:bg-cyan-200/[0.12]" href="/calendar/seasonal">
+                发现当季新番
+              </a>
+            ) : null}
             <ModuleTab current={moduleName} weekKey={query.week} />
             <WeekNav
               prevWeekKey={prevWeekKey}
@@ -131,26 +147,45 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
         </div>
       </section>
 
+      <section className="space-y-4" aria-label="目前追更表">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-white">目前追更表</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              这里保留当前已经接通的追更周表，用来记录今天和本周该看的内容。
+            </p>
+          </div>
+        </div>
+
       {isWholeWeekEmpty ? (
-        <section className="rounded-[18px] border border-dashed border-cyan-200/18 bg-cyan-200/[0.035] px-4 py-4 text-sm text-slate-300">
+        <section className="rounded-[18px] border border-dashed border-cyan-200/18 bg-cyan-200/[0.035] px-4 py-4 text-sm">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="text-sm font-semibold text-cyan-100">
                 {formatMonthDay(weekMeta.startDate)}–{formatMonthDay(weekMeta.endDate)} 还没有追更项
               </p>
-              <p className="mt-1 text-xs leading-5 text-slate-400">
-                先从发现页导入正在追的动画或漫画，有更新来源的作品会出现在这里。
-              </p>
+              <p className="mt-1 text-xs leading-5 text-slate-400">先收进正在追的作品，有更新来源的条目会出现在这里。</p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <a className="focus-ring rounded-full bg-white/[0.05] px-3 py-2 text-cyan-100 transition hover:bg-white/[0.09]" href={`/calendar?module=${moduleName}&week=${prevWeekKey}`}>看看上周</a>
-              <a className="focus-ring rounded-full bg-cyan-200 px-3 py-2 text-slate-950 transition hover:bg-cyan-100" href="/discover/anime">导入动画</a>
-              <a className="focus-ring rounded-full bg-pink-200/90 px-3 py-2 text-slate-950 transition hover:bg-pink-100" href="/discover/comic">导入漫画</a>
+            <div className="flex flex-wrap items-center gap-3">
+              {moduleName === "comic" ? (
+                <form action={refreshComicUpdatesAction}>
+                  <button className="focus-ring rounded-full bg-cyan-200 px-3 py-2 text-[#06121f] transition hover:bg-cyan-100" type="submit">
+                    刷新漫画更新
+                  </button>
+                </form>
+              ) : (
+                <a className="focus-ring rounded-full bg-cyan-200 px-3 py-2 text-[#06121f] transition hover:bg-cyan-100" href={discoverHref}>{discoverLabel}</a>
+              )}
+              {moduleName === "comic" ? (
+                <a className="text-xs font-medium text-cyan-100/80 transition hover:text-cyan-50" href={discoverHref}>{discoverLabel}</a>
+              ) : null}
+              <a className="text-xs font-medium text-cyan-100/80 transition hover:text-cyan-50" href={`/calendar?module=${moduleName}&week=${prevWeekKey}`}>看看上周</a>
             </div>
           </div>
         </section>
       ) : null}
-      <WeekGrid days={days} todayDate={today} />
+        <WeekGrid days={days} todayDate={today} />
+      </section>
     </div>
   );
 }

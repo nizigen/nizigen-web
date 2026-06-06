@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ApiClientError } from "@/lib/api/client";
 import { useAutoSaveField } from "@/hooks/useAutoSaveField";
+import { SETTINGS_NAV } from "@/config/nav";
 import { patchMineSharePolicy } from "@/modules/mine/api/mine-api";
 import type { MineFavoriteItem, MineShowcaseCard } from "@/modules/mine/services/mine-service";
 import { useMinePreviewState, useMineSectionStateReporter } from "@/components/mine/MinePageShell";
@@ -460,6 +461,23 @@ export function MineRightRail({
             </div>
           </div>
         </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Link
+            href="/album"
+            className="focus-ring rounded-[16px] border border-white/10 bg-white/[0.035] px-3 py-3 text-sm text-[#d0d6e0] transition hover:bg-white/[0.07]"
+          >
+            <span className="block font-medium text-[#f7f8f8]">身份素材</span>
+            <span className="mt-1 block text-[11px] leading-4 text-[#8a8f98]">进入相册整理</span>
+          </Link>
+          <Link
+            href="/circle"
+            className="focus-ring rounded-[16px] border border-white/10 bg-white/[0.035] px-3 py-3 text-sm text-[#d0d6e0] transition hover:bg-white/[0.07]"
+          >
+            <span className="block font-medium text-[#f7f8f8]">公开动态</span>
+            <span className="mt-1 block text-[11px] leading-4 text-[#8a8f98]">进入朋友圈</span>
+          </Link>
+        </div>
       </section>
 
       <section className="rounded-[28px] border border-white/[0.055] bg-[linear-gradient(180deg,rgba(255,255,255,0.035),rgba(255,255,255,0.018))] p-[18px] shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_24px_80px_rgba(0,0,0,0.34)] backdrop-blur-[18px]">
@@ -518,6 +536,17 @@ export function MineRightRail({
         </div>
 
         {stateText ? <div className={`mt-3 text-[11px] ${field.state === "error" ? "text-rose-400" : "text-[#62666d]"}`}>{stateText}</div> : null}
+      </section>
+
+      <section className="rounded-[28px] border border-white/[0.055] bg-[linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.015))] p-[18px] shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_24px_80px_rgba(0,0,0,0.28)] backdrop-blur-[18px]">
+        <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-[#f7f8ff]">偏好与备份</h3>
+        <p className="mt-1 text-[12px] leading-5 text-[#8a8f98]">通知、备份和高级能力边界放在这里，不占用底部主入口。</p>
+        <Link
+          href={SETTINGS_NAV.href}
+          className="focus-ring mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-[14px] border border-white/10 bg-white/[0.045] px-4 text-sm font-medium text-[#f7f8f8] transition hover:bg-white/[0.08]"
+        >
+          打开设置
+        </Link>
       </section>
 
       <SharePreviewModal

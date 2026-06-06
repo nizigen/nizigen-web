@@ -265,8 +265,9 @@ export class MangaDexAdapter implements DiscoverSourceAdapter {
     const id = input.sourceItemId.startsWith("mangadex-") ? input.sourceItemId.slice("mangadex-".length) : input.sourceItemId;
     if (!/^[0-9a-f-]{36}$/i.test(id)) return [];
 
-    const pageSize = 100;
-    let offset = 0;
+    const requestedPage = Math.max(1, input.page ?? 1);
+    const requestedPageSize = Math.max(1, Math.min(500, input.pageSize ?? 500));
+    let offset = (requestedPage - 1) * requestedPageSize;
     let total = Number.POSITIVE_INFINITY;
     const chapters: MangaDexChapter[] = [];
     const languages = (process.env.MANGADEX_CHAPTER_LANGUAGES ?? "zh,zh-hk,zh-tw,en")
@@ -274,9 +275,10 @@ export class MangaDexAdapter implements DiscoverSourceAdapter {
       .map((value) => value.trim())
       .filter(Boolean);
 
-    while (offset < total && chapters.length < 500) {
+    while (offset < total && chapters.length < requestedPageSize) {
+      const limit = Math.min(100, requestedPageSize - chapters.length);
       const params = new URLSearchParams();
-      params.set("limit", String(pageSize));
+      params.set("limit", String(limit));
       params.set("offset", String(offset));
       params.set("order[chapter]", "asc");
       params.set("order[volume]", "asc");
@@ -295,7 +297,7 @@ export class MangaDexAdapter implements DiscoverSourceAdapter {
         const payload = (await response.json()) as MangaDexChapterFeedResponse;
         chapters.push(...(payload.data ?? []));
         total = typeof payload.total === "number" ? payload.total : chapters.length;
-        offset += pageSize;
+        offset += limit;
       } catch {
         return chapters.map((chapter, index) => toSourceChapter(chapter, index + 1));
       } finally {

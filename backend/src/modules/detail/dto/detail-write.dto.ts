@@ -26,6 +26,10 @@ export class PatchDetailRatingDto {
   @Max(10)
   score!: number;
 
+  @IsOptional()
+  @IsObject()
+  dimensions?: Record<string, unknown>;
+
   @IsDateString()
   expectedUpdatedAt!: string;
 }

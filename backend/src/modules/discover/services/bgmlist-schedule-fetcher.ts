@@ -8,6 +8,21 @@ export type BgmListSchedule = {
   title?: string;
 };
 
+export type BgmListSeasonalAnime = {
+  source: "bgmlist";
+  sourceItemId: string;
+  title: string;
+  subtitle?: string;
+  coverUrl?: string;
+  summary?: string;
+  airDate?: string;
+  broadcastAt?: string;
+  recurrence?: string;
+  platform?: string;
+  provider: string;
+  sites: string[];
+};
+
 type BgmListSite = {
   site?: string;
   id?: string;
@@ -18,9 +33,16 @@ type BgmListSite = {
 type BgmListItem = {
   title?: string;
   titleTranslate?: Record<string, string[]>;
+  summary?: string;
   begin?: string;
   broadcast?: string;
   end?: string;
+  images?: {
+    large?: string;
+    common?: string;
+    medium?: string;
+    small?: string;
+  };
   sites?: BgmListSite[];
 };
 
@@ -93,6 +115,40 @@ function getPreferredBroadcast(item: BgmListItem): { provider: string; value: st
   return { provider: "bgmlist", value: item.begin?.trim() || null };
 }
 
+function getPreferredTitle(item: BgmListItem): { title: string | null; subtitle?: string } {
+  const zhTitle =
+    item.titleTranslate?.["zh-Hans"]?.find((entry) => entry.trim()) ??
+    item.titleTranslate?.["zh-Hant"]?.find((entry) => entry.trim());
+  const rawTitle = item.title?.trim();
+  const title = zhTitle?.trim() || rawTitle || null;
+  return {
+    title,
+    ...(title && rawTitle && title !== rawTitle ? { subtitle: rawTitle } : {})
+  };
+}
+
+function readBangumiSubjectId(item: BgmListItem): string | null {
+  const subjectId = item.sites?.find((site) => site.site === "bangumi" && site.id?.trim())?.id?.trim();
+  return subjectId && /^\d+$/.test(subjectId) ? subjectId : null;
+}
+
+function normalizeDate(input?: string): string | undefined {
+  if (!input) {
+    return undefined;
+  }
+  const date = parseWeeklySeed(input);
+  return date ? date.toISOString().slice(0, 10) : undefined;
+}
+
+function normalizeSiteList(item: BgmListItem): string[] {
+  const sites = item.sites?.map((site) => site.site?.trim()).filter((site): site is string => Boolean(site)) ?? [];
+  return Array.from(new Set(sites));
+}
+
+function readCoverUrl(item: BgmListItem): string | undefined {
+  return item.images?.common ?? item.images?.large ?? item.images?.medium ?? item.images?.small;
+}
+
 export function parseWeeklySeed(input: string): Date | null {
   const recurrenceMatch = /^R\/([^/]+)\/P7D$/.exec(input);
   const rawDate = recurrenceMatch?.[1] ?? input;
@@ -113,6 +169,47 @@ export function nextWeeklyOccurrence(seed: Date, now = new Date()): string | nul
 
 function findByBangumiSubjectId(items: BgmListItem[], subjectId: string): BgmListItem | null {
   return items.find((item) => item.sites?.some((site) => site.site === "bangumi" && site.id === subjectId)) ?? null;
+}
+
+export async function fetchBgmListSeasonalAnime(): Promise<BgmListSeasonalAnime[]> {
+  const items = await fetchBgmListItems();
+  const seasonalItems: BgmListSeasonalAnime[] = [];
+  for (const item of items) {
+    const subjectId = readBangumiSubjectId(item);
+    const titleInfo = getPreferredTitle(item);
+    if (!subjectId || !titleInfo.title) {
+      continue;
+    }
+    const broadcast = getPreferredBroadcast(item);
+    const seed = broadcast.value ? parseWeeklySeed(broadcast.value) : null;
+    const broadcastAt = seed ? nextWeeklyOccurrence(seed) ?? undefined : undefined;
+    const airDate = normalizeDate(item.begin);
+    const sites = normalizeSiteList(item);
+    const platform = sites.find((site) => site !== "bangumi");
+    seasonalItems.push({
+      source: "bgmlist",
+      sourceItemId: `bangumi-${subjectId}`,
+      title: titleInfo.title,
+      ...(titleInfo.subtitle ? { subtitle: titleInfo.subtitle } : {}),
+      ...(readCoverUrl(item) ? { coverUrl: readCoverUrl(item) } : {}),
+      ...(item.summary?.trim() ? { summary: item.summary.trim() } : {}),
+      ...(airDate ? { airDate } : {}),
+      ...(broadcastAt ? { broadcastAt } : {}),
+      ...(broadcast.value ? { recurrence: broadcast.value } : {}),
+      ...(platform ? { platform } : {}),
+      provider: broadcast.provider,
+      sites
+    });
+  }
+
+  return seasonalItems.sort((a, b) => {
+      const aDate = a.airDate ?? "9999-12-31";
+      const bDate = b.airDate ?? "9999-12-31";
+      if (aDate !== bDate) {
+        return aDate.localeCompare(bDate);
+      }
+      return a.title.localeCompare(b.title, "zh-CN");
+    });
 }
 
 export async function fetchBgmListScheduleByBangumiSubject(sourceItemId: string): Promise<BgmListSchedule | null> {

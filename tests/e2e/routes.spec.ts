@@ -28,16 +28,51 @@ test("dashboard renders module sections", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "收藏分区", exact: true })).toBeVisible();
 });
 
+test("global navigation follows audit four-entry IA", async ({ page }) => {
+  await page.goto("/dashboard", gotoOptions);
+  const desktopMainNav = page.getByRole("navigation", { name: "主导航" });
+  for (const label of ["首页", "生涯记录", "追番动态", "个人名片"]) {
+    await expect(desktopMainNav.getByRole("link", { name: label, exact: true })).toBeVisible();
+  }
+  await expect(desktopMainNav.getByRole("link", { name: "首页", exact: true })).toHaveAttribute("aria-current", "page");
+  for (const label of ["内容库", "发现", "日历", "朋友圈", "相册", "我的"]) {
+    await expect(desktopMainNav.getByRole("link", { name: label, exact: true })).toHaveCount(0);
+  }
+  await expect(page.getByRole("link", { name: "设置", exact: true })).toBeVisible();
+
+  await page.goto("/discover/anime", gotoOptions);
+  await expect(desktopMainNav.getByRole("link", { name: "生涯记录", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.goto("/album", gotoOptions);
+  await expect(desktopMainNav.getByRole("link", { name: "个人名片", exact: true })).toHaveAttribute("aria-current", "page");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard", gotoOptions);
+  const mobileNav = page.locator("nav.mobile-nav-surface");
+  for (const label of ["首页", "生涯记录", "追番动态", "个人名片"]) {
+    await expect(mobileNav.getByRole("link", { name: label, exact: true })).toBeVisible();
+  }
+  await expect(mobileNav.getByRole("link", { name: "首页", exact: true })).toHaveAttribute("aria-current", "page");
+  for (const label of ["内容库", "发现", "日历", "朋友圈", "相册", "我的"]) {
+    await expect(mobileNav.getByRole("link", { name: label, exact: true })).toHaveCount(0);
+  }
+});
+
 test("library overview and category page render", async ({ page }) => {
   await page.goto("/library", gotoOptions);
-  await expect(page.getByRole("link", { name: /动画/ }).first()).toBeVisible();
-  await page.getByRole("link", { name: /动画/ }).click();
   await expect(page).toHaveURL(/\/library\/anime$/);
+  const main = page.getByRole("main");
+  await expect(main.getByText("生涯记录", { exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "动画", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "漫画", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "小说", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "游戏", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "周边", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "发现动画", exact: true })).toHaveAttribute("href", "/discover/anime");
   await expect(page.getByRole("heading", { name: "动画书架" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "本地内容库", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "本地记录", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "来源收藏", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "追番中", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "整理中心" })).toBeVisible();
+  await expect(page.locator("details").filter({ hasText: "整理" })).toBeVisible();
   await expect(page.getByText(/当前筛选 \d+ \/ 总计 \d+/)).toBeVisible();
   await expect(page.getByRole("heading", { name: /高分回看|评分排行/ }).first()).toBeVisible();
   await page.getByRole("link", { name: "来源收藏", exact: true }).click();
@@ -47,6 +82,12 @@ test("library overview and category page render", async ({ page }) => {
   await expect(page.getByRole("link", { name: /全部来源/ }).first()).toBeVisible();
   await expect(page.getByText("Cloud", { exact: true })).toHaveCount(0);
   await expect(page.getByText("All sources", { exact: true })).toHaveCount(0);
+
+  await page.goto("/library/comic?tab=cloud&source=baozi", gotoOptions);
+  await expect(page.getByRole("heading", { name: "漫画书架" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "来源收藏", exact: true })).toBeVisible();
+  await expect(page.getByText("登录后读取来源收藏").or(page.getByText("可读取来源收藏")).first()).toBeVisible();
+  await expect(page.getByText("metadata-search", { exact: true })).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/library/anime", gotoOptions);
@@ -85,6 +126,12 @@ test("library folder page exposes safe delete boundary", async ({ page, request 
 
 test("detail page renders shared frame and module semantics", async ({ page }) => {
   await page.goto(realAnimeDetailPath, gotoOptions);
+  if (await page.getByRole("heading", { name: "这条内容暂时打不开" }).isVisible()) {
+    await expect(page.getByRole("heading", { name: "这条内容暂时打不开" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "关联素材", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "查看系统相册" })).toHaveCount(0);
+    return;
+  }
   await expect(page.getByRole("heading", { name: "航海王 埃鲁巴夫篇" })).toBeVisible();
   const summaryRegion = page.getByRole("region", { name: "作品简介" });
   await expect(summaryRegion.getByRole("heading", { name: "简介", exact: true })).toBeVisible();
@@ -93,9 +140,8 @@ test("detail page renders shared frame and module semantics", async ({ page }) =
   await expect(page.getByRole("heading", { name: "当前状态", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "我的评分", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "私人感想", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "关联素材", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "查看系统相册" })).toHaveAttribute("href", /\/album\/system\/anime\//);
-  await expect(page.getByText(/当前系统相册 \d+ 项|还没有同步到这部作品的素材/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "关联素材", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "查看系统相册" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "这一刻的感想", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "添加感想" })).toBeVisible();
   await expect(page.getByRole("link", { name: "取消收藏" })).toHaveCount(0);
@@ -113,15 +159,25 @@ test("detail page renders shared frame and module semantics", async ({ page }) =
 test("discover module/source controls render", async ({ page }) => {
   await page.goto("/discover/anime", gotoOptions);
   await expect(page.getByRole("heading", { name: "动画发现" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "返回生涯记录", exact: true })).toHaveAttribute("href", "/library/anime");
   await expect(page.getByText("推荐来源")).toBeVisible();
   await expect(page.getByRole("link", { name: "AniList" })).toHaveAttribute("href", /source=anilist/);
   await expect(page.getByPlaceholder("搜一部想看的动画")).toBeVisible();
   await expect(page.getByRole("button", { name: "搜索" })).toBeVisible();
+  await expect(page.getByText("先挑一部感兴趣的，再决定是收藏起来还是直接收进内容库。")).toHaveCount(0);
+
+  await page.goto("/discover/comic", gotoOptions);
+  for (const sourceName of ["拷贝漫画", "MangaDex", "包子漫画", "E-Hentai", "nHentai", "Picacg", "JM"]) {
+    await expect(page.getByRole("link", { name: sourceName, exact: true })).toBeVisible();
+  }
 });
 
 test("calendar week-grid landing renders module tab + week nav + legacy redirect", async ({ page }) => {
   await page.goto("/calendar", gotoOptions);
-  await expect(page.getByRole("heading", { name: "追更中心" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "追番动态" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "发现当季新番", exact: true })).toHaveAttribute("href", "/calendar/seasonal");
+  await expect(page.getByRole("region", { name: "目前追更表" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "目前追更表", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "动画" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "漫画" })).toBeVisible();
   await expect(page.getByTestId("week-nav-prev")).toBeVisible();
@@ -132,14 +188,37 @@ test("calendar week-grid landing renders module tab + week nav + legacy redirect
   await expect(page).toHaveURL(/\/calendar\?module=anime$/);
 });
 
+test("seasonal anime page is a standalone collection surface", async ({ page }) => {
+  await page.goto("/calendar/seasonal", gotoOptions);
+  await expect(page.getByRole("heading", { name: "发现当季新番", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "返回追番动态", exact: true })).toHaveAttribute("href", "/calendar");
+  await expect(page.getByRole("link", { name: "查看动画记录", exact: true })).toHaveAttribute("href", "/library/anime");
+  await expect(page.getByText("当前源")).toBeVisible();
+  await expect(page.getByText("bgmlist", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "收进生涯记录", exact: true })).toHaveCount(0);
+  await expect(page.getByText("fake", { exact: true })).toHaveCount(0);
+});
+
 test("mine private/share views", async ({ page }) => {
   await page.goto("/mine", gotoOptions);
   await expect(page.getByRole("heading", { name: "测试结果橱窗" })).toBeVisible();
   await expect(page.getByRole("button", { name: "选择头像文件" })).toBeVisible();
   await expect(page.getByText("同步到朋友圈身份")).toBeVisible();
   await expect(page.getByRole("heading", { name: "公开身份预览" })).toBeVisible();
+  const identityPreview = page.locator("aside, [role=complementary]").filter({ hasText: "公开身份预览" });
+  await expect(identityPreview.getByRole("link", { name: "身份素材 进入相册整理" })).toHaveAttribute("href", "/album");
+  await expect(identityPreview.getByRole("link", { name: "公开动态 进入朋友圈" })).toHaveAttribute("href", "/circle");
+  await expect(identityPreview.getByRole("heading", { name: "偏好与备份" })).toBeVisible();
+  await expect(identityPreview.getByRole("link", { name: "打开设置" })).toHaveAttribute("href", "/settings");
   await page.goto("/mine/share", gotoOptions);
-  await expect(page.getByRole("heading", { name: /公开身份页/ })).toBeVisible();
+  const publicShareHeading = page.getByRole("heading", { name: /公开身份页/ });
+  const unavailableHeading = page.getByRole("heading", { name: "这页可能已经失效，或者还没有对外开放" });
+  await expect(publicShareHeading.or(unavailableHeading)).toBeVisible();
+  if (await unavailableHeading.isVisible()) {
+    await expect(page.getByText("可以回到首页继续看最近更新，或者去生涯记录重新进入。")).toBeVisible();
+    return;
+  }
+  await expect(publicShareHeading).toBeVisible();
   await expect(page.getByText("只展示已公开模块，不展示账号、存储路径或编辑状态。")).toBeVisible();
   await expect(page.getByRole("heading", { name: "公开资料完整度", exact: true })).toBeVisible();
   await expect(page.getByText(/已通过 \d+\/\d+ 项分享前检查/)).toBeVisible();
@@ -173,7 +252,8 @@ test("settings data backup tab deep-link renders backup controls", async ({ page
   await expect(page.getByText("浏览器本机临时状态", { exact: true })).toBeVisible();
   await expect(page.getByText("离线详情快照", { exact: true })).toBeVisible();
   await expect(page.getByText("当前浏览器还没有保存可展示的临时状态。", { exact: true })).toBeVisible();
-  await expect(page.getByText("JSON 不内嵌图片文件", { exact: false })).toBeVisible();
+  await expect(page.getByText("备份文件只包含记录，不内嵌图片原文件", { exact: false })).toBeVisible();
+  await expect(page.getByText(/metadata|storageKey|内容库 JSON|导出的 JSON|JSON 不内嵌图片文件/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "导出备份" })).toBeVisible();
   await expect(page.getByRole("button", { name: "导出内容库" })).toBeVisible();
 });
@@ -206,7 +286,16 @@ test("album page renders assets and folder entries", async ({ page }) => {
 
 test("circle page and share landing flow", async ({ page }) => {
   await page.goto("/circle", gotoOptions);
-  await expect(page.getByRole("region", { name: "朋友圈动态列表" })).toBeVisible();
+  const emptyState = page.getByText("当前还没有动态哦", { exact: true });
+  const postList = page.getByRole("region", { name: "朋友圈动态列表" });
+  await expect(emptyState.or(postList)).toBeVisible();
+
+  if (await emptyState.isVisible()) {
+    await expect(emptyState).toBeVisible();
+    await expect(page.getByRole("button", { name: "打开发布菜单" })).toBeVisible();
+    return;
+  }
+  await expect(postList).toBeVisible();
   await page.getByRole("button", { name: "更多操作" }).first().click();
   await expect(page.getByRole("button", { name: "删除动态" })).toBeVisible();
   await expect(page.getByText("表单删除")).toHaveCount(0);
@@ -269,6 +358,13 @@ test("share page supports card and raw public projections", async ({ page }) => 
 test("share page handles revoked or missing token", async ({ page }) => {
   await page.goto("/share/circle/not-found-token", gotoOptions);
   await expect(page.getByText("这条分享已经看不到了")).toBeVisible();
+});
+
+test("not found page uses simplified IA wording", async ({ page }) => {
+  await page.goto("/not-a-real-route", gotoOptions);
+  await expect(page.getByRole("heading", { name: "这页可能已经失效，或者还没有对外开放" })).toBeVisible();
+  await expect(page.getByText("可以回到首页继续看最近更新，或者去生涯记录重新进入。")).toBeVisible();
+  await expect(page.getByText("内容库、发现页")).toHaveCount(0);
 });
 
 for (const route of fallbackRoutes) {

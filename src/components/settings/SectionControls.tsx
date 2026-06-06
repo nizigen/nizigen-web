@@ -112,7 +112,7 @@ const cloudProviderOptions = [
     icon: getIconAsset("baidu", "百度"),
     plan: "国内常见大容量网盘，支持网页登录授权",
     status: "已接入",
-    fit: "适合国内网络下做内容库 JSON 同步"
+    fit: "适合国内网络下做内容库备份同步"
   },
   {
     id: "google-drive",
@@ -482,7 +482,7 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
         {[
           { title: "浏览器本机", body: "保存临时偏好、授权缓存和文件选择前的预览状态。" },
           { title: "后端主记录", body: "保存内容库、进度、评分、感想和设置分区。" },
-          { title: "用户备份", body: "导出的 JSON 或云端文件用于迁移和恢复，恢复前会先校验内容。" }
+          { title: "用户备份", body: "导出的备份文件或云端文件用于迁移和恢复，恢复前会先校验内容。" }
         ].map((item) => (
           <div key={item.title} className="rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2">
             <p className="text-xs font-medium text-slate-200">{item.title}</p>
@@ -623,7 +623,7 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
       <div className={sectionCard + " space-y-6"}>
         <div>
           <p className="text-sm font-medium text-slate-200 mb-1">导出设置</p>
-          <p className="text-xs text-slate-500 mb-3">把当前设置导出成一份 JSON 备份文件，留作迁移或恢复使用。</p>
+          <p className="text-xs text-slate-500 mb-3">把当前设置导出成一份设置备份文件，留作迁移或恢复使用。</p>
           <button
             onClick={async () => {
               setExportMsg(null);
@@ -688,7 +688,7 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
 
         <div>
           <p className="text-sm font-medium text-slate-200 mb-1">导出内容库</p>
-          <p className="text-xs text-slate-500 mb-3">导出收藏条目、简介元数据、进度、评分和条目动态，便于迁移或网盘同步。</p>
+          <p className="text-xs text-slate-500 mb-3">导出收藏条目、作品简介资料、进度、评分和条目动态，便于迁移或网盘同步。</p>
           <button
             onClick={async () => {
               setLibraryExportMsg(null);
@@ -722,9 +722,9 @@ export function DataBackupControls({ vm, backupJson: _unused }: { vm: SettingsVm
 
         <div>
           <p className="text-sm font-medium text-slate-200 mb-1">导入内容库</p>
-          <p className="text-xs text-slate-500 mb-3">导入上面导出的内容库 JSON；同一条目会更新，不会跨用户覆盖。</p>
+          <p className="text-xs text-slate-500 mb-3">导入上面导出的内容库备份；同一条目会更新，不会跨用户覆盖。</p>
           <p className="mb-3 text-xs leading-5 text-slate-500">
-            含相册 metadata 的备份会在预检里显示图片 storageKey 覆盖情况；JSON 不内嵌图片文件。
+            包含相册记录的备份会在预检里说明图片文件覆盖范围；备份文件只包含记录，不内嵌图片原文件。
           </p>
           <input
             type="file"
@@ -997,7 +997,7 @@ function getBaseUrlPlaceholder(source: string): string {
   return "来源服务地址";
 }
 
-function getFeatureBadges(catalog: ReturnType<typeof getSourceCatalogEntry>): string[] {
+export function getFeatureBadges(catalog: ReturnType<typeof getSourceCatalogEntry>): string[] {
   if (!catalog) return [];
   const features = (catalog.features ?? {}) as Record<string, boolean | undefined>;
   const inferredSearch = catalog.capability === "aggregate" || catalog.capability === "metadata-search" || catalog.capability === "rss-search";
@@ -1010,6 +1010,7 @@ function getFeatureBadges(catalog: ReturnType<typeof getSourceCatalogEntry>): st
     features.rss || inferredRss ? "RSS" : null,
     features.streaming ? "播放" : null,
     features.favorites ? "收藏" : null,
+    features.favoriteFolders ? "远端目录" : null,
     features.bookstore ? "书店" : null
   ].filter((item): item is string => Boolean(item));
 }

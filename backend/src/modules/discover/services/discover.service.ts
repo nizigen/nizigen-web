@@ -16,7 +16,13 @@ import {
 } from "@/modules/discover/adapters/anime-extension-adapters";
 import { BangumiAdapter } from "@/modules/discover/adapters/bangumi-adapter";
 import { ComickAdapter } from "@/modules/discover/adapters/comick-adapter";
-import { DiscoverSourceAdapter } from "@/modules/discover/adapters/discover-adapter.types";
+import {
+  DiscoverHit,
+  DiscoverSourceAdapter,
+  SourceChapter,
+  SourceFavoriteFolderMutationAction,
+  SourceFavoriteMutationAction
+} from "@/modules/discover/adapters/discover-adapter.types";
 import { IgdbAdapter } from "@/modules/discover/adapters/igdb-adapter";
 import { LightNovelPubAdapter } from "@/modules/discover/adapters/lightnovelpub-adapter";
 import { MangaDexAdapter } from "@/modules/discover/adapters/mangadex-adapter";
@@ -34,12 +40,49 @@ import { ObservabilityService } from "@/common/observability/observability.servi
 import { buildBangumiDetailCache, fetchBangumiSubjectExtract, parseBangumiSubjectId } from "@/modules/detail/services/bangumi-detail-fetcher";
 import { fetchBgmListScheduleByBangumiSubject } from "@/modules/discover/services/bgmlist-schedule-fetcher";
 import { normalizeImportTitleMetadata } from "@/modules/discover/services/title-normalization";
+import { normalizeChapterTitle } from "@/modules/detail/services/chapter-title-normalization";
+import { readComicTotalChapters } from "@/modules/detail/services/comic-metadata";
+import { summarizeComicChapterUpdates } from "@/modules/discover/services/calendar-schedule-meta";
+
+function normalizeSourceChapters(chapters: SourceChapter[]): SourceChapter[] {
+  const sorted = chapters
+    .map((chapter, index) => ({
+      ...chapter,
+      sort: Number.isFinite(chapter.sort) ? chapter.sort : index + 1,
+      title: chapter.title?.trim() || `Chapter ${index + 1}`
+    }))
+    .map((chapter) => ({
+      ...chapter,
+      titleNormalized: normalizeChapterTitle({
+        title: chapter.title,
+        number: chapter.number,
+        sort: chapter.sort
+      })
+    }))
+    .sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title, "zh-CN"));
+  const seen = new Set<string>();
+  const unique: SourceChapter[] = [];
+  for (const chapter of sorted) {
+    const key = Number.isFinite(chapter.sort) ? `sort:${chapter.sort}` : `id:${chapter.id}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    unique.push(chapter);
+  }
+  return unique;
+}
 
 @Injectable()
 export class DiscoverService {
   private readonly adaptersBySource: Record<string, DiscoverSourceAdapter>;
   private readonly animeAggregateSources: string[];
+  private readonly animeRecommendationSources: string[];
   private readonly comicAggregateSources: string[];
+  private readonly comicRecommendationSources: string[];
+  private readonly novelAggregateSources: string[];
+  private readonly novelRecommendationSources: string[];
+  private readonly aggregateSourceTimeoutMs = 6000;
 
   constructor(
     private readonly repo: DiscoverRepository,
@@ -102,15 +145,24 @@ export class DiscoverService {
       "hianime",
       "allanime"
     ];
+    this.animeRecommendationSources = ["anilist", "mikan", "dmhy", "bangumi-moe", "acg-rip", "nyaa"];
     this.comicAggregateSources = [
       "bangumi",
       "anilist",
+      "copy-manga",
       "mangadex",
       "comick",
       "comic-walker",
       "shonen-jump-plus",
-      "baozi"
+      "baozi",
+      "ehentai",
+      "nhentai",
+      "picacg",
+      "jm"
     ];
+    this.comicRecommendationSources = ["copy-manga", "mangadex", "baozi", "ehentai", "nhentai", "picacg", "jm"];
+    this.novelAggregateSources = ["bangumi", "vndb"];
+    this.novelRecommendationSources = ["vndb"];
   }
 
   async search(
@@ -128,6 +180,9 @@ export class DiscoverService {
     if (module === "comic" && sourceKey === "all") {
       return this.searchAllComicSources(ownerUserId, module, keyword, filters);
     }
+    if (module === "novel" && sourceKey === "all") {
+      return this.searchAllNovelSources(ownerUserId, module, keyword, filters);
+    }
     const hasSourceScopedQuery = Boolean(
       source || keyword?.trim() || filters?.tag || filters?.year || filters?.form || filters?.sort
     );
@@ -137,7 +192,7 @@ export class DiscoverService {
       (sourceKey === "anilist" && (module === "anime" || module === "comic")) ||
       (module === "anime" && this.animeAggregateSources.includes(sourceKey)) ||
       (module === "comic" && comicRemoteSources.has(sourceKey)) ||
-      (sourceKey === "lightnovelpub" && module === "novel") ||
+      ((sourceKey === "vndb" || sourceKey === "lightnovelpub") && module === "novel") ||
       ((sourceKey === "steam" || sourceKey === "igdb" || sourceKey === "vndb") && module === "game");
     const adapter = this.adaptersBySource[sourceKey];
     if (adapter) {
@@ -194,15 +249,67 @@ export class DiscoverService {
     keyword?: string,
     filters?: { tag?: string; year?: string; form?: string; sort?: string; page?: number; pageSize?: number }
   ) {
+    return this.searchAggregateSources(
+      ownerUserId,
+      module,
+      this.selectAggregateSources(this.animeAggregateSources, this.animeRecommendationSources, keyword, filters),
+      keyword,
+      filters
+    );
+  }
+
+  private async searchAllComicSources(
+    ownerUserId: string,
+    module: ModuleType,
+    keyword?: string,
+    filters?: { tag?: string; year?: string; form?: string; sort?: string; page?: number; pageSize?: number }
+  ) {
+    return this.searchAggregateSources(
+      ownerUserId,
+      module,
+      this.selectAggregateSources(this.comicAggregateSources, this.comicRecommendationSources, keyword, filters),
+      keyword,
+      filters
+    );
+  }
+
+  private async searchAllNovelSources(
+    ownerUserId: string,
+    module: ModuleType,
+    keyword?: string,
+    filters?: { tag?: string; year?: string; form?: string; sort?: string; page?: number; pageSize?: number }
+  ) {
+    return this.searchAggregateSources(
+      ownerUserId,
+      module,
+      this.selectAggregateSources(this.novelAggregateSources, this.novelRecommendationSources, keyword, filters),
+      keyword,
+      filters
+    );
+  }
+
+  private selectAggregateSources(
+    allSources: string[],
+    recommendationSources: string[],
+    keyword?: string,
+    filters?: { tag?: string; year?: string; form?: string; sort?: string }
+  ) {
+    const hasScopedQuery = Boolean(keyword?.trim() || filters?.tag || filters?.year || filters?.form || filters?.sort);
+    return hasScopedQuery ? allSources : recommendationSources;
+  }
+
+  private async searchAggregateSources(
+    ownerUserId: string,
+    module: ModuleType,
+    sources: string[],
+    keyword?: string,
+    filters?: { tag?: string; year?: string; form?: string; sort?: string; page?: number; pageSize?: number }
+  ) {
     const page = filters?.page ?? 1;
     const perSourcePageSize = Math.max(1, Math.min(12, filters?.pageSize ?? 8));
     const results = await Promise.allSettled(
-      this.animeAggregateSources.map(async (sourceKey) => {
-        const adapter = this.adaptersBySource[sourceKey];
-        if (!adapter) return [];
-        const r = await adapter.search({
-          ownerUserId,
-          module,
+      sources.map((sourceKey) =>
+        this.searchAggregateSource(ownerUserId, module, sourceKey, {
           q: keyword,
           page,
           pageSize: perSourcePageSize,
@@ -210,18 +317,8 @@ export class DiscoverService {
           year: filters?.year,
           form: filters?.form,
           sort: filters?.sort
-        });
-        await this.repo.saveSourceHealthSnapshot(ownerUserId, sourceKey, {
-          healthy: r.healthy,
-          latencyMs: r.latencyMs,
-          errorCode: r.errorCode,
-          at: new Date().toISOString()
-        });
-        if (!r.healthy) {
-          this.observability.increment("discover_failures");
-        }
-        return r.hits;
-      })
+        })
+      )
     );
 
     const seen = new Set<string>();
@@ -235,51 +332,68 @@ export class DiscoverService {
       });
   }
 
-  private async searchAllComicSources(
+  private async searchAggregateSource(
     ownerUserId: string,
     module: ModuleType,
-    keyword?: string,
-    filters?: { tag?: string; year?: string; form?: string; sort?: string; page?: number; pageSize?: number }
-  ) {
-    const page = filters?.page ?? 1;
-    const perSourcePageSize = Math.max(1, Math.min(12, filters?.pageSize ?? 8));
-    const results = await Promise.allSettled(
-      this.comicAggregateSources.map(async (sourceKey) => {
-        const adapter = this.adaptersBySource[sourceKey];
-        if (!adapter) return [];
-        const r = await adapter.search({
-          ownerUserId,
-          module,
-          q: keyword,
-          page,
-          pageSize: perSourcePageSize,
-          tag: filters?.tag,
-          year: filters?.year,
-          form: filters?.form,
-          sort: filters?.sort
-        });
-        await this.repo.saveSourceHealthSnapshot(ownerUserId, sourceKey, {
-          healthy: r.healthy,
-          latencyMs: r.latencyMs,
-          errorCode: r.errorCode,
-          at: new Date().toISOString()
-        });
-        if (!r.healthy) {
+    sourceKey: string,
+    query: { q?: string; page: number; pageSize: number; tag?: string; year?: string; form?: string; sort?: string }
+  ): Promise<DiscoverHit[]> {
+    const adapter = this.adaptersBySource[sourceKey];
+    if (!adapter) {
+      return [];
+    }
+
+    let timedOut = false;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const search = adapter
+      .search({
+        ownerUserId,
+        module,
+        ...query
+      })
+      .then(async (r) => {
+        if (!timedOut) {
+          await this.repo.saveSourceHealthSnapshot(ownerUserId, sourceKey, {
+            healthy: r.healthy,
+            latencyMs: r.latencyMs,
+            errorCode: r.errorCode,
+            at: new Date().toISOString()
+          });
+          if (!r.healthy) {
+            this.observability.increment("discover_failures");
+          }
+        }
+        return timedOut ? [] : r.hits;
+      })
+      .catch(() => {
+        if (!timedOut) {
           this.observability.increment("discover_failures");
         }
-        return r.hits;
-      })
-    );
-
-    const seen = new Set<string>();
-    return results
-      .flatMap((result) => (result.status === "fulfilled" ? result.value : []))
-      .filter((hit) => {
-        const key = `${hit.source}:${hit.sourceItemId}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
+        return [];
       });
+    const timeout = new Promise<DiscoverHit[]>((resolve) => {
+      timeoutId = setTimeout(() => {
+        timedOut = true;
+        this.observability.increment("discover_failures");
+        void this.repo
+          .saveSourceHealthSnapshot(ownerUserId, sourceKey, {
+            healthy: false,
+            latencyMs: this.aggregateSourceTimeoutMs,
+            errorCode: "AGGREGATE_SOURCE_TIMEOUT",
+            at: new Date().toISOString()
+          })
+          .finally(() => resolve([]));
+      }, this.aggregateSourceTimeoutMs);
+    });
+
+    return Promise.race([
+      search.finally(() => {
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+        }
+      }),
+      timeout
+    ]);
   }
 
   async getPreviewItem(ownerUserId: string, module: ModuleType, source: string, sourceItemId: string) {
@@ -328,7 +442,7 @@ export class DiscoverService {
     ownerUserId: string,
     module: ModuleType,
     source: string,
-    filters?: { sort?: string; page?: number; pageSize?: number }
+    filters?: { folderId?: string; sort?: string; page?: number; pageSize?: number }
   ) {
     const adapter = this.adaptersBySource[source];
     if (!adapter?.listFavorites) {
@@ -339,6 +453,7 @@ export class DiscoverService {
       module,
       page: filters?.page ?? 1,
       pageSize: filters?.pageSize ?? 30,
+      folderId: filters?.folderId,
       sort: filters?.sort
     });
     await this.repo.saveSourceHealthSnapshot(ownerUserId, source, {
@@ -352,6 +467,108 @@ export class DiscoverService {
       throw new BadRequestException(result.errorCode ?? "SOURCE_FAVORITES_FAILED");
     }
     return result.hits;
+  }
+
+  async listSourceFavoriteFolders(ownerUserId: string, module: ModuleType, source: string, sourceItemId?: string) {
+    const adapter = this.adaptersBySource[source];
+    if (!adapter?.listFavoriteFolders) {
+      throw new BadRequestException("SOURCE_FAVORITE_FOLDERS_NOT_SUPPORTED");
+    }
+    const result = await adapter.listFavoriteFolders({
+      ownerUserId,
+      module,
+      sourceItemId,
+      page: 1,
+      pageSize: 30
+    });
+    await this.repo.saveSourceHealthSnapshot(ownerUserId, source, {
+      healthy: result.healthy,
+      latencyMs: result.latencyMs,
+      errorCode: result.errorCode,
+      at: new Date().toISOString()
+    });
+    if (!result.healthy) {
+      this.observability.increment("discover_failures");
+      throw new BadRequestException(result.errorCode ?? "SOURCE_FAVORITE_FOLDERS_FAILED");
+    }
+    return result.folders;
+  }
+
+  async mutateSourceFavorite(
+    ownerUserId: string,
+    module: ModuleType,
+    source: string,
+    input: { sourceItemId?: string; folderId?: string; action: SourceFavoriteMutationAction }
+  ) {
+    if (!input.sourceItemId?.trim()) {
+      throw new BadRequestException("SOURCE_FAVORITE_ITEM_REQUIRED");
+    }
+    const adapter = this.adaptersBySource[source];
+    if (!adapter?.mutateSourceFavorite) {
+      throw new BadRequestException("SOURCE_FAVORITE_MUTATION_NOT_SUPPORTED");
+    }
+    const result = await adapter.mutateSourceFavorite({
+      ownerUserId,
+      module,
+      sourceItemId: input.sourceItemId,
+      folderId: input.folderId,
+      action: input.action
+    });
+    await this.repo.saveSourceHealthSnapshot(ownerUserId, source, {
+      healthy: result.healthy,
+      latencyMs: result.latencyMs,
+      errorCode: result.errorCode,
+      at: new Date().toISOString()
+    });
+    if (!result.healthy) {
+      this.observability.increment("discover_failures");
+      throw new BadRequestException(result.errorCode ?? "SOURCE_FAVORITE_MUTATION_FAILED");
+    }
+    return {
+      source: result.source,
+      sourceItemId: result.sourceItemId,
+      favorited: result.favorited
+    };
+  }
+
+  async mutateSourceFavoriteFolder(
+    ownerUserId: string,
+    module: ModuleType,
+    source: string,
+    input: { folderId?: string; name?: string; action: SourceFavoriteFolderMutationAction }
+  ) {
+    if (input.action === "create" && !input.name?.trim()) {
+      throw new BadRequestException("SOURCE_FAVORITE_FOLDER_NAME_REQUIRED");
+    }
+    if (input.action === "delete" && !input.folderId?.trim()) {
+      throw new BadRequestException("SOURCE_FAVORITE_FOLDER_REQUIRED");
+    }
+    const adapter = this.adaptersBySource[source];
+    if (!adapter?.mutateSourceFavoriteFolder) {
+      throw new BadRequestException("SOURCE_FAVORITE_FOLDER_MUTATION_NOT_SUPPORTED");
+    }
+    const result = await adapter.mutateSourceFavoriteFolder({
+      ownerUserId,
+      module,
+      folderId: input.folderId,
+      name: input.name,
+      action: input.action
+    });
+    await this.repo.saveSourceHealthSnapshot(ownerUserId, source, {
+      healthy: result.healthy,
+      latencyMs: result.latencyMs,
+      errorCode: result.errorCode,
+      at: new Date().toISOString()
+    });
+    if (!result.healthy) {
+      this.observability.increment("discover_failures");
+      throw new BadRequestException(result.errorCode ?? "SOURCE_FAVORITE_FOLDER_MUTATION_FAILED");
+    }
+    return {
+      source: result.source,
+      folderId: result.folderId ?? null,
+      folderName: result.folderName ?? null
+    };
   }
 
   private async fallbackTrending(module: ModuleType, keyword?: string) {
@@ -414,6 +631,7 @@ export class DiscoverService {
           module: dto.module as ModuleType,
           payload
         });
+        await this.syncImportedComicChapters(ownerUserId, dto.module as ModuleType, conflict.importedItemId, dto.source, dto.sourceItemId, payload.meta);
         return {
           importedItemId: conflict.importedItemId,
           importRecordId: conflict.id,
@@ -451,11 +669,78 @@ export class DiscoverService {
     if (bangumiCache) {
       await this.repo.updateImportedMetadata(ownerUserId, result.created.id, bangumiCache);
     }
+    await this.syncImportedComicChapters(ownerUserId, dto.module as ModuleType, result.created.id, dto.source, dto.sourceItemId, payload.meta);
 
     return {
       importedItemId: result.created.id,
       importRecordId: result.record.id
     };
+  }
+
+  private async syncImportedComicChapters(
+    ownerUserId: string,
+    module: ModuleType,
+    itemId: string,
+    source: string,
+    sourceItemId: string,
+    existingMeta?: Record<string, unknown>
+  ) {
+    if (module !== "comic") {
+      return;
+    }
+    const adapter = this.adaptersBySource[source];
+    if (!adapter?.listChapters) {
+      return;
+    }
+
+    try {
+      const pageSize = 500;
+      const chapters = await adapter.listChapters({
+        ownerUserId,
+        module,
+        sourceItemId,
+        page: 1,
+        pageSize
+      });
+      const normalized = normalizeSourceChapters(chapters);
+      const totalHint = readComicTotalChapters(existingMeta);
+      const sourceDetailTotalHint = normalized.length === 0 || (totalHint ?? 0) <= normalized.length
+        ? readComicTotalChapters((await adapter.getBySourceItemId?.({ ownerUserId, module, sourceItemId }).catch(() => null))?.meta)
+        : null;
+      const total = Math.max(normalized.length, totalHint ?? 0, sourceDetailTotalHint ?? 0);
+      if (total <= 0) {
+        return;
+      }
+
+      const syncedAt = new Date().toISOString();
+      const chapterMetadata = {
+        source,
+        syncedAt,
+        page: 1,
+        pageSize,
+        hasMore: chapters.length >= pageSize,
+        total,
+        items: normalized
+      };
+      const latestUpdate = summarizeComicChapterUpdates({ ...(existingMeta ?? {}), chapters: chapterMetadata });
+      await this.repo.updateImportedMetadata(ownerUserId, itemId, {
+        chapters: chapterMetadata,
+        ...(latestUpdate
+          ? {
+              datetimeUpdated: latestUpdate.occurAt,
+              ...(latestUpdate.episodeLabel ? { lastChapter: latestUpdate.episodeLabel } : {}),
+              ...(latestUpdate.provider ? { sourceProvider: latestUpdate.provider } : {})
+            }
+          : {})
+      });
+      await this.repo.upsertImportedProgressTotal(ownerUserId, itemId, {
+        total,
+        unit: "章",
+        status: "planned"
+      });
+    } catch {
+      // Import should still succeed if a source blocks chapter requests.
+    }
   }
 
   private async buildBangumiScheduleMetadata(sourceItemId: string) {

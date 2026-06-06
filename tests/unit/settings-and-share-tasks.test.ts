@@ -5,7 +5,7 @@ import { COMIC_SOURCE_CATALOG } from "@/modules/discover/core/comic-source-catal
 import { NOVEL_SOURCE_CATALOG } from "@/modules/discover/core/novel-source-catalog";
 import { buildDiscoverSourceGroups } from "@/modules/discover/core/source-groups";
 import { resolveAlbumUploadProvider } from "@/modules/album/policy/storage-lane-policy";
-import { getSourceLoginFieldsForSettingsCard } from "@/components/settings/SectionControls";
+import { getFeatureBadges, getSourceLoginFieldsForSettingsCard } from "@/components/settings/SectionControls";
 import {
   formatLibraryAlbumFileScope,
   formatLibraryBackupMetadata,
@@ -159,6 +159,15 @@ describe("T4 and T5 unfinished tasks", () => {
     }
   });
 
+  it("settings source badges expose remote favorite folder capability in user language", () => {
+    const jm = COMIC_SOURCE_CATALOG.find((source) => source.source === "jm");
+    const ehentai = COMIC_SOURCE_CATALOG.find((source) => source.source === "ehentai");
+
+    expect(getFeatureBadges(jm)).toContain("远端目录");
+    expect(getFeatureBadges(ehentai)).not.toContain("远端目录");
+    expect(getFeatureBadges(jm)).not.toContain("favoriteFolders");
+  });
+
   it("anime and light novel source settings include imported source catalogs", async () => {
     const settings = getDiscoverSourceSettings();
     expect(settings.anime.priority).toEqual(ANIME_SOURCE_CATALOG.map((source) => source.source));
@@ -195,7 +204,7 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(getDiscoverSourceSettings().novel.priority).toContain("linovelib");
   });
 
-  it("library backup preflight summarizes restorable data and album metadata", () => {
+  it("library backup preflight summarizes restorable data and album records", () => {
     const summary = summarizeLibraryBackupPayload({
       schemaVersion: 1,
       exportedAt: "2026-05-31T00:00:00.000Z",
@@ -218,9 +227,9 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(summary.albumAssetCount).toBe(2);
     expect(summary.albumAssetStorageKeyCount).toBe(1);
     expect(summary.albumAssetLocalFileDeletedCount).toBe(1);
-    expect(formatLibraryImportScope(summary)).toContain("将作为相册 metadata 写回");
+    expect(formatLibraryImportScope(summary)).toContain("将作为相册记录写回");
     expect(formatLibraryAlbumFileScope(summary)).toBe(
-      "图片文件不在 JSON 内；1/2 个图片资产记录带 storageKey，1 个缺少 storageKey，1 个标记本地文件已删除。"
+      "备份文件不内嵌图片原文件；1/2 个图片记录有可追踪文件位置，1 个缺少可追踪文件位置，1 个标记本地文件已删除。"
     );
     expect(
       formatLibraryRestoreResult(summary, {
@@ -233,7 +242,7 @@ describe("T4 and T5 unfinished tasks", () => {
         albumReferenceCount: 1
       })
     ).toBe(
-      "已写回 2 个条目，1 条进度，1 条评分，1 条感想；已写回相册 metadata：1 个图片资产记录，1 个相册，1 条相册引用；图片文件是否可打开取决于原 storageKey 或云端文件是否仍可访问"
+      "已写回 2 个条目，1 条进度，1 条评分，1 条感想；已写回相册记录：1 个图片资产记录，1 个相册，1 条相册引用；图片文件是否可打开取决于原图片位置或云端文件是否仍可访问"
     );
     expect(
       formatLibraryRestoreResult(summary, {
@@ -253,11 +262,11 @@ describe("T4 and T5 unfinished tasks", () => {
         skippedAlbumReferenceCount: 1
       })
     ).toBe(
-      "已写回 1 个条目，0 条进度，1 条评分，0 条感想；已写回相册 metadata：1 个图片资产记录，0 个相册，0 条相册引用，已保护跳过 1 个相册，1 条相册引用；已保护跳过较新的现有数据：1 个条目，1 条进度，1 条感想；图片文件是否可打开取决于原 storageKey 或云端文件是否仍可访问"
+      "已写回 1 个条目，0 条进度，1 条评分，0 条感想；已写回相册记录：1 个图片资产记录，0 个相册，0 条相册引用，已保护跳过 1 个相册，1 条相册引用；已保护跳过较新的现有数据：1 个条目，1 条进度，1 条感想；图片文件是否可打开取决于原图片位置或云端文件是否仍可访问"
     );
-    expect(formatLibraryBackupMetadata(summary)).toBe("schemaVersion=1，导出时间 2026-05-31T00:00:00.000Z");
+    expect(formatLibraryBackupMetadata(summary)).toBe("备份版本 1，导出时间 2026-05-31T00:00:00.000Z");
     expect(formatLibraryBackupJsonParseFailure("Google Drive 中的内容库备份文件")).toBe(
-      "Google Drive 中的内容库备份文件不是有效 JSON，无法恢复"
+      "Google Drive 中的内容库备份文件不是有效备份文件，无法恢复"
     );
     expect(formatLibraryBackupRemoteAccessFailure("GOOGLE_DRIVE_BACKUP_NOT_FOUND", "Google Drive 中的内容库备份文件")).toBe(
       "Google Drive 中的内容库备份文件没有找到"
@@ -270,10 +279,10 @@ describe("T4 and T5 unfinished tasks", () => {
     );
     expect(formatLibraryBackupRemoteAccessFailure("SOMETHING_ELSE", "WebDAV 中的内容库备份文件")).toBeNull();
     expect(formatLibraryBackupValidationFailure(summarizeLibraryBackupPayload({ schemaVersion: 2, data: {} }))).toBe(
-      "内容库备份文件版本不支持：schemaVersion=2"
+      "内容库备份文件版本不支持：备份版本 2"
     );
     expect(formatLibraryBackupValidationFailure(summarizeLibraryBackupPayload({ schemaVersion: 1 }))).toBe(
-      "内容库备份文件不完整：缺少 data 内容"
+      "内容库备份文件不完整：缺少可恢复内容"
     );
     expect(isLibraryBackupOlderThan(summary, "2026-06-01T00:00:00.000Z")).toBe(true);
     expect(isLibraryBackupOlderThan(summary, "2026-05-30T00:00:00.000Z")).toBe(false);

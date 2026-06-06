@@ -40,3 +40,37 @@ test("readCalendarScheduleMeta maps comic update metadata", () => {
     provider: "copy-manga"
   });
 });
+
+test("readCalendarScheduleMeta maps latest synced comic chapter", () => {
+  const result = readCalendarScheduleMeta({
+    sourceProvider: "mangadex",
+    chapters: {
+      source: "mangadex",
+      items: [
+        {
+          id: "chapter-1",
+          sort: 1,
+          title: "旧话",
+          updatedAt: "2026-05-24T08:00:00.000Z"
+        },
+        {
+          id: "chapter-2",
+          sort: 2,
+          title: "新话",
+          titleNormalized: {
+            label: "第2话",
+            normalizedTitle: "新话",
+            aliases: []
+          },
+          updatedAt: "2026-05-26T10:30:00.000Z"
+        }
+      ]
+    }
+  }, { sourceUpdates: true });
+
+  assert.deepEqual(result, {
+    occurAt: "2026-05-26T10:30:00.000Z",
+    episodeLabel: "第2话",
+    provider: "mangadex"
+  });
+});

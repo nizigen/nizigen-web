@@ -4,13 +4,14 @@ import { shouldUseBackendMainPath } from "@/lib/api/client";
 import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { fetchLibraryCards, fetchLibraryFolderCards } from "@/modules/library/api/library-api";
 
-export type LibrarySort = "recent_updated" | "title" | "rating_desc";
-export type LibraryCollectionState = "all" | "active" | "completed" | "not_on_air" | "continue" | "waiting" | "paused" | "dropped" | "planned";
+export type LibrarySort = "recent_updated" | "oldest_updated" | "title" | "rating_desc";
+export type LibraryCollectionState = "all" | "active" | "completed" | "not_on_air" | "continue" | "waiting" | "paused" | "dropped" | "planned" | "read" | "unread";
 
 export type LibraryFilters = {
   status?: StatusState;
   collectionState?: LibraryCollectionState;
   tag?: string;
+  q?: string;
   minScore?: number;
   maxScore?: number;
 };
@@ -27,6 +28,7 @@ export type LibraryCardVm = {
   id: string;
   module: ModuleType;
   title: string;
+  subtitle?: string;
   coverUrl?: string;
   status: StatusState;
   statusLabel: string;
@@ -36,6 +38,7 @@ export type LibraryCardVm = {
   score?: number;
   updatedAt: string;
   tags?: string[];
+  aliases?: string[];
   collectionStateKey?: string;
   collectionStateLabel?: string;
   nextAiringEpisode?: LibraryNextAiring | null;
@@ -65,10 +68,79 @@ const collectionStateLabels: Record<string, string> = {
   continue: "继续看",
   waiting: "已看待更新",
   completed: "已看完",
+  read: "已读完",
+  unread: "未读完",
   paused: "暂停",
   dropped: "弃追",
   planned: "想看"
 };
+
+const traditionalToSimplified: Record<string, string> = {
+  愛: "爱",
+  讀: "读",
+  書: "书",
+  學: "学",
+  戀: "恋",
+  戰: "战",
+  聖: "圣",
+  體: "体",
+  視: "视",
+  覺: "觉",
+  網: "网",
+  絡: "络",
+  語: "语",
+  輕: "轻",
+  異: "异",
+  轉: "转",
+  為: "为",
+  個: "个",
+  這: "这",
+  那: "那",
+  與: "与",
+  後: "后",
+  會: "会",
+  開: "开",
+  間: "间",
+  閱: "阅",
+  畫: "画",
+  漫: "漫",
+  題: "题",
+  預: "预",
+  頁: "页",
+  進: "进",
+  過: "过",
+  還: "还",
+  長: "长",
+  門: "门",
+  風: "风",
+  龍: "龙",
+  馬: "马"
+};
+
+function foldSearchText(input: string): string {
+  return input
+    .normalize("NFKC")
+    .split("")
+    .map((char) => traditionalToSimplified[char] ?? char)
+    .join("")
+    .toLocaleLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function libraryCardMatchesSearchQuery(card: Pick<LibraryCardVm, "title" | "subtitle" | "tags" | "aliases">, query?: string): boolean {
+  const foldedQuery = foldSearchText(query ?? "");
+  if (!foldedQuery) {
+    return true;
+  }
+  const haystack = foldSearchText([
+    card.title,
+    card.subtitle,
+    ...(card.tags ?? []),
+    ...(card.aliases ?? [])
+  ].filter(Boolean).join(" "));
+  return foldedQuery.split(" ").every((token) => haystack.includes(token));
+}
 
 export function getCategoryPreviewCounts(ownerUserId: string): Record<ModuleType, number> {
   const items = mockItems.filter((item) => item.ownerUserId === ownerUserId);
@@ -114,19 +186,53 @@ function deriveAnimeShelfState(card: Pick<LibraryCardVm, "module" | "collectionS
   };
 }
 
-function readCollectionState(card: LibraryCardVm): string {
-  return deriveAnimeShelfState(card).key ?? card.collectionStateKey ?? card.status;
+export function getLibraryCardReadState(card: Pick<LibraryCardVm, "module" | "progressCurrent" | "progressTotal">): "read" | "unread" | null {
+  if (card.module !== "comic" || typeof card.progressTotal !== "number" || card.progressTotal <= 0) {
+    return null;
+  }
+  const current = typeof card.progressCurrent === "number" && Number.isFinite(card.progressCurrent) ? Math.max(0, card.progressCurrent) : 0;
+  return current >= card.progressTotal ? "read" : "unread";
 }
 
-function filterAndSortCards(cards: LibraryCardVm[], sort: LibrarySort, filters: LibraryFilters): LibraryCardVm[] {
+export function getLibraryCardProgressText(card: Pick<LibraryCardVm, "module" | "progressCurrent" | "progressTotal" | "progressLabel">): string {
+  const current = typeof card.progressCurrent === "number" && Number.isFinite(card.progressCurrent) ? Math.max(0, card.progressCurrent) : null;
+  const total = typeof card.progressTotal === "number" && Number.isFinite(card.progressTotal) && card.progressTotal > 0 ? card.progressTotal : null;
+  if (current !== null && total !== null) {
+    return `${current}/${total}`;
+  }
+  if (card.module === "comic" && current !== null && current > 0) {
+    return `读到第 ${current} 章`;
+  }
+  return card.progressLabel;
+}
+
+function readCollectionState(card: LibraryCardVm): string {
+  const state = deriveAnimeShelfState(card).key ?? card.collectionStateKey ?? card.status;
+  return state === "in_progress" ? "continue" : state;
+}
+
+function matchesCollectionState(card: LibraryCardVm, state: LibraryCollectionState): boolean {
+  if (state === "all") {
+    return true;
+  }
+  if (state === "read" || state === "unread") {
+    return getLibraryCardReadState(card) === state;
+  }
+  return readCollectionState(card) === state;
+}
+
+export function filterAndSortCards(cards: LibraryCardVm[], sort: LibrarySort, filters: LibraryFilters): LibraryCardVm[] {
   const filtered = cards.filter((row) => {
-    if (filters.collectionState && filters.collectionState !== "all" && readCollectionState(row) !== filters.collectionState) {
+    if (filters.collectionState && !matchesCollectionState(row, filters.collectionState)) {
       return false;
     }
     if (filters.status && row.status !== filters.status) {
       return false;
     }
     if (filters.tag && !(row.tags ?? []).includes(filters.tag)) {
+      return false;
+    }
+    if (filters.q && !libraryCardMatchesSearchQuery(row, filters.q)) {
       return false;
     }
     if (typeof filters.minScore === "number" && (row.score ?? 0) < filters.minScore) {
@@ -143,6 +249,8 @@ function filterAndSortCards(cards: LibraryCardVm[], sort: LibrarySort, filters: 
     sorted.sort((a, b) => a.title.localeCompare(b.title));
   } else if (sort === "rating_desc") {
     sorted.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  } else if (sort === "oldest_updated") {
+    sorted.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
   } else {
     sorted.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
@@ -188,6 +296,7 @@ function getCategoryCardsFromMock(ownerUserId: string, module: ModuleType, sort:
         id: item.id,
         module: item.module,
         title: item.title,
+        subtitle: undefined,
         coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl,
         status: item.status,
         statusLabel: statusLabels[item.status] ?? item.status,
@@ -197,6 +306,7 @@ function getCategoryCardsFromMock(ownerUserId: string, module: ModuleType, sort:
         score: ratingMap.get(item.id),
         updatedAt: item.updatedAt,
         tags: item.tags,
+        aliases: [],
         collectionStateKey: shelfState.key,
         collectionStateLabel: shelfState.label
       };
@@ -224,6 +334,7 @@ function mapAndFilterRemoteCards(remote: Awaited<ReturnType<typeof fetchLibraryC
       id: item.id,
       module: item.module,
       title: item.title,
+      subtitle: item.subtitle ?? undefined,
       coverUrl: buildImageProxyUrl(item.coverUrl) ?? item.coverUrl ?? undefined,
       status: item.status as StatusState,
       statusLabel: statusLabels[item.status] ?? item.status,
@@ -232,6 +343,8 @@ function mapAndFilterRemoteCards(remote: Awaited<ReturnType<typeof fetchLibraryC
       progressTotal: item.progressTotal ?? item.totalEpisodes ?? progressParts.total,
       score: item.score ?? undefined,
       updatedAt: item.updatedAt ?? new Date(0).toISOString(),
+      tags: item.tags ?? [],
+      aliases: item.aliases ?? [],
       collectionStateKey: shelfState.key ?? undefined,
       collectionStateLabel: shelfState.label ?? undefined,
       nextAiringEpisode: item.nextAiringEpisode ?? null

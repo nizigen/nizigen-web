@@ -76,6 +76,26 @@ function parseOptionalNumber(value: FormDataEntryValue | null): number | undefin
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+function parseRatingDimensions(value: FormDataEntryValue | null): Record<string, number | null> | undefined {
+  if (typeof value !== "string" || !value.trim()) {
+    return undefined;
+  }
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return undefined;
+    }
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, unknown>).map(([key, score]) => {
+        const parsedScore = typeof score === "number" ? score : typeof score === "string" ? Number.parseFloat(score) : Number.NaN;
+        return [key, Number.isFinite(parsedScore) ? parsedScore : null];
+      })
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 function parseJsonAttachments(value: FormDataEntryValue | null): MomentAttachmentDraft[] {
   if (typeof value !== "string" || !value.trim()) {
     return [];
@@ -288,6 +308,7 @@ export async function submitDetailRatingAction(_prev: DetailFormState, formData:
         : new Date().toISOString();
     await patchDetailRating(module, id, {
       score: Number.isFinite(score) ? score : 7.5,
+      dimensions: parseRatingDimensions(formData.get("scoreDimensions")),
       expectedUpdatedAt
     });
     revalidatePath(`/detail/${module}/${id}`);

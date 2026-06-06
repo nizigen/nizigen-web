@@ -4,12 +4,29 @@ import { DetailAnchorScroll } from "@/components/detail/DetailAnchorScroll";
 import { DetailSharedFrame } from "@/components/detail/DetailSharedFrame";
 import { FaIcon } from "@/components/ui/FaIcon";
 import { ModuleType } from "@/domain/entities/common";
-import { getAlbumDetailVm } from "@/modules/album/services/album-service";
 import { getDetailVm, runDetailWriteAction } from "@/modules/detail/shared/services/detail-service";
+import { fetchDiscoverPreviewItem, fetchDiscoverSourceFavoriteFolders } from "@/modules/discover/api/discover-api";
+import { fetchLibraryItemFolders } from "@/modules/library/api/library-api";
 
 const modules: ModuleType[] = ["anime", "comic", "novel", "game", "goods"];
 type DetailModule = Exclude<ModuleType, "circle">;
 type SearchParams = Promise<{ action?: string; target?: string; score?: string }>;
+
+function canSelectSourceFavoriteFolder(module: DetailModule, source?: string): boolean {
+  return module === "comic" && (source === "ehentai" || source === "jm");
+}
+
+function readSourceFavoriteStatus(meta: unknown): { favorited: boolean } | null {
+  if (!meta || typeof meta !== "object" || Array.isArray(meta)) {
+    return null;
+  }
+  const sourceFavorite = (meta as { sourceFavorite?: unknown }).sourceFavorite;
+  if (!sourceFavorite || typeof sourceFavorite !== "object" || Array.isArray(sourceFavorite)) {
+    return null;
+  }
+  const favorited = (sourceFavorite as { favorited?: unknown }).favorited;
+  return typeof favorited === "boolean" ? { favorited } : null;
+}
 
 export default async function DetailPage({
   params,
@@ -47,6 +64,18 @@ export default async function DetailPage({
       </div>
     );
   }
+  const [localFolders, sourcePreview, sourceFavoriteFolders] = await Promise.all([
+    fetchLibraryItemFolders(detailModule, id).catch(() => []),
+    vm.source && vm.sourceItemId
+      ? fetchDiscoverPreviewItem({ module: detailModule, source: vm.source, sourceItemId: vm.sourceItemId }).catch(() => null)
+      : Promise.resolve(null),
+    canSelectSourceFavoriteFolder(detailModule, vm.source) && vm.sourceItemId
+      ? fetchDiscoverSourceFavoriteFolders({ module: detailModule, source: vm.source ?? "", sourceItemId: vm.sourceItemId }).catch(() => [])
+      : Promise.resolve([])
+  ]);
+  const sourceFavoriteStatus =
+    readSourceFavoriteStatus(sourcePreview?.meta) ??
+    (sourceFavoriteFolders.some((folder) => folder.containsCurrent) ? { favorited: true } : null);
 
   return (
     <div className="space-y-3">
@@ -96,12 +125,9 @@ export default async function DetailPage({
       ) : null}
       <DetailSharedFrame
         vm={vm}
-        albumPreview={await getAlbumDetailVm({
-          module: detailModule,
-          itemId: id,
-          title: vm.title,
-          page: 1
-        })}
+        localFolders={localFolders}
+        sourceFavoriteFolders={sourceFavoriteFolders}
+        sourceFavoriteStatus={sourceFavoriteStatus}
       />
     </div>
   );

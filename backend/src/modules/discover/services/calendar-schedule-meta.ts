@@ -6,6 +6,12 @@ export type CalendarScheduleMeta = {
   recurrence?: string;
 };
 
+export type ComicChapterUpdateSummary = {
+  occurAt: string;
+  episodeLabel?: string;
+  provider?: string;
+};
+
 export type CalendarScheduleMetaOptions = {
   sourceUpdates?: boolean;
 };
@@ -45,7 +51,44 @@ function normalizeDateTime(input: unknown): string | null {
   return new Date(normalized).toISOString();
 }
 
-function readComicUpdateRecord(meta: Record<string, unknown>): CalendarScheduleMeta | null {
+function readTrimmedString(input: unknown): string | null {
+  return typeof input === "string" && input.trim() ? input.trim() : null;
+}
+
+function readChapterUpdateLabel(input: Record<string, unknown>): string | undefined {
+  const normalized = isRecord(input.titleNormalized)
+    ? readTrimmedString(input.titleNormalized.label)
+    : null;
+  return normalized ?? readTrimmedString(input.title) ?? readTrimmedString(input.number) ?? undefined;
+}
+
+export function summarizeComicChapterUpdates(meta: unknown): ComicChapterUpdateSummary | null {
+  if (!isRecord(meta) || !isRecord(meta.chapters) || !Array.isArray(meta.chapters.items)) {
+    return null;
+  }
+
+  let latest: ComicChapterUpdateSummary | null = null;
+  for (const raw of meta.chapters.items) {
+    if (!isRecord(raw)) {
+      continue;
+    }
+    const occurAt = normalizeDateTime(raw.updatedAt);
+    if (!occurAt) {
+      continue;
+    }
+    if (!latest || Date.parse(occurAt) > Date.parse(latest.occurAt)) {
+      latest = {
+        occurAt,
+        episodeLabel: readChapterUpdateLabel(raw),
+        provider: readTrimmedString(meta.chapters.source) ?? readTrimmedString(meta.sourceProvider) ?? undefined
+      };
+    }
+  }
+
+  return latest;
+}
+
+function readTopLevelComicUpdateRecord(meta: Record<string, unknown>): CalendarScheduleMeta | null {
   const occurAt =
     normalizeDateTime(meta.datetimeUpdated) ??
     normalizeDateTime(meta.updatedAt) ??
@@ -57,15 +100,21 @@ function readComicUpdateRecord(meta: Record<string, unknown>): CalendarScheduleM
   return {
     occurAt,
     episodeLabel:
-      typeof meta.lastChapter === "string"
-        ? meta.lastChapter
-        : typeof meta.latestChapterName === "string"
-          ? meta.latestChapterName
-          : typeof meta.latestChapter === "string"
-            ? meta.latestChapter
-            : undefined,
-    provider: typeof meta.sourceProvider === "string" ? meta.sourceProvider : undefined
+      readTrimmedString(meta.lastChapter) ??
+      readTrimmedString(meta.latestChapterName) ??
+      readTrimmedString(meta.latestChapter) ??
+      undefined,
+    provider: readTrimmedString(meta.sourceProvider) ?? undefined
   };
+}
+
+function readComicUpdateRecord(meta: Record<string, unknown>): CalendarScheduleMeta | null {
+  const candidates = [
+    readTopLevelComicUpdateRecord(meta),
+    summarizeComicChapterUpdates(meta)
+  ].filter((item): item is CalendarScheduleMeta => Boolean(item));
+
+  return candidates.sort((a, b) => Date.parse(b.occurAt) - Date.parse(a.occurAt))[0] ?? null;
 }
 
 export function readCalendarScheduleMeta(

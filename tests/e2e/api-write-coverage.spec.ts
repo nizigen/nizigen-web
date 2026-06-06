@@ -65,7 +65,7 @@ test("phase3 write actions hit backend APIs", async ({ page }) => {
   const sourceItemId = firstResultUrl.searchParams.get("sourceItemId");
   expect(sourceItemId).toBeTruthy();
   await page.goto(`/discover/anime?source=anilist&q=%E9%AC%BC%E4%BA%BA&sourceItemId=${encodeURIComponent(sourceItemId!)}&action=import`);
-  await expect(page.getByText(/导入成功|已在内容库|导入失败|mock/).first()).toBeVisible();
+  await expect(page.getByText(/已收进生涯记录|已在生涯记录里|收进记录失败|mock/).first()).toBeVisible();
 
   const discoverImportResponse = await discoverImportResponsePromise;
   const discoverBodyText = (await page.locator("body").innerText()).toLowerCase();

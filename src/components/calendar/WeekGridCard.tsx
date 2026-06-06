@@ -66,7 +66,7 @@ export function WeekGridCard({ item, kebabSlot }: Props) {
             </span>
           </div>
           <p className="mt-4 text-sm font-medium text-cyan-100">
-            {hasDetailTarget ? "记录进度" : "先收藏到内容库"}
+            {hasDetailTarget ? "记录进度" : "先收进生涯记录"}
           </p>
         </div>
       </Link>

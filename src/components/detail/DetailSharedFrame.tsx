@@ -3,9 +3,10 @@ import { DetailMomentComposer } from "@/components/detail/DetailMomentComposer";
 import { DetailMomentCard } from "@/components/detail/DetailMomentCard";
 import { DetailProgressEditor } from "@/components/detail/DetailProgressEditor";
 import { DetailRatingEditor } from "@/components/detail/DetailRatingEditor";
-import { buildImageProxyUrl } from "@/lib/image/proxy";
-import type { AlbumDetailVm } from "@/modules/album/services/album-service";
+import { buildCareerScore } from "@/modules/detail/shared/services/career-score";
 import { DetailVm } from "@/modules/detail/shared/services/detail-service";
+import type { DiscoverSourceFavoriteFolder } from "@/modules/discover/api/discover-api";
+import type { LibraryItemFolderApi } from "@/modules/library/api/library-api";
 
 const moduleLabels: Record<string, string> = {
   anime: "动画",
@@ -40,6 +41,17 @@ const moduleProgressUnit: Record<string, string> = {
   game: "小时",
   goods: "件"
 };
+const activeProgressTileClass = "bg-sky-400 text-[#06121f]";
+const inactiveProgressTileClass = "bg-white/[0.03] text-slate-200 hover:bg-white/[0.08]";
+const sourceLabels: Record<string, string> = {
+  "copy-manga": "拷贝漫画",
+  baozi: "包子漫画",
+  ehentai: "E-Hentai",
+  jm: "JM",
+  nhentai: "nHentai",
+  picacg: "Picacg"
+};
+const detailSourceFavoriteSources = new Set(["copy-manga", "baozi", "ehentai", "jm", "nhentai"]);
 
 function formatNextAiring(nextAiringEpisode?: {
   occurAt: string;
@@ -76,19 +88,62 @@ function parseProgress(progressSummary: string): { current: number; total: numbe
   };
 }
 
-export function DetailSharedFrame({ vm, albumPreview }: { vm: DetailVm; albumPreview?: AlbumDetailVm }) {
+function canAddSourceFavorite(vm: DetailVm): boolean {
+  return vm.module === "comic" && Boolean(vm.source && vm.sourceItemId && detailSourceFavoriteSources.has(vm.source));
+}
+
+function canWriteSourceFavoriteFolder(source: string | undefined, folder: DiscoverSourceFavoriteFolder): boolean {
+  if (source === "ehentai") {
+    return folder.id !== "-1";
+  }
+  return true;
+}
+
+function canActOnSourceFavoriteFolder(source: string | undefined, folder: DiscoverSourceFavoriteFolder): boolean {
+  if (source === "ehentai") {
+    return folder.id !== "-1";
+  }
+  if (source === "jm") {
+    return folder.id !== "0";
+  }
+  return true;
+}
+
+function formatSourceFavoriteFolderLabel(folder: DiscoverSourceFavoriteFolder): string {
+  return typeof folder.itemCount === "number" ? `${folder.name} · ${folder.itemCount}` : folder.name;
+}
+
+function formatSourceProgress(progress: DetailVm["sourceProgress"]): string | null {
+  if (!progress || !Number.isFinite(progress.current) || progress.current <= 0) {
+    return null;
+  }
+  const unit = progress.unit || "章";
+  return `第 ${progress.current} ${unit}${progress.chapterTitle ? ` · ${progress.chapterTitle}` : ""}`;
+}
+
+export function DetailSharedFrame({
+  vm,
+  localFolders = [],
+  sourceFavoriteFolders = [],
+  sourceFavoriteStatus = null
+}: {
+  vm: DetailVm;
+  localFolders?: LibraryItemFolderApi[];
+  sourceFavoriteFolders?: DiscoverSourceFavoriteFolder[];
+  sourceFavoriteStatus?: { favorited: boolean } | null;
+}) {
   const animeDetail = vm.animeDetail ?? null;
   const subjectInfo = animeDetail?.subject;
   const progressInfo = animeDetail?.progressState;
   const airingInfo = animeDetail?.airing;
   const episodeList = animeDetail?.episodeList.items ?? vm.episodes ?? [];
-  const characterList = animeDetail?.characters ?? vm.characters ?? [];
-  const relationList = animeDetail?.relations ?? vm.relations ?? [];
-  const isBangumiSource = vm.source === "bangumi" || subjectInfo?.source === "bangumi";
-  const showCharacterSection = isBangumiSource || characterList.length > 0;
   const moduleLabel = moduleLabels[vm.module] ?? vm.module;
   const progressUnit = moduleProgressUnit[vm.module] ?? "项";
-  const scoreText = typeof vm.score === "number" ? vm.score.toFixed(1) : "--";
+  const careerScore = buildCareerScore({
+    legacyScore: vm.score,
+    dimensions: vm.scoreDimensions
+  });
+  const scoreText = typeof careerScore.totalScore === "number" ? careerScore.totalScore.toFixed(1) : "--";
   const statusText = statusLabels[vm.status] ?? vm.status;
   const collectionStateText = progressInfo?.state?.label ?? (vm.collectionState ? collectionStateLabels[vm.collectionState.key] ?? vm.collectionState.label : null);
   const airingText = formatNextAiring(airingInfo?.nextEpisode ?? vm.nextAiringEpisode);
@@ -96,6 +151,23 @@ export function DetailSharedFrame({ vm, albumPreview }: { vm: DetailVm; albumPre
   const { current: watched, total } = parseProgress(vm.progressSummary);
   const totalCount = total > 0 ? total : animeDetail?.episodeList.total ?? vm.totalEpisodes ?? 0;
   const nextChapterPage = vm.module === "comic" ? Math.ceil(episodeList.length / 500) + 1 : 1;
+  const canWriteSourceFavorite = canAddSourceFavorite(vm);
+  const writableSourceFavoriteFolders = sourceFavoriteFolders.filter((folder) => canWriteSourceFavoriteFolder(vm.source, folder));
+  const currentSourceFavoriteFolders = writableSourceFavoriteFolders.filter((folder) => folder.containsCurrent);
+  const actionableCurrentSourceFavoriteFolders = currentSourceFavoriteFolders.filter((folder) => canActOnSourceFavoriteFolder(vm.source, folder));
+  const supportsRemoteFolderMove = vm.source === "ehentai" || vm.source === "jm";
+  const movableSourceFavoriteFolders =
+    supportsRemoteFolderMove && currentSourceFavoriteFolders.length > 0
+      ? writableSourceFavoriteFolders.filter((folder) => !folder.containsCurrent && canActOnSourceFavoriteFolder(vm.source, folder))
+      : [];
+  const isSourceFavorited = sourceFavoriteStatus?.favorited === true || currentSourceFavoriteFolders.length > 0;
+  const sourceFavoriteLabel = sourceLabels[vm.source ?? ""] ?? "来源";
+  const sourceFavoriteStatusText =
+    actionableCurrentSourceFavoriteFolders.length > 0
+      ? `已在${sourceFavoriteLabel}：${actionableCurrentSourceFavoriteFolders.map((folder) => folder.name).join(" / ")}`
+      : `已在${sourceFavoriteLabel}收藏`;
+  const sourceProgressText = formatSourceProgress(vm.sourceProgress);
+  const quickFavoriteFolder = localFolders[0];
   const suggestedEpisodes =
     episodeList.length > 0
       ? episodeList.map((row) => ({
@@ -130,27 +202,155 @@ export function DetailSharedFrame({ vm, albumPreview }: { vm: DetailVm; albumPre
 
               <div className="mt-5 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-sky-400 px-3 py-1 text-sm font-semibold text-slate-950">{moduleLabel}</span>
+                  <span className="rounded-full bg-sky-400 px-3 py-1 text-sm font-semibold text-[#06121f]">{moduleLabel}</span>
                   {vm.favorite ? <span className="rounded-full bg-white/10 px-3 py-1 text-sm text-white">已收藏</span> : null}
-                  {subjectInfo?.source ?? vm.source ? <span className="rounded-full bg-white/6 px-3 py-1 text-sm text-slate-300">{subjectInfo?.source ?? vm.source}</span> : null}
                 </div>
 
                 <div className="grid grid-cols-2 gap-x-5 gap-y-3 text-sm">
                   <MetaRow label="当前状态" value={statusText} />
-                  <MetaRow label="收藏语义" value={collectionStateText ?? statusText} />
+                  <MetaRow label="追看状态" value={collectionStateText ?? statusText} />
                   <MetaRow label={`看到第几${progressUnit}`} value={watched > 0 ? `第 ${watched} ${progressUnit}` : "还没开始"} />
-                  <MetaRow label="我的评分" value={typeof vm.score === "number" ? `${scoreText} / 10` : "还没打分"} />
+                  <MetaRow label="我的评分" value={typeof careerScore.totalScore === "number" ? `${scoreText} / 10` : "还没打分"} />
                   <MetaRow label="总进度" value={progressInfo?.total ? `${progressInfo.current}/${progressInfo.total}` : total > 0 ? `${watched}/${total}` : "总数未知"} />
+                  {sourceProgressText ? <MetaRow label="来源同步" value={sourceProgressText} /> : null}
                 </div>
 
-                {vm.favorite ? (
-                  <Link
-                    href={`/detail/${vm.module}/${vm.id}?action=set-favorite-false`}
-                    className="focus-ring inline-flex w-full items-center justify-center rounded-full bg-white/[0.06] px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.1]"
-                  >
-                    取消收藏
-                  </Link>
-                ) : null}
+                <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+                  <h2 className="text-sm font-semibold text-white">收藏面板</h2>
+                  <div className="mt-3 space-y-2">
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-black/10 px-3 py-2">
+                      <span className="text-xs text-slate-300">本地记录</span>
+                      {vm.favorite ? (
+                        <Link
+                          href={`/detail/${vm.module}/${vm.id}?action=set-favorite-false`}
+                          className="focus-ring rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/[0.12]"
+                        >
+                          取消收藏
+                        </Link>
+                      ) : (
+                        <Link
+                          href={`/detail/${vm.module}/${vm.id}?action=set-favorite-true`}
+                          className="focus-ring rounded-full bg-sky-300 px-3 py-1.5 text-xs font-semibold text-[#06121f] transition hover:bg-sky-200"
+                        >
+                          加入本地记录
+                        </Link>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-black/10 px-3 py-2">
+                      <span className="text-xs text-slate-300">快捷收藏</span>
+                      {quickFavoriteFolder?.containsItem ? (
+                        <span className="text-xs text-emerald-200">已在 {quickFavoriteFolder.name}</span>
+                      ) : (
+                        <Link
+                          href={`/detail/${vm.module}/${vm.id}?action=quick-favorite${quickFavoriteFolder ? `&target=${encodeURIComponent(quickFavoriteFolder.id)}` : ""}`}
+                          className="focus-ring rounded-full bg-emerald-200 px-3 py-1.5 text-xs font-semibold text-[#06121f] transition hover:bg-emerald-100"
+                        >
+                          {quickFavoriteFolder ? `加入 ${quickFavoriteFolder.name}` : "加入本地记录"}
+                        </Link>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-black/10 px-3 py-2">
+                      <span className="text-xs text-slate-300">来源收藏</span>
+                      {isSourceFavorited ? (
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span className="max-w-[168px] truncate text-xs text-emerald-200" title={sourceFavoriteStatusText}>
+                            {sourceFavoriteStatusText}
+                          </span>
+                          <Link
+                            href={`/detail/${vm.module}/${vm.id}?action=remove-source-favorite`}
+                            className="focus-ring rounded-full bg-white/[0.08] px-2.5 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/[0.12]"
+                          >
+                            移除
+                          </Link>
+                        </span>
+                      ) : canWriteSourceFavorite && writableSourceFavoriteFolders.length > 1 ? (
+                        <form action={`/detail/${vm.module}/${vm.id}`} className="flex min-w-0 items-center gap-1.5">
+                          <input type="hidden" name="action" value="add-source-favorite" />
+                          <select
+                            name="target"
+                            aria-label="来源收藏目录"
+                            defaultValue={writableSourceFavoriteFolders[0]?.id}
+                            className="focus-ring h-7 max-w-[112px] rounded-full border border-white/10 bg-[#111827] px-2 text-[11px] text-slate-100 outline-none"
+                          >
+                            {writableSourceFavoriteFolders.map((folder) => (
+                              <option key={folder.id} value={folder.id}>
+                                {formatSourceFavoriteFolderLabel(folder)}
+                              </option>
+                            ))}
+                          </select>
+                          <button type="submit" className="focus-ring rounded-full bg-cyan-200 px-2.5 py-1.5 text-xs font-semibold text-[#06121f] transition hover:bg-cyan-100">
+                            加入
+                          </button>
+                        </form>
+                      ) : canWriteSourceFavorite ? (
+                        <Link
+                          href={`/detail/${vm.module}/${vm.id}?action=add-source-favorite`}
+                          className="focus-ring rounded-full bg-cyan-200 px-3 py-1.5 text-xs font-semibold text-[#06121f] transition hover:bg-cyan-100"
+                        >
+                          加入{sourceFavoriteLabel}收藏
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-slate-500">暂不可写入</span>
+                      )}
+                    </div>
+                    {actionableCurrentSourceFavoriteFolders.length > 0 || movableSourceFavoriteFolders.length > 0 ? (
+                      <div className="rounded-xl bg-black/10 px-3 py-2">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-xs text-slate-300">远端目录</span>
+                          <span className="text-[11px] text-slate-500">{actionableCurrentSourceFavoriteFolders.length > 0 ? "已收藏" : "可移动"}</span>
+                        </div>
+                        <div className="mt-2 grid gap-2">
+                          {actionableCurrentSourceFavoriteFolders.slice(0, 4).map((folder) => (
+                            <Link
+                              key={folder.id}
+                              href={`/detail/${vm.module}/${vm.id}?action=remove-source-favorite&target=${encodeURIComponent(folder.id)}`}
+                              className="focus-ring flex min-h-9 items-center justify-between gap-3 rounded-lg bg-white/[0.04] px-2.5 text-xs text-slate-100 transition hover:bg-white/[0.08]"
+                            >
+                              <span className="min-w-0 truncate">{folder.name}</span>
+                              <span className="shrink-0 text-emerald-200">移出</span>
+                            </Link>
+                          ))}
+                          {movableSourceFavoriteFolders.slice(0, Math.max(0, 4 - actionableCurrentSourceFavoriteFolders.length)).map((folder) => (
+                            <Link
+                              key={folder.id}
+                              href={`/detail/${vm.module}/${vm.id}?action=add-source-favorite&target=${encodeURIComponent(folder.id)}`}
+                              className="focus-ring flex min-h-9 items-center justify-between gap-3 rounded-lg bg-white/[0.04] px-2.5 text-xs text-slate-100 transition hover:bg-white/[0.08]"
+                            >
+                              <span className="min-w-0 truncate">{folder.name}</span>
+                              <span className="shrink-0 text-sky-200">移入</span>
+                            </Link>
+                          ))}
+                        </div>
+                        {actionableCurrentSourceFavoriteFolders.length + movableSourceFavoriteFolders.length > 4 ? <p className="mt-2 text-[11px] text-slate-500">其余远端目录可以在来源收藏页整理。</p> : null}
+                      </div>
+                    ) : null}
+                    <div className="rounded-xl bg-black/10 px-3 py-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs text-slate-300">本地目录</span>
+                        <span className="text-[11px] text-slate-500">{localFolders.length > 0 ? "加入目录" : "暂无目录"}</span>
+                      </div>
+                      {localFolders.length > 0 ? (
+                        <div className="mt-2 grid gap-2">
+                          {localFolders.slice(0, 5).map((folder) => (
+                            <Link
+                              key={folder.id}
+                              href={`/detail/${vm.module}/${vm.id}?action=${folder.containsItem ? "remove-from-folder" : "add-to-folder"}&target=${encodeURIComponent(folder.id)}`}
+                              className="focus-ring flex min-h-9 items-center justify-between gap-3 rounded-lg bg-white/[0.04] px-2.5 text-xs text-slate-100 transition hover:bg-white/[0.08]"
+                            >
+                              <span className="min-w-0 truncate">{folder.name}</span>
+                              <span className={folder.containsItem ? "shrink-0 text-emerald-200" : "shrink-0 text-slate-500"}>
+                                {folder.containsItem ? "移出" : "加入"} · {folder.itemCount} 项
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-[11px] leading-5 text-slate-500">还没有本地目录，可以先在生涯记录里新建。</p>
+                      )}
+                      {localFolders.length > 5 ? <p className="mt-2 text-[11px] text-slate-500">其余目录可以在生涯记录里整理。</p> : null}
+                    </div>
+                  </div>
+                </section>
 
                 {airingText ? (
                   <div className="rounded-2xl border border-sky-400/20 bg-sky-400/10 px-4 py-3 text-sm text-sky-100">
@@ -208,9 +408,9 @@ export function DetailSharedFrame({ vm, albumPreview }: { vm: DetailVm; albumPre
                       <p className="text-xs font-semibold text-slate-500">个人评价</p>
                       <h2 className="mt-1 text-lg font-semibold text-white">我的评分</h2>
                     </div>
-                    <span className="text-4xl font-semibold text-amber-300">{scoreText}</span>
+                    <span className="text-5xl font-semibold leading-none text-amber-300 sm:text-6xl">{scoreText}</span>
                   </div>
-                  <DetailRatingEditor module={vm.module} id={vm.id} score={vm.score} expectedUpdatedAt={vm.ratingUpdatedAt} />
+                  <DetailRatingEditor module={vm.module} id={vm.id} score={vm.score} dimensions={vm.scoreDimensions} expectedUpdatedAt={vm.ratingUpdatedAt} />
                 </article>
 
                 <article className="rounded-[26px] bg-[#0d1526]/72 p-4 xl:col-span-2">
@@ -234,56 +434,6 @@ export function DetailSharedFrame({ vm, albumPreview }: { vm: DetailVm; albumPre
             </div>
           </div>
         </div>
-      </section>
-
-      <section className="rounded-[30px] bg-[#0b1120]/92 p-5" aria-label="关联素材">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-white">关联素材</h2>
-            <p className="mt-1 text-sm leading-6 text-slate-400">
-              来自这部作品的感想截图和相册引用会汇总到系统相册；这里不生成素材，只展示已同步的引用。
-            </p>
-          </div>
-          <Link
-            href={`/album/system/${vm.module}/${vm.id}`}
-            className="focus-ring inline-flex min-h-9 items-center rounded-full border border-white/10 bg-white/[0.05] px-3 text-sm font-semibold text-slate-100 transition hover:bg-white/[0.1]"
-          >
-            查看系统相册
-          </Link>
-        </div>
-
-        {albumPreview && albumPreview.items.length > 0 ? (
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {albumPreview.items.slice(0, 4).map((asset) => (
-              <Link
-                key={asset.id}
-                href={`/album/system/${vm.module}/${vm.id}`}
-                className="focus-ring group overflow-hidden rounded-[14px] bg-white/[0.03]"
-                aria-label={`查看素材 ${asset.title}`}
-              >
-                {asset.url ? (
-                  <img
-                    src={asset.url}
-                    alt={asset.title}
-                    className="aspect-[4/3] w-full object-cover transition duration-200 group-hover:scale-[1.03]"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                ) : (
-                  <div className="aspect-[4/3] w-full bg-white/[0.04]" />
-                )}
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-4 text-sm leading-7 text-slate-400">还没有同步到这部作品的素材。添加带图感想后，会自动出现在这里和系统相册里。</p>
-        )}
-
-        {albumPreview ? (
-          <p className="mt-3 text-xs text-slate-500">
-            当前系统相册 {albumPreview.meta.total} 项{albumPreview.dateRangeLabel ? ` · ${albumPreview.dateRangeLabel}` : ""}
-          </p>
-        ) : null}
       </section>
 
       {(vm.module === "anime" || vm.module === "comic" || vm.module === "novel") ? (
@@ -314,7 +464,7 @@ export function DetailSharedFrame({ vm, albumPreview }: { vm: DetailVm; albumPre
                       key={row.id}
                       href={`/detail/${vm.module}/${vm.id}?action=update-progress&target=${row.sort}`}
                       className={`focus-ring min-h-16 rounded-2xl px-3 py-3 text-left text-sm transition ${
-                        seen ? "bg-sky-400 text-slate-950" : "bg-white/[0.03] text-slate-200 hover:bg-white/[0.08]"
+                        seen ? activeProgressTileClass : inactiveProgressTileClass
                       }`}
                       title={`第 ${row.sort} ${progressUnit}${row.airdate ? ` · ${row.airdate}` : ""}`}
                     >
@@ -330,95 +480,6 @@ export function DetailSharedFrame({ vm, albumPreview }: { vm: DetailVm; albumPre
               {emptyNavigationText}
             </div>
           )}
-        </section>
-      ) : null}
-
-      {showCharacterSection ? (
-        <section className="rounded-[30px] bg-[#0b1120]/92 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-white">角色介绍</h2>
-            </div>
-            {isBangumiSource ? (
-              <a
-                href={`https://bgm.tv/subject/${vm.id}/characters`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-sm text-rose-300 hover:text-rose-200"
-              >
-                更多角色
-              </a>
-            ) : null}
-          </div>
-          {characterList.length > 0 ? (
-            <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {characterList.map((ch) => (
-                <li key={ch.id} className="overflow-hidden rounded-[26px] bg-white/[0.03]">
-                  {ch.avatarUrl ? (
-                    <div className="aspect-[16/9] w-full overflow-hidden bg-slate-900">
-                      <img
-                        src={buildImageProxyUrl(ch.avatarUrl) ?? ch.avatarUrl}
-                        alt={ch.name}
-                        className="h-full w-full object-cover object-top"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </div>
-                  ) : (
-                    <div className="aspect-[16/9] w-full bg-gradient-to-br from-white/10 to-white/4" />
-                  )}
-                  <div className="space-y-1 p-3">
-                    <p className="text-base font-semibold text-slate-100">{ch.name}</p>
-                    <p className="text-sm text-slate-400">
-                      {ch.role}
-                      {ch.cv ? ` · CV ${ch.cv}` : ""}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : isBangumiSource ? (
-            <p className="mt-3 text-sm text-slate-400">主要角色会在 Bangumi 拉到数据后出现在这里。</p>
-          ) : null}
-        </section>
-      ) : null}
-
-      {relationList.length > 0 ? (
-        <section className="rounded-[30px] bg-[#0b1120]/92 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-white">相关条目</h2>
-            </div>
-          </div>
-          <div className="mt-4 space-y-4">
-            {relationList.map((group) => (
-              <div key={group.relation} className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">{group.relation}</p>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                  {group.items.map((item) => (
-                    <div key={item.id} className="overflow-hidden rounded-[24px] bg-white/[0.03]">
-                      <div className="aspect-[3/4] bg-slate-900">
-                        {item.coverUrl ? (
-                          <img
-                            src={buildImageProxyUrl(item.coverUrl) ?? item.coverUrl}
-                            alt={item.title}
-                            className="h-full w-full object-cover"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        ) : null}
-                      </div>
-                      <div className="space-y-1 p-3">
-                        <p className="line-clamp-2 text-sm font-semibold text-slate-100">{item.title}</p>
-                        {item.subtitle ? <p className="line-clamp-1 text-[11px] text-slate-400">{item.subtitle}</p> : null}
-                        {item.releaseDate ? <p className="text-[11px] text-slate-500">{item.releaseDate}</p> : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
         </section>
       ) : null}
 

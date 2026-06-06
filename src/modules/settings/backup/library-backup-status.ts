@@ -206,7 +206,7 @@ export function getLibraryMigrationReadiness(
       ready: Boolean(statusPanels.completed),
       detail: statusPanels.completed
         ? `最近完成：${statusPanels.completed.operationLabel}`
-        : "先导出内容库 JSON，或同步到已连接的网盘。"
+        : "先导出内容库备份文件，或同步到已连接的网盘。"
     },
     {
       label: "恢复演练",

@@ -2,6 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const detailPath = "/detail/anime/79ccacb6-88eb-47f3-951d-6df75aa10599";
 const gotoOptions = { waitUntil: "domcontentloaded" as const };
+const backendBaseUrl = "http://127.0.0.1:4000/api/v1";
+const devUserId = "11111111-1111-4111-8111-111111111111";
 
 async function openDetailMomentComposer(page: Page) {
   await expect(page.getByTestId("detail-moment-composer")).toHaveAttribute("data-hydrated", "true", { timeout: 30000 });
@@ -22,7 +24,7 @@ async function openDetailMomentComposer(page: Page) {
   await expect(page.getByRole("heading", { name: "记录这一刻的感想" })).toBeVisible({ timeout: 10000 });
 }
 
-test("phase5 detail and circle forms submit with inline feedback", async ({ page }) => {
+test("phase5 detail and circle forms submit with inline feedback", async ({ page, request }) => {
   test.setTimeout(120000);
 
   await page.goto(detailPath, gotoOptions);
@@ -43,8 +45,22 @@ test("phase5 detail and circle forms submit with inline feedback", async ({ page
   await expect(progressEditor).toContainText(/状态已保存|状态保存失败|mock/, { timeout: 15000 });
 
   await ratingEditor.getByLabel("score").fill("8.1");
+  await ratingEditor.getByText("填写维度分").click();
+  await ratingEditor.getByLabel("剧情维度评分").fill("8.8");
+  await ratingEditor.getByLabel("角色维度评分").fill("9.2");
   await ratingEditor.getByRole("button", { name: "保存评分" }).click();
   await expect(ratingEditor).toContainText(/评分已保存|评分保存失败|mock/, { timeout: 15000 });
+  if ((await ratingEditor.innerText()).includes("评分已保存")) {
+    const detailResponse = await request.get(`${backendBaseUrl}${detailPath.replace("/detail", "/detail")}`, {
+      headers: { "x-user-id": devUserId }
+    });
+    expect(detailResponse.ok()).toBeTruthy();
+    const detailBody = (await detailResponse.json()) as { data: { scoreDimensions?: Record<string, number> } };
+    expect(detailBody.data.scoreDimensions).toMatchObject({
+      story: 8.8,
+      character: 9.2
+    });
+  }
 
   await page.goto(`${detailPath}?action=force-rating-conflict`, gotoOptions);
   const conflictGuide = page.getByRole("heading", { name: "刚才的修改没有成功写进去" });

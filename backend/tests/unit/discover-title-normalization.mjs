@@ -24,3 +24,15 @@ test("discover import title normalization stores aliases without changing title"
   });
   assert.deepEqual(payload.meta?.aliases, ["ja-title", "en-title"]);
 });
+
+test("discover import title normalization keeps source tags in metadata", () => {
+  const payload = normalizeImportTitleMetadata({
+    title: "Comic",
+    tags: ["恋爱", " 校园 ", "恋爱"],
+    meta: {
+      tags: ["作者A"]
+    }
+  });
+
+  assert.deepEqual(payload.meta?.tags, ["作者A", "恋爱", "校园"]);
+});

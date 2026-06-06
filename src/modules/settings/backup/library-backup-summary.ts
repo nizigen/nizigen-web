@@ -111,14 +111,14 @@ export function formatLibraryAlbumFileScope(summary: LibraryBackupSummary): stri
     return null;
   }
   const missingStorageKeyCount = Math.max(0, summary.albumAssetCount - summary.albumAssetStorageKeyCount);
-  const parts = [`${summary.albumAssetStorageKeyCount}/${summary.albumAssetCount} 个图片资产记录带 storageKey`];
+  const parts = [`${summary.albumAssetStorageKeyCount}/${summary.albumAssetCount} 个图片记录有可追踪文件位置`];
   if (missingStorageKeyCount > 0) {
-    parts.push(`${missingStorageKeyCount} 个缺少 storageKey`);
+    parts.push(`${missingStorageKeyCount} 个缺少可追踪文件位置`);
   }
   if (summary.albumAssetLocalFileDeletedCount > 0) {
     parts.push(`${summary.albumAssetLocalFileDeletedCount} 个标记本地文件已删除`);
   }
-  return `图片文件不在 JSON 内；${parts.join("，")}。`;
+  return `备份文件不内嵌图片原文件；${parts.join("，")}。`;
 }
 
 export function formatLibraryRestoreResult(summary: LibraryBackupSummary, result: LibraryRestoreResult): string {
@@ -142,19 +142,19 @@ export function formatLibraryRestoreResult(summary: LibraryBackupSummary, result
 
 export function formatLibraryBackupValidationFailure(summary: LibraryBackupSummary, sourceLabel = "内容库备份文件"): string {
   if (summary.schemaVersion === null) {
-    return `${sourceLabel}不是可恢复的内容库备份：缺少 schemaVersion`;
+    return `${sourceLabel}不是可恢复的内容库备份：缺少版本信息`;
   }
   if (summary.schemaVersion !== 1) {
-    return `${sourceLabel}版本不支持：schemaVersion=${summary.schemaVersion}`;
+    return `${sourceLabel}版本不支持：备份版本 ${summary.schemaVersion}`;
   }
   if (!summary.hasData) {
-    return `${sourceLabel}不完整：缺少 data 内容`;
+    return `${sourceLabel}不完整：缺少可恢复内容`;
   }
   return `${sourceLabel}不完整或暂不支持恢复`;
 }
 
 export function formatLibraryBackupJsonParseFailure(sourceLabel = "内容库备份文件"): string {
-  return `${sourceLabel}不是有效 JSON，无法恢复`;
+  return `${sourceLabel}不是有效备份文件，无法恢复`;
 }
 
 export function formatLibraryBackupMissingFailure(sourceLabel = "内容库备份文件"): string {
@@ -192,7 +192,7 @@ export function formatLibraryBackupRemoteAccessFailure(errorCode: string, source
 }
 
 export function formatLibraryBackupMetadata(summary: LibraryBackupSummary): string {
-  const version = summary.schemaVersion === null ? "未知版本" : `schemaVersion=${summary.schemaVersion}`;
+  const version = summary.schemaVersion === null ? "未知版本" : `备份版本 ${summary.schemaVersion}`;
   return summary.exportedAt ? `${version}，导出时间 ${summary.exportedAt}` : version;
 }
 
@@ -219,11 +219,11 @@ function formatLibraryAlbumRestoreScope(summary: LibraryBackupSummary): string {
     `${summary.albumReferenceCount} 条相册引用`
   ];
 
-  return `${albumParts.join("，")}将作为相册 metadata 写回；${formatLibraryAlbumStorageBoundary()}`;
+  return `${albumParts.join("，")}将作为相册记录写回；${formatLibraryAlbumStorageBoundary()}`;
 }
 
 function formatLibraryAlbumStorageBoundary(): string {
-  return "图片文件是否可打开取决于原 storageKey 或云端文件是否仍可访问";
+  return "图片文件是否可打开取决于原图片位置或云端文件是否仍可访问";
 }
 
 function formatLibraryAlbumRestoreResult(summary: LibraryBackupSummary, result: LibraryRestoreResult): string {
@@ -244,7 +244,7 @@ function formatLibraryAlbumRestoreResult(summary: LibraryBackupSummary, result: 
     .filter(([count]) => count > 0)
     .map(([count, label]) => `${count} ${label}`);
 
-  return skipped.length > 0 ? `已写回相册 metadata：${restored}，已保护跳过 ${skipped.join("，")}` : `已写回相册 metadata：${restored}`;
+  return skipped.length > 0 ? `已写回相册记录：${restored}，已保护跳过 ${skipped.join("，")}` : `已写回相册记录：${restored}`;
 }
 
 function formatLibraryRestoreSkipped(result: LibraryRestoreResult): string {
