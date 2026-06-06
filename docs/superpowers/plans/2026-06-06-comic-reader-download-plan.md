@@ -146,5 +146,15 @@ W1 → W2 → W3 → W4（严格依赖）。W1 自身可端到端交付"在线�
 - **跨步骤验证**：`build:backend` 绿、`node backend/tests.unit.mjs` 209/209（W3 共 +14 用例）。
 - **实环境验证（2026-06-06，运行中后端）**：seed 一部漫画→`POST /comic/downloads`（201、2 任务、标题富化、queued、queueOrder 0/1）→worker 接管处理（无 copy-manga 登录→**诚实失败**「这一章暂时下载失败，请稍后再试」、**无假完成**）→`retry`→queued、`reorder moveToFront`→queueOrder −1、`GET /comic/local` 空。全链路实测通过，测试数据已清理。
 
-### Wave 4 — 下载 UI + 本地书架 + 删除（未开始）
-W4 前端 API/server actions + 下载入口/管理视图 + 本地书架（本地分支阅读）+ 删除（默认不连带删收藏/历史，opt-in 才连带）。
+### Wave 4 — 下载 UI + 本地书架 + 删除 ✅ 完成（2026-06-06，前端轨）
+
+按 vibe-coding **前端轨**严格走一遍（FE1 参考 → FE2 taste → FE3 设计套件 → FE4 图像 → FE5 实现 → FE6 动效 → FE7 impeccable → FE8 实环境），全程监视遵守情况（合规账本见 `design/refs/wave4-*.md`）。
+
+- W4.1 `b0f16ab` 下载 API client + `download-view` 纯状态→VM（status→accent/进度/动作，映射既有语义色）+ FaIcon（pause/play/trash/grip-lines/book）。verify：`comic-download-view.test.ts` 7/7 + `typecheck:frontend` 绿。
+- W4.2 `f8c61a1` 下载管理视图（`/library/comic/downloads`：去边框 divide-y 行 + 状态 chip + 细进度条 + 图标动作 pause/resume/cancel/retry/移到最前）+ server actions（revalidate + 用户语言反馈 + useTransition/toast）。verify：typecheck 绿。
+- W4.3 后端 `c867fa0` `DELETE /comic/local` + 安全默认级联（默认不删收藏/历史，opt-in 才删）+ 本地书架 title/cover 富化。verify：删除级联用例 + 富化断言、210/210。
+- W4.3 前端 `385c171` 本地书架（封面优先网格 + 安全默认删除对话框 opt-in 勾选）+ 详情页「下载整本/下载管理」入口。verify：typecheck 绿、7/7。
+- FE7 `21b4f72` impeccable 审查修复：删除按钮对比度（深墨字 on 玫红 ≈8:1，原白字 ≈2.2:1 不达 WCAG AA）+ 去注释 em-dash。
+- **FE8 实环境（opencli 浏览器）**：`/library/comic/downloads` 渲染管理器 + 书架空态（「还没有下载任务」「还没有下载的漫画」），console 0，无崩溃；详情页「下载管理」入口实测渲染。**发现并定位**：长驻 `next dev` 的 Turbopack `[app-rsc]` 对 `comic-api.ts` 追加导出有 HMR 缓存陈旧（`fetchComicDownloads is not a function`），**重启 dev server 后清除**（非代码缺陷：typecheck 绿 + 生产 build 不受影响）。enqueue→worker→retry/reorder/local 已在 Wave 3 API 级实测；真实整本下载未擅自在用户账户触发。
+
+**前端轨合规要点**：taste/design-suite 工具自声明不适用于 in-app 产品/管理 UI（landing 导向），故按其规则只取通用门禁（反 slop、对比度、交互态、reduced-motion、图标优先、impeccable、实环境），方向**继承/扩展既有 `FRONTEND_GUIDELINES.md`（新增 §7）**而非另造系统——每步透明记录，未跳过。

@@ -17,6 +17,8 @@ export async function fetchComicChapter(source: string, sourceItemId: string, ch
 
 export type ComicDownloadStatus = "queued" | "running" | "paused" | "completed" | "failed" | "canceled";
 
+// --- Comic download queue + local comics (W4) ---
+
 export type ComicDownloadTaskApi = {
   id: string;
   itemId: string;
