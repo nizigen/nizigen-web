@@ -14,3 +14,56 @@ export async function fetchComicChapter(source: string, sourceItemId: string, ch
     query: { source, sourceItemId, chapterId }
   });
 }
+
+export type ComicDownloadStatus = "queued" | "running" | "paused" | "completed" | "failed" | "canceled";
+
+export type ComicDownloadTaskApi = {
+  id: string;
+  itemId: string;
+  chapterId: string;
+  chapterTitle: string | null;
+  status: ComicDownloadStatus;
+  pagesTotal: number;
+  pagesDone: number;
+  queueOrder: number;
+  error: string | null;
+};
+
+export type ComicLocalComicApi = {
+  itemId: string;
+  chapterCount: number;
+  chapterIds: string[];
+};
+
+export async function enqueueComicDownload(input: {
+  itemId: string;
+  chapterIds?: string[];
+  whole?: boolean;
+}): Promise<ComicDownloadTaskApi[]> {
+  return apiRequest<ComicDownloadTaskApi[]>(`/api/v1/comic/downloads`, { method: "POST", body: input });
+}
+
+export async function fetchComicDownloads(): Promise<ComicDownloadTaskApi[]> {
+  return apiRequest<ComicDownloadTaskApi[]>(`/api/v1/comic/downloads`);
+}
+
+export type ComicDownloadAction = "pause" | "resume" | "cancel" | "retry";
+
+export async function actOnComicDownload(id: string, action: ComicDownloadAction): Promise<ComicDownloadTaskApi> {
+  return apiRequest<ComicDownloadTaskApi>(`/api/v1/comic/downloads/${id}/${action}`, { method: "POST" });
+}
+
+export async function reorderComicDownload(
+  id: string,
+  input: { moveToFront?: boolean; order?: number }
+): Promise<ComicDownloadTaskApi> {
+  return apiRequest<ComicDownloadTaskApi>(`/api/v1/comic/downloads/${id}/reorder`, { method: "POST", body: input });
+}
+
+export async function fetchLocalComics(): Promise<ComicLocalComicApi[]> {
+  return apiRequest<ComicLocalComicApi[]>(`/api/v1/comic/local`);
+}
+
+export async function fetchDownloadedChapters(itemId: string): Promise<ComicDownloadTaskApi[]> {
+  return apiRequest<ComicDownloadTaskApi[]>(`/api/v1/comic/local/${itemId}`);
+}

@@ -132,3 +132,27 @@ Settings:
 - Mobile bottom nav must not overlap primary floating actions.
 - Desktop and mobile must preserve the same product meaning even when layout changes.
 
+## 7. Comic Download UI (Wave 4)
+
+Extends §1-6 for the download manager, local bookshelf, and delete. Product/management UI inside
+the locked dark shell — no landing-page composition. Reference: `design/refs/wave4-*.md`.
+
+Status → accent + 中文 label (chips per §4; derive purely from task data):
+
+| status | accent | chip | progress |
+|---|---|---|---|
+| queued | muted slate (no accent) | 排队中 | track only |
+| running | sky | 下载中 | sky fill + `已下载/总页` |
+| paused | lemon | 已暂停 | held fill + number |
+| completed | mint | 已下载 | full or hidden |
+| failed | danger | 失败 | friendly reason + 重试 |
+| canceled | muted slate | 已取消 | — |
+
+- **Download manager**: rows grouped by comic; row = chapter title + status chip + thin progress bar (with numbers, per §4) + icon actions. De-bordered, `divide-y` between rows; toolbar like `LibrarySelectionControls`. One primary action ("下载") per detail surface; row actions are icon buttons.
+- **Row actions (icons over text, FaIcon)**: `pause` 暂停 · `play` 继续 · `xmark` 取消 · `arrows-rotate` 重试 · `grip-lines`/move 移到最前 · `trash` 删除. New FaIcon glyphs to add: `pause`, `play`, `trash`, `grip-lines`, `book`.
+- **Local bookshelf**: cover-first grid (reuse `LibraryCard` aspect/placeholder rules), `已下载` mint chip + downloaded-chapter count. Empty state: "还没有下载的章节" routing to a comic's detail.
+- **Delete**: danger-accented, **safe-by-default** — removes local pages/tasks only. Cascade to favorites/history requires an explicit, unchecked opt-in ("同时移除收藏和阅读历史").
+- **States**: loading = skeleton rows (not spinner); error = inline friendly text + 重试; never a fake "completed".
+- **Motion**: progress fill + subtle row entrance only; honor `prefers-reduced-motion`. No marquees/parallax.
+
+
