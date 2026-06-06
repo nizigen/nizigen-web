@@ -117,7 +117,7 @@ export function ComicLocalBookshelf({ items }: { items: ComicLocalComicApi[] }) 
                 type="button"
                 onClick={runDelete}
                 disabled={pending}
-                className="focus-ring inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+                className="focus-ring inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium text-[#06121f] disabled:opacity-50"
                 style={{ backgroundColor: "var(--acgn-danger)" }}
               >
                 <FaIcon name="trash" className="h-3.5 w-3.5" />

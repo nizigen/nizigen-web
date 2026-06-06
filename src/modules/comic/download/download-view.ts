@@ -43,7 +43,7 @@ const STATUS_ACTIONS: Record<ComicDownloadStatus, DownloadRowAction[]> = {
 
 /**
  * Derives a download row's view model purely from the task's canonical state
- * (status + pagesDone/pagesTotal). No ad-hoc client flags — the row is a
+ * (status + pagesDone/pagesTotal). No ad-hoc client flags; the row is a
  * projection of backend data, per FRONTEND_GUIDELINES §7.
  */
 export function downloadRowVm(task: Pick<ComicDownloadTaskApi, "status" | "pagesDone" | "pagesTotal">): DownloadRowVm {
