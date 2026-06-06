@@ -104,7 +104,7 @@ queued ─→ running ─→ completed
 ```
 
 ### Worker（进程内、零新依赖）
-- 轮询 `status=queued` 按 `queueOrder` 取，最多并发 N（可配，默认 2–3 章并发；章内页面顺序下载）。
+- 轮询 `status=queued` 按 `queueOrder` 取，最多并发 N（**默认 2**，可配；章内页面顺序下载）。
 - 每任务：`loadChapterImages` → 逐页 `proxy-fetch` → 存 `ComicPageAsset`（唯一键 + content-hash 去重）→ `pagesDone++` → 完成置 `completed`。
 
 ### 续传/幂等（关键）
@@ -124,7 +124,7 @@ queued ─→ running ─→ completed
 
 ### 图片路由 `/api/v1/comic/image`
 - 在线：`?source&sourceItemId&chapterId&page` → A 取页 URL → proxy-fetch(referer) 流式转发，Content-Type 透传，不缓存。
-- 本地：`?itemId&chapterId&page` → 查 `ComicPageAsset` → StreamableFile 从磁盘流式返回；content-addressed → 长缓存。已驱逐且有 cloudProvider → 第 2 阶段回源云盘，v1 触发重下/404。
+- 本地：`?itemId&chapterId&page` → 查 `ComicPageAsset` → StreamableFile 从磁盘流式返回；content-addressed → 长缓存。**v1：本地页缺失或已驱逐一律按"未下载"处理（回在线或提示重新下载），不读云端**；云端回源（读 `cloudProvider`）属第 2 阶段。
 - owner-scoped；本地校验资产归属；不泄露文件系统路径。
 
 ### 阅读器（前端）
