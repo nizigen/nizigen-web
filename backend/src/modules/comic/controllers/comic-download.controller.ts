@@ -3,11 +3,13 @@ import {
   Body,
   ConflictException,
   Controller,
+  Delete,
   Get,
   NotFoundException,
   Param,
   ParseUUIDPipe,
-  Post
+  Post,
+  Query
 } from "@nestjs/common";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
 import { CreateDownloadDto, ReorderDownloadDto } from "@/modules/comic/dto/comic-download.dto";
@@ -84,6 +86,16 @@ export class ComicDownloadController {
   @Get("local/:itemId")
   async localChapters(@CurrentUserCtx() user: CurrentUser, @Param("itemId", new ParseUUIDPipe()) itemId: string) {
     return { data: await this.service.listDownloadedChapters(user.userId, itemId) };
+  }
+
+  @Delete("local/:itemId")
+  async deleteLocal(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("itemId", new ParseUUIDPipe()) itemId: string,
+    @Query("cascade") cascade?: string
+  ) {
+    await this.service.deleteLocalComic(user.userId, itemId, { cascade: cascade === "true" });
+    return { data: { ok: true } };
   }
 
   private async runTransition(fn: () => Promise<DownloadTaskRow>) {

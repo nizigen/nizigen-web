@@ -178,4 +178,46 @@ export class ComicDownloadRepository implements ComicDownloadRepo {
     }
     return result;
   }
+
+  async getItemSummaries(
+    ownerUserId: string,
+    itemIds: string[]
+  ): Promise<Array<{ id: string; title: string; coverUrl: string | null }>> {
+    if (itemIds.length === 0) {
+      return [];
+    }
+    const rows = await this.prisma.contentItem.findMany({
+      where: { id: { in: itemIds }, ownerUserId, deletedAt: null },
+      select: { id: true, title: true, coverUrl: true }
+    });
+    return rows.map((row) => ({ id: row.id, title: row.title, coverUrl: row.coverUrl ?? null }));
+  }
+
+  async deleteLocalByItem(ownerUserId: string, itemId: string): Promise<void> {
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.comicPageAsset.updateMany({
+        where: { ownerUserId, itemId, deletedAt: null },
+        data: { deletedAt: now, localFileDeletedAt: now }
+      }),
+      this.prisma.comicDownloadTask.updateMany({
+        where: { ownerUserId, itemId, deletedAt: null },
+        data: { deletedAt: now }
+      })
+    ]);
+  }
+
+  async clearFavoriteAndHistory(ownerUserId: string, itemId: string): Promise<void> {
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.contentItem.updateMany({
+        where: { id: itemId, ownerUserId, deletedAt: null },
+        data: { favorite: false }
+      }),
+      this.prisma.progressRecord.updateMany({
+        where: { ownerUserId, itemId, deletedAt: null },
+        data: { deletedAt: now }
+      })
+    ]);
+  }
 }

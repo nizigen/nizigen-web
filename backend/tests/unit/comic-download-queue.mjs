@@ -22,6 +22,7 @@ function makeTask(over) {
 function fakeRepo({ tasks = [], source = { source: "copy-manga", sourceItemId: "copy-manga-x" } } = {}) {
   const map = new Map(tasks.map((t) => [t.id, t]));
   let seq = map.size;
+  const calls = { deleteLocal: [], clearCascade: [] };
   const activeOf = (owner, itemId) =>
     [...map.values()].filter((t) => t.ownerUserId === owner && t.itemId === itemId && ACTIVE.includes(t.status));
   return {
@@ -69,7 +70,17 @@ function fakeRepo({ tasks = [], source = { source: "copy-manga", sourceItemId: "
     },
     async listCompletedByItem(owner, itemId) {
       return [...map.values()].filter((t) => t.ownerUserId === owner && t.itemId === itemId && t.status === "completed");
-    }
+    },
+    async getItemSummaries(owner, itemIds) {
+      return itemIds.map((id) => ({ id, title: "作品 " + id, coverUrl: null }));
+    },
+    async deleteLocalByItem(owner, itemId) {
+      calls.deleteLocal.push(itemId);
+    },
+    async clearFavoriteAndHistory(owner, itemId) {
+      calls.clearCascade.push(itemId);
+    },
+    calls
   };
 }
 
@@ -291,8 +302,22 @@ test("listLocalComics groups only completed tasks by item; listDownloadedChapter
   assert.deepEqual(Object.keys(byId).sort(), ["A", "B"]);
   assert.equal(byId.A.chapterCount, 2, "queued chapter excluded");
   assert.deepEqual(byId.A.chapterIds.sort(), ["c1", "c2"]);
+  assert.equal(byId.A.title, "作品 A", "shelf is enriched with the item title");
   assert.equal(byId.B.chapterCount, 1);
 
   const aChapters = await service.listDownloadedChapters("u", "A");
   assert.deepEqual(aChapters.map((t) => t.chapterId).sort(), ["c1", "c2"]);
+});
+
+test("deleteLocalComic removes local downloads; cascade to favorites/history is opt-in", async () => {
+  const repo = fakeRepo();
+  const { service } = makeService({ repo });
+
+  await service.deleteLocalComic("u", "itemX", {});
+  assert.deepEqual(repo.calls.deleteLocal, ["itemX"]);
+  assert.deepEqual(repo.calls.clearCascade, [], "default keeps favorites and reading history");
+
+  await service.deleteLocalComic("u", "itemY", { cascade: true });
+  assert.deepEqual(repo.calls.deleteLocal, ["itemX", "itemY"]);
+  assert.deepEqual(repo.calls.clearCascade, ["itemY"], "opt-in cascade clears favorites and history");
 });

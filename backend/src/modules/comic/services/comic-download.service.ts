@@ -19,6 +19,14 @@ export type DownloadTaskRow = {
 
 export type EnqueueChapter = { chapterId: string; title?: string | null };
 
+export type LocalComicSummary = {
+  itemId: string;
+  title: string | null;
+  coverUrl: string | null;
+  chapterCount: number;
+  chapterIds: string[];
+};
+
 export interface ComicDownloadRepo {
   listActiveByItem(ownerUserId: string, itemId: string): Promise<DownloadTaskRow[]>;
   nextQueueOrder(ownerUserId: string): Promise<number>;
@@ -39,6 +47,9 @@ export interface ComicDownloadRepo {
   getItemSource(ownerUserId: string, itemId: string): Promise<{ source: string | null; sourceItemId: string | null } | null>;
   listCompletedByOwner(ownerUserId: string): Promise<DownloadTaskRow[]>;
   listCompletedByItem(ownerUserId: string, itemId: string): Promise<DownloadTaskRow[]>;
+  getItemSummaries(ownerUserId: string, itemIds: string[]): Promise<Array<{ id: string; title: string; coverUrl: string | null }>>;
+  deleteLocalByItem(ownerUserId: string, itemId: string): Promise<void>;
+  clearFavoriteAndHistory(ownerUserId: string, itemId: string): Promise<void>;
 }
 
 export interface DownloadPageStore {
@@ -187,8 +198,8 @@ export class ComicDownloadService {
     return task;
   }
 
-  /** Local comics = items with at least one completed download task. */
-  async listLocalComics(ownerUserId: string): Promise<Array<{ itemId: string; chapterCount: number; chapterIds: string[] }>> {
+  /** Local comics = items with at least one completed download task, enriched with title/cover for the shelf. */
+  async listLocalComics(ownerUserId: string): Promise<LocalComicSummary[]> {
     const completed = await this.repo.listCompletedByOwner(ownerUserId);
     const byItem = new Map<string, string[]>();
     for (const task of completed) {
@@ -196,12 +207,32 @@ export class ComicDownloadService {
       list.push(task.chapterId);
       byItem.set(task.itemId, list);
     }
-    return [...byItem.entries()].map(([itemId, chapterIds]) => ({ itemId, chapterCount: chapterIds.length, chapterIds }));
+    const itemIds = [...byItem.keys()];
+    const summaries = itemIds.length > 0 ? await this.repo.getItemSummaries(ownerUserId, itemIds) : [];
+    const summaryById = new Map(summaries.map((summary) => [summary.id, summary]));
+    return itemIds.map((itemId) => ({
+      itemId,
+      title: summaryById.get(itemId)?.title ?? null,
+      coverUrl: summaryById.get(itemId)?.coverUrl ?? null,
+      chapterCount: (byItem.get(itemId) ?? []).length,
+      chapterIds: byItem.get(itemId) ?? []
+    }));
   }
 
   /** Downloaded chapters for one comic (completed tasks). */
   async listDownloadedChapters(ownerUserId: string, itemId: string): Promise<DownloadTaskRow[]> {
     return this.repo.listCompletedByItem(ownerUserId, itemId);
+  }
+
+  /**
+   * Deletes a comic's local downloads (pages + tasks). Safe by default: favorites and reading
+   * history are kept. Only when cascade is explicitly opted in are they also removed.
+   */
+  async deleteLocalComic(ownerUserId: string, itemId: string, options: { cascade?: boolean } = {}): Promise<void> {
+    await this.repo.deleteLocalByItem(ownerUserId, itemId);
+    if (options.cascade) {
+      await this.repo.clearFavoriteAndHistory(ownerUserId, itemId);
+    }
   }
 
   /** Crash recovery: tasks left "running" from a previous process are requeued (pagesDone kept). */
