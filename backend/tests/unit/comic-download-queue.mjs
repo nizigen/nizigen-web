@@ -63,6 +63,12 @@ function fakeRepo({ tasks = [], source = { source: "copy-manga", sourceItemId: "
     },
     async getItemSource() {
       return source;
+    },
+    async listCompletedByOwner(owner) {
+      return [...map.values()].filter((t) => t.ownerUserId === owner && t.status === "completed");
+    },
+    async listCompletedByItem(owner, itemId) {
+      return [...map.values()].filter((t) => t.ownerUserId === owner && t.itemId === itemId && t.status === "completed");
     }
   };
 }
@@ -256,4 +262,26 @@ test("reorder moveToFront lowers queueOrder below the active minimum", async () 
 
   const moved = await service.reorder("u", "b", { moveToFront: true });
   assert.ok(moved.queueOrder < 1, "now ahead of the previous front");
+});
+
+test("listLocalComics groups only completed tasks by item; listDownloadedChapters returns an item's completed chapters", async () => {
+  const repo = fakeRepo({
+    tasks: [
+      makeTask({ id: "a1", itemId: "A", chapterId: "c1", status: "completed" }),
+      makeTask({ id: "a2", itemId: "A", chapterId: "c2", status: "completed" }),
+      makeTask({ id: "a3", itemId: "A", chapterId: "c3", status: "queued" }),
+      makeTask({ id: "b1", itemId: "B", chapterId: "c1", status: "completed" })
+    ]
+  });
+  const { service } = makeService({ repo });
+
+  const locals = await service.listLocalComics("u");
+  const byId = Object.fromEntries(locals.map((l) => [l.itemId, l]));
+  assert.deepEqual(Object.keys(byId).sort(), ["A", "B"]);
+  assert.equal(byId.A.chapterCount, 2, "queued chapter excluded");
+  assert.deepEqual(byId.A.chapterIds.sort(), ["c1", "c2"]);
+  assert.equal(byId.B.chapterCount, 1);
+
+  const aChapters = await service.listDownloadedChapters("u", "A");
+  assert.deepEqual(aChapters.map((t) => t.chapterId).sort(), ["c1", "c2"]);
 });

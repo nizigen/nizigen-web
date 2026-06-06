@@ -37,6 +37,8 @@ export interface ComicDownloadRepo {
   listQueued(limit?: number): Promise<DownloadTaskRow[]>;
   listRunning(): Promise<DownloadTaskRow[]>;
   getItemSource(ownerUserId: string, itemId: string): Promise<{ source: string | null; sourceItemId: string | null } | null>;
+  listCompletedByOwner(ownerUserId: string): Promise<DownloadTaskRow[]>;
+  listCompletedByItem(ownerUserId: string, itemId: string): Promise<DownloadTaskRow[]>;
 }
 
 export interface DownloadPageStore {
@@ -183,6 +185,23 @@ export class ComicDownloadService {
       return this.repo.updateTask(task.id, { queueOrder: input.order });
     }
     return task;
+  }
+
+  /** Local comics = items with at least one completed download task. */
+  async listLocalComics(ownerUserId: string): Promise<Array<{ itemId: string; chapterCount: number; chapterIds: string[] }>> {
+    const completed = await this.repo.listCompletedByOwner(ownerUserId);
+    const byItem = new Map<string, string[]>();
+    for (const task of completed) {
+      const list = byItem.get(task.itemId) ?? [];
+      list.push(task.chapterId);
+      byItem.set(task.itemId, list);
+    }
+    return [...byItem.entries()].map(([itemId, chapterIds]) => ({ itemId, chapterCount: chapterIds.length, chapterIds }));
+  }
+
+  /** Downloaded chapters for one comic (completed tasks). */
+  async listDownloadedChapters(ownerUserId: string, itemId: string): Promise<DownloadTaskRow[]> {
+    return this.repo.listCompletedByItem(ownerUserId, itemId);
   }
 
   /** Crash recovery: tasks left "running" from a previous process are requeued (pagesDone kept). */
