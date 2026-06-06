@@ -264,6 +264,17 @@ test("reorder moveToFront lowers queueOrder below the active minimum", async () 
   assert.ok(moved.queueOrder < 1, "now ahead of the previous front");
 });
 
+test("processTask fails (not completes) when the chapter yields zero pages", async () => {
+  const adapter = { source: "copy-manga", async loadChapterImages() { return { pages: [] }; } };
+  const { service, repo } = makeService({ adapter });
+  const t = await repo.createTask({ ownerUserId: "u", itemId: "it", chapterId: "c1", status: "running", queueOrder: 0 });
+
+  const done = await service.processTask(t);
+
+  assert.equal(done.status, "failed", "no pages → failed, never a false completed");
+  assert.ok(typeof done.error === "string" && done.error.length > 0);
+});
+
 test("listLocalComics groups only completed tasks by item; listDownloadedChapters returns an item's completed chapters", async () => {
   const repo = fakeRepo({
     tasks: [

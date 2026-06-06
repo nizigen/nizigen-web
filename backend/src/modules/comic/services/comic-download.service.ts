@@ -245,6 +245,10 @@ export class ComicDownloadService {
       return this.fail(task, friendlyDownloadError(err));
     }
 
+    if (pages.length === 0) {
+      return this.fail(task, "这一章没有可下载的页面，可能需要重新登录来源后再试");
+    }
+
     await this.repo.updateTask(task.id, { pagesTotal: pages.length, status: "running", error: null });
 
     let done = 0;
