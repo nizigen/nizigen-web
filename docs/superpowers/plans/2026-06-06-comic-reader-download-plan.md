@@ -131,5 +131,12 @@ W1 → W2 → W3 → W4（严格依赖）。W1 自身可端到端交付"在线�
 - **待用户浏览器验证（需 copy-manga 登录态）**：详情页`继续阅读`→阅读器加载页面无 Runtime overlay/console 0；竖滚↔横翻、LTR↔RTL（页序反转）、偏好持久化；翻页触发防抖进度 PATCH；空/错章节显示诚实空态。
 - **已知后续小项**：VM 的 `episodeList` 暴露数字 id 而非源 `chapterId`，故逐章阅读链接 + 上/下章导航、以及 resume-to-page 待 VM 补 `chapterId`/`page` 字段（计划允许作为后续）。
 
-### Wave 2/3/4 — 下载 + 本地漫画（未开始）
-W2 页存储（`ComicPageAsset` + 磁盘）→ W3 下载队列（`ComicDownloadTask` + worker + 状态机 + 按页续传）→ W4 下载 UI/书架/删除。建议在用户完成 Wave 1 浏览器验证后再开工。
+### Wave 2 — 页存储（服务器磁盘）+ `ComicPageAsset` ✅ 完成（2026-06-06）
+- W2.1 `00c346c` `ComicPageAsset` 模型（content-addressed，本地+云就绪）+ `@@unique([ownerUserId,itemId,chapterId,pageIndex])`（幂等/续传跳过）+ `@@index` + `onDelete:Cascade` + `ContentItem.comicPageAssets` 反向关系 + 手写迁移 `20260606100000_add_comic_page_asset`。verify：`prisma generate` 客户端含 `comicPageAsset` 委托、`build:backend` 绿。
+- W2.2 `70cc98a` `ComicPageStore`（content-addressed `ab/cd/<sha256>.<ext>`、write-if-absent 去重）经注入 repo 接口登记 `ComicPageAsset`；幂等：活动资产跳过（续传），软删资产重下时复活。verify：`comic-page-store.mjs` 5 用例（新页/重复跳过/唯一键命中/内容寻址去重/复活）、191/191。
+- W2.3 `5c8fb1d` 图片路由本地分支：有 `itemId` 且本地资产命中 → 磁盘 `StreamableFile` + immutable 长缓存；本地缺失按"未下载"处理并回落在线代理分支（在线仍 no-store）。新增 `ComicPageRepository`（同时支撑 W2.2 存储 + 本地 serving）；`Cache-Control` 改经 passthrough `Res` 动态设置。verify：`comic-local-page.mjs` 4 用例（命中/无行/文件缺失/无本地依赖）、195/195、`build:backend` 绿。
+- **跨步骤验证**：`npm run build:backend` 绿、`node backend/tests.unit.mjs` 195/195（W2 共 +9 用例）。Wave 2 无前端改动。
+- **本地分支联测延后**：需先有已落盘页（W3 下载后），按计划在 W3 后做浏览器联测。
+
+### Wave 3/4 — 下载队列 + UI/书架/删除（未开始）
+W3 下载队列（`ComicDownloadTask` + 进程内 worker + 状态机 + 按页续传，复用 W2.2 幂等跳过）→ W4 下载 UI/本地书架/删除（默认不连带删收藏/历史）。
