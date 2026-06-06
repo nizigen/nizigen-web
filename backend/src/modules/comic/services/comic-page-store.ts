@@ -113,6 +113,12 @@ export class ComicPageStore {
     }
   }
 
+  /** True when an active (not soft-deleted) page asset is already registered — lets the download worker skip re-fetching. */
+  async hasPage(coords: { ownerUserId: string; itemId: string; chapterId: string; pageIndex: number }): Promise<boolean> {
+    const existing = await this.repo.findPageAsset(coords);
+    return existing !== null && existing.localFileDeletedAt === null;
+  }
+
   private async writeIfAbsent(storageKey: string, bytes: Buffer): Promise<void> {
     const absPath = join(this.rootDir, storageKey);
     try {

@@ -118,3 +118,16 @@ test("revives a soft-deleted page asset on re-download", async () => {
     assert.equal(row.localFileDeletedAt, null);
   });
 });
+
+test("hasPage reports active assets and ignores missing / soft-deleted ones", async () => {
+  await withTmp(async (root) => {
+    const repo = createFakeRepo([
+      { ...COORDS, pageIndex: 0, hash: "x", storageKey: "x/y.jpg", mimeType: "image/jpeg", sizeBytes: 3, localFileDeletedAt: null },
+      { ...COORDS, pageIndex: 1, hash: "y", storageKey: "y/z.jpg", mimeType: "image/jpeg", sizeBytes: 3, localFileDeletedAt: new Date("2026-01-01T00:00:00Z") }
+    ]);
+    const store = new ComicPageStore(repo, root);
+    assert.equal(await store.hasPage({ ...COORDS, pageIndex: 0 }), true);
+    assert.equal(await store.hasPage({ ...COORDS, pageIndex: 1 }), false, "soft-deleted → not present");
+    assert.equal(await store.hasPage({ ...COORDS, pageIndex: 2 }), false, "no row → not present");
+  });
+});
