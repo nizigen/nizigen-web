@@ -156,6 +156,10 @@ export type PatchDetailProgressPayload = {
   unit: string;
   status: string;
   expectedUpdatedAt: string;
+  page?: number;
+  maxPage?: number;
+  chapterGroup?: string;
+  readEpisodes?: string[];
 };
 
 export type PatchDetailRatingPayload = {

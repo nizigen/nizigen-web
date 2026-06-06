@@ -290,6 +290,42 @@ export async function submitDetailProgressAction(_prev: DetailFormState, formDat
   }
 }
 
+export type ComicReadingProgressInput = {
+  module: ModuleType;
+  id: string;
+  current: number;
+  page: number;
+  maxPage: number;
+  chapterId: string;
+  unit?: string;
+  status?: string;
+  expectedUpdatedAt?: string;
+};
+
+export async function submitComicReadingProgressAction(input: ComicReadingProgressInput): Promise<DetailFormState> {
+  if (!input.module || !input.id) {
+    return fail("参数无效");
+  }
+  if (!shouldUseBackendMainPath()) {
+    return ok("当前离线，阅读进度还没有真正写进去。");
+  }
+
+  try {
+    await patchDetailProgress(input.module, input.id, {
+      current: Number.isFinite(input.current) ? input.current : 0,
+      unit: input.unit ?? "章",
+      status: input.status ?? "in_progress",
+      expectedUpdatedAt: input.expectedUpdatedAt?.trim() ? input.expectedUpdatedAt : new Date().toISOString(),
+      page: Number.isFinite(input.page) ? input.page : undefined,
+      maxPage: Number.isFinite(input.maxPage) ? input.maxPage : undefined,
+      readEpisodes: input.chapterId ? [input.chapterId] : undefined
+    });
+    return ok("阅读进度已保存");
+  } catch (error) {
+    return fail(`阅读进度保存失败: ${formatError(error)}`);
+  }
+}
+
 export async function submitDetailRatingAction(_prev: DetailFormState, formData: FormData): Promise<DetailFormState> {
   const module = parseModule(formData.get("module"));
   const id = parseId(formData.get("id"));

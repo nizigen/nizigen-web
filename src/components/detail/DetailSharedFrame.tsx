@@ -151,6 +151,13 @@ export function DetailSharedFrame({
   const { current: watched, total } = parseProgress(vm.progressSummary);
   const totalCount = total > 0 ? total : animeDetail?.episodeList.total ?? vm.totalEpisodes ?? 0;
   const nextChapterPage = vm.module === "comic" ? Math.ceil(episodeList.length / 500) + 1 : 1;
+  const resumeChapterId =
+    vm.module === "comic" && vm.source && vm.sourceItemId && vm.sourceProgress?.chapterId ? vm.sourceProgress.chapterId : null;
+  const resumeReaderHref = resumeChapterId
+    ? `/reader/comic/${vm.id}/${encodeURIComponent(resumeChapterId)}?source=${encodeURIComponent(vm.source ?? "")}&sourceItemId=${encodeURIComponent(
+        vm.sourceItemId ?? ""
+      )}&chapter=${vm.sourceProgress?.current ?? 1}`
+    : null;
   const canWriteSourceFavorite = canAddSourceFavorite(vm);
   const writableSourceFavoriteFolders = sourceFavoriteFolders.filter((folder) => canWriteSourceFavoriteFolder(vm.source, folder));
   const currentSourceFavoriteFolders = writableSourceFavoriteFolders.filter((folder) => folder.containsCurrent);
@@ -444,6 +451,14 @@ export function DetailSharedFrame({
             </div>
             <div className="flex items-center gap-2">
               <span className="text-sm text-slate-400">{animeDetail?.episodeList.total ?? vm.totalEpisodes ? `共 ${animeDetail?.episodeList.total ?? vm.totalEpisodes} ${progressUnit}` : "暂无总数"}</span>
+              {resumeReaderHref ? (
+                <Link
+                  href={resumeReaderHref}
+                  className="focus-ring rounded-full bg-sky-400 px-3 py-1.5 text-xs font-semibold text-[#06121f] transition hover:bg-sky-300"
+                >
+                  继续阅读
+                </Link>
+              ) : null}
               {vm.module === "comic" ? (
                 <Link
                   href={`/detail/${vm.module}/${vm.id}?action=sync-chapters&target=${nextChapterPage}`}
