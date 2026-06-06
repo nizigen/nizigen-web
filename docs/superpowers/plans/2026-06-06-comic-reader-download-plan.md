@@ -118,3 +118,17 @@ W1 → W2 → W3 → W4（严格依赖）。W1 自身可端到端交付"在线�
 ## 明确不在本计划（非目标）
 
 云盘二进制上传/回源（第 2 阶段另开 spec）、扩源（mangadex/包子…）、E 单页图片收藏(171)、167 读完移动收藏、高级阅读设置（双页/缩放）。
+
+## 执行进度
+
+### Wave 1 — 在线章节阅读端到端 ✅ 完成（2026-06-06）
+- W1.1 `2ada92e` A 契约 + copy-manga `loadChapterImages`（chapter2 端点、words 重排、画质提升）。verify：`comic-chapter-images.mjs` 3 用例 + 全后端 172/172。
+- W1.2 `05b9475` 新建 `comic` 模块：`GET /comic/chapter`（产出 `/comic/image` URL，不暴露源直链）+ `GET /comic/image`（proxy-fetch 流式 + StreamableFile）。verify：`comic-chapter-manifest.mjs` 6 用例 + 全后端 178/178。
+- W1.3 `6f56738` `ProgressRecord` 扩展 page/maxPage/chapterGroup/readEpisodesJson（落地计划 158）+ 迁移 `20260606090000_add_progress_record_reading_position` + DTO/service（readEpisodes 集合并集）。verify：`detail-comic-progress.mjs` 8 用例 + 全后端 186/186。
+- W1.4 `654d5f6` 双模式阅读器（竖滚/横翻 LTR-RTL）+ `继续阅读` 入口 + 防抖写进度（扩展 detail 进度 action/api）。verify：`typecheck:frontend` 绿 + 新增 12 vitest 用例；既有 3 个 settings-and-share 失败为 W1.4 无关的先存问题。
+- **跨步骤验证**：`npm run build:backend` 绿、`node backend/tests.unit.mjs` 186/186、`npm run typecheck:frontend` 绿。
+- **待用户浏览器验证（我无法在本环境做，需登录态+数据）**：详情页`继续阅读`→阅读器加载页面无 Runtime overlay/console 0；竖滚↔横翻、LTR↔RTL（页序反转）、偏好持久化；翻页触发防抖进度 PATCH；空/错章节显示诚实空态。
+- **已知后续小项**：VM 的 `episodeList` 暴露数字 id 而非源 `chapterId`，故逐章阅读链接 + 上/下章导航、以及 resume-to-page 待 VM 补 `chapterId`/`page` 字段（计划允许作为后续）。
+
+### Wave 2/3/4 — 下载 + 本地漫画（未开始）
+W2 页存储（`ComicPageAsset` + 磁盘）→ W3 下载队列（`ComicDownloadTask` + worker + 状态机 + 按页续传）→ W4 下载 UI/书架/删除。建议在用户完成 Wave 1 浏览器验证后再开工。
