@@ -41,6 +41,16 @@ export type ListChaptersInput = {
   existingCount?: number;
 };
 
+export type ChapterImagePage = {
+  index: number;
+  url: string;
+  headers?: Record<string, string>;
+};
+
+export type ChapterImages = {
+  pages: ChapterImagePage[];
+};
+
 export type DiscoverAdapterQuery = {
   ownerUserId: string;
   module: ModuleType;
@@ -121,6 +131,7 @@ export interface DiscoverSourceAdapter {
   search(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
   getBySourceItemId?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string }): Promise<DiscoverHit | null>;
   listChapters?(input: ListChaptersInput): Promise<SourceChapter[]>;
+  loadChapterImages?(input: { ownerUserId: string; module: ModuleType; sourceItemId: string; chapterId: string }): Promise<ChapterImages>;
   listFavorites?(input: DiscoverAdapterQuery): Promise<DiscoverAdapterResult>;
   listFavoriteFolders?(input: DiscoverAdapterQuery): Promise<SourceFavoriteFolderResult>;
   mutateSourceFavorite?(input: SourceFavoriteMutationInput): Promise<SourceFavoriteMutationResult>;

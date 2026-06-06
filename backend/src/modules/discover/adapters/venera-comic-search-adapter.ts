@@ -5,6 +5,7 @@ import {
   DiscoverAdapterResult,
   DiscoverHit,
   DiscoverSourceAdapter,
+  ChapterImages,
   ListChaptersInput,
   SourceChapter,
   SourceFavoriteFolder,
@@ -1534,6 +1535,33 @@ const SEARCHERS: Record<string, SourceSearcher> = {
   }
 };
 
+function copyMangaImageQuality(account: Record<string, unknown> | null): string {
+  const raw = accountString(account, "image_quality");
+  return raw && /^\d+$/.test(raw) ? raw : "1500";
+}
+
+function parseCopyMangaChapterImages(payload: Record<string, unknown>, quality: string): ChapterImages {
+  const chapter = object(object(payload.results).chapter);
+  const contents = list(chapter.contents)
+    .map((entry) => text(object(entry).url))
+    .filter((url): url is string => Boolean(url));
+  const hd = contents.map((url) => url.replace(/([./])c\d+x\.[a-zA-Z]+$/, `$1c${quality}x.webp`));
+  const words = list(chapter.words).map((value) => Number(value));
+  const validOrder = words.length === hd.length && words.every((value) => Number.isInteger(value) && value >= 0);
+  const ordered: string[] = [];
+  if (validOrder) {
+    for (let i = 0; i < hd.length; i += 1) {
+      ordered[words[i]] = hd[i];
+    }
+  } else {
+    ordered.push(...hd);
+  }
+  const pages = ordered
+    .map((url, index) => ({ index, url }))
+    .filter((page): page is { index: number; url: string } => Boolean(page.url));
+  return { pages };
+}
+
 @Injectable()
 export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
   readonly source: string;
@@ -2799,6 +2827,25 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
     const response = await this.fetchWithTimeout(url, init);
     if (!response.ok) throw new Error(`HTTP_${response.status}`);
     return await response.text();
+  }
+
+  async loadChapterImages(input: { ownerUserId: string; module: ModuleType; sourceItemId: string; chapterId: string }): Promise<ChapterImages> {
+    if (input.module !== "comic" || this.source !== "copy-manga") {
+      throw new Error("SOURCE_CHAPTER_IMAGES_NOT_SUPPORTED");
+    }
+    const pathWord = parseCopySourceItemId(input.sourceItemId);
+    if (!pathWord || !input.chapterId) {
+      throw new Error("SOURCE_CHAPTER_REQUIRED");
+    }
+    const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+    const headers = buildCopyMangaHeadersForAccount(account);
+    const bases = apiBaseCandidates(account, "https://api.copy2000.online", ["https://api.copy-manga.com"]);
+    const payload = await this.fetchFirstJson<Record<string, unknown>>(
+      bases,
+      (apiBase) => `${apiBase}/api/v3/comic/${encodeURIComponent(pathWord)}/chapter2/${encodeURIComponent(input.chapterId)}?in_mainland=true&request_id=`,
+      { headers }
+    );
+    return parseCopyMangaChapterImages(payload, copyMangaImageQuality(account));
   }
 
   async listChapters(input: ListChaptersInput): Promise<SourceChapter[]> {
