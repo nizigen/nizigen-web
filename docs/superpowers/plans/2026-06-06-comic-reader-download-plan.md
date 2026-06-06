@@ -127,7 +127,8 @@ W1 → W2 → W3 → W4（严格依赖）。W1 自身可端到端交付"在线�
 - W1.3 `6f56738` `ProgressRecord` 扩展 page/maxPage/chapterGroup/readEpisodesJson（落地计划 158）+ 迁移 `20260606090000_add_progress_record_reading_position` + DTO/service（readEpisodes 集合并集）。verify：`detail-comic-progress.mjs` 8 用例 + 全后端 186/186。
 - W1.4 `654d5f6` 双模式阅读器（竖滚/横翻 LTR-RTL）+ `继续阅读` 入口 + 防抖写进度（扩展 detail 进度 action/api）。verify：`typecheck:frontend` 绿 + 新增 12 vitest 用例；既有 3 个 settings-and-share 失败为 W1.4 无关的先存问题。
 - **跨步骤验证**：`npm run build:backend` 绿、`node backend/tests.unit.mjs` 186/186、`npm run typecheck:frontend` 绿。
-- **待用户浏览器验证（我无法在本环境做，需登录态+数据）**：详情页`继续阅读`→阅读器加载页面无 Runtime overlay/console 0；竖滚↔横翻、LTR↔RTL（页序反转）、偏好持久化；翻页触发防抖进度 PATCH；空/错章节显示诚实空态。
+- **实环境验证（2026-06-06，自驱动）**：经运行中后端（:4000，`x-user-id: test_user_a`）+ 进程内驱动 dist adapter（只读、不改库）确认：copy-manga **search**（24 真实结果）+ **preview-item**（真实封面/简介）端到端健康，proxy-fetch 通畅。`loadChapterImages` 走真实 chapter 列表的链路被证实**受源站登录态门控**——null 账户下 12 个热门作品 `listChapters` 均返回 0（与 `copy-manga-login`/`comic-source-session` 功能存在相印证）。结论：图片管线逻辑由 9 个单测覆盖，源站连通性已实证；**唯一剩余 = 浏览器内用已登录 copy-manga 的 test_user_a 读一章**（登录态为用户侧步骤，我不擅自导入/造数据）。
+- **待用户浏览器验证（需 copy-manga 登录态）**：详情页`继续阅读`→阅读器加载页面无 Runtime overlay/console 0；竖滚↔横翻、LTR↔RTL（页序反转）、偏好持久化；翻页触发防抖进度 PATCH；空/错章节显示诚实空态。
 - **已知后续小项**：VM 的 `episodeList` 暴露数字 id 而非源 `chapterId`，故逐章阅读链接 + 上/下章导航、以及 resume-to-page 待 VM 补 `chapterId`/`page` 字段（计划允许作为后续）。
 
 ### Wave 2/3/4 — 下载 + 本地漫画（未开始）
