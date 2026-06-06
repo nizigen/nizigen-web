@@ -138,5 +138,13 @@ W1 → W2 → W3 → W4（严格依赖）。W1 自身可端到端交付"在线�
 - **跨步骤验证**：`npm run build:backend` 绿、`node backend/tests.unit.mjs` 195/195（W2 共 +9 用例）。Wave 2 无前端改动。
 - **本地分支联测延后**：需先有已落盘页（W3 下载后），按计划在 W3 后做浏览器联测。
 
-### Wave 3/4 — 下载队列 + UI/书架/删除（未开始）
-W3 下载队列（`ComicDownloadTask` + 进程内 worker + 状态机 + 按页续传，复用 W2.2 幂等跳过）→ W4 下载 UI/本地书架/删除（默认不连带删收藏/历史）。
+### Wave 3 — 下载队列 + 本地漫画 ✅ 完成（2026-06-06）
+- W3.1 `63ecfa7` `ComicDownloadTask` 模型（§4.2，既是队列又是"已下载"来源）+ `@@unique([owner,item,chapter])` + `@@index([owner,status,queueOrder])` + Cascade + 反向关系 + 手写迁移 `20260606110000`，已 `migrate deploy` 到 dev DB。
+- W3.2 `619bf5e` `ComicDownloadService`：DB 当队列 + 进程内轮询 worker（并发 2）；enqueue 去重 + queueOrder 递增；processTask 逐页 `loadChapterImages`→`proxy-fetch`→`ComicPageStore`（跳过已存页=续传/幂等）→pagesDone++→completed；暂停/取消可中途打断；失败映射用户语言（无原始码）；pause/resume/cancel/retry/reorder；`recoverInterrupted`（running→queued 崩溃恢复）；`nextBatch` 并发上限。+ `ComicPageStore.hasPage`。TDD 12 用例。
+- W3.3 `20b8bb2` 下载 API（`ComicDownloadController`：POST/GET downloads、:id/{pause|resume|cancel|retry|reorder}、GET local + :itemId）+ `ComicDownloadRepository`（Prisma）+ 标题从 metadata 富化 + 派生本地漫画列表；ComicModule 装配 + worker 自启（recoverInterrupted→start，proxy-fetch 取页器）。TDD +1 派生用例。
+- W3.x `be0862c` 0 页章节判失败（杜绝"假完成"）。+1 用例。
+- **跨步骤验证**：`build:backend` 绿、`node backend/tests.unit.mjs` 209/209（W3 共 +14 用例）。
+- **实环境验证（2026-06-06，运行中后端）**：seed 一部漫画→`POST /comic/downloads`（201、2 任务、标题富化、queued、queueOrder 0/1）→worker 接管处理（无 copy-manga 登录→**诚实失败**「这一章暂时下载失败，请稍后再试」、**无假完成**）→`retry`→queued、`reorder moveToFront`→queueOrder −1、`GET /comic/local` 空。全链路实测通过，测试数据已清理。
+
+### Wave 4 — 下载 UI + 本地书架 + 删除（未开始）
+W4 前端 API/server actions + 下载入口/管理视图 + 本地书架（本地分支阅读）+ 删除（默认不连带删收藏/历史，opt-in 才连带）。
