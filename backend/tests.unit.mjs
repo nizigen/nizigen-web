@@ -16,6 +16,7 @@ import "./tests/unit/baozi-discover-source.mjs";
 import "./tests/unit/copy-manga-chapters.mjs";
 import "./tests/unit/comic-chapter-images.mjs";
 import "./tests/unit/comic-chapter-manifest.mjs";
+import "./tests/unit/comic-page-store.mjs";
 import "./tests/unit/venera-comic-source-fields.mjs";
 import "./tests/unit/picacg-discover-source.mjs";
 import "./tests/unit/detail-next-airing-meta.mjs";
