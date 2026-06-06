@@ -1,4 +1,4 @@
-import { IsBoolean, IsDateString, IsNumber, IsObject, IsOptional, IsString, Max, Min } from "class-validator";
+import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsNumber, IsObject, IsOptional, IsString, Max, Min } from "class-validator";
 
 export class PatchDetailProgressDto {
   @IsNumber()
@@ -15,6 +15,26 @@ export class PatchDetailProgressDto {
 
   @IsString()
   status!: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  page?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  maxPage?: number;
+
+  @IsOptional()
+  @IsString()
+  chapterGroup?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMaxSize(5000)
+  readEpisodes?: string[];
 
   @IsDateString()
   expectedUpdatedAt!: string;

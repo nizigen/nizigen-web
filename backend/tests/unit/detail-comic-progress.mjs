@@ -93,3 +93,192 @@ test("Detail comic progress uses source current without inventing a total", asyn
     updatedAt: null
   });
 });
+
+function createReaderProgressRepo({ existing }) {
+  const captured = { create: null, patch: null };
+  let progress = existing;
+  const repo = {
+    getItem: async () => ({ id: "item-1", module: "comic", status: "in_progress" }),
+    getProgress: async () => progress,
+    createProgress: async (_owner, _itemId, input) => {
+      captured.create = input;
+      progress = {
+        id: "progress-1",
+        ...input,
+        updatedAt: new Date("2026-06-06T00:00:00.000Z")
+      };
+      return progress;
+    },
+    patchProgressWithLock: async (_owner, _itemId, input) => {
+      captured.patch = input;
+      progress = {
+        ...progress,
+        ...input,
+        updatedAt: new Date("2026-06-06T01:00:00.000Z")
+      };
+      return { count: 1 };
+    },
+    patchItemStatus: async () => ({ count: 1 })
+  };
+  return { repo, captured };
+}
+
+test("patchProgress persists page/maxPage/chapterGroup on create", async () => {
+  const { repo, captured } = createReaderProgressRepo({ existing: null });
+  const service = createService(repo);
+
+  await service.patchProgress("user-1", "comic", "item-1", {
+    current: 3,
+    unit: "章",
+    status: "in_progress",
+    expectedUpdatedAt: "2026-06-05T00:00:00.000Z",
+    page: 12,
+    maxPage: 40,
+    chapterGroup: "default",
+    readEpisodes: ["c-3"]
+  });
+
+  assert.equal(captured.create.page, 12);
+  assert.equal(captured.create.maxPage, 40);
+  assert.equal(captured.create.chapterGroup, "default");
+  assert.deepEqual(captured.create.readEpisodes, ["c-3"]);
+});
+
+test("patchProgress persists page/maxPage/chapterGroup on update", async () => {
+  const { repo, captured } = createReaderProgressRepo({
+    existing: {
+      id: "progress-1",
+      current: 1,
+      total: null,
+      unit: "章",
+      status: "in_progress",
+      page: 1,
+      maxPage: 10,
+      chapterGroup: null,
+      readEpisodesJson: ["c-1"],
+      updatedAt: new Date("2026-06-05T00:00:00.000Z")
+    }
+  });
+  const service = createService(repo);
+
+  await service.patchProgress("user-1", "comic", "item-1", {
+    current: 2,
+    unit: "章",
+    status: "in_progress",
+    expectedUpdatedAt: "2026-06-05T00:00:00.000Z",
+    page: 5,
+    maxPage: 30,
+    chapterGroup: "vol-2"
+  });
+
+  assert.equal(captured.patch.page, 5);
+  assert.equal(captured.patch.maxPage, 30);
+  assert.equal(captured.patch.chapterGroup, "vol-2");
+});
+
+test("patchProgress unions readEpisodes with existing stored set (no dup, stable order)", async () => {
+  const { repo, captured } = createReaderProgressRepo({
+    existing: {
+      id: "progress-1",
+      current: 1,
+      total: null,
+      unit: "章",
+      status: "in_progress",
+      readEpisodesJson: ["a", "b"],
+      updatedAt: new Date("2026-06-05T00:00:00.000Z")
+    }
+  });
+  const service = createService(repo);
+
+  await service.patchProgress("user-1", "comic", "item-1", {
+    current: 1,
+    unit: "章",
+    status: "in_progress",
+    expectedUpdatedAt: "2026-06-05T00:00:00.000Z",
+    readEpisodes: ["b", "c"]
+  });
+
+  assert.deepEqual(captured.patch.readEpisodes, ["a", "b", "c"]);
+});
+
+test("patchProgress omitting readEpisodes leaves the existing set unchanged", async () => {
+  const { repo, captured } = createReaderProgressRepo({
+    existing: {
+      id: "progress-1",
+      current: 1,
+      total: null,
+      unit: "章",
+      status: "in_progress",
+      readEpisodesJson: ["a", "b"],
+      updatedAt: new Date("2026-06-05T00:00:00.000Z")
+    }
+  });
+  const service = createService(repo);
+
+  await service.patchProgress("user-1", "comic", "item-1", {
+    current: 2,
+    unit: "章",
+    status: "in_progress",
+    expectedUpdatedAt: "2026-06-05T00:00:00.000Z"
+  });
+
+  assert.equal(captured.patch.readEpisodes, undefined);
+});
+
+test("legacy progress write with none of the new fields still works", async () => {
+  const { repo, captured } = createReaderProgressRepo({ existing: null });
+  const service = createService(repo);
+
+  await service.patchProgress("user-1", "comic", "item-1", {
+    current: 5,
+    unit: "章",
+    status: "in_progress",
+    expectedUpdatedAt: "2026-06-05T00:00:00.000Z"
+  });
+
+  assert.equal(captured.create.current, 5);
+  assert.equal(captured.create.page, undefined);
+  assert.equal(captured.create.maxPage, undefined);
+  assert.equal(captured.create.chapterGroup, undefined);
+  assert.equal(captured.create.readEpisodes, undefined);
+});
+
+test("getDetail surfaces reading position from progress record", async () => {
+  const service = createService({
+    getItem: async () => ({
+      id: "item-1",
+      module: "comic",
+      title: "Copy Manga Item",
+      subtitle: null,
+      coverUrl: null,
+      status: "in_progress",
+      notes: null,
+      favorite: true,
+      source: "copy-manga",
+      sourceItemId: "copy-manga-item",
+      metadata: {}
+    }),
+    getProgress: async () => ({
+      current: 3,
+      total: null,
+      unit: "章",
+      status: "in_progress",
+      page: 7,
+      maxPage: 20,
+      chapterGroup: "default",
+      readEpisodesJson: ["c-1", "c-2", "c-3"],
+      updatedAt: new Date("2026-06-06T00:00:00.000Z")
+    }),
+    getRating: async () => null,
+    getMoments: async () => []
+  });
+
+  const detail = await service.getDetail("user-1", "comic", "item-1");
+
+  assert.deepEqual(detail.readingPosition, {
+    page: 7,
+    maxPage: 20,
+    chapterGroup: "default",
+    readEpisodes: ["c-1", "c-2", "c-3"]
+  });
+});

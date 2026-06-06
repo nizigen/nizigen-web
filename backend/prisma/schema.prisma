@@ -154,11 +154,15 @@ model ProgressRecord {
   createdByUserId String    @map("created_by_user_id") @db.Uuid
   updatedByUserId String    @map("updated_by_user_id") @db.Uuid
   itemId          String    @map("item_id") @db.Uuid
-  current         Int
-  total           Int?
-  unit            String
-  status          String
-  lastProgressAt  DateTime? @map("last_progress_at") @db.Timestamptz(6)
+  current          Int
+  total            Int?
+  unit             String
+  status           String
+  page             Int?      @map("page")
+  maxPage          Int?      @map("max_page")
+  chapterGroup     String?   @map("chapter_group")
+  readEpisodesJson Json?     @map("read_episodes_json")
+  lastProgressAt   DateTime? @map("last_progress_at") @db.Timestamptz(6)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)

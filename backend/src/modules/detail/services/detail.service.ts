@@ -192,6 +192,29 @@ function stableNumericId(value: string): number {
   return hash || 1;
 }
 
+function readStoredReadEpisodes(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter((entry): entry is string => typeof entry === "string");
+}
+
+function unionReadEpisodes(existing: unknown, incoming: string[] | undefined): string[] | undefined {
+  if (incoming === undefined) {
+    return undefined;
+  }
+  const merged: string[] = [];
+  const seen = new Set<string>();
+  for (const id of [...readStoredReadEpisodes(existing), ...incoming]) {
+    if (seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    merged.push(id);
+  }
+  return merged;
+}
+
 @Injectable()
 export class DetailService {
   private readonly chapterAdapters: Record<string, {
@@ -306,6 +329,14 @@ export class DetailService {
       source: item.source,
       sourceItemId: item.sourceItemId,
       sourceProgress: item.module === "comic" ? readComicSourceProgress(item.metadata) : null,
+      readingPosition: progress
+        ? {
+            page: (progress as { page?: number | null }).page ?? null,
+            maxPage: (progress as { maxPage?: number | null }).maxPage ?? null,
+            chapterGroup: (progress as { chapterGroup?: string | null }).chapterGroup ?? null,
+            readEpisodes: readStoredReadEpisodes((progress as { readEpisodesJson?: unknown }).readEpisodesJson)
+          }
+        : null,
       collectionState,
       animeDetail,
       progressUpdatedAt: progress?.updatedAt.toISOString() ?? null,
@@ -332,15 +363,35 @@ export class DetailService {
 
     const current = await this.repo.getProgress(ownerUserId, id);
     if (!current) {
-      const created = await this.repo.createProgress(ownerUserId, id, dto);
+      const created = await this.repo.createProgress(ownerUserId, id, {
+        current: dto.current,
+        total: dto.total,
+        unit: dto.unit,
+        status: dto.status,
+        page: dto.page,
+        maxPage: dto.maxPage,
+        chapterGroup: dto.chapterGroup,
+        readEpisodes: dto.readEpisodes
+      });
       if (module === "comic" && dto.current > 0 && item.status === "planned") {
         await this.repo.patchItemStatus(ownerUserId, id, "in_progress");
       }
       return { id: created.id, updatedAt: created.updatedAt.toISOString() };
     }
 
+    const mergedReadEpisodes = unionReadEpisodes(
+      (current as { readEpisodesJson?: unknown }).readEpisodesJson,
+      dto.readEpisodes
+    );
     const result = await this.repo.patchProgressWithLock(ownerUserId, id, {
-      ...dto,
+      current: dto.current,
+      total: dto.total,
+      unit: dto.unit,
+      status: dto.status,
+      page: dto.page,
+      maxPage: dto.maxPage,
+      chapterGroup: dto.chapterGroup,
+      readEpisodes: mergedReadEpisodes,
       expectedUpdatedAt: new Date(dto.expectedUpdatedAt)
     });
     if (!result.count) {

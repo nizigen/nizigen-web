@@ -24,6 +24,7 @@ import "./tests/unit/detail-screenshot-ocr.mjs";
 import "./tests/unit/detail-chapter-title-normalization.mjs";
 import "./tests/unit/anime-metadata.mjs";
 import "./tests/unit/comic-metadata.mjs";
+import "./tests/unit/detail-comic-progress.mjs";
 import "./tests/unit/anime-collection-state.mjs";
 import "./tests/unit/anime-detail-view-model.mjs";
 import "./tests/unit/calendar-schedule-projection.mjs";

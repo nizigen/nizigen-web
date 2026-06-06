@@ -48,6 +48,10 @@ export class DetailRepository {
     total?: number;
     unit: string;
     status: string;
+    page?: number;
+    maxPage?: number;
+    chapterGroup?: string;
+    readEpisodes?: string[];
     expectedUpdatedAt: Date;
   }) {
     return this.prisma.progressRecord.updateMany({
@@ -62,6 +66,10 @@ export class DetailRepository {
         total: input.total,
         unit: input.unit,
         status: input.status,
+        ...(input.page !== undefined ? { page: input.page } : {}),
+        ...(input.maxPage !== undefined ? { maxPage: input.maxPage } : {}),
+        ...(input.chapterGroup !== undefined ? { chapterGroup: input.chapterGroup } : {}),
+        ...(input.readEpisodes !== undefined ? { readEpisodesJson: input.readEpisodes as Prisma.InputJsonValue } : {}),
         updatedByUserId: ownerUserId
       }
     });
@@ -72,7 +80,13 @@ export class DetailRepository {
     total?: number;
     unit: string;
     status: string;
+    page?: number;
+    maxPage?: number;
+    chapterGroup?: string;
+    readEpisodes?: string[];
   }) {
+    const readEpisodesData =
+      input.readEpisodes !== undefined ? { readEpisodesJson: input.readEpisodes as Prisma.InputJsonValue } : {};
     const existing = await this.prisma.progressRecord.findUnique({
       where: { ownerUserId_itemId: { ownerUserId, itemId } }
     });
@@ -84,6 +98,10 @@ export class DetailRepository {
           total: input.total,
           unit: input.unit,
           status: input.status,
+          ...(input.page !== undefined ? { page: input.page } : {}),
+          ...(input.maxPage !== undefined ? { maxPage: input.maxPage } : {}),
+          ...(input.chapterGroup !== undefined ? { chapterGroup: input.chapterGroup } : {}),
+          ...readEpisodesData,
           deletedAt: null,
           updatedByUserId: ownerUserId,
           lastProgressAt: new Date()
@@ -101,6 +119,10 @@ export class DetailRepository {
         total: input.total,
         unit: input.unit,
         status: input.status,
+        ...(input.page !== undefined ? { page: input.page } : {}),
+        ...(input.maxPage !== undefined ? { maxPage: input.maxPage } : {}),
+        ...(input.chapterGroup !== undefined ? { chapterGroup: input.chapterGroup } : {}),
+        ...readEpisodesData,
         lastProgressAt: new Date()
       }
     });
