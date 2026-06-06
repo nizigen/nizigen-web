@@ -31,6 +31,8 @@ export type ComicDownloadTaskApi = {
 
 export type ComicLocalComicApi = {
   itemId: string;
+  title: string | null;
+  coverUrl: string | null;
   chapterCount: number;
   chapterIds: string[];
 };
@@ -66,4 +68,8 @@ export async function fetchLocalComics(): Promise<ComicLocalComicApi[]> {
 
 export async function fetchDownloadedChapters(itemId: string): Promise<ComicDownloadTaskApi[]> {
   return apiRequest<ComicDownloadTaskApi[]>(`/api/v1/comic/local/${itemId}`);
+}
+
+export async function deleteLocalComic(itemId: string, cascade: boolean): Promise<void> {
+  await apiRequest<{ ok: boolean }>(`/api/v1/comic/local/${itemId}`, { method: "DELETE", query: { cascade } });
 }

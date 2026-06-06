@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { ApiClientError } from "@/lib/api/client";
 import {
   actOnComicDownload,
+  deleteLocalComic,
   enqueueComicDownload,
   reorderComicDownload,
   type ComicDownloadAction
@@ -83,6 +84,40 @@ export async function moveDownloadToFrontAction(id: string): Promise<DownloadAct
     await reorderComicDownload(id, { moveToFront: true });
     revalidateDownloads();
     return { ok: true };
+  } catch (error) {
+    return { ok: false, message: formatDownloadError(error) };
+  }
+}
+
+export async function enqueueWholeComicAction(itemId: string): Promise<DownloadActionState> {
+  if (!itemId) {
+    return { ok: false, message: "缺少作品标识" };
+  }
+  try {
+    const created = await enqueueComicDownload({ itemId, whole: true });
+    revalidateDownloads();
+    revalidatePath(`/detail/comic/${itemId}`);
+    return {
+      ok: true,
+      message: created.length > 0 ? `已加入下载队列（${created.length} 章）` : "这些章节已在队列中"
+    };
+  } catch (error) {
+    return { ok: false, message: `下载失败：${formatDownloadError(error)}` };
+  }
+}
+
+export async function deleteLocalComicAction(itemId: string, cascade: boolean): Promise<DownloadActionState> {
+  if (!itemId) {
+    return { ok: false, message: "缺少作品标识" };
+  }
+  try {
+    await deleteLocalComic(itemId, cascade);
+    revalidateDownloads();
+    revalidatePath("/library/comic");
+    if (cascade) {
+      revalidatePath(`/detail/comic/${itemId}`);
+    }
+    return { ok: true, message: cascade ? "已删除本地下载，并移除收藏与阅读历史" : "已删除本地下载" };
   } catch (error) {
     return { ok: false, message: formatDownloadError(error) };
   }

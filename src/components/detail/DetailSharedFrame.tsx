@@ -3,6 +3,7 @@ import { DetailMomentComposer } from "@/components/detail/DetailMomentComposer";
 import { DetailMomentCard } from "@/components/detail/DetailMomentCard";
 import { DetailProgressEditor } from "@/components/detail/DetailProgressEditor";
 import { DetailRatingEditor } from "@/components/detail/DetailRatingEditor";
+import { ComicDownloadButton } from "@/components/comic/ComicDownloadButton";
 import { buildCareerScore } from "@/modules/detail/shared/services/career-score";
 import { DetailVm } from "@/modules/detail/shared/services/detail-service";
 import type { DiscoverSourceFavoriteFolder } from "@/modules/discover/api/discover-api";
@@ -469,6 +470,11 @@ export function DetailSharedFrame({
               ) : null}
             </div>
           </div>
+          {vm.module === "comic" ? (
+            <div className="mt-3">
+              <ComicDownloadButton itemId={vm.id} />
+            </div>
+          ) : null}
           {episodeList.length > 0 ? (
             <div className="mt-4 max-h-[420px] overflow-y-auto pr-2 [scrollbar-color:rgba(210,214,224,0.44)_rgba(255,255,255,0.08)] [scrollbar-width:thin]">
               <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
