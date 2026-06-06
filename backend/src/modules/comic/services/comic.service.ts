@@ -7,6 +7,23 @@ export type ComicChapterImagesAdapter = Pick<DiscoverSourceAdapter, "source"> &
 
 export type ComicAdapterRegistry = Record<string, Pick<DiscoverSourceAdapter, "source" | "loadChapterImages">>;
 
+export interface LocalPageRepo {
+  getLocalPage(input: {
+    ownerUserId: string;
+    itemId: string;
+    chapterId: string;
+    pageIndex: number;
+  }): Promise<{ storageKey: string; mimeType: string } | null>;
+}
+
+export interface LocalPageBytesReader {
+  readPage(storageKey: string): Promise<Buffer | null>;
+}
+
+export type LocalPage = { bytes: Buffer; mimeType: string };
+
+export type LocalPageInput = { itemId: string; chapterId: string; page: number };
+
 export type ChapterManifestInput = {
   source: string;
   sourceItemId: string;
@@ -38,7 +55,11 @@ function buildImageUrl(input: ChapterManifestInput, page: number): string {
 
 @Injectable()
 export class ComicService {
-  constructor(private readonly adapters: ComicAdapterRegistry) {}
+  constructor(
+    private readonly adapters: ComicAdapterRegistry,
+    private readonly localPageRepo?: LocalPageRepo,
+    private readonly localPageBytes?: LocalPageBytesReader
+  ) {}
 
   private resolveAdapter(source: string): ComicChapterImagesAdapter {
     const adapter = this.adapters[source];
@@ -76,5 +97,30 @@ export class ComicService {
       throw new NotFoundException("COMIC_PAGE_NOT_FOUND");
     }
     return page;
+  }
+
+  /**
+   * Resolves a locally downloaded page for serving. Returns null when the page
+   * has not been downloaded (no asset row, or the local file is missing) or when
+   * the service was constructed without local-page dependencies (online-only).
+   */
+  async resolveLocalPage(ownerUserId: string, input: LocalPageInput): Promise<LocalPage | null> {
+    if (!this.localPageRepo || !this.localPageBytes) {
+      return null;
+    }
+    const asset = await this.localPageRepo.getLocalPage({
+      ownerUserId,
+      itemId: input.itemId,
+      chapterId: input.chapterId,
+      pageIndex: input.page
+    });
+    if (!asset) {
+      return null;
+    }
+    const bytes = await this.localPageBytes.readPage(asset.storageKey);
+    if (!bytes) {
+      return null;
+    }
+    return { bytes, mimeType: asset.mimeType };
   }
 }
