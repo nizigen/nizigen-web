@@ -60,4 +60,13 @@ describe("library comic read filter state", () => {
     expect(filterAndSortCards(input, "oldest_updated", {}).map((card) => card.id)).toEqual(["older", "newer"]);
     expect(input.map((card) => card.id)).toEqual(["older", "newer"]);
   });
+
+  it("keeps API folder order when manual sorting is selected", () => {
+    const first = comicCard({ id: "first", title: "B", updatedAt: "2026-06-06T00:00:00.000Z" });
+    const second = comicCard({ id: "second", title: "A", updatedAt: "2026-06-01T00:00:00.000Z" });
+    const input = [first, second];
+
+    expect(filterAndSortCards(input, "manual", {}).map((card) => card.id)).toEqual(["first", "second"]);
+    expect(input.map((card) => card.id)).toEqual(["first", "second"]);
+  });
 });

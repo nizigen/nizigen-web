@@ -4,7 +4,7 @@ import { shouldUseBackendMainPath } from "@/lib/api/client";
 import { buildImageProxyUrl } from "@/lib/image/proxy";
 import { fetchLibraryCards, fetchLibraryFolderCards } from "@/modules/library/api/library-api";
 
-export type LibrarySort = "recent_updated" | "oldest_updated" | "title" | "rating_desc";
+export type LibrarySort = "recent_updated" | "oldest_updated" | "manual" | "title" | "rating_desc";
 export type LibraryCollectionState = "all" | "active" | "completed" | "not_on_air" | "continue" | "waiting" | "paused" | "dropped" | "planned" | "read" | "unread";
 
 export type LibraryFilters = {
@@ -245,6 +245,9 @@ export function filterAndSortCards(cards: LibraryCardVm[], sort: LibrarySort, fi
   });
 
   const sorted = [...filtered];
+  if (sort === "manual") {
+    return sorted;
+  }
   if (sort === "title") {
     sorted.sort((a, b) => a.title.localeCompare(b.title));
   } else if (sort === "rating_desc") {
@@ -373,7 +376,7 @@ export async function getLibraryFolderCards(module: ModuleType, folderId: string
   if (!shouldUseBackendMainPath()) {
     return [];
   }
-  const remote = await fetchLibraryFolderCards(module, folderId, { pageSize: 100 });
+  const remote = await fetchLibraryFolderCards(module, folderId, { pageSize: 100, sort });
   return mapAndFilterRemoteCards(remote.items, module, sort, filters);
 }
 

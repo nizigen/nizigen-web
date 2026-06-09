@@ -30,6 +30,21 @@ function compoundKey(coords: PageCoords) {
 export class ComicPageRepository implements ComicPageStoreRepo, LocalPageRepo {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listLocalPages(coords: { ownerUserId: string; itemId: string; chapterId: string }): Promise<Array<{ pageIndex: number }>> {
+    const rows = await this.prisma.comicPageAsset.findMany({
+      where: {
+        ownerUserId: coords.ownerUserId,
+        itemId: coords.itemId,
+        chapterId: coords.chapterId,
+        deletedAt: null,
+        localFileDeletedAt: null
+      },
+      select: { pageIndex: true },
+      orderBy: { pageIndex: "asc" }
+    });
+    return rows;
+  }
+
   async findPageAsset(coords: PageCoords): Promise<ExistingPageAsset | null> {
     const row = await this.prisma.comicPageAsset.findUnique({ where: compoundKey(coords) });
     if (!row || row.deletedAt) {

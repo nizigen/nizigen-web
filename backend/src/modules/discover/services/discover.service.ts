@@ -41,8 +41,75 @@ import { buildBangumiDetailCache, fetchBangumiSubjectExtract, parseBangumiSubjec
 import { fetchBgmListScheduleByBangumiSubject } from "@/modules/discover/services/bgmlist-schedule-fetcher";
 import { normalizeImportTitleMetadata } from "@/modules/discover/services/title-normalization";
 import { normalizeChapterTitle } from "@/modules/detail/services/chapter-title-normalization";
-import { readComicTotalChapters } from "@/modules/detail/services/comic-metadata";
+import { isGenericComicReadEntryTitle, readComicTotalChapters } from "@/modules/detail/services/comic-metadata";
 import { summarizeComicChapterUpdates } from "@/modules/discover/services/calendar-schedule-meta";
+
+function isRecord(input: unknown): input is Record<string, unknown> {
+  return Boolean(input && typeof input === "object" && !Array.isArray(input));
+}
+
+function readPreviewSummary(input: unknown): string | null {
+  if (typeof input !== "string") {
+    return null;
+  }
+  const summary = input.trim();
+  return summary && !/^\d{4}-\d{2}-\d{2}$/.test(summary) ? summary : null;
+}
+
+function sanitizePreviewMeta(module: ModuleType, meta: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(meta)) {
+    return undefined;
+  }
+  if (module !== "comic" || !isRecord(meta.chapters)) {
+    return meta;
+  }
+  const items = Array.isArray(meta.chapters.items) ? meta.chapters.items : [];
+  const hasOnlyGenericReadEntry =
+    items.length === 1 && isRecord(items[0]) && isGenericComicReadEntryTitle(items[0].title);
+  if (!hasOnlyGenericReadEntry) {
+    return meta;
+  }
+  const trustedTotal = readComicTotalChapters(meta);
+  const chapterRest = Object.fromEntries(
+    Object.entries(meta.chapters).filter(([key]) => key !== "items" && key !== "total")
+  );
+  return {
+    ...meta,
+    chapters: {
+      ...chapterRest,
+      ...(trustedTotal ? { total: trustedTotal } : {}),
+      items: []
+    }
+  };
+}
+
+function sanitizePreviewHit(hit: DiscoverHit): DiscoverHit {
+  return {
+    ...hit,
+    summary: readPreviewSummary(hit.summary),
+    meta: sanitizePreviewMeta(hit.module, hit.meta)
+  };
+}
+
+function readSourceFavorite(meta: unknown): boolean | null {
+  if (!isRecord(meta) || !isRecord(meta.sourceFavorite)) {
+    return null;
+  }
+  return typeof meta.sourceFavorite.favorited === "boolean" ? meta.sourceFavorite.favorited : null;
+}
+
+function withSourceFavoriteStatus(hit: DiscoverHit, favorited: boolean): DiscoverHit {
+  return {
+    ...hit,
+    meta: {
+      ...(hit.meta ?? {}),
+      sourceFavorite: {
+        ...(isRecord(hit.meta?.sourceFavorite) ? hit.meta.sourceFavorite : {}),
+        favorited
+      }
+    }
+  };
+}
 
 function normalizeSourceChapters(chapters: SourceChapter[]): SourceChapter[] {
   const sorted = chapters
@@ -150,6 +217,23 @@ export class DiscoverService {
       "bangumi",
       "anilist",
       "copy-manga",
+      "hot-manga",
+      "komiic",
+      "zaimanhua",
+      "manhuagui",
+      "ykmh",
+      "ikmmh",
+      "hitomi",
+      "wnacg",
+      "jcomic",
+      "manhuaren",
+      "mxs",
+      "mh1234",
+      "goda",
+      "mh18",
+      "hcomic",
+      "happy",
+      "ccc",
       "mangadex",
       "comick",
       "comic-walker",
@@ -158,7 +242,8 @@ export class DiscoverService {
       "ehentai",
       "nhentai",
       "picacg",
-      "jm"
+      "jm",
+      "manwaba"
     ];
     this.comicRecommendationSources = ["copy-manga", "mangadex", "baozi", "ehentai", "nhentai", "picacg", "jm"];
     this.novelAggregateSources = ["bangumi", "vndb"];
@@ -402,7 +487,7 @@ export class DiscoverService {
       try {
         const hit = await adapter.getBySourceItemId({ ownerUserId, module, sourceItemId });
         if (hit) {
-          return hit;
+          return sanitizePreviewHit(hit);
         }
       } catch {
         this.observability.increment("discover_failures");
@@ -411,7 +496,7 @@ export class DiscoverService {
 
     const cached = await this.repo.getPreviewCache(ownerUserId, module, source, sourceItemId);
     if (cached) {
-      return cached;
+      return this.withPositiveSourceFavoriteStatus(ownerUserId, module, sanitizePreviewHit(cached as DiscoverHit));
     }
 
     const importedItemId = await this.repo.findImportedItemId(ownerUserId, module, source, sourceItemId);
@@ -420,10 +505,10 @@ export class DiscoverService {
     }
     const rows = await this.repo.searchByModule(ownerUserId, module);
     const row = rows.find((entry) => entry.source === source && entry.sourceItemId === sourceItemId);
-    if (!row) {
+    if (!row || !row.source || !row.sourceItemId) {
       return null;
     }
-    return {
+    return this.withPositiveSourceFavoriteStatus(ownerUserId, module, sanitizePreviewHit({
       module: row.module,
       source: row.source,
       sourceItemId: row.sourceItemId,
@@ -434,8 +519,41 @@ export class DiscoverService {
       tags: [],
       score: null,
       releaseDate: null,
-      meta: row.metadata
-    };
+      meta: isRecord(row.metadata) ? row.metadata : undefined
+    }));
+  }
+
+  private async withPositiveSourceFavoriteStatus(ownerUserId: string, module: ModuleType, hit: DiscoverHit): Promise<DiscoverHit> {
+    if (module !== "comic" || hit.source !== "copy-manga" || readSourceFavorite(hit.meta) === true) {
+      return hit;
+    }
+    const adapter = this.adaptersBySource[hit.source];
+    if (!adapter?.listFavorites) {
+      return hit;
+    }
+    const pageSize = 30;
+    const maxPages = 3;
+    for (let page = 1; page <= maxPages; page += 1) {
+      const result = await adapter
+        .listFavorites({
+          ownerUserId,
+          module,
+          sourceItemId: hit.sourceItemId,
+          page,
+          pageSize
+        })
+        .catch(() => null);
+      if (!result?.healthy) {
+        break;
+      }
+      if (result.hits.some((favorite) => favorite.sourceItemId === hit.sourceItemId)) {
+        return withSourceFavoriteStatus(hit, true);
+      }
+      if (result.hits.length < pageSize) {
+        break;
+      }
+    }
+    return hit;
   }
 
   async listSourceFavorites(

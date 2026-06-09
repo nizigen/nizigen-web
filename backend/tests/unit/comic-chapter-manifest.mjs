@@ -7,6 +7,24 @@ function createService(adapters) {
   return new ComicService(registry);
 }
 
+function createLocalService(localPages) {
+  return new ComicService(
+    {},
+    {
+      async listLocalPages(input) {
+        assert.equal(input.ownerUserId, "user-1");
+        assert.equal(input.itemId, "11111111-1111-4111-8111-111111111111");
+        assert.equal(input.chapterId, "ep-1");
+        return localPages;
+      },
+      async getLocalPage() {
+        return null;
+      }
+    },
+    { async readPage() { return null; } }
+  );
+}
+
 function copyMangaAdapter() {
   return {
     source: "copy-manga",
@@ -61,6 +79,29 @@ test("chapter manifest URL-encodes query params", async () => {
   const parsed = new URLSearchParams(manifest.pages[0].imageUrl.split("?")[1]);
   assert.equal(parsed.get("sourceItemId"), "id with space");
   assert.equal(parsed.get("chapterId"), "ep/1");
+});
+
+test("chapter manifest returns local image URLs when downloaded pages exist", async () => {
+  const service = createLocalService([{ pageIndex: 2 }, { pageIndex: 0 }, { pageIndex: 1 }]);
+
+  const manifest = await service.getChapterManifest("user-1", {
+    itemId: "11111111-1111-4111-8111-111111111111",
+    chapterId: "ep-1"
+  });
+
+  assert.deepEqual(
+    manifest.pages.map((page) => page.index),
+    [0, 1, 2]
+  );
+  for (const page of manifest.pages) {
+    assert.match(page.imageUrl, /^\/api\/v1\/comic\/image\?/);
+    const parsed = new URLSearchParams(manifest.pages[page.index].imageUrl.split("?")[1]);
+    assert.equal(parsed.get("itemId"), "11111111-1111-4111-8111-111111111111");
+    assert.equal(parsed.get("chapterId"), "ep-1");
+    assert.equal(parsed.get("page"), String(page.index));
+    assert.equal(parsed.has("source"), false);
+    assert.equal(parsed.has("sourceItemId"), false);
+  }
 });
 
 test("resolveSourcePage returns the source url + headers for the requested page index", async () => {
@@ -126,4 +167,61 @@ test("unknown source throws the not-supported error", async () => {
       return true;
     }
   );
+});
+
+test("chapter manifest maps stable source image errors to bad request codes", async () => {
+  const service = createService([
+    {
+      source: "copy-manga",
+      async loadChapterImages() {
+        throw new Error("COPY_MANGA_DEVICE_RESTRICTED");
+      }
+    }
+  ]);
+
+  await assert.rejects(
+    service.getChapterManifest("user-1", {
+      source: "copy-manga",
+      sourceItemId: "copy-manga-haimiya",
+      chapterId: "ep-1"
+    }),
+    (error) => {
+      assert.equal(error.getStatus?.(), 400);
+      assert.equal(error.message, "COPY_MANGA_DEVICE_RESTRICTED");
+      return true;
+    }
+  );
+});
+
+test("resolveSourcePage reuses the chapter manifest pages cached for the reader", async () => {
+  let calls = 0;
+  const service = createService([
+    {
+      source: "copy-manga",
+      async loadChapterImages() {
+        calls += 1;
+        if (calls > 1) {
+          throw new Error("COPY_MANGA_DEVICE_RESTRICTED");
+        }
+        return {
+          pages: [
+            { index: 0, url: "https://img.example/a.webp" },
+            { index: 1, url: "https://img.example/b.webp" }
+          ]
+        };
+      }
+    }
+  ]);
+  const input = {
+    source: "copy-manga",
+    sourceItemId: "copy-manga-haimiya",
+    chapterId: "ep-1"
+  };
+
+  const manifest = await service.getChapterManifest("user-1", input);
+  const page = await service.resolveSourcePage("user-1", { ...input, page: 1 });
+
+  assert.equal(calls, 1);
+  assert.equal(manifest.pages.length, 2);
+  assert.equal(page.url, "https://img.example/b.webp");
 });

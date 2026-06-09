@@ -1,5 +1,510 @@
 # Progress Log
 
+## 2026-06-09 - Venera parity WNACG source favorites
+
+- Continued the active Venera Library/source parity goal after the Hot Manga/Komiic source-favorites slice.
+- Wired WNACG remote favorite folders through Venera's account page contract: folders load from `/users-addfav-id-210814.html`.
+- Wired WNACG folder-scoped source favorites from `/users-users_fav-page-{page}-c-{folderId}.html.html`, preserving the remote favorite id, page count, and explicit source favorite state in item metadata.
+- Wired WNACG remote add/remove favorite: add posts `favc_id` to `/users-save_fav-id-{comicId}.html`; remove scans the selected/default folder to resolve `favoriteId`, then calls `/users-fav_del-id-{favoriteId}.html?ajax=true`.
+- Wired WNACG remote folder create/delete through `/users-favc_save-id.html` and `/users-favclass_del-id-{folderId}.html?ajax=true`.
+- Updated the comic source catalog so WNACG exposes `favorites`, `favoriteList`, and `favoriteFolders`.
+- ManhuaGui source favorites remain hidden until its full mutation contract is safe.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 77 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 6 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 29 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 294 tests.
+- Browser smoke remains pending because the OpenCLI Browser Bridge is unavailable in this runtime; Prisma deploy/browser write smoke remain blocked by the local Docker Desktop Linux engine issue noted earlier.
+
+## 2026-06-09 - Venera parity Hot Manga and Komiic source favorites
+
+- Continued the active Venera Library/source parity goal after the IKMMH slice.
+- Wired Hot Manga source favorites through the CopyManga-like contract: list reads `/api/v3/member/collect/comics`, and add/remove resolves the detail `uuid` before posting `/api/v3/member/collect/comic`.
+- Wired Komiic multi-folder source favorites through Venera-style GraphQL: `myFolder`, `comicInAccountFolders`, `folderComicIds`, `comicByIds`, `addComicToFolder`, `removeComicToFolder`, `createFolder`, and `removeFolder`.
+- Updated catalog-driven capability routing so Komiic exposes remote folders, Hot Manga exposes single-folder favorites, and WNACG/ManhuaGui no longer advertise source favorites before full list/mutation contracts exist.
+- Updated preview and Detail source-favorite folder routing to read the catalog capability instead of source-id special cases.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 75 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 29 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 6 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 292 tests.
+- Browser smoke remains pending because the OpenCLI Browser Bridge is unavailable in this runtime; Prisma deploy/browser write smoke remain blocked by the local Docker Desktop Linux engine issue noted earlier.
+
+## 2026-06-09 - Venera parity IKMMH detail, reader images, and source favorites
+
+- Continued the active Venera Library/source parity goal after the CCC slice.
+- Read the upstream Venera IKMMH config from `venera-app/venera-configs`: detail uses `/book/{id}/`, chapters use `/api/comic/zyz/chapterlink?id={id}`, reader images come from chapter-page `img.lazy[data-src]`, and source favorites use `/user/bookcase` plus `/api/user/bookcase/add|del`.
+- Added IKMMH preview detail support with title, author, tags, cover, summary, update time, and chapter count.
+- Added IKMMH chapter sync while preserving full chapter URLs as stable reader chapter ids.
+- Added IKMMH image-reading manifests through the existing reader proxy and added IKMMH to the Detail reader whitelist.
+- Added IKMMH source favorite list and remote add/remove favorite support.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 69 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 29 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 5 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 286 tests.
+- Browser smoke remains pending because the OpenCLI Browser Bridge is unavailable in this runtime; Prisma deploy/browser write smoke remain blocked by the local Docker Desktop Linux engine issue noted earlier.
+
+## 2026-06-09 - Venera parity CCC detail, chapters, and source favorites
+
+- Continued the active Venera Library/source parity goal after the MH18 reader slice.
+- Read the upstream Venera CCC config from `venera-app/venera-configs`: CCC detail uses `/book/{id}/info`, chapters use `/book/{id}/chapter`, favorites use `/bookcase/collections`, and add/remove favorite uses `/book/{id}/collect`.
+- Added CCC preview-detail support with title, subtitle, cover, summary, author/type/tag metadata, update time, chapter count, and explicit remote favorite state.
+- Added CCC chapter sync while preserving source chapter ids; paid chapters are marked `[Paid]` and the source is not exposed as image-readable.
+- Added CCC source favorite list and remote add/remove favorite support.
+- Kept CCC `图片` hidden because Venera's page image path requires `/book/chapter/image/{pageId}` key lookup plus per-image AES-CBC response decoding, which the current reader proxy does not support yet.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 67 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 4 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 283 tests.
+- Browser smoke remains pending because the OpenCLI Browser Bridge is unavailable in this runtime; Prisma deploy/browser write smoke remain blocked by the local Docker Desktop Linux engine issue noted earlier.
+
+## 2026-06-09 - Venera parity WNACG detail and reader images
+
+- Continued the active Venera Library/source parity goal after the Manwaba reader slice.
+- Added WNACG detail support through Venera's `photos-index-page-1-aid-{id}.html` path, mapping title, cover, description, uploader, tags, and page count.
+- Added a single `gallery` chapter entry for WNACG and image manifest support through `photos-gallery-aid-{id}.html`.
+- Updated the source catalog and Detail reader whitelist so WNACG advertises `图片` and synced WNACG galleries can open the reader.
+- Deferred WNACG source favorites in this reader slice; they are now wired in the later source-favorite slice above.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 53 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 17 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 258 tests.
+- Browser smoke is still pending because the OpenCLI Browser Bridge remains unavailable in this runtime.
+
+## 2026-06-09 - Venera parity Manwaba reader images
+
+- Continued the active Venera Library/source parity goal after the ManhuaGui/Hot Manga reader slice.
+- Added Manwaba image manifest support through the paged `/comic/image/:chapterId?page=...&page_size=60` API, mapping `data.images[].url` into the existing reader proxy manifest.
+- Updated the source catalog and Detail reader whitelist so Manwaba advertises `图片` and synced Manwaba chapters can open the reader.
+- Kept Manwaba source favorites hidden because remote favorite list/mutation behavior is still not implemented.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 16 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 256 tests.
+- Browser smoke is still pending because the OpenCLI Browser Bridge remains unavailable in this runtime.
+
+## 2026-06-09 - Venera parity ManhuaGui and Hot Manga reader images
+
+- Continued the active Venera Library/source parity goal after the Komiic documentation update.
+- Added ManhuaGui chapter sync from real detail-page chapter links and kept duplicate chapter links collapsed by source chapter id.
+- Added ManhuaGui image manifest parsing for chapter-page `files/path/e/m` data, returning signed image URLs through the existing reader proxy path.
+- Added Hot Manga chapter sync from CopyManga-like embedded groups in the detail payload.
+- Added Hot Manga image manifest support by reusing the CopyManga-like `chapter2` payload parser.
+- Updated source capability badges and Detail reader links for ManhuaGui and Hot Manga; source favorites remain unimplemented for both sources.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 52 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 15 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 255 tests.
+- Browser smoke is still pending because the OpenCLI Browser Bridge remains unavailable in this runtime.
+
+## 2026-06-09 - Venera parity Komiic detail, chapters, and reader images
+
+- Continued the active Venera Library/source parity goal with the `$vibe-coding` workflow and current plan evidence.
+- Added Komiic detail support through the Venera GraphQL `comicByIds` query, mapping title, author, summary, cover, source URL, tags, and chapter count.
+- Added Komiic chapter sync through `chaptersByComicId`, preserving source chapter ids, book/chapter grouping, serial numbers, update dates, and original reader URLs.
+- Added Komiic image manifest support through `imagesByChapterId`; reader pages now use `https://komiic.com/api/image/:kid` with chapter referer headers through the existing proxy.
+- Updated the source catalog and Detail reader whitelist so Komiic advertises `图片` only after the adapter paths are covered.
+- Left Komiic source favorites as the remaining gap for this source; the slice does not fake remote favorite list/status.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 50 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 13 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 251 tests.
+- Browser smoke is still pending because the OpenCLI Browser Bridge remains unavailable in this runtime.
+
+## 2026-06-09 - Venera parity JM detail and chapter metadata
+
+- Continued the active Venera Library/source parity goal with the `$vibe-coding` workflow and current plan evidence.
+- Added JM preview-detail support through the encrypted `/album?id=...` API payload, mapping title, author, summary, cover, source URL, category tags, and source tags.
+- Added JM chapter sync from the same album payload: `series` entries become source chapters sorted by source order, and single-album payloads fall back to one stable chapter.
+- Kept JM image reading hidden because Venera's JM image path still needs image unscrambling; this slice only exposes metadata and chapter structure.
+- Updated the Venera parity plan and task plan to move JM detail/chapters out of the remaining gap while leaving image reading and comments open.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 48 tests, including JM detail and `series`/single-album chapter coverage.
+
+## 2026-06-09 - Venera parity reader single-page image favorites
+
+- Continued the Venera Library/source parity goal with the `$vibe-coding` workflow.
+- Added `ComicImageFavorite` persistence for reader single-page image favorites, keyed by owner/item/chapter/page and soft-deleted on removal.
+- Added backend list/add/remove contracts with owner-scoped item checks, idempotent upsert, chapter-scoped listing, and soft deletion.
+- Added reader current-page favorite toggle, preserving immutable page-favorite state in the client.
+- Added a reader bottom strip for the current chapter's favorite pages and a `/library/comic/image-favorites/:itemId` page that groups a work's saved pages by chapter.
+- Kept this slice as page bookmark metadata and proxy-image snapshots; it does not copy images into the download/page-store subsystem.
+- Extended Detail's readable-source path so nHentai, Picacg, Baozi, and E-Hentai synced chapters can open the reader, matching their implemented image manifest support.
+
+## Verification
+
+- `npm --prefix backend run prisma:generate` passed.
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\comic-image-favorites.mjs` passed: 4 tests.
+- `npm run test:frontend -- tests/unit/comic-reader-preferences.test.ts tests/unit/comic-image-favorites.test.ts` passed: 17 tests.
+- `npm run typecheck:frontend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 46 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 12 tests.
+- `npm run test:backend:unit` passed: 240 tests.
+- `npm --prefix backend run prisma:deploy` is blocked in the current local runtime: Prisma returns `Schema engine error`, and `docker ps` reports the Docker Desktop Linux engine is not running.
+- Browser write smoke is still pending because local migration cannot be applied in this runtime and the OpenCLI Browser Bridge remains unavailable.
+
+## 2026-06-09 - Venera parity E-Hentai reader source slice
+
+- Continued the Venera Library/source parity goal from current worktree evidence.
+- Added E-Hentai online reader parity as a single-gallery chapter model: `listChapters` now exposes a stable `gallery` chapter with the gallery image count.
+- Added E-Hentai image manifest support: `loadChapterImages` reads gallery pages, follows `/s/...` image-page links, resolves the full `#img`/image container URL, and returns per-page referer headers for the existing `/api/v1/comic/image` proxy.
+- Updated the comic source catalog so Settings can show `图片` for E-Hentai after the adapter image path is implemented and tested.
+- Kept JM image-reading capability hidden because its Venera source still needs per-image unscrambling that the current reader proxy does not implement.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\tests\unit\comic-chapter-images.mjs` passed: 12 tests.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed: 46 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts tests/unit/settings-and-share-tasks.test.ts` passed: 26 tests.
+- `npm run test:backend:unit` passed: 236 tests.
+- `npm run typecheck:frontend` passed.
+- `git diff --check -- <touched Venera parity files>` passed; only line-ending warnings were printed.
+- `opencli browser nizigen-local-reader-manifest extract` still failed before page verification because the Browser Bridge extension is not connected.
+
+## 2026-06-09 - Venera parity Baozi reader source slice
+
+- Continued the Venera Library/source parity goal using the `vibe-coding` workflow and current worktree evidence.
+- Added Baozi online chapter image reading: `loadChapterImages` now maps synced `section_slot:chapter_slot` chapter ids to the App chapter page and extracts chapter image URLs for the existing reader proxy manifest.
+- Baozi image URL normalization removes resized `/w640/` path segments and preserves per-page referer headers.
+- Updated the comic source catalog so Settings shows `图片` for Baozi only after the adapter image path is implemented and tested.
+- Left E-Hentai/JM image-reading capability hidden. JM's Venera source requires per-image unscrambling that the current reader proxy does not yet support, so marking it as `images` would overstate product behavior.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\tests\unit\comic-chapter-images.mjs` passed: 11 tests.
+- `node backend\tests\unit\baozi-discover-source.mjs` passed: 6 tests.
+- `npm run test:backend:unit` passed: 234 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts tests/unit/settings-and-share-tasks.test.ts` passed: 26 tests.
+- `npm run typecheck:frontend` passed.
+- `opencli browser nizigen-local-reader-manifest extract` failed before page verification because the Browser Bridge extension is still not connected.
+
+## 2026-06-09 - Venera parity nHentai and Picacg reader source slice
+
+- Continued the Venera Library/source parity goal using the `vibe-coding` workflow and read `AGENTS.md`, `task_plan.md`, `progress.md`, `findings.md`, and the active Venera parity plan before editing.
+- Added nHentai source detail, a single `gallery` chapter entry, and gallery image manifest support through the public gallery payload.
+- Added Picacg login-token chapter sync through `/comics/:id/eps` and image manifest support through `/comics/:id/order/:order/pages`.
+- Updated comic source catalog image-reading capability flags so Settings only shows `图片` for sources with implemented reader proxy support: MangaDex, CopyManga, nHentai, and Picacg.
+- Kept Baozi, E-Hentai, and JM image-reading capability hidden because their reader image paths are still not implemented in this slice.
+- OpenCLI browser smoke for `nizigen-local-reader-manifest` could not run because the Browser Bridge extension is disconnected; this is recorded as environment/tooling blockage, not product evidence.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\tests\unit\comic-chapter-images.mjs` passed: 10 tests.
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed: 45 tests.
+- `npm run test:backend:unit` passed: 233 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 2 tests.
+- `npm run test:frontend -- tests/unit/settings-and-share-tasks.test.ts` passed: 24 tests.
+- `npm run typecheck:frontend` passed.
+- `opencli browser nizigen-local-reader-manifest extract/console` failed before page verification because the Browser Bridge extension was not connected.
+
+## 2026-06-08 - Venera parity 纯本地 reader manifest 验证推进
+
+- 继续第 9.4b 切片：纯本地 reader manifest。
+- 复核实现边界：
+  - 后端 `/api/v1/comic/chapter` 在带 `itemId/chapterId` 时会优先读取本地 `ComicPageAsset`，命中后返回不含 `source/sourceItemId` 的本地 `/api/v1/comic/image?...` 页面 URL。
+  - 后端无本地页且无来源参数时返回 `COMIC_CHAPTER_NOT_DOWNLOADED`，不再回退在线来源。
+  - 前端本地漫画书架和 reader 路由支持无 `source/sourceItemId` 的 `/reader/comic/:itemId/:chapterId`。
+- 当前运行的 4000 后端仍是旧代码，opencli 浏览器打开本地 reader 时仍显示旧的来源错误页；这不是本次代码测试失败，而是运行栈未重载。
+- 已请求重启 4000 后端以完成浏览器 smoke，但自动审批拒绝了该高权限动作；等待用户明确允许后再重启并补 opencli 证据。
+
+## Verification
+
+- `node backend\tests\unit\comic-chapter-manifest.mjs` passed：9 passed，含本地 manifest URL 不带来源参数覆盖。
+- `npm run test:frontend -- tests/unit/comic-reader-preferences.test.ts` passed：13 passed。
+- `npm run build:backend` passed。
+- `npm run typecheck:frontend` passed。
+- `opencli browser nizigen-local-reader-manifest extract/console`：页面仍来自 stale 4000 后端，显示旧来源错误；console 为 0。
+
+## 2026-06-07 - CopyManga Detail 章节总数 fallback 导航
+
+- 修复用户在 `戀語輕唱` Detail 页指出的章节导航仍为空问题。
+- 根因确认：
+  - 当前条目 `copy-manga-lianyuqingchang` 的 Detail API 有可信总数：`totalEpisodes=79`、`progressSummary=22/79 章`。
+  - `sync-chapters` 仍返回 `fetched=0,total=79`，与既有审计一致：CopyManga 的 `group/.../chapters` 真实章节列表在当前源站条件下返回空/受限，但详情总数和来源进度可用。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 当真实 `episodeList` 为空但有可信总数时，章节导航按总数生成章节号按钮。
+  - 有真实 `sourceChapterId` 的条目仍优先跳 reader；总数 fallback 生成的按钮只走原本的 `update-progress` 记录进度路径，不伪装成可阅读章节。
+
+## Verification
+
+- `npm run typecheck:frontend` passed。
+- `opencli nizigen health -f json` passed。
+- Detail API smoke：`戀語輕唱` 返回 `totalEpisodes=79`、`episodes=0`、`progressSummary=22/79 章`。
+- Sync API smoke：`fetched=0,total=79`，确认是来源章节明细缺失而不是后端掉线。
+- `opencli browser nizigen-copy-lianyuqingchang-nav extract` 显示章节导航下已渲染 `第 1 话` 到 `第 79 话`，原空态消失。
+- `opencli browser nizigen-copy-lianyuqingchang-nav console` 返回 0 条 console message。
+
+## 2026-06-07 - CopyManga Detail 来源收藏状态与 preview cache 清洗
+
+- 修复用户指出的 Detail 页面中“已在拷贝漫画收藏”的作品仍显示 `加入拷贝漫画收藏`。
+- 修复 preview cache 旧数据再次污染简介/章节的问题：
+  - 纯日期 `summary` 在 preview 返回前会被清掉。
+  - 唯一的泛阅读入口 `開始閱讀/开始阅读/read now` 不再作为章节 item 返回。
+  - 可信章节总数继续保留，例如当前作品仍显示 `共 32 话`。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - CopyManga 详情接口没有明确收藏态时，会用账号收藏列表前 3 页做正证据扫描。
+  - 只有命中当前 `sourceItemId` 才合并 `meta.sourceFavorite.favorited=true`；未命中或读取失败不反推未收藏。
+- `backend/src/modules/discover/services/discover.service.ts`
+  - `getPreviewItem` 对 adapter/cache/imported fallback 的返回做统一清洗。
+  - 当 fresh 详情失败退回 preview cache 时，仍会用 CopyManga 来源收藏列表命中来补 `sourceFavorite` 正状态。
+- 当前 `copy-manga-zyqzwds` 的真实来源章节同步仍返回 `fetched=0,total=32`：后端未掉线，来源这轮只给了总数，没有返回可点击章节 id。
+
+## Verification
+
+- `npm run build:backend` passed。
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：43 passed。
+- `node backend\tests\unit\discover-import-chapters.mjs` passed：3 passed。
+- `opencli nizigen health -f json` passed。
+- Preview API smoke：`summary=null`、`chapterCount=32`、`chaptersTotal=32`、`chapterItems=0`、`sourceFavorite=true`。
+- Source favorites API smoke：CopyManga 收藏列表第一页 30 项，包含 `copy-manga-zyqzwds`。
+- Detail API smoke：`totalEpisodes=32`、`episodes=0`、`progressSummary=0/32 章`。
+- `opencli browser nizigen-copy-detail-status extract` 显示 `来源收藏已在拷贝漫画收藏`、简介诚实空态、`共 32 话`，不再显示加入按钮或日期简介。
+- `opencli browser nizigen-copy-detail-status console` 返回 0 条 console message。
+
+## 2026-06-07 - CopyManga 阅读器导航与观看进度同步
+
+- 按用户反馈继续修 reader：
+  - 顶部移除 `刷新` 按钮。
+  - 底部新增 `上一话` / `下一话` / `返回详情` 导航，上一话和下一话使用 chevron 图标。
+  - 打开章节并拿到图片 manifest 后立即同步一次阅读进度；滚动到其它页时继续同步页码。
+- `src/modules/comic/reader/reader-preferences.ts`
+  - 新增 `buildReaderChapterNavigation`，从 Detail 已同步的 `episodes/sourceChapterId` 计算相邻章节 reader URL。
+- `src/app/reader/comic/[itemId]/[chapterId]/page.tsx`
+  - Reader SSR 复用 Detail VM 章节列表，给客户端传入相邻章节导航。
+- `src/components/comic/ComicReader.tsx`
+  - 移除顶部刷新按钮。
+  - 新增底部章节导航。
+  - 增加初始观看进度写入，避免用户只是打开阅读器但还没滚动时没有记录。
+- `tests/unit/comic-reader-preferences.test.ts`
+  - 覆盖相邻章节 URL 生成和 current chapter id 缺失时按章节序号兜底。
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/comic-reader-preferences.test.ts tests/unit/comic-reading-progress.test.ts` passed：14 passed。
+- `npm run typecheck:frontend` passed。
+- `opencli browser nizigen-copy-reader-nav open/extract/console`：
+  - 当前 CopyManga upstream 对这一章连续返回 `COPY_MANGA_DEVICE_RESTRICTED`，页面进入明确来源限制提示，console 为 0。
+  - 因来源限制，真实 reader 底部按钮这轮无法在浏览器里完整展示；静态检查确认 `ComicReader` 中已无顶部刷新按钮，包含 `ReaderChapterFooter`、`上一话`、`下一话` 和初始 `submitProgress(0)`。
+- `opencli nizigen health -f json` passed。
+
+## 2026-06-07 - CopyManga 阅读器图片代理稳定化
+
+- 修复用户指出的 CopyManga reader 进入章节后仍显示无页面/图片加载不出来的问题。
+- 根因：
+  - `/api/v1/comic/image` 图片代理已经存在，但每一张图片请求都会重新向 CopyManga 拉一次整章图片列表。
+  - 竖向滚动模式为每页都输出 next-image preload，打开一章时会并发触发大量图片代理请求，放大 CopyManga 的设备/账号限制响应。
+  - CopyManga 返回 `code=210` / `results.detail` 限制响应时，后端此前会把它解析成空 `pages`，前端只能显示“无页面”。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - CopyManga 章节图片解析识别 `code=210`，抛出稳定错误 `COPY_MANGA_DEVICE_RESTRICTED`。
+  - 非正常 detail/code 响应不再默默落成空页，而是归类为 `SOURCE_CHAPTER_IMAGES_UNAVAILABLE`。
+- `backend/src/modules/comic/services/comic.service.ts`
+  - 章节图片列表按用户/来源/作品/章节短缓存 2 分钟，manifest 和后续图片代理共用同一次来源图片列表。
+  - 稳定来源图片错误转换为 400 API 错误码，前端可识别。
+- `src/components/comic/ComicReader.tsx`
+  - 竖向滚动不再为每一页插入 `link rel=preload`，避免打开章节时批量请求所有后续图片。
+- `src/app/reader/comic/[itemId]/[chapterId]/page.tsx`
+  - CopyManga 设备/账号限制显示明确提示，说明不是前端图片代理 404。
+
+## Verification
+
+- `npm run build:backend` passed。
+- `node backend\tests\unit\comic-chapter-images.mjs` passed：5 passed。
+- `node backend\tests\unit\comic-chapter-manifest.mjs` passed：8 passed。
+- `npm run typecheck:frontend` passed。
+- 真实 reader smoke：
+  - 请求 `/reader/comic/4bbf5b08-903d-4bfd-a017-bca28ca61a3e/b138a508-097a-11ed-8ccb-024352452ce0?...&check=reader-cache-v3` 后，SSR manifest 显示 `1/39`。
+  - 同一章节 HTML 中竖向图片 preload 数为 0。
+  - `/api/v1/comic/image?...page=0` 返回 `200`、`content-type=image/webp`、`bytes=180690`。
+- `opencli nizigen health -f json` passed。
+- `opencli browser nizigen-copy-reader-cache-v3 extract` 抽取到第 1 页图片代理 URL，不再是“无页面”。
+- `opencli browser nizigen-copy-reader-cache-v3 console` 返回 0 条 console message。
+
+## 2026-06-07 - CopyManga 章节点击进入阅读器
+
+- 修复用户指出的 CopyManga 已接入阅读但 Detail 章节点击仍只是同步/记录进度的问题。
+- 根因：
+  - Detail 后端把来源章节字符串 id hash 成 numeric `id` 后，没有把真实 `chapterId` 透给前端。
+  - Detail 章节卡统一链接到 `action=update-progress`，没有在可读来源上进入 reader。
+  - CopyManga 图片清单只要第一个 API base 返回 200 就停止，即使内容为空；reader 因此可能显示无页面。
+  - 后端返回的图片代理 URL 是 `/api/v1/comic/image`，前端缺少同路径桥接 route，浏览器图片请求会落到前端 3000 的 404。
+- `backend/src/modules/detail/services/bangumi-detail-fetcher.ts`
+  - `DetailEpisodeRow` 新增 `sourceChapterId: string | null`。
+- `backend/src/modules/detail/services/detail.service.ts`
+  - 读取漫画章节 cache 时保留真实来源章节 id 到 `sourceChapterId`。
+- `src/modules/detail/shared/api/detail-api.ts` 与 `src/modules/detail/shared/services/detail-service.ts`
+  - Detail episode 类型接住 `sourceChapterId`。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - CopyManga 章节卡在有 `sourceChapterId/source/sourceItemId` 时跳转 `/reader/comic/:itemId/:chapterId`。
+  - 非 CopyManga 或没有真实章节 id 的条目继续保留原进度记录链接，避免进入不可读来源。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - CopyManga `loadChapterImages` 遇到第一个 API base 返回空 pages 时继续尝试备用 base。
+- `src/app/api/v1/comic/image/route.ts`
+  - 新增前端图片桥接 route，把 reader 图片请求转发给后端并带 dev user header。
+- `backend/tests/unit/detail-comic-progress.mjs`
+  - 新增回归：Detail comic episodes 暴露 `sourceChapterId`。
+- `backend/tests/unit/comic-chapter-images.mjs`
+  - 新增回归：CopyManga 第一个图片 payload 为空时会尝试备用 API base。
+
+## Verification
+
+- `npm run typecheck:frontend` passed。
+- `npm run build:backend` passed。
+- `node backend\tests\unit\comic-chapter-images.mjs` passed：4 passed。
+- `npm --prefix backend run test:unit -- --test-name-pattern "Detail comic"` passed：220 passed。
+- `opencli browser nizigen-copy-chapter-reader-link extract` 打开 `/detail/comic/31ea53f7-42b1-43c9-98d2-570e4f44e971?check=reader-links` 后，章节卡链接变成 `/reader/comic/...?...source=copy-manga...`，不再是 `action=update-progress`。
+- `opencli browser nizigen-copy-chapter-reader-link console` 返回 0 条 console message。
+- 当前 4000 后端进程无法用普通权限停止热更新；启动临时 4001 后端验证新 dist 代码：
+  - `http://127.0.0.1:4001/api/v1/comic/chapter?...` 返回 `pages=36`。
+  - `http://127.0.0.1:4001/api/v1/comic/image?...page=0` 返回 `status=200`、`contentType=image/webp`、`bytes=271220`。
+- 临时 4001 进程 PID `390516` 普通权限停止失败：Windows 返回 `Access is denied`。当前没有继续绕过权限强停。
+
+## 2026-06-07 - Detail 收藏面板快捷收藏去重
+
+- 修复用户指出的 Detail 收藏面板重复心智问题：`快捷收藏` 和 `来源收藏` 并排显示，容易让用户看不出区别。
+- `src/components/detail/DetailSharedFrame.tsx`
+  - 移除可见的 `快捷收藏` 行。
+  - 保留 `本地记录` 用于本地收藏状态。
+  - 保留 `来源收藏` 用于写入来源站点账号收藏。
+  - 保留 `本地目录` 用于加入/移出本地目录，承接原先“快捷收藏到第一个目录”的本地整理语义。
+- 未删除 `quick-favorite` 服务动作，避免旧链接或已有 action 测试突然断掉；这次只收口当前页面可见入口。
+
+## Verification
+
+- `npm run typecheck:frontend` passed。
+- `rg -n "快捷收藏|quickFavoriteFolder" src\components\detail\DetailSharedFrame.tsx` 返回无匹配。
+- `opencli browser nizigen-detail-favorite-panel-clean extract` 打开 `/detail/comic/31ea53f7-42b1-43c9-98d2-570e4f44e971?check=favorite-panel-clean` 后，收藏面板只显示 `本地记录`、`来源收藏`、`本地目录`，不再显示 `快捷收藏`。
+- `opencli browser nizigen-detail-favorite-panel-clean console` 返回 0 条 console message。
+
+## 2026-06-07 - Detail 漫画简介日期污染修复
+
+- 修复用户指出的 Detail 漫画简介问题：CopyManga 导入后把 `2026-06-02` 这类更新时间显示成作品简介。
+- 根因：CopyManga 浏览结果解析把 `comic.datetime_updated` 写进了 `summary`，导入/刷新后落到本地 `contentItem.notes`；Detail 再直接把 `notes` 当简介展示。
+- `backend/src/modules/detail/services/detail.service.ts`
+  - Detail 简介读取改为先过滤纯日期文本。
+  - 当本地 notes 是纯日期时，继续尝试读取 `metadata.summary` / `metadata.description` / `metadata.brief`；仍没有真实简介时展示诚实空态。
+- `backend/src/modules/discover/adapters/venera-comic-search-adapter.ts`
+  - CopyManga 浏览结果不再把更新时间写入 `summary`。
+  - 更新时间继续保留在 `releaseDate`，避免后续导入继续污染简介。
+- `backend/tests/unit/detail-comic-progress.mjs`
+  - 新增回归用例：date-only notes 被忽略，metadata 中的真实 summary 优先展示。
+- `backend/tests/unit/copy-manga-chapters.mjs`
+  - 新增回归用例：CopyManga browse hit 的 `summary` 为 `null`，`releaseDate` 保留更新时间。
+
+## Verification
+
+- `npm run build:backend` passed。
+- `npm --prefix backend run test:unit -- --test-name-pattern "Detail comic"` passed：218 passed。
+- `node backend\tests\unit\copy-manga-chapters.mjs` passed：42 passed。
+- `opencli browser nizigen-detail-summary-date extract` 打开 `/detail/comic/05d25540-64c6-4db4-8bc8-ccfc9a4e1e61?check=summary-date` 后，简介区域显示 `暂时还没有简介。导入或刷新来源元数据后，这里会显示作品介绍。`，不再显示 `2026-06-02`。
+- `opencli browser nizigen-detail-summary-date console` 返回 0 条 console message。
+
+## 2026-06-07 - Detail 章节导航泛入口过滤
+
+- 修复用户指出的 Detail 漫画章节导航问题：有些条目总数明明不止 1 话，却只显示 `第 1 话 開始閱讀`。
+- 根因：后端只在 `chapters.total === 1` 时识别 `開始閱讀` 这类泛阅读入口；当 metadata 是 `total=23` 但 `items` 只有一个 `開始閱讀` 时，Detail VM 会保留总数，也误把这个泛入口当成真实第 1 话。
+- `backend/src/modules/detail/services/comic-metadata.ts`
+  - 导出 `isGenericComicReadEntryTitle`，统一识别 `开始阅读` / `開始閱讀` / `read now` 等非章节入口。
+- `backend/src/modules/detail/services/detail.service.ts`
+  - `readComicChapterCache` 遇到唯一章节 item 是泛阅读入口时，过滤掉该 item。
+  - 可信总数继续保留；章节导航不会伪造 23 个章节按钮，而是提示先同步真实章节列表。
+- `backend/tests/unit/detail-comic-progress.mjs`
+  - 新增回归用例：`total=23 + items=[開始閱讀]` 时，Detail 保留 `totalEpisodes=23`，但 `episodes=[]`。
+
+## Verification
+
+- `npm run build:backend` passed。
+- `npm --prefix backend run test:unit -- --test-name-pattern "Detail comic"` passed：217 passed。
+- `opencli browser nizigen-detail-chapter-placeholder extract` 打开 `/detail/comic/05d25540-64c6-4db4-8bc8-ccfc9a4e1e61?check=chapter-placeholder` 后显示 `共 23 话` 和 `同步章节`，不再显示 `第 1 话開始閱讀`。
+- `opencli browser nizigen-detail-chapter-placeholder console` 返回 0 条 console message。
+
+## 2026-06-07 - 本地目录手动重排
+
+- 继续 Venera 本地收藏目录对齐：补上目录内手动排序，不做阅读器、下载或历史模型扩张。
+- `backend/prisma/schema.prisma`
+  - `LibraryFolderItem` 新增 `displayOrder`，用于每个本地目录内的持久化作品顺序。
+  - 新增 `(ownerUserId, folderId, displayOrder)` 索引。
+- `backend/prisma/migrations/20260607170000_add_library_folder_item_display_order/migration.sql`
+  - 新增 `display_order` 列，并按现有 active 目录引用的 `created_at ASC, id ASC` 回填顺序。
+- `backend/src/modules/library/*`
+  - 新增目录条目重排契约 `POST /library/:module/folders/:folderId/items/reorder`。
+  - 加入/恢复目录条目时会把新引用追加到当前手动顺序末尾。
+  - 目录条目读取支持 `sort=manual`，按 `displayOrder`、创建时间和 id 稳定排序。
+- `src/app/library/[category]/folder/[folderId]/page.tsx`
+  - 目录排序入口新增 `手动`。
+  - 仅在 `sort=manual` 时切换到手动排序网格，其他排序继续使用原选择态网格。
+- `src/components/library/LibraryFolderManualOrderGrid.tsx`
+  - 新增拖拽重排、`上移` / `下移` 和显式 `保存顺序` 控件。
+  - 保存前只改客户端顺序，避免无意写入；点击保存后才调用目录重排 action。
+- `tests/unit/library-read-filter.test.ts`
+  - 覆盖 `manual` 排序保留 API 返回顺序且不 mutation 输入。
+- `tests/unit/library-cloud-import.test.ts`
+  - 覆盖手动目录顺序保存 action。
+- `backend/tests/unit/library-folder-membership.mjs`
+  - 覆盖 service 层把重排请求委托给 repository。
+
+## Verification
+
+- `npm --prefix backend run prisma:generate` passed。
+- `npm run typecheck:frontend` passed。
+- `npm run test:frontend -- tests/unit/library-read-filter.test.ts tests/unit/library-cloud-import.test.ts` passed：26 passed。
+- `npm run build:backend` passed。
+- `npm run test:backend:unit` passed：216 passed。
+- `npm --prefix backend run prisma:deploy` applied `20260607170000_add_library_folder_item_display_order` to local PostgreSQL.
+- `opencli nizigen health -f json` passed after backend restart。
+- `opencli browser nizigen-library-folder-manual extract/state/console` 打开 `/library/comic/folder/fa851975-38f7-4049-b816-8b7dc14bcc6f?sort=manual` 后显示 `手动`、`手动顺序 · 28 项`、`保存顺序`、`上移`、`下移` 和拖动排序控件，console 为 0。
+- 未点击 `保存顺序`，避免改动真实本地目录顺序；写入路径由 action/backend 单测覆盖。
+
 ## 2026-06-06 - 本地目录反转排序
 
 - 继续 Venera 本地收藏目录对齐：不做阅读器/图片阅读，先补本地目录的反转浏览顺序；手动拖拽重排仍留作后续独立切片。
@@ -5811,3 +6316,413 @@ Verification:
 - `opencli nizigen health -f json` passed.
 - `opencli browser nizigen-settings-google-auth-copy extract` read `/settings?tab=cloudStorage` without surfacing the old Google OAuth placeholder.
 - `opencli browser nizigen-settings-google-auth-copy console` returned 0 console messages.
+# 2026-06-07 - Android app UI prototype
+
+- Created `nizigen-android-app-prototype.html` as a standalone Android UI prototype for the current Web product scope.
+- Covered the mobile IA with 5 bottom-nav anchors: 首页、内容库、追更、发现、我的.
+- Included contextual screens for Detail, Comic Reader/Download, Circle, Album, and Settings through real product entry points instead of designer controls.
+- Used the existing dark Nizigen visual direction with sky/sakura/violet/lemon/mint accents, weak borders, icon-first actions, and no debug/demo labels.
+
+## Verification
+
+- Static icon-reference check passed with no missing referenced symbols.
+- Static HTML section count check passed: 39 opening `section` tags and 39 closing tags.
+- Browser smoke via local static server passed at `http://127.0.0.1:4177/nizigen-android-app-prototype.html`.
+- Console check passed: 0 errors, 0 warnings after inline favicon fix.
+- Interaction smoke passed: bottom navigation, Library search filtering, Discover import feedback, Reader zoom, and toast feedback.
+- Responsive smoke passed at mobile and desktop viewport checks with no horizontal overflow.
+
+# 2026-06-07 - Android app UI prototype v3 taste reset
+
+- Reworked the Android app prototype direction after the previous pass felt like a Web UI copy.
+- Added `design/refs/android-app-prototype-reference-board.md` with 25 App/UI references and extracted product rules.
+- Added `design/refs/android-app-prototype-screen-plan.md` to lock the Android IA, mascot placement, and screen list before rebuilding.
+- Created `nizigen-android-app-prototype-3.html` as a new standalone revision instead of overwriting the previous prototype.
+- Used the supplied mascot assets directly:
+  - loading screen uses `mq3p1n1h-5ba10471722e62cbcee770a25af3544a.jpg`
+  - home hero uses `mq3p34a2-generated-1779638189091.jpg`
+  - assistant feedback uses `mq3p323c-abf08ae8-442e-4ec8-8cb5-883faa40c4be.png`
+- Shifted the visual system to ice-blue/silver mascot navigation, black media chrome, weak boundaries, icon-first actions, and cover-first archive surfaces.
+- Built real mobile interactions: launch dismiss, bottom navigation, search/import sheet, import toast, detail to reader routing, reader zoom, reader brightness, hand note save feedback, and avatar upload feedback.
+
+## Verification
+
+- Static tag count passed: `section`, `button`, and `div` tags are balanced.
+- Static product-language check found no visible `demo`, `debug`, `Web`, or `原型` labels in `nizigen-android-app-prototype-3.html`.
+- Font Awesome symbols are inline; the only icon-check false positive is the runtime template `fa-${name}` used for toast replacement.
+- Local static server returned 200 for `http://127.0.0.1:4176/nizigen-android-app-prototype-3.html`.
+- `opencli browser nizigen-app extract` confirmed the app covers loading, 今日, 内容库, 追更, 发现, 详情, 阅读器, 手帐, 相册, 我的, and 设置.
+- `opencli browser nizigen-app console` returned 0 console messages after load and after interactions.
+- Interaction smoke passed: bottom nav to 内容库/发现, import toast, detail to reader, reader zoom, reader brightness.
+- Overflow check passed after cache-busted reload: body and phone widths fit the viewport, and outer body no longer creates page scroll.
+- Captured evidence screenshots:
+  - `design/android-v3-home-mobile-final.png`
+  - `design/android-v3-mobile.png`
+
+# 2026-06-07 - Android app mascot Hero and expression pass
+
+- Updated `nizigen-android-app-prototype-3.html` after feedback that the Hero should use the supplied image directly.
+- Kept the home Hero as pure `mq3rnqfr-dashboard-hero-brand.jpg` with no overlaid text or buttons inside the Hero.
+- Generated a new 21-expression Nizigen mascot sheet from the supplied expression reference and saved it as `design/assets/nizigen-mascot-expression-sheet.png`.
+- Replaced the old repeated single mascot avatar with CSS-cropped expression states in Library, Discover, Circle, Mine, search sheet, and toast feedback.
+- Added dynamic toast expressions: import success = happy, note save = wink, avatar upload = proud.
+- Updated stale copy that still referred to future expression generation.
+- Added project rules for App Hero and mascot expression usage to `AGENTS.md`.
+
+## Verification
+
+- Static HTML balance passed: 33 `section`, 100 `div`, and 53 `button` pairs.
+- Old repeated mascot avatar reference count is now 0 in `nizigen-android-app-prototype-3.html`.
+- New expression sheet path exists at `design/assets/nizigen-mascot-expression-sheet.png` and is referenced by CSS.
+- Local static server returned 200 for `http://127.0.0.1:4178/nizigen-android-app-prototype-3.html`.
+- OpenCLI browser extract confirmed the Hero is now just the image content and the app text no longer contains the stale expression-generation copy.
+- OpenCLI browser console returned 0 messages after load and interactions.
+- Playwright viewport check confirmed: Hero text is empty, Hero button count is 0, Hero source image loaded at natural width 3840, expression sheet background loaded, and no body/phone horizontal overflow.
+- Interaction smoke confirmed import, note save, and avatar upload switch toast expressions to `happy`, `wink`, and `proud`.
+
+# 2026-06-07 - Android app UI prototype v3 hero correction
+
+- Updated `nizigen-android-app-prototype-3.html` so the home hero uses `mq3rnqfr-dashboard-hero-brand.jpg` as a pure image surface.
+- Removed the visible hero overlay copy and hero CTA buttons per feedback; the image now carries the whole hero moment.
+- Created `design/assets/kanban-expression-generation-reference.jpg` as the combined character + expression reference board for the requested mascot expression generation.
+- Attempted `gpt-image-2` generation through the Open Design media dispatcher, but the runtime returned `TOOL_TOKEN_INVALID`, so no generated expression asset was produced in this pass.
+
+# 2026-06-07 - Venera parity Library source refresh smoke
+
+- Continued the Venera Library/source parity goal using the `vibe-coding` workflow: read the active plan, task plan, progress log, and findings before touching files.
+- Completed the remaining current-slice browser verification for the local comic Library bulk source refresh entry.
+- `opencli browser nizigen-library-source-refresh-smoke` opened `/library/comic`, entered selection mode, selected all visible local comic records, and found a visible `刷新来源信息` submit button.
+- `opencli browser nizigen-library-source-refresh-smoke console` returned 0 console messages.
+- Updated `docs/superpowers/plans/2026-06-05-venera-library-source-parity.md` to mark that browser smoke item complete.
+
+# 2026-06-07 - Venera parity MangaDex reader slice
+
+- Added MangaDex online chapter image reading as a narrow common-source slice, without claiming the broader download/local-image subsystem complete.
+- `MangaDexAdapter.loadChapterImages` now reads the MangaDex at-home manifest, maps full `data` pages through `https://.../data/{hash}/{file}`, falls back to `data-saver` only when full data is absent, and returns stable `SOURCE_CHAPTER_IMAGES_UNAVAILABLE` for empty manifests.
+- Registered MangaDex in the backend comic image registry so `/api/v1/comic/chapter`, `/api/v1/comic/image`, and the existing download worker can resolve MangaDex page manifests.
+- Detail chapter navigation now treats MangaDex as a readable source, so synced MangaDex chapter rows link to `/reader/comic/...` instead of progress-only recording.
+- Updated the Venera parity plan table: MangaDex now has `图片阅读`; comments, scoring, and filter completeness remain open.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\tests\unit\comic-chapter-images.mjs` passed: 8 tests, including MangaDex at-home full/data-saver/empty-manifest coverage.
+- `node backend\tests\unit\comic-chapter-manifest.mjs` passed: 8 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:frontend -- tests\unit\comic-reader-preferences.test.ts` passed: 11 tests.
+- `opencli browser nizigen-mangadex-reader-smoke` verified MangaDex search, local import, Detail chapter navigation, and reader image proxy with `Kimi wa Yotsuba no Clover`; console stayed 0, first proxy image returned 200 `image/jpeg` with 717336 bytes, and visible reader images reported non-zero natural dimensions after scrolling.
+
+# 2026-06-07 - Venera parity source capability flags slice
+
+- Continued the Venera parity goal and audited the remaining unchecked plan items against the current implementation before adding code.
+- Confirmed 第 8 reading-history fields are already wired through schema, backend merge logic, Detail VM, reader action, and reader scroll/page writes.
+- Confirmed the download slice already has whole-comic enqueue, queue controls, local page storage, local page serving, download manager, and local comics shelf, but still lacks selected-chapter UI and pure-local reader manifest.
+- Added explicit comic source capability flags for `images`, `comments`, `chapterComments`, `ratings`, and `archiveDownload`.
+- Marked MangaDex and CopyManga as image-reading sources; Settings now shows `图片` only for those wired reader-proxy sources and still hides unsupported comments/ratings/archive abilities.
+- Updated the Venera parity plan checkboxes and remaining-status notes to reflect the completed history/capability slices and the partial download model.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\detail-comic-progress.mjs` passed: 11 tests.
+- `node backend\\tests\\unit\\comic-download-queue.mjs` passed: 14 tests.
+- `node backend\\tests\\unit\\comic-local-page.mjs` passed: 4 tests.
+- `node backend\\tests\\unit\\comic-page-store.mjs` passed: 6 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts tests/unit/settings-and-share-tasks.test.ts` passed: 26 tests.
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/phase5-settings-forms.spec.ts --project=chromium` passed: 1 test.
+- `opencli browser nizigen-source-capability-badges extract` confirmed Settings shows `图片` under MangaDex and CopyManga, while E-Hentai/JM do not show unsupported `评分` / `归档下载` capability badges.
+- `opencli browser nizigen-source-capability-badges console` returned 0 console messages.
+
+# 2026-06-07 - Venera parity selected chapter download UI
+
+- Added a real-chapter-only download selection model for comic Detail pages.
+- Added a collapsible `选择章节下载` panel below the whole-comic download action.
+- The panel only appears when Detail has real `sourceChapterId` rows, so trusted-total fallback chapter numbers stay progress-only.
+- Selected chapters submit through the existing `enqueueDownloadAction`; whole-comic download and download manager behavior stay unchanged.
+- Updated the Venera parity plan and task plan to mark selected-chapter UI complete while keeping pure-local reader manifest open.
+
+## Verification
+
+- `npm run test:frontend -- tests/unit/comic-chapter-download-selection.test.ts` passed: 2 tests.
+- `npm run typecheck:frontend` passed.
+- `npx playwright test tests/e2e/comic-selected-chapter-download.spec.ts --project=chromium` passed: 1 test.
+- `opencli browser nizigen-selected-chapter-download extract/console` confirmed a fallback-only comic Detail does not show selected-chapter download UI and console count is 0.
+- `opencli browser nizigen-real-chapter-download extract/console` confirmed a real CopyManga chapter Detail shows `选择章节下载可选 49 章`, has reader chapter links, and console count is 0.
+
+# 2026-06-09 - Venera parity common aggregate source slice
+
+- Continued the active Venera source parity goal after the reader image favorite slice; existing migration/browser smoke blockers remain unchanged.
+- Added `komiic`, `zaimanhua`, `manhuagui`, `ykmh`, and `manwaba` to `DiscoverService` comic aggregate sources so `source=all` keyword/filter searches can return those implemented Venera results.
+- Kept these sources out of the no-keyword recommendation source set to avoid slowing or broadening the default Discover page.
+- Kept Manwaba catalog capability detail-only: no image reading, source favorites, ratings, or archive badges are exposed.
+- Added backend aggregate coverage and common-source search mapping coverage; added frontend catalog tests for the Manwaba capability boundary.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 6 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 243 tests.
+
+# 2026-06-09 - Venera Common Source Aggregate Search Slice 2
+
+## Changes
+
+- Continued the active Venera source parity goal by connecting a second batch of implemented Venera comic searchers to comic `source=all` keyword/filter aggregation.
+- Added `hot-manga`, `hitomi`, `wnacg`, `jcomic`, `manhuaren`, `mh1234`, `hcomic`, and `happy` to `DiscoverService` comic aggregate sources.
+- Kept the no-keyword recommendation flow unchanged so the default Discover page still uses the bounded stable source set.
+- Kept source catalog capability badges unchanged: these newly surfaced sources are search-only in this slice unless detail/reader/favorites are already explicitly implemented and tested elsewhere.
+- Extended focused tests for Hot Manga CopyManga-like API mapping, Hitomi/WNACG/jcomic/ManhuaRen/MH1234 HTML card mapping, and H-Comic/Happy JSON search mapping.
+- Updated the Venera parity plan, task plan, and findings with the second common-source batch and its capability boundary.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+
+# 2026-06-09 - Venera MH1234 Reader Slice
+
+## Changes
+
+- Added MH1234 detail preview, chapter sync, and online image reading from the Venera `/comic/{id}.html` and `/comic/{comicId}/{chapterNo}.html` implementation shape.
+- Detail parsing maps title, author/category tags, cover, summary, update time, and chapter count while respecting configured `baseUrl`.
+- Reader image parsing combines `chapterImages` with `chapterPath` and sends the resolved `gmh1234.wszwhg.net` URLs through the existing reader proxy contract.
+- Exposed MH1234 `图片` capability and Detail reader links only after focused tests passed.
+- Updated the Venera parity plan, task plan, and findings for the MH1234 slice.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 58 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 22 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 268 tests.
+
+# 2026-06-09 - Venera H-Comic Reader Slice
+
+## Changes
+
+- Added H-Comic detail preview, a single reader chapter entry, and online image reading from the Venera SvelteKit data implementation shape.
+- Corrected H-Comic search to parse HTML page data instead of treating `https://h-comic.com/?q=...` as a raw JSON endpoint.
+- Reader image parsing builds `https://h-comic.link/api/{source}/{mediaId}/pages/{page}` URLs from the chapter identity and sends them through the existing reader proxy contract.
+- Exposed H-Comic `图片` capability and Detail reader links only after focused tests passed.
+- Updated the Venera parity plan, task plan, and findings for the H-Comic slice.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 59 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 23 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 270 tests.
+
+# 2026-06-09 - Venera Happy Reader Slice
+
+## Changes
+
+- Added Happy detail preview, chapter sync, and online image reading from the Venera mobile detail/API implementation shape.
+- Search now reads the Venera `data.items` payload shape while keeping the existing aggregate source behavior.
+- Detail parsing reads `/manga/{code}` HTML plus embedded `mip-data` for score/status, then fetches paged chapter metadata through `chapterByPage`.
+- Reader image parsing reads the `reading` API and filters out next-chapter preload scans before returning pages to the reader proxy contract.
+- Exposed Happy `图片` capability and Detail reader links only after focused tests passed.
+- Updated the Venera parity plan, task plan, and findings for the Happy slice.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 60 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 24 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 272 tests.
+
+# 2026-06-09 - Venera ManhuaRen Reader Slice
+
+## Changes
+
+- Added ManhuaRen detail preview, chapter sync, and online image reading from the Venera detail-page and packed chapter-script implementation shape.
+- Detail parsing maps title, cover, author, status, tags, summary, update time, and chapter count from the source HTML.
+- Chapter sync preserves source chapter URLs as reader chapter ids so the packed chapter page can be reopened directly.
+- Reader image parsing ports Venera's packer dictionary replacement logic and extracts image URLs without executing remote code.
+- Exposed ManhuaRen `图片` capability and Detail reader links only after focused tests passed.
+- Updated the Venera parity plan, task plan, and findings for the ManhuaRen slice.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 61 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 25 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 274 tests.
+
+# 2026-06-09 - Venera Hitomi Reader Slice
+
+## Changes
+
+- Documented the completed Hitomi parity slice after the implementation pass: detail preview, a single `gallery` chapter entry, and online image reading are now treated as implemented capabilities.
+- Updated the Venera parity plan and task plan so Hitomi no longer appears as a search-only source with missing detail/image support.
+- Kept Hitomi limited to the implemented reader path; source favorites, comments, ratings, and archive/download-specific capabilities remain hidden unless separate contracts are wired.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 54 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 18 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 260 tests.
+
+# 2026-06-09 - Venera YKMH Reader Slice
+
+## Changes
+
+- Added YKMH detail preview, real chapter sync, and online image reading from the Venera mobile-page implementation shape.
+- Changed new YKMH search result IDs from the unstable `data-key` number to the `/manhua/{slug}/` slug so imported entries can reopen source detail and reader paths.
+- Kept a numeric source-item fallback for older YKMH rows, but new search/import flows now use slug IDs.
+- Exposed YKMH `图片` capability and Detail reader links only after `loadChapterImages` and chapter sync tests were green.
+- Updated the Venera parity plan, task plan, and findings for the YKMH slice.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 55 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 19 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 262 tests.
+
+# 2026-06-09 - Venera ZaiManhua Reader Slice
+
+## Changes
+
+- Added ZaiManhua detail preview, grouped chapter sync, and online image reading using the Venera app API endpoints.
+- Reader images prefer `page_url_hd` and fall back to `page_url` through the existing reader proxy contract.
+- Hid ZaiManhua source-favorite capability in the catalog because this project still lacks a ZaiManhua remote favorite list/mutation implementation.
+- Updated the Venera parity plan, task plan, and findings for the ZaiManhua slice.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 56 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 20 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 264 tests.
+
+# 2026-06-09 - Venera jcomic Reader Slice
+
+## Changes
+
+- Added jcomic detail preview, chapter sync, and online image reading from the Venera `/eps/{id}` and `/page/{id}/{ep}` implementation shape.
+- Detail parsing now maps title, author/category tags, cover, upload time, page count, and current-comic page links.
+- Reader image parsing maps `img.comic-thumb` entries through the existing reader proxy contract.
+- Exposed jcomic `图片` capability and Detail reader links only after focused tests passed.
+- Updated the Venera parity plan, task plan, and findings for the jcomic slice.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 57 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 21 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 266 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 246 tests.
+
+## Blocked Verification Recheck
+
+- `npm --prefix backend run prisma:deploy` still fails with Prisma `Schema engine error`.
+- `docker ps` confirms Docker Desktop Linux engine is not running: `dockerDesktopLinuxEngine` pipe is missing.
+- `opencli browser nizigen-local-reader-manifest console` still fails because the Browser Bridge extension is not connected.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 246 tests.
+
+# 2026-06-09 - Venera Common Source Aggregate Search Slice 3
+
+## Changes
+
+- Continued the active Venera source parity goal by connecting the remaining non-self-hosted implemented comic searchers to comic `source=all` keyword/filter aggregation.
+- Added `ikmmh`, `mxs`, `goda`, `mh18`, and `ccc` to `DiscoverService` comic aggregate sources.
+- Kept `komga`, `kavita`, and `lanraragi` out of global aggregate search because they require a user-provided server/account configuration and should not run as public aggregate sources.
+- Kept the no-keyword recommendation flow unchanged; the default Discover comic page still uses the bounded stable source set.
+- Extended focused tests for IKMMH/MXS/GoDa/MH18 HTML card mapping and CCC JSON/API search mapping.
+- Updated the Venera parity plan, task plan, and findings with the third common-source batch and the self-hosted-source exclusion boundary.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+
+# 2026-06-09 - Venera MXS Reader Slice
+
+## Changes
+
+- Continued the active Venera source parity goal after the ManhuaRen reader slice.
+- Added MXS detail preview support through the Venera `/book/{id}` shape, mapping title, author, tags, cover, summary, update time, and chapter count.
+- Added MXS chapter sync from `#detail-list-select` `/chapter/{epId}` links, preserving the chapter URL tail as the stable reader chapter id.
+- Added MXS image manifest support from chapter-page lazy images and normalized image hosts to the configured MXS site base before returning pages through the existing reader proxy contract.
+- Exposed MXS `图片` capability and Detail reader links only after focused adapter and catalog tests passed.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 62 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 26 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+
+# 2026-06-09 - Venera GoDa Reader Slice
+
+## Changes
+
+- Continued the active Venera source parity goal after the MXS reader slice.
+- Added GoDa detail preview support through `/manga/{id}`, mapping title, author, genres, cover, summary, source URL, and `#mangachapters[data-mid]`.
+- Added GoDa chapter sync through the Venera-style `manga/get?mid=...&mode=all` API, preserving `{mangaId}@{chapterId}` as the stable reader chapter id.
+- Added GoDa image manifest support through `chapter/getinfo?m=...&c=...`, prefixing image paths with the configured image host for the existing reader proxy contract.
+- Exposed GoDa `图片` capability and Detail reader links only after focused adapter and catalog tests passed.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 63 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 27 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.
+
+# 2026-06-09 - Venera MH18 Reader Slice
+
+## Changes
+
+- Continued the active Venera source parity goal after the GoDa reader slice.
+- Added MH18 detail preview support through `/manga/{id}`, mapping title, author, genres, cover, summary, source URL, and `#mangachapters[data-mid]`.
+- Added MH18 chapter sync through the Venera-style `manga/get?mid=...&mode=all` HTML endpoint, preserving `{data-ms}@{data-cs}` as the stable reader chapter id.
+- Added MH18 image manifest support through `chapter/getcontent?m=...&c=...`, parsing `#chapcontent img` URLs for the existing reader proxy contract.
+- Exposed MH18 `图片` capability and Detail reader links only after focused adapter and catalog tests passed.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 64 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 28 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 3 tests.

@@ -90,7 +90,7 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(comicSettings.enabled["comick"]).toBe(true);
     expect(comicSettings.enabled["comic-walker"]).toBe(true);
     expect(comicSettings.enabled["shonen-jump-plus"]).toBe(true);
-    expect(comicSettings.enabled["copy-manga"]).toBe(false);
+    expect(comicSettings.enabled["copy-manga"]).toBe(true);
     expect(comicSettings.enabled["kavita"]).toBe(false);
     expect(comicSettings.sourceConfigs?.["mangadex"]?.rawConfig?.key).toBe("manga_dex");
     expect(comicSettings.accounts?.["picacg"]?.loginMode).toBe("none");
@@ -116,7 +116,8 @@ describe("T4 and T5 unfinished tasks", () => {
     expect(groupedSources).toEqual(expect.arrayContaining(COMIC_SOURCE_CATALOG.map((source) => source.source)));
     expect(groups.find((group) => group.key === "recommended")?.sources).toContain("all");
     expect(groups.find((group) => group.key === "recommended")?.sources).toContain("mangadex");
-    expect(groups.find((group) => group.key === "advanced")?.sources).toContain("copy-manga");
+    expect(groups.find((group) => group.key === "recommended")?.sources).toContain("copy-manga");
+    expect(groups.find((group) => group.key === "advanced")?.sources).not.toContain("copy-manga");
     expect(groups.find((group) => group.key === "advanced")?.sources).toContain("kavita");
   });
 
@@ -128,7 +129,7 @@ describe("T4 and T5 unfinished tasks", () => {
         ...settings.comic,
         accounts: {
           ...settings.comic.accounts,
-          "copy-manga": {
+          komiic: {
             loginMode: "account-password" as const,
             secretSet: true,
             status: "logged-in" as const
@@ -138,8 +139,8 @@ describe("T4 and T5 unfinished tasks", () => {
     };
     const groups = buildDiscoverSourceGroups("comic", COMIC_SOURCE_CATALOG.map((source) => source.source), loggedInSettings);
 
-    expect(groups.find((group) => group.key === "logged-in")?.sources).toContain("copy-manga");
-    expect(groups.find((group) => group.key === "advanced")?.sources).not.toContain("copy-manga");
+    expect(groups.find((group) => group.key === "logged-in")?.sources).toContain("komiic");
+    expect(groups.find((group) => group.key === "advanced")?.sources).not.toContain("komiic");
   });
 
   it("Copy Manga login card follows Venera account/password login shape", () => {
@@ -162,9 +163,13 @@ describe("T4 and T5 unfinished tasks", () => {
   it("settings source badges expose remote favorite folder capability in user language", () => {
     const jm = COMIC_SOURCE_CATALOG.find((source) => source.source === "jm");
     const ehentai = COMIC_SOURCE_CATALOG.find((source) => source.source === "ehentai");
+    const mangadex = COMIC_SOURCE_CATALOG.find((source) => source.source === "mangadex");
 
+    expect(getFeatureBadges(mangadex)).toContain("图片");
     expect(getFeatureBadges(jm)).toContain("远端目录");
     expect(getFeatureBadges(ehentai)).not.toContain("远端目录");
+    expect(getFeatureBadges(ehentai)).not.toContain("评分");
+    expect(getFeatureBadges(ehentai)).not.toContain("归档下载");
     expect(getFeatureBadges(jm)).not.toContain("favoriteFolders");
   });
 

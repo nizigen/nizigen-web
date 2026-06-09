@@ -7,6 +7,7 @@ import { deleteLocalComicAction } from "@/app/library/[category]/downloads/actio
 import { AutoDismissToast } from "@/components/ui/AutoDismissToast";
 import { FaIcon } from "@/components/ui/FaIcon";
 import type { ComicLocalComicApi } from "@/modules/comic/api/comic-api";
+import { buildLocalReaderHref } from "@/modules/comic/reader/reader-preferences";
 
 type ConfirmState = { itemId: string; title: string; cascade: boolean };
 type ToastState = { kind: "success" | "error"; message: string };
@@ -60,7 +61,7 @@ export function ComicLocalBookshelf({ items }: { items: ComicLocalComicApi[] }) 
         {items.map((item) => (
           <div key={item.itemId} className="space-y-2">
             <Link
-              href={`/detail/comic/${item.itemId}`}
+              href={item.chapterIds[0] ? buildLocalReaderHref({ itemId: item.itemId, chapterId: item.chapterIds[0] }) : `/detail/comic/${item.itemId}`}
               className="focus-ring block aspect-[3/4] overflow-hidden rounded-card"
             >
               <CoverThumb title={item.title} coverUrl={item.coverUrl} />
@@ -70,16 +71,27 @@ export function ComicLocalBookshelf({ items }: { items: ComicLocalComicApi[] }) 
               <span className="rounded-full bg-white/5 px-2 py-0.5 text-xs" style={{ color: "var(--acgn-mint)" }}>
                 已下载 {item.chapterCount} 章
               </span>
-              <button
-                type="button"
-                title="删除本地"
-                aria-label="删除本地"
-                onClick={() => setConfirm({ itemId: item.itemId, title: item.title ?? "未命名作品", cascade: false })}
-                className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-white/10 active:scale-[0.96]"
-                style={{ color: "var(--acgn-danger)" }}
-              >
-                <FaIcon name="trash" className="h-4 w-4" />
-              </button>
+              <span className="flex items-center gap-1">
+                {item.chapterIds[0] ? (
+                  <Link
+                    href={buildLocalReaderHref({ itemId: item.itemId, chapterId: item.chapterIds[0] })}
+                    className="focus-ring inline-flex h-8 items-center gap-1 rounded-full px-2 text-xs text-sky-200 transition hover:bg-white/10"
+                  >
+                    <FaIcon name="book" className="h-3.5 w-3.5" />
+                    离线阅读
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  title="删除本地"
+                  aria-label="删除本地"
+                  onClick={() => setConfirm({ itemId: item.itemId, title: item.title ?? "未命名作品", cascade: false })}
+                  className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-white/10 active:scale-[0.96]"
+                  style={{ color: "var(--acgn-danger)" }}
+                >
+                  <FaIcon name="trash" className="h-4 w-4" />
+                </button>
+              </span>
             </div>
           </div>
         ))}

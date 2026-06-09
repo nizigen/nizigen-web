@@ -13,7 +13,7 @@ function readNestedPositiveNumber(input: unknown, key: string): number | null {
   return readPositiveNumber(input[key]);
 }
 
-function isGenericReadEntryTitle(input: unknown): boolean {
+export function isGenericComicReadEntryTitle(input: unknown): boolean {
   return typeof input === "string" && /^(?:开始阅读|開始閱讀|立即阅读|立即閱讀|开始看|開始看|阅读|閱讀|start reading|read now)$/i.test(input.trim());
 }
 
@@ -26,7 +26,7 @@ export function hasGenericComicChapterPlaceholder(metadata: unknown): boolean {
   if (readPositiveNumber(chapters.total) !== 1 || items.length !== 1 || !isRecord(items[0])) {
     return false;
   }
-  return isGenericReadEntryTitle(items[0].title);
+  return isGenericComicReadEntryTitle(items[0].title);
 }
 
 export function readComicSourceProgressCurrent(metadata: unknown): number | null {

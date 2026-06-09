@@ -5,6 +5,7 @@ import {
   DiscoverAdapterResult,
   DiscoverHit,
   DiscoverSourceAdapter,
+  ChapterImages,
   ListChaptersInput,
   SourceChapter
 } from "@/modules/discover/adapters/discover-adapter.types";
@@ -64,6 +65,15 @@ type MangaDexChapter = {
 type MangaDexChapterFeedResponse = {
   data?: MangaDexChapter[];
   total?: number;
+};
+
+type MangaDexAtHomeResponse = {
+  baseUrl?: string;
+  chapter?: {
+    hash?: string;
+    data?: string[];
+    dataSaver?: string[];
+  };
 };
 
 const MANGADEX_TAGS: Record<string, string> = {
@@ -187,6 +197,18 @@ function toSourceChapter(chapter: MangaDexChapter, fallback: number): SourceChap
   };
 }
 
+function normalizeAtHomeBaseUrl(baseUrl: string): string {
+  return baseUrl.replace(/\/+$/, "");
+}
+
+function buildAtHomeImageUrl(input: { baseUrl: string; mode: "data" | "data-saver"; hash: string; file: string }): string {
+  return `${normalizeAtHomeBaseUrl(input.baseUrl)}/${input.mode}/${encodeURIComponent(input.hash)}/${encodeURIComponent(input.file)}`;
+}
+
+function nonEmptyStrings(input: unknown): string[] {
+  return Array.isArray(input) ? input.filter((item): item is string => typeof item === "string" && item.trim().length > 0) : [];
+}
+
 @Injectable()
 export class MangaDexAdapter implements DiscoverSourceAdapter {
   readonly source = "mangadex";
@@ -306,5 +328,44 @@ export class MangaDexAdapter implements DiscoverSourceAdapter {
     }
 
     return chapters.map((chapter, index) => toSourceChapter(chapter, index + 1));
+  }
+
+  async loadChapterImages(input: { ownerUserId: string; module: ModuleType; sourceItemId: string; chapterId: string }): Promise<ChapterImages> {
+    if (input.module !== "comic" || !input.chapterId.trim()) {
+      throw new Error("SOURCE_CHAPTER_REQUIRED");
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), getMangaDexTimeoutMs());
+    try {
+      const response = await fetchWithProxyFallback(`${getMangaDexBaseUrl()}/at-home/server/${encodeURIComponent(input.chapterId)}`, {
+        headers: { accept: "application/json", referer: "https://mangadex.org/" },
+        signal: controller.signal
+      }, getMangaDexTimeoutMs());
+      if (!response.ok) {
+        throw new Error("SOURCE_CHAPTER_IMAGES_UNAVAILABLE");
+      }
+      const payload = (await response.json()) as MangaDexAtHomeResponse;
+      const baseUrl = payload.baseUrl?.trim();
+      const hash = payload.chapter?.hash?.trim();
+      const data = nonEmptyStrings(payload.chapter?.data);
+      const dataSaver = nonEmptyStrings(payload.chapter?.dataSaver);
+      const mode = data.length > 0 ? "data" : "data-saver";
+      const files = data.length > 0 ? data : dataSaver;
+
+      if (!baseUrl || !hash || files.length === 0) {
+        throw new Error("SOURCE_CHAPTER_IMAGES_UNAVAILABLE");
+      }
+
+      return {
+        pages: files.map((file, index) => ({
+          index,
+          url: buildAtHomeImageUrl({ baseUrl, mode, hash, file }),
+          headers: { referer: "https://mangadex.org/" }
+        }))
+      };
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 }

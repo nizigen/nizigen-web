@@ -32,7 +32,8 @@ vi.mock("@/modules/library/api/library-api", () => ({
   deleteLibraryFolder: vi.fn(),
   importLibraryFolderBackup: vi.fn(),
   moveLibraryItemsToFolder: vi.fn(),
-  refreshLibraryItemsSource: vi.fn()
+  refreshLibraryItemsSource: vi.fn(),
+  reorderLibraryFolderItems: vi.fn()
 }));
 
 describe("library cloud favorite import actions", () => {
@@ -122,6 +123,27 @@ describe("library cloud favorite import actions", () => {
       message: "已刷新 2 项来源信息，保留阅读进度"
     });
     expect(libraryApi.refreshLibraryItemsSource).toHaveBeenCalledWith("comic", ["item-1", "item-2"]);
+  });
+
+  it("saves manual local folder item order", async () => {
+    const libraryApi = await import("@/modules/library/api/library-api");
+    const { submitReorderLibraryFolderItemsAction } = await import("@/app/library/actions");
+
+    vi.mocked(libraryApi.reorderLibraryFolderItems).mockResolvedValue({
+      updated: 2,
+      itemIds: ["item-2", "item-1"]
+    });
+
+    const formData = new FormData();
+    formData.set("module", "comic");
+    formData.set("folderId", "folder-a");
+    formData.set("ids", JSON.stringify(["item-2", "item-1"]));
+
+    await expect(submitReorderLibraryFolderItemsAction({ ok: true, message: "" }, formData)).resolves.toEqual({
+      ok: true,
+      message: "已保存 2 项的目录顺序"
+    });
+    expect(libraryApi.reorderLibraryFolderItems).toHaveBeenCalledWith("comic", "folder-a", ["item-2", "item-1"]);
   });
 
   it("reports skipped and failed counts when some favorites cannot refresh from source", async () => {

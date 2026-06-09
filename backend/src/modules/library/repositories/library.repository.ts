@@ -221,14 +221,23 @@ export class LibraryRepository {
         where: { ownerUserId, module, id: { in: uniqueIds }, deletedAt: null },
         select: { id: true }
       });
+      const maxOrder = await tx.libraryFolderItem.aggregate({
+        where: { ownerUserId, folderId, deletedAt: null },
+        _max: { displayOrder: true }
+      });
+      let nextDisplayOrder = (maxOrder._max.displayOrder ?? -1) + 1;
       for (const item of items) {
         const existing = await tx.libraryFolderItem.findFirst({
           where: { ownerUserId, folderId, itemId: item.id }
         });
         if (existing) {
+          const shouldAssignOrder = existing.deletedAt !== null || existing.displayOrder === null;
           await tx.libraryFolderItem.update({
             where: { id: existing.id },
-            data: { deletedAt: null }
+            data: {
+              deletedAt: null,
+              ...(shouldAssignOrder ? { displayOrder: nextDisplayOrder++ } : {})
+            }
           });
         } else {
           await tx.libraryFolderItem.create({
@@ -236,7 +245,8 @@ export class LibraryRepository {
               ownerUserId,
               folderId,
               itemId: item.id,
-              module
+              module,
+              displayOrder: nextDisplayOrder++
             }
           });
         }
@@ -268,7 +278,85 @@ export class LibraryRepository {
     });
   }
 
-  async listFolderItems(ownerUserId: string, module: ModuleType, folderId: string, opts: { page: number; pageSize: number }) {
+  async reorderFolderItems(ownerUserId: string, module: ModuleType, folderId: string, itemIds: string[]) {
+    const uniqueIds = Array.from(new Set(itemIds)).filter(Boolean);
+    return this.prisma.$transaction(async (tx) => {
+      const folder = await tx.libraryFolder.findFirst({
+        where: { id: folderId, ownerUserId, module, deletedAt: null },
+        select: { id: true }
+      });
+      if (!folder) {
+        return { updated: 0, itemIds: [] as string[] };
+      }
+
+      const refs = await tx.libraryFolderItem.findMany({
+        where: {
+          ownerUserId,
+          module,
+          folderId,
+          deletedAt: null,
+          item: {
+            ownerUserId,
+            module,
+            deletedAt: null
+          }
+        },
+        select: { id: true, itemId: true },
+        orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }]
+      });
+      const activeIds = new Set(refs.map((ref) => ref.itemId));
+      const requested = uniqueIds.filter((id) => activeIds.has(id));
+      const requestedSet = new Set(requested);
+      const orderedIds = [
+        ...requested,
+        ...refs.map((ref) => ref.itemId).filter((id) => !requestedSet.has(id))
+      ];
+      const refByItemId = new Map(refs.map((ref) => [ref.itemId, ref.id]));
+
+      for (const [index, itemId] of orderedIds.entries()) {
+        const refId = refByItemId.get(itemId);
+        if (!refId) {
+          continue;
+        }
+        await tx.libraryFolderItem.update({
+          where: { id: refId },
+          data: { displayOrder: index }
+        });
+      }
+      await tx.libraryFolder.update({
+        where: { id: folderId },
+        data: { updatedByUserId: ownerUserId }
+      });
+      return { updated: requested.length, itemIds: orderedIds };
+    });
+  }
+
+  async listFolderItems(ownerUserId: string, module: ModuleType, folderId: string, opts: { page: number; pageSize: number; sort?: string }) {
+    if (opts.sort === "manual") {
+      const where: Prisma.LibraryFolderItemWhereInput = {
+        ownerUserId,
+        module,
+        folderId,
+        deletedAt: null,
+        item: {
+          ownerUserId,
+          module,
+          deletedAt: null
+        }
+      };
+      const [refs, total] = await Promise.all([
+        this.prisma.libraryFolderItem.findMany({
+          where,
+          include: { item: true },
+          orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+          skip: (opts.page - 1) * opts.pageSize,
+          take: opts.pageSize
+        }),
+        this.prisma.libraryFolderItem.count({ where })
+      ]);
+      return { items: refs.map((ref) => ref.item), total };
+    }
+
     const where: Prisma.ContentItemWhereInput = {
       ownerUserId,
       module,

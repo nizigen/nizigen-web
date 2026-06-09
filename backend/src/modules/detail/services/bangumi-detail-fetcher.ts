@@ -69,6 +69,7 @@ export type DetailEpisodeRow = {
   sort: number;
   title: string;
   airdate: string | null;
+  sourceChapterId: string | null;
 };
 
 export type DetailCharacterRow = {
@@ -272,7 +273,8 @@ export async function fetchBangumiSubjectExtract(subjectId: string): Promise<Ban
         type: typeof e.type === "number" ? e.type : 0,
         sort: typeof e.sort === "number" ? e.sort : (e.ep ?? 0),
         title: (e.name_cn?.trim() || e.name?.trim() || `第 ${e.sort ?? e.ep ?? "?"} 话`),
-        airdate: e.airdate || null
+        airdate: e.airdate || null,
+        sourceChapterId: null
       }))
       .sort((a, b) => a.sort - b.sort);
 

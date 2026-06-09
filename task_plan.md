@@ -35,15 +35,32 @@ Status: In progress
   - [x] Settings source cards now show that same remote-folder capability as `远端目录` instead of leaking the internal `favoriteFolders` flag.
   - [x] Added the first remote folder selection slice for E-Hentai/JM preview-page source favorite adds.
   - [x] Added local-folder to source-folder binding, follow-up sync, and last-sync timestamp persistence.
+  - [x] Added Hot Manga source favorite list plus remote add/remove favorite.
+  - [x] Added Komiic multi-folder favorite list, membership lookup, add/remove favorite, and create/delete remote folder.
+  - [x] Added WNACG multi-folder favorite list, add/remove favorite, and create/delete remote folder.
 - [x] Add E-Hentai and JM multi-folder source favorites.
   - [x] Added E-Hentai read-only remote folders and folder-scoped favorites.
   - [x] Added JM read-only remote folders and folder-scoped favorites.
+- [x] Add Hot Manga and Komiic source favorites.
+  - [x] Added Hot Manga CopyManga-like favorite list and remote add/remove.
+  - [x] Added Komiic multi-folder favorite folders, folder-scoped favorites, add/remove, and remote folder create/delete.
+  - [x] Kept ManhuaGui source favorites hidden until its full list/mutation contract is implemented.
+- [x] Add WNACG source favorites.
+  - [x] Added WNACG remote favorite folders, folder-scoped favorite list, add/remove favorite, and remote folder create/delete.
+  - [x] WNACG now exposes catalog `favorites`, `favoriteList`, and `favoriteFolders`.
+  - [x] ManhuaGui remains hidden.
 - [x] Add Baozi and Picacg single-folder source favorites.
   - [x] Added Baozi read-only bookshelf favorites behind logged-in source account state.
   - [x] Added Picacg read-only favorite list behind logged-in source account state.
 - [x] Make source reading progress visible on source-favorite cards and import feedback.
   - [x] Covered both bulk import and single-card save progress sync.
   - [x] Detail comic progress now ignores generic one-chapter placeholders and does not turn source current progress into total chapters.
+  - [x] Detail comic summary now filters CopyManga date-only notes and keeps future browse imports from using update dates as summaries.
+  - [x] CopyManga Detail chapter cards now preserve source chapter ids and open the reader instead of only recording progress.
+  - [x] CopyManga reader now reuses a short cached chapter image manifest for image proxy requests and avoids vertical-mode bulk preloads that can trigger source device limits.
+  - [x] CopyManga reader now removes the redundant refresh button, adds bottom previous/next chapter navigation, and writes progress as soon as a chapter opens.
+  - [x] MangaDex reader now resolves at-home chapter image manifests through the existing `/api/v1/comic/image` proxy and opens synced MangaDex chapters in the reader.
+  - [x] Detail now renders a record-progress chapter-number fallback when CopyManga only returns a trusted total but no real chapter ids.
   - [x] Detail now exposes and displays the synced source progress summary when metadata contains source reading progress.
   - [x] Local comic cards now show source-only current progress as `读到第 N 章` instead of wording that can be mistaken for a total chapter count.
   - [x] Source-favorite cards now show `来源读到：...`, and single-card saves with source progress use `保存并同步进度`.
@@ -69,6 +86,35 @@ Status: In progress
   - [x] Added per-remote-folder remove links for known, actionable remote folders on the Detail panel.
   - [x] Added idempotent JM per-remote-folder add/move behavior from the Detail panel.
   - [x] Added E-Hentai per-remote-folder add/move behavior from the Detail panel, backed by explicit `favcat=<folderId>` coverage.
+  - [x] Removed the visible quick-favorite row from the Detail panel so local directory actions and source favorites no longer read as duplicate收藏入口.
+  - [x] Added CopyManga Detail source-favorite positive fallback from the account favorites list when preview detail/cache lacks explicit favorite state.
+  - [x] Sanitized stale preview cache before Detail uses it so date-only summaries and generic read-entry chapters do not leak back into the page.
+- [x] Add nHentai and Picacg online reader source parity.
+  - [x] nHentai now has source detail, a single gallery chapter entry, and image-reading manifest support.
+  - [x] Picacg now has login-token chapter list and image-reading manifest support through episode order pages.
+- [x] Add Baozi online reader source parity.
+  - [x] Baozi now reads App chapter pages from synced chapter slots and maps chapter image URLs into the existing reader proxy manifest.
+  - [x] Baozi now advertises the `图片` capability only after adapter and catalog tests cover the image manifest path.
+- [x] Add E-Hentai online reader source parity.
+  - [x] E-Hentai now exposes a single gallery reader chapter from gallery pages.
+  - [x] E-Hentai image manifests now resolve gallery thumbnail image pages to full image URLs through the existing reader proxy.
+  - [x] E-Hentai now advertises the `图片` capability while comments, ratings, and archive download remain hidden.
+- [x] Add Komiic detail, chapter, and online reader source parity.
+  - [x] Komiic detail now reads the Venera GraphQL `comicByIds` path and maps detail metadata without inventing unsupported favorite state.
+  - [x] Komiic chapter sync now reads `chaptersByComicId` and preserves book/chapter grouping.
+  - [x] Komiic image manifests now read `imagesByChapterId`, expose `/api/image/:kid` through the existing reader proxy, and advertise `图片` only after focused adapter/catalog tests pass.
+  - [x] Komiic source favorites now read remote folders and folder-scoped comics through GraphQL, with add/remove and folder create/delete mutations.
+- [x] Add ManhuaGui and Hot Manga online reader source parity.
+  - [x] ManhuaGui now syncs chapters from real detail-page chapter links and maps chapter-page `files/path/e/m` manifests into reader images.
+  - [x] Hot Manga now reuses CopyManga-like embedded chapter groups and `chapter2` image payloads for reader entry.
+  - [x] Both sources now advertise `图片` only after focused adapter/catalog tests pass; Hot Manga source favorites are now wired, and ManhuaGui source favorites remain hidden.
+- [x] Add Manwaba online reader source parity.
+  - [x] Manwaba now reads the paged `/comic/image/:chapterId` image API and maps `data.images[].url` into the existing reader proxy.
+  - [x] Manwaba now advertises `图片` while keeping source favorites hidden until a real remote favorite contract exists.
+- [x] Add WNACG detail, single-gallery chapter, and online reader source parity.
+  - [x] WNACG now reads Venera's `photos-index-page-1-aid-{id}.html` detail path and maps title, cover, summary, uploader, tags, and page count.
+  - [x] WNACG now exposes a single `gallery` chapter and reads `photos-gallery-aid-{id}.html` image URLs through the existing reader proxy.
+  - [x] WNACG source favorites are now wired in the follow-up source-favorite slice.
 - [x] Align local Library folder bulk action with Venera multi-folder semantics.
   - [x] Backend membership coverage proves adding items to a folder preserves existing folder membership.
   - [x] Library selection UI now says `加入目录` and explains items are not removed from other folders.
@@ -88,6 +134,10 @@ Status: In progress
   - [x] Folder pages now expose `新到旧` and `旧到新` controls alongside title and score sorting.
   - [x] `oldest_updated` reverses the default updated order without mutating card arrays or changing folder membership.
   - [x] Verified with focused unit test, frontend typecheck, backend build, and `opencli` folder-page smoke.
+- [x] Add local folder manual drag ordering.
+  - [x] `LibraryFolderItem.display_order` now persists per-folder item order and is backfilled by existing folder insertion order.
+  - [x] Folder pages now expose `手动` sorting with drag/drop plus `上移` / `下移` controls and an explicit `保存顺序` action.
+  - [x] Verified with Prisma generate/deploy, focused frontend tests, frontend typecheck, backend build/unit tests, and `opencli` folder-page smoke.
 
 ## 2026-06-05 Discover Aggregate Source Recommendations
 
@@ -1048,3 +1098,117 @@ Status: Completed
 - [x] Keep Pro, AI, report, sync, and template states as honest boundary copy rather than fake completed actions.
 - [x] Keep report cadence visible in notification settings while Dashboard does not render monthly/annual report bodies as permanent cards.
 - [x] Run frontend typecheck, focused settings route E2E, focused settings form E2E, and Impeccable detector on the touched Settings surface.
+
+## Venera Parity Source Capability Flags
+
+Status: Completed
+
+- [x] Audit unchecked Venera parity plan items against the current implementation instead of assuming stale checkboxes are still true gaps.
+- [x] Mark reading-history `page/maxPage/chapterGroup/readEpisodes` as completed with concrete schema, service, Detail VM, and reader-write evidence.
+- [x] Split comic source capability flags for images, comments, chapter comments, ratings, and archive download.
+- [x] Show Settings capability badge `图片` only for MangaDex and CopyManga, the sources currently wired to the reader proxy.
+- [x] Keep unsupported comments/ratings/archive badges hidden so UI does not imply unfinished source features.
+- [x] Run focused catalog/settings unit tests and frontend typecheck.
+
+Next Venera parity slices:
+
+- [x] Add selected-chapter download UI on the comic detail chapter list using the existing `enqueueDownloadAction`.
+- [ ] Add pure-local reader manifest for completed downloads so local comic reading no longer depends on the online source manifest.
+  - [x] Backend local manifest branch returns downloaded local page proxy URLs from `itemId/chapterId` without `source/sourceItemId`.
+  - [x] Frontend local reader links and route fetch the local manifest when no source query is present.
+  - [x] Focused backend/frontend tests, backend build, and frontend typecheck pass.
+  - [ ] OpenCLI browser smoke is waiting for an approved restart of the stale 4000 backend.
+- [x] Design and implement the reader single-page image favorite model, storage, reader UI, and grouped item view.
+  - [x] Added owner-scoped `ComicImageFavorite` persistence and list/add/remove contracts.
+  - [x] Added reader current-page favorite toggle and in-chapter favorite strip.
+  - [x] Added the item-level image favorite page grouped by chapter.
+  - [ ] Local migration deploy and browser write smoke are blocked until Docker/Browser Bridge recover.
+- [x] Connect Komiic, ZaiManhua, ManhuaGui, YKMH, Manwaba, Hot Manga, Hitomi, WNACG, jcomic, ManhuaRen, MH1234, H-Comic, Happy, IKMMH, MXS, GoDa, MH18, and CCC as common comic sources for aggregate keyword search.
+  - [x] Added Komiic, ZaiManhua, ManhuaGui, YKMH, Manwaba, Hot Manga, Hitomi, WNACG, jcomic, ManhuaRen, MH1234, H-Comic, Happy, IKMMH, MXS, GoDa, MH18, and CCC to comic aggregate sources only for keyword/filter searches; recommendation/no-keyword flow stays bounded to the existing stable sources.
+  - [x] Kept Komga, Kavita, and Lanraragi out of global aggregate search because they depend on a user-provided server/account configuration.
+  - [x] Kept Manwaba source favorites hidden while exposing its implemented image-reading capability.
+  - [x] Verified aggregate selection, common-source field mapping, backend unit coverage, and frontend catalog capability boundaries.
+- [x] Add Hitomi detail preview, single-gallery chapter entry, and online image reading.
+  - [x] Hitomi `getBySourceItemId` reads `galleries/{id}.js` and maps gallery metadata, cover, tags, source URL, and page count.
+  - [x] Hitomi `listChapters` exposes a single `gallery` reader entry for the gallery id.
+  - [x] Hitomi image reading uses Venera-compatible hash-path and `gg.js` base URL rules, and the catalog exposes `图片` only after tests cover the manifest path.
+- [x] Add YKMH detail preview, chapter sync, and online image reading.
+  - [x] YKMH search now stores the `/manhua/{slug}/` slug as the source item id, with a numeric fallback for older rows.
+  - [x] YKMH `getBySourceItemId` and `listChapters` read the mobile detail page and map author/status/tags/summary plus real chapter links.
+  - [x] YKMH image reading maps mobile chapter `chapterImages` arrays through the existing reader proxy contract and exposes `图片` only after focused tests pass.
+- [x] Add ZaiManhua detail preview, chapter sync, and online image reading.
+  - [x] ZaiManhua `getBySourceItemId` and `listChapters` read the Venera app detail API and map grouped chapters.
+  - [x] ZaiManhua image reading uses the app chapter API, preferring `page_url_hd` before `page_url`.
+  - [x] ZaiManhua source favorites stay hidden in catalog until remote list/mutation contracts are implemented.
+- [x] Add jcomic detail preview, chapter sync, and online image reading.
+  - [x] jcomic `getBySourceItemId` and `listChapters` read `/eps/{id}` and map page links for the current comic.
+  - [x] jcomic image reading uses `/page/{id}/{ep}` and extracts `img.comic-thumb` pages.
+  - [x] jcomic exposes `图片` only after focused backend and catalog tests pass.
+- [x] Add MH1234 detail preview, chapter sync, and online image reading.
+  - [x] MH1234 `getBySourceItemId` reads `/comic/{id}.html` and maps title, author/category tags, cover, summary, update time, and chapter count.
+  - [x] MH1234 `listChapters` maps `/comic/{comicId}/{chapterNo}.html` links into stable `{comicId}_{chapterNo}` chapter ids.
+  - [x] MH1234 image reading parses `chapterImages` with `chapterPath` and exposes `图片` only after focused backend and catalog tests pass.
+- [x] Add H-Comic detail preview, single-gallery chapter entry, and online image reading.
+  - [x] H-Comic search/detail now parse Venera-style SvelteKit page data instead of treating the page as a raw JSON endpoint.
+  - [x] H-Comic `listChapters` exposes a single chapter id shaped as `comic_source|media_id|num_pages`.
+  - [x] H-Comic image reading builds `h-comic.link/api/{source}/{mediaId}/pages/{page}` URLs and exposes `图片` only after focused backend and catalog tests pass.
+- [x] Add Happy detail preview, chapter sync, and online image reading.
+  - [x] Happy `getBySourceItemId` reads `/manga/{code}` and maps mobile detail HTML plus embedded `mip-data`.
+  - [x] Happy `listChapters` reads the paged `chapterByPage` API in ascending order.
+  - [x] Happy image reading maps the `reading` API scans and filters out next-chapter preload images before exposing `图片`.
+- [x] Add ManhuaRen detail preview, chapter sync, and online image reading.
+  - [x] ManhuaRen `getBySourceItemId` reads the source detail page and maps title, cover, author, status, tags, summary, update time, and chapter count.
+  - [x] ManhuaRen `listChapters` preserves source chapter URLs as stable reader chapter ids.
+  - [x] ManhuaRen image reading unpacks the Venera-style packed chapter script without executing remote code, then exposes `图片`.
+- [x] Add MXS detail preview, chapter sync, and online image reading.
+  - [x] MXS `getBySourceItemId` reads `/book/{id}` and maps title, author, tags, cover, summary, update time, and chapter count.
+  - [x] MXS `listChapters` maps `#detail-list-select` `/chapter/{epId}` links into stable reader chapter ids.
+  - [x] MXS image reading parses chapter-page lazy image URLs, normalizes image hosts to the configured site base, and exposes `图片`.
+- [x] Add GoDa detail preview, chapter sync, and online image reading.
+  - [x] GoDa `getBySourceItemId` reads `/manga/{id}`, maps detail metadata, and uses `#mangachapters[data-mid]` as the API manga id.
+  - [x] GoDa `listChapters` reads `manga/get?mid=...&mode=all` and preserves `{mangaId}@{chapterId}` reader chapter ids.
+  - [x] GoDa image reading maps `chapter/getinfo?m=...&c=...` image payloads through the configured image host and exposes `图片`.
+- [x] Add MH18 detail preview, chapter sync, and online image reading.
+  - [x] MH18 `getBySourceItemId` reads `/manga/{id}`, maps detail metadata, and uses `#mangachapters[data-mid]` as the chapter API manga id.
+  - [x] MH18 `listChapters` reads `manga/get?mid=...&mode=all` HTML and preserves `{data-ms}@{data-cs}` reader chapter ids.
+  - [x] MH18 image reading maps `chapter/getcontent?m=...&c=...` `#chapcontent` images and exposes `图片`.
+- [x] Add CCC detail preview, chapter sync, and source favorites.
+  - [x] CCC `getBySourceItemId` reads `/book/{id}/info` and maps title, subtitle, cover, summary, author/type/tag metadata, update time, and explicit remote favorite state.
+  - [x] CCC `listChapters` reads `/book/{id}/chapter` and preserves chapter ids while marking paid chapters without claiming image readability.
+  - [x] CCC source favorites now read `/bookcase/collections` and add/remove through `/book/{id}/collect`; `图片` stays hidden because Venera's image path requires encrypted response decoding.
+- [x] Add IKMMH detail preview, chapter sync, online image reading, and source favorites.
+  - [x] IKMMH `getBySourceItemId` reads `/book/{id}/` and maps title, author, tags, cover, summary, update time, and chapter count.
+  - [x] IKMMH `listChapters` reads `/api/comic/zyz/chapterlink?id={id}` and preserves full chapter URLs as stable reader chapter ids.
+  - [x] IKMMH image reading parses chapter-page `img.lazy[data-src]` with chapter referer, and source favorites read/write through `/user/bookcase` plus `/api/user/bookcase/add|del`.
+- [x] Add Hot Manga and Komiic source favorites.
+  - [x] Hot Manga now reads `/api/v3/member/collect/comics` and adds/removes favorites through the CopyManga-like `/api/v3/member/collect/comic` contract after resolving the detail `uuid`.
+  - [x] Komiic now exposes multi-folder source favorites through `myFolder`, `comicInAccountFolders`, `folderComicIds`, `comicByIds`, `addComicToFolder`, `removeComicToFolder`, `createFolder`, and `removeFolder`.
+  - [x] Catalog now exposes Komiic remote folders and Hot Manga single-folder favorites while keeping ManhuaGui source favorites hidden until full contracts exist.
+- [x] Add WNACG source favorites.
+  - [x] WNACG now reads remote folders from `/users-addfav-id-210814.html` and folder-scoped favorites from `/users-users_fav-page-{page}-c-{folderId}.html.html`.
+  - [x] WNACG now adds favorites with `/users-save_fav-id-{comicId}.html`, removes by resolving `favoriteId` then calling `/users-fav_del-id-{favoriteId}.html?ajax=true`, and creates/deletes folders through `/users-favc_save-id.html` / `/users-favclass_del-id-{folderId}.html?ajax=true`.
+  - [x] Catalog now exposes WNACG `favoriteFolders`.
+  - [x] ManhuaGui source favorites remain hidden until a complete safe mutation contract exists.
+- [x] Add JM detail preview and chapter sync without exposing image reading.
+  - [x] JM `getBySourceItemId` reads `/album?id=...` and maps album metadata, cover, source URL, and tags.
+  - [x] JM `listChapters` maps album `series` entries and falls back to one chapter for single-album payloads.
+  - [x] JM remains outside the `图片` capability until the image unscrambling/rendering pipeline exists.
+
+## Venera Parity Selected Chapter Download UI
+
+Status: Completed
+
+- [x] Add a real-chapter-only download option model so fallback chapter numbers do not produce impossible download actions.
+- [x] Add a Detail chapter download panel with checkboxes, select-all/clear actions, and `enqueueDownloadAction` submission.
+- [x] Keep whole-comic download and download manager links unchanged.
+- [x] Verify with focused unit test, frontend typecheck, Playwright selected-chapter E2E, and OpenCLI real/fallback Detail extracts plus console checks.
+
+## Venera Parity Pure Local Reader Manifest
+
+Status: Verification blocked by stale running backend
+
+- [x] Backend supports local-first chapter manifests using downloaded `ComicPageAsset` rows.
+- [x] Local manifest page URLs use `/api/v1/comic/image?itemId=...&chapterId=...&page=...` and do not include online source identifiers.
+- [x] Frontend local shelf/reader route can open `/reader/comic/:itemId/:chapterId` without source query params.
+- [x] Focused backend/frontend tests, backend build, and frontend typecheck pass.
+- [ ] Browser smoke needs the existing 4000 backend restarted so the in-app browser stops hitting the old source-required route behavior.

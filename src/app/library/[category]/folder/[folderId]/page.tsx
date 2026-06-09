@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LibraryFolderDeleteButton } from "@/components/library/LibraryFolderDeleteButton";
 import { LibraryFolderCreateForm } from "@/components/library/LibraryFolderCreateForm";
 import { LibraryFolderJsonControls } from "@/components/library/LibraryFolderJsonControls";
+import { LibraryFolderManualOrderGrid } from "@/components/library/LibraryFolderManualOrderGrid";
 import { LibraryFolderSourceSyncButton } from "@/components/library/LibraryFolderSourceSyncButton";
 import { SelectableLibraryGrid, type LibraryFolderOption } from "@/components/library/LibrarySelectionControls";
 import { FaIcon } from "@/components/ui/FaIcon";
@@ -26,12 +27,13 @@ const moduleLabels: Record<ModuleType, string> = {
 const sortOptions: Array<{ value: LibrarySort; label: string }> = [
   { value: "recent_updated", label: "新到旧" },
   { value: "oldest_updated", label: "旧到新" },
+  { value: "manual", label: "手动" },
   { value: "title", label: "标题" },
   { value: "rating_desc", label: "高分" }
 ];
 
 function parseSort(sort?: string): LibrarySort {
-  return sort === "oldest_updated" || sort === "title" || sort === "rating_desc" ? sort : "recent_updated";
+  return sort === "oldest_updated" || sort === "manual" || sort === "title" || sort === "rating_desc" ? sort : "recent_updated";
 }
 
 function normalizeSearchQuery(q?: string): string | undefined {
@@ -131,7 +133,11 @@ export default async function LibraryFolderPage({
       ) : null}
 
       {cards.length > 0 ? (
-        <SelectableLibraryGrid module={module} cards={cards} folders={folderOptions} />
+        sort === "manual" ? (
+          <LibraryFolderManualOrderGrid module={module} folderId={folder.id} cards={cards} />
+        ) : (
+          <SelectableLibraryGrid module={module} cards={cards} folders={folderOptions} />
+        )
       ) : (
         <section className="rounded-[30px] bg-[#0b1120]/92 p-8 text-center">
           <h2 className="text-lg font-semibold text-white">这个目录还是空的</h2>

@@ -3,7 +3,7 @@ import { ModuleType } from "@prisma/client";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
 import { ParseContentModulePipe } from "@/common/pipes/parse-content-module.pipe";
 import { LibraryQueryDto } from "@/modules/library/dto/library-query.dto";
-import { BindLibraryFolderSourceSyncDto, CreateLibraryFolderDto, DeleteLibraryFolderDto, LibraryFolderItemsQueryDto, MoveLibraryItemsDto, RefreshLibraryItemsSourceDto } from "@/modules/library/dto/library-folder.dto";
+import { BindLibraryFolderSourceSyncDto, CreateLibraryFolderDto, DeleteLibraryFolderDto, LibraryFolderItemsQueryDto, MoveLibraryItemsDto, RefreshLibraryItemsSourceDto, ReorderLibraryFolderItemsDto } from "@/modules/library/dto/library-folder.dto";
 import { LibraryService } from "@/modules/library/services/library.service";
 
 @Controller("library")
@@ -113,6 +113,18 @@ export class LibraryController {
   ) {
     return {
       data: await this.service.moveItemsToFolder(user.userId, module, folderId, dto.itemIds)
+    };
+  }
+
+  @Post(":module/folders/:folderId/items/reorder")
+  async reorderFolderItems(
+    @CurrentUserCtx() user: CurrentUser,
+    @Param("module", ParseContentModulePipe) module: ModuleType,
+    @Param("folderId") folderId: string,
+    @Body() dto: ReorderLibraryFolderItemsDto
+  ) {
+    return {
+      data: await this.service.reorderFolderItems(user.userId, module, folderId, dto.itemIds)
     };
   }
 

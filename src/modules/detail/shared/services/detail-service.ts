@@ -22,6 +22,7 @@ export type DetailEpisode = {
   sort: number;
   title: string;
   airdate: string | null;
+  sourceChapterId?: string | null;
 };
 
 export type DetailCharacter = {

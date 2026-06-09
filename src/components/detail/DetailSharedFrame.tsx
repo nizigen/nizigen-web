@@ -3,10 +3,13 @@ import { DetailMomentComposer } from "@/components/detail/DetailMomentComposer";
 import { DetailMomentCard } from "@/components/detail/DetailMomentCard";
 import { DetailProgressEditor } from "@/components/detail/DetailProgressEditor";
 import { DetailRatingEditor } from "@/components/detail/DetailRatingEditor";
+import { ComicChapterDownloadPanel } from "@/components/comic/ComicChapterDownloadPanel";
 import { ComicDownloadButton } from "@/components/comic/ComicDownloadButton";
 import { buildCareerScore } from "@/modules/detail/shared/services/career-score";
 import { DetailVm } from "@/modules/detail/shared/services/detail-service";
 import type { DiscoverSourceFavoriteFolder } from "@/modules/discover/api/discover-api";
+import { getComicSourceCatalogEntry, supportsComicSourceFavoriteFolders } from "@/modules/discover/core/comic-source-catalog";
+import { getDownloadableChapterOptions } from "@/modules/comic/download/chapter-selection";
 import type { LibraryItemFolderApi } from "@/modules/library/api/library-api";
 
 const moduleLabels: Record<string, string> = {
@@ -46,13 +49,27 @@ const activeProgressTileClass = "bg-sky-400 text-[#06121f]";
 const inactiveProgressTileClass = "bg-white/[0.03] text-slate-200 hover:bg-white/[0.08]";
 const sourceLabels: Record<string, string> = {
   "copy-manga": "拷贝漫画",
+  mangadex: "MangaDex",
+  komiic: "Komiic",
+  manhuagui: "漫画柜",
+  "hot-manga": "热辣漫画",
+  manwaba: "Manwaba",
+  wnacg: "WNACG",
+  hitomi: "hitomi.la",
+  ykmh: "YKMH",
+  zaimanhua: "再漫画",
+  jcomic: "jcomic.net",
+  mh1234: "MH1234",
+  mxs: "MXS",
+  goda: "GoDa",
+  mh18: "MH18",
   baozi: "包子漫画",
   ehentai: "E-Hentai",
   jm: "JM",
   nhentai: "nHentai",
   picacg: "Picacg"
 };
-const detailSourceFavoriteSources = new Set(["copy-manga", "baozi", "ehentai", "jm", "nhentai"]);
+const readableComicSources = new Set(["copy-manga", "mangadex", "komiic", "manhuagui", "hot-manga", "manwaba", "wnacg", "hitomi", "ykmh", "zaimanhua", "jcomic", "mh1234", "mxs", "goda", "mh18", "ikmmh", "hcomic", "happy", "manhuaren", "baozi", "ehentai", "nhentai", "picacg"]);
 
 function formatNextAiring(nextAiringEpisode?: {
   occurAt: string;
@@ -90,7 +107,7 @@ function parseProgress(progressSummary: string): { current: number; total: numbe
 }
 
 function canAddSourceFavorite(vm: DetailVm): boolean {
-  return vm.module === "comic" && Boolean(vm.source && vm.sourceItemId && detailSourceFavoriteSources.has(vm.source));
+  return vm.module === "comic" && Boolean(vm.source && vm.sourceItemId && getComicSourceCatalogEntry(vm.source)?.features?.favorites);
 }
 
 function canWriteSourceFavoriteFolder(source: string | undefined, folder: DiscoverSourceFavoriteFolder): boolean {
@@ -120,6 +137,22 @@ function formatSourceProgress(progress: DetailVm["sourceProgress"]): string | nu
   }
   const unit = progress.unit || "章";
   return `第 ${progress.current} ${unit}${progress.chapterTitle ? ` · ${progress.chapterTitle}` : ""}`;
+}
+
+type NavigationEpisodeRow = NonNullable<DetailVm["episodes"]>[number] & {
+  synthetic?: boolean;
+};
+
+function buildComicReaderHref(vm: DetailVm, row: NavigationEpisodeRow): string | null {
+  if (vm.module !== "comic" || !vm.source || !vm.sourceItemId || !row.sourceChapterId || !readableComicSources.has(vm.source)) {
+    return null;
+  }
+  const params = new URLSearchParams({
+    source: vm.source,
+    sourceItemId: vm.sourceItemId,
+    chapter: String(row.sort)
+  });
+  return `/reader/comic/${vm.id}/${encodeURIComponent(row.sourceChapterId)}?${params.toString()}`;
 }
 
 export function DetailSharedFrame({
@@ -163,7 +196,7 @@ export function DetailSharedFrame({
   const writableSourceFavoriteFolders = sourceFavoriteFolders.filter((folder) => canWriteSourceFavoriteFolder(vm.source, folder));
   const currentSourceFavoriteFolders = writableSourceFavoriteFolders.filter((folder) => folder.containsCurrent);
   const actionableCurrentSourceFavoriteFolders = currentSourceFavoriteFolders.filter((folder) => canActOnSourceFavoriteFolder(vm.source, folder));
-  const supportsRemoteFolderMove = vm.source === "ehentai" || vm.source === "jm";
+  const supportsRemoteFolderMove = vm.source ? supportsComicSourceFavoriteFolders(vm.source) : false;
   const movableSourceFavoriteFolders =
     supportsRemoteFolderMove && currentSourceFavoriteFolders.length > 0
       ? writableSourceFavoriteFolders.filter((folder) => !folder.containsCurrent && canActOnSourceFavoriteFolder(vm.source, folder))
@@ -175,7 +208,24 @@ export function DetailSharedFrame({
       ? `已在${sourceFavoriteLabel}：${actionableCurrentSourceFavoriteFolders.map((folder) => folder.name).join(" / ")}`
       : `已在${sourceFavoriteLabel}收藏`;
   const sourceProgressText = formatSourceProgress(vm.sourceProgress);
-  const quickFavoriteFolder = localFolders[0];
+  const navigationEpisodeList: NavigationEpisodeRow[] =
+    episodeList.length > 0
+      ? episodeList
+      : totalCount > 0
+        ? Array.from({ length: totalCount }, (_, index) => {
+            const sort = index + 1;
+            return {
+              id: -sort,
+              type: 0,
+              sort,
+              title: "",
+              airdate: null,
+              sourceChapterId: null,
+              synthetic: true
+            };
+          })
+        : [];
+  const downloadableChapterOptions = vm.module === "comic" ? getDownloadableChapterOptions(navigationEpisodeList, progressUnit) : [];
   const suggestedEpisodes =
     episodeList.length > 0
       ? episodeList.map((row) => ({
@@ -241,19 +291,6 @@ export function DetailSharedFrame({
                           className="focus-ring rounded-full bg-sky-300 px-3 py-1.5 text-xs font-semibold text-[#06121f] transition hover:bg-sky-200"
                         >
                           加入本地记录
-                        </Link>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between gap-3 rounded-xl bg-black/10 px-3 py-2">
-                      <span className="text-xs text-slate-300">快捷收藏</span>
-                      {quickFavoriteFolder?.containsItem ? (
-                        <span className="text-xs text-emerald-200">已在 {quickFavoriteFolder.name}</span>
-                      ) : (
-                        <Link
-                          href={`/detail/${vm.module}/${vm.id}?action=quick-favorite${quickFavoriteFolder ? `&target=${encodeURIComponent(quickFavoriteFolder.id)}` : ""}`}
-                          className="focus-ring rounded-full bg-emerald-200 px-3 py-1.5 text-xs font-semibold text-[#06121f] transition hover:bg-emerald-100"
-                        >
-                          {quickFavoriteFolder ? `加入 ${quickFavoriteFolder.name}` : "加入本地记录"}
                         </Link>
                       )}
                     </div>
@@ -471,19 +508,21 @@ export function DetailSharedFrame({
             </div>
           </div>
           {vm.module === "comic" ? (
-            <div className="mt-3">
+            <div className="mt-3 space-y-3">
               <ComicDownloadButton itemId={vm.id} />
+              <ComicChapterDownloadPanel itemId={vm.id} chapters={downloadableChapterOptions} />
             </div>
           ) : null}
-          {episodeList.length > 0 ? (
+          {navigationEpisodeList.length > 0 ? (
             <div className="mt-4 max-h-[420px] overflow-y-auto pr-2 [scrollbar-color:rgba(210,214,224,0.44)_rgba(255,255,255,0.08)] [scrollbar-width:thin]">
               <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
-                {episodeList.map((row) => {
+                {navigationEpisodeList.map((row) => {
                   const seen = row.sort <= watched;
+                  const readerHref = buildComicReaderHref(vm, row);
                   return (
                     <Link
-                      key={row.id}
-                      href={`/detail/${vm.module}/${vm.id}?action=update-progress&target=${row.sort}`}
+                      key={`${row.synthetic ? "synthetic" : "source"}-${row.id}`}
+                      href={readerHref ?? `/detail/${vm.module}/${vm.id}?action=update-progress&target=${row.sort}`}
                       className={`focus-ring min-h-16 rounded-2xl px-3 py-3 text-left text-sm transition ${
                         seen ? activeProgressTileClass : inactiveProgressTileClass
                       }`}

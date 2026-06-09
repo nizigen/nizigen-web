@@ -14,6 +14,7 @@ import {
   runDiscoverPreviewFavoriteAction,
   runDiscoverPreviewSourceFavoriteAction
 } from "@/modules/discover/services/discover-service";
+import { supportsComicSourceFavoriteFolders } from "@/modules/discover/core/comic-source-catalog";
 import { getDiscoverPreferredSource } from "@/modules/settings/services/settings-service";
 
 type DiscoverModule = Extract<ModuleType, "anime" | "comic" | "novel" | "game" | "goods">;
@@ -149,7 +150,7 @@ function DiscoverPreviewSkeleton() {
 }
 
 function canSelectSourceFavoriteFolder(source: string): boolean {
-  return source === "ehentai" || source === "jm";
+  return supportsComicSourceFavoriteFolders(source);
 }
 
 function formatSourceFavoriteFolderLabel(folder: DiscoverSourceFavoriteFolder): string {

@@ -7,6 +7,7 @@ export type DetailApiEpisode = {
   sort: number;
   title: string;
   airdate: string | null;
+  sourceChapterId?: string | null;
 };
 
 export type DetailApiCharacter = {

@@ -14,7 +14,7 @@ import {
   resolveDiscoverImportedItem
 } from "@/modules/discover/api/discover-api";
 import { fetchDetailVm, patchDetailFavorite, patchDetailProgress, syncDetailChapters } from "@/modules/detail/shared/api/detail-api";
-import { bindLibraryFolderSourceSync, createLibraryFolder, deleteLibraryFolder, importLibraryFolderBackup, moveLibraryItemsToFolder, refreshLibraryItemsSource } from "@/modules/library/api/library-api";
+import { bindLibraryFolderSourceSync, createLibraryFolder, deleteLibraryFolder, importLibraryFolderBackup, moveLibraryItemsToFolder, refreshLibraryItemsSource, reorderLibraryFolderItems } from "@/modules/library/api/library-api";
 import { formatSourceFavoriteErrorMessage } from "@/modules/library/services/source-favorite-errors";
 
 export type LibraryActionState = {
@@ -440,6 +440,24 @@ export async function submitRefreshLibraryItemsSourceAction(_prev: LibraryAction
     return { ok: false, message: "选中的条目暂不支持来源刷新" };
   } catch (error) {
     return { ok: false, message: `刷新失败：${formatSourceFavoriteErrorMessage(error)}` };
+  }
+}
+
+export async function submitReorderLibraryFolderItemsAction(_prev: LibraryActionState, formData: FormData): Promise<LibraryActionState> {
+  const module = String(formData.get("module") ?? "") as ModuleType;
+  const folderId = String(formData.get("folderId") ?? "").trim();
+  const ids = parseIds(formData);
+  if (!module || !folderId || ids.length === 0) {
+    return { ok: false, message: "保存失败：目录顺序信息不完整" };
+  }
+  try {
+    const result = await reorderLibraryFolderItems(module, folderId, ids);
+    await revalidateLibrary(module);
+    revalidatePath(`/library/${module}/folder/${folderId}`);
+    return { ok: true, message: `已保存 ${result.updated} 项的目录顺序` };
+  } catch (error) {
+    const message = error instanceof ApiClientError ? (error.code ?? error.message) : "UNKNOWN_ERROR";
+    return { ok: false, message: `保存失败：${message}` };
   }
 }
 

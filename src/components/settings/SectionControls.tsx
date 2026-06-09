@@ -1007,10 +1007,15 @@ export function getFeatureBadges(catalog: ReturnType<typeof getSourceCatalogEntr
     features.detail ? "简介" : null,
     features.episodes ? "剧集" : null,
     features.chapters ? "章节" : null,
+    features.images ? "图片" : null,
     features.rss || inferredRss ? "RSS" : null,
     features.streaming ? "播放" : null,
     features.favorites ? "收藏" : null,
     features.favoriteFolders ? "远端目录" : null,
+    features.comments ? "评论" : null,
+    features.chapterComments ? "章节评论" : null,
+    features.ratings ? "评分" : null,
+    features.archiveDownload ? "归档下载" : null,
     features.bookstore ? "书店" : null
   ].filter((item): item is string => Boolean(item));
 }

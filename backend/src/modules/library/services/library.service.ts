@@ -707,15 +707,19 @@ export class LibraryService {
     return this.repo.moveItemsToFolder(ownerUserId, module, folderId, itemIds);
   }
 
+  async reorderFolderItems(ownerUserId: string, module: ModuleType, folderId: string, itemIds: string[]) {
+    return this.repo.reorderFolderItems(ownerUserId, module, folderId, itemIds);
+  }
+
   async removeItemFromFolder(ownerUserId: string, module: ModuleType, folderId: string, itemId: string) {
     return this.repo.removeItemFromFolder(ownerUserId, module, folderId, itemId);
   }
 
-  async getFolderCards(ownerUserId: string, module: ModuleType, folderId: string, input?: { page?: number; pageSize?: number }) {
+  async getFolderCards(ownerUserId: string, module: ModuleType, folderId: string, input?: { page?: number; pageSize?: number; sort?: string }) {
     const page = Math.max(1, input?.page ?? 1);
     const pageSize = Math.max(1, Math.min(100, input?.pageSize ?? 60));
     const [{ items, total }, ratings, progress] = await Promise.all([
-      this.repo.listFolderItems(ownerUserId, module, folderId, { page, pageSize }),
+      this.repo.listFolderItems(ownerUserId, module, folderId, { page, pageSize, sort: input?.sort }),
       this.repo.listRatings(ownerUserId),
       this.repo.listProgress(ownerUserId)
     ]);

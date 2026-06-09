@@ -133,3 +133,51 @@ test("comic import uses source detail total when chapter list is unavailable", a
     input: { total: 107, unit: "章", status: "planned" }
   });
 });
+
+test("discover preview cache strips stale Copy Manga date summary and generic read entry", async () => {
+  const repo = {
+    getPreviewCache: async () => ({
+      module: "comic",
+      source: "copy-manga",
+      sourceItemId: "copy-manga-one-piece",
+      title: "One Piece",
+      summary: "2026-06-04",
+      tags: [],
+      meta: {
+        chapterCount: 32,
+        totalChapters: 32,
+        chapters: {
+          source: "copy-manga",
+          total: 1,
+          items: [{ id: "read", sort: 1, title: "開始閱讀" }]
+        }
+      }
+    })
+  };
+  const service = createService(repo);
+  service.adaptersBySource["copy-manga"] = {
+    source: "copy-manga",
+    getBySourceItemId: async () => null,
+    listFavorites: async () => ({
+      source: "copy-manga",
+      healthy: true,
+      latencyMs: 0,
+      hits: [
+        {
+          module: "comic",
+          source: "copy-manga",
+          sourceItemId: "copy-manga-one-piece",
+          title: "One Piece"
+        }
+      ]
+    })
+  };
+
+  const hit = await service.getPreviewItem("user-1", "comic", "copy-manga", "copy-manga-one-piece");
+
+  assert.equal(hit.summary, null);
+  assert.equal(hit.meta.chapters.total, 32);
+  assert.deepEqual(hit.meta.chapters.items, []);
+  assert.equal(hit.meta.chapterCount, 32);
+  assert.equal(hit.meta.sourceFavorite.favorited, true);
+});

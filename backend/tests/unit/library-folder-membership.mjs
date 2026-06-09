@@ -90,6 +90,26 @@ test("Library adding items to a folder preserves multi-folder membership semanti
   });
 });
 
+test("Library folder manual reorder delegates only folder item order", async () => {
+  const calls = [];
+  const service = createService({
+    reorderFolderItems: async (ownerUserId, module, folderId, itemIds) => {
+      calls.push({ ownerUserId, module, folderId, itemIds });
+      return { updated: itemIds.length, itemIds };
+    }
+  });
+
+  const result = await service.reorderFolderItems("user-1", "comic", "folder-2", ["item-2", "item-1"]);
+
+  assert.deepEqual(result, { updated: 2, itemIds: ["item-2", "item-1"] });
+  assert.deepEqual(calls[0], {
+    ownerUserId: "user-1",
+    module: "comic",
+    folderId: "folder-2",
+    itemIds: ["item-2", "item-1"]
+  });
+});
+
 test("Library folder export creates a single-folder JSON package", async () => {
   const now = new Date("2026-06-06T00:00:00.000Z");
   const service = createService({

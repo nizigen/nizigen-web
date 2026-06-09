@@ -107,6 +107,7 @@ model ContentItem {
   folderReferences LibraryFolderItem[]
   comicPageAssets ComicPageAsset[]
   comicDownloadTasks ComicDownloadTask[]
+  comicImageFavorites ComicImageFavorite[]
 
   @@index([ownerUserId, module, updatedAt(sort: Desc)])
   @@map("content_items")
@@ -138,6 +139,7 @@ model LibraryFolderItem {
   folderId    String     @map("folder_id") @db.Uuid
   itemId      String     @map("item_id") @db.Uuid
   module      ModuleType
+  displayOrder Int?       @map("display_order")
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz(6)
@@ -146,6 +148,7 @@ model LibraryFolderItem {
   item   ContentItem   @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   @@unique([ownerUserId, folderId, itemId])
+  @@index([ownerUserId, folderId, displayOrder])
   @@index([ownerUserId, module, createdAt(sort: Desc)])
   @@map("library_folder_items")
 }
@@ -419,6 +422,28 @@ model ComicDownloadTask {
   @@unique([ownerUserId, itemId, chapterId])
   @@index([ownerUserId, status, queueOrder])
   @@map("comic_download_tasks")
+}
+
+model ComicImageFavorite {
+  id             String    @id @default(uuid()) @db.Uuid
+  ownerUserId    String    @map("owner_user_id") @db.Uuid
+  itemId         String    @map("item_id") @db.Uuid
+  chapterId      String    @map("chapter_id")
+  chapterNumber  Int?      @map("chapter_number")
+  pageIndex      Int       @map("page_index")
+  imageUrl       String    @map("image_url")
+  source         String?
+  sourceItemId   String?   @map("source_item_id")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  item ContentItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerUserId, itemId, chapterId, pageIndex])
+  @@index([ownerUserId, itemId, chapterId])
+  @@index([ownerUserId, createdAt(sort: Desc)])
+  @@map("comic_image_favorites")
 }
 
 model AlbumAsset {

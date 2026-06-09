@@ -9,9 +9,38 @@ export type ComicChapterManifest = {
   pages: ComicChapterPage[];
 };
 
-export async function fetchComicChapter(source: string, sourceItemId: string, chapterId: string): Promise<ComicChapterManifest> {
+export type ComicImageFavoriteApi = {
+  id: string;
+  itemId: string;
+  chapterId: string;
+  chapterNumber: number | null;
+  pageIndex: number;
+  imageUrl: string;
+  source: string | null;
+  sourceItemId: string | null;
+  createdAt: string;
+};
+
+export async function fetchComicChapter(
+  source: string,
+  sourceItemId: string,
+  chapterId: string,
+  itemId?: string
+): Promise<ComicChapterManifest> {
   return apiRequest<ComicChapterManifest>(`/api/v1/comic/chapter`, {
-    query: { source, sourceItemId, chapterId }
+    query: { source, sourceItemId, chapterId, itemId }
+  });
+}
+
+export async function fetchLocalComicChapter(itemId: string, chapterId: string): Promise<ComicChapterManifest> {
+  return apiRequest<ComicChapterManifest>(`/api/v1/comic/chapter`, {
+    query: { itemId, chapterId }
+  });
+}
+
+export async function fetchComicImageFavorites(input: { itemId: string; chapterId?: string }): Promise<ComicImageFavoriteApi[]> {
+  return apiRequest<ComicImageFavoriteApi[]>(`/api/v1/comic/image-favorites`, {
+    query: { itemId: input.itemId, chapterId: input.chapterId }
   });
 }
 

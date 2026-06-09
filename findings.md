@@ -1,3 +1,91 @@
+# 2026-06-09 - WNACG source favorite findings
+
+1. WNACG is a Venera-style multi-folder favorite source: folders are scraped from `/users-addfav-id-210814.html`, while folder contents come from `/users-users_fav-page-{page}-c-{folderId}.html.html`.
+2. WNACG remote removal cannot rely only on the comic aid because the delete endpoint needs a per-favorite row id. The safe contract is to scan the selected/default folder, match the current aid, then call `/users-fav_del-id-{favoriteId}.html?ajax=true`.
+3. WNACG can now expose `favorites`, `favoriteList`, and `favoriteFolders`.
+4. ManhuaGui remains hidden because its Venera support is not yet a complete safe add/remove contract in this app.
+
+# 2026-06-09 - Hot Manga and Komiic source favorite findings
+
+1. Hot Manga's favorite contract is CopyManga-like but uses `https://api.2024manga.com`: favorite list reads `/api/v3/member/collect/comics`, while add/remove must first read `/api/v3/comic2/{path}` for the `uuid` and then post `comic_id/is_collect/authorization` to `/api/v3/member/collect/comic`.
+2. Komiic is the first newly connected Venera-style GraphQL multi-folder source in this slice: folders come from `myFolder`, current-comic membership comes from `comicInAccountFolders`, folder contents come from `folderComicIds` plus `comicByIds`, and mutations are `addComicToFolder`, `removeComicToFolder`, `createFolder`, and `removeFolder`.
+3. Source favorite capability flags must stay implementation-driven after this slice: Komiic can expose `favoriteFolders`, Hot Manga can expose single-folder favorites, and ManhuaGui must keep source favorites hidden until both list and mutation contracts are wired.
+
+# 2026-06-09 - IKMMH source parity findings
+
+1. IKMMH uses a mixed Venera contract: the work detail is HTML at `/book/{id}/`, while the chapter list is JSON from `/api/comic/zyz/chapterlink?id={id}`. The stable reader chapter id should be the full chapter URL because image loading reopens that exact page.
+2. IKMMH image reading can enter the current reader proxy because chapter pages expose ordinary lazy images via `img.lazy[data-src]` and only need a chapter-page referer header.
+3. IKMMH source favorites are a single remote shelf: list reads `/user/bookcase`, add reads the detail title first and posts `articleid/articlename` to `/api/user/bookcase/add`, remove posts `articleid` to `/api/user/bookcase/del`. The upstream validator-cookie retry path still needs a real browser/source smoke when Browser Bridge is available.
+
+# 2026-06-09 - CCC source parity findings
+
+1. CCC's stable Venera API surface is split by concern: `/book/{id}/info` for detail, `/book/{id}/chapter` for chapter identities, `/bookcase/collections` for favorites, and `PUT /book/{id}/collect` for add/remove favorite. These can be connected without adding new UI surfaces.
+2. CCC chapter ids should preserve the API chapter `id` because Venera later reuses that id for page loading. Paid chapters should be marked honestly, but this project should not expose image reading until the encrypted page pipeline exists.
+3. CCC image reading is not a plain URL manifest. Venera calls `/book/chapter/{epId}` to collect page ids, then `/book/chapter/image/{pageId}` to fetch an encrypted key, then decrypts the image response with AES-CBC. The current reader proxy has no per-page response transform, so CCC must keep `图片` hidden for now.
+
+# 2026-06-09 - MXS reader parity findings
+
+1. MXS detail parity is a simple HTML loop: `/book/{id}` carries the work metadata and `#detail-list-select` carries real `/chapter/{epId}` reader entries, so the app should preserve the chapter URL tail as the stable chapter id instead of inventing numeric order-only ids.
+2. MXS chapter pages expose images through lazy `data-original` attributes. The Venera behavior expects image hosts to follow the configured source domain, so the reader manifest should normalize external image origins back to the configured MXS base before handing URLs to the existing proxy.
+3. MXS can now expose `图片` because detail, chapter sync, and image manifest paths are implemented and tested. It still should not expose source favorites, comments, ratings, or archive download until separate list/mutation contracts exist.
+
+# 2026-06-09 - GoDa reader parity findings
+
+1. GoDa search currently stores the route tail from `/manga/{slug}` as `sourceItemId`, so detail reopening must reconstruct `/manga/{id}` while still tolerating future ids that preserve a full path or URL.
+2. GoDa's real chapter identity is the API `data-mid` plus chapter id. The reader chapter id should keep both pieces as `{mangaId}@{chapterId}` so image loading does not have to scrape detail again.
+3. GoDa image URLs are API payload paths, not final page HTML images. The current reader can support them by prefixing the configured image host, but source favorites/comments/ratings/archive must stay hidden until separate contracts are implemented.
+
+# 2026-06-09 - MH18 reader parity findings
+
+1. MH18 shares the detail `data-mid` pattern with GoDa, but its chapter list endpoint returns HTML rather than JSON. The adapter should parse `.chapteritem a[data-ms][data-cs]` instead of forcing the GoDa JSON shape.
+2. MH18 reader chapter ids should preserve both `data-ms` and `data-cs` as `{data-ms}@{data-cs}` because image loading only needs those two values for `chapter/getcontent`.
+3. MH18 chapter images come from `#chapcontent img` HTML and can enter the current reader proxy directly. This does not imply source favorites, comments, ratings, or archive download support.
+
+# 2026-06-09 - WNACG detail and reader findings
+
+1. WNACG 的 Venera 详情入口是 `photos-index-page-1-aid-{id}.html`，阅读入口是单章 `photos-gallery-aid-{id}.html`；本项目应按单 gallery 章节建模，而不是伪造多章节。
+2. WNACG gallery 页可直接抽取图片 URL 进入现有 reader proxy；详情页的页数只用于显示章节标题，不应当成多章列表。
+3. WNACG 的 Venera 源还包含多收藏夹收藏能力；后续来源收藏切片已接通 folder list、add/remove 和 folder create/delete 契约后，catalog 才开放对应收藏能力位。
+
+# 2026-06-09 - Manwaba reader image findings
+
+1. Manwaba 的章节阅读图片可以从 `/comic/image/:chapterId?page=...&page_size=60` 读取，正文数据是 `data.images[].url`；这能直接接入现有 reader proxy，不需要 HTML 解码或图片重排。
+2. Manwaba 已有详情与章节同步时，补图片能力必须同步更新 Detail reader 白名单；否则章节会继续只记录进度，和 Settings 的 `图片` 能力位不一致。
+3. Manwaba 仍不能显示来源收藏能力：当前只确认搜索、详情、章节、图片四条链路，远端收藏 list/mutation 需要单独接入。
+
+# 2026-06-09 - ManhuaGui and Hot Manga reader findings
+
+1. 漫画柜可以先闭环章节与 reader：详情页已有真实 `/comic/:id/:chapter.html` 链接，章节页暴露 `files/path/e/m` 图片 manifest 时可直接组装签名图片 URL；远端收藏仍没有受控 list/mutation，不能标为已接。
+2. Hot Manga 当前最安全的推进方式是复用 CopyManga-like API：详情 payload 里的 embedded groups 足够生成章节入口，`chapter2` payload 可复用现有图片 parser；不要在没有验证的情况下复制 CopyManga 的分组分页 fallback。
+3. ManhuaGui/Hot Manga 的 `图片` 能力位必须和 Detail reader 白名单一起更新；否则 Settings 会显示可读，但详情页章节仍只会记录进度，形成假能力。
+
+# 2026-06-09 - Komiic detail, chapters, and image findings
+
+1. Komiic 的 Venera 实现以 GraphQL 为主：详情走 `comicByIds`，章节走 `chaptersByComicId`，图片走 `imagesByChapterId`；这比 HTML 解析更稳定，适合直接映射进现有受控 adapter。
+2. Komiic 图片路径可以开放 reader proxy：`imagesByChapterId` 返回的 `kid` 可组成 `https://komiic.com/api/image/:kid`，再加章节页 referer 即可读取，不涉及 JM 那种客户端解扰图。
+3. Komiic 现在只能标记 `detail/chapters/images`；来源收藏仍缺真实 list/mutation 契约，不能因为 catalog 里有 favorites 元信息就在 UI 声称已接通远端收藏。
+
+# 2026-06-09 - JM detail and chapter metadata findings
+
+1. JM detail and chapter parity can be advanced without touching image reading: `/album?id=...` supplies album metadata and `series`, while `/chapter?id=...` remains blocked by image unscrambling work.
+2. A JM album without `series` should not be treated as missing chapters; Venera treats the album itself as the readable unit, so this project should preserve a single fallback chapter for sync/import.
+3. JM category tags and explicit source tags should both flow into preview metadata, but Settings must still keep `图片` hidden until the reader proxy can perform the required transform.
+
+# 2026-06-09 - Reader single-page image favorites findings
+
+1. 单页收藏应保存 reader 代理图 URL 和定位信息，而不是源站裸图 URL；这样收藏仍走现有 `/api/v1/comic/image` owner-scoped 代理边界。
+2. 收藏单页和下载本地图是两个能力：本切片只做轻量 bookmark/upsert/soft-delete，不把图片复制进 `ComicPageAsset`，避免误导用户以为已离线保存。
+3. “按作品/章节查看”最小闭环是 item-level 页面按 `chapterId/chapterNumber` 分组；reader 内只展示当前章节缩略图，保持阅读界面不变成相册管理器。
+4. 本地运行验证依赖两件外部状态：PostgreSQL migration 可应用、OpenCLI Browser Bridge 可连。当前 Docker Desktop Linux engine 未启动，不能把 browser write smoke 记为完成。
+
+# 2026-06-09 - Venera source reader parity findings
+
+1. nHentai can be wired as a reader source without inventing a chapter model: the public gallery payload already contains detail fields, page count, media id, and page image types, so a single stable `gallery` chapter entry is the honest UI bridge.
+2. Picacg reader parity must stay behind the existing source account token: `eps` supplies episode orders for reader chapter ids, and `order/:order/pages` supplies image pages, but Settings should only show the capability after both adapter paths and tests exist.
+3. Source image capability badges must remain implementation-driven. Baozi and E-Hentai can now show `图片` because their manifest paths are implemented and verified; JM still hides `图片` until its manifest/rendering path is complete.
+4. JM image parity is not just URL extraction: the Venera source applies image unscrambling for some chapter ids. The current reader proxy cannot perform that transform yet, so JM should stay hidden from `images` even if chapter API URLs can be listed.
+5. E-Hentai can use the same one-chapter gallery bridge as nHentai, but its manifest is a two-hop HTML path: gallery page -> `/s/...` image page -> full image URL. Tests should cover both the gallery chapter entry and the full-image page resolution before the Settings `图片` badge is shown.
+
 # 2026-05-22 - Calendar 追番日历数据源与 UI 调研
 
 # 2026-06-05 - Venera 收藏/来源适配 findings
@@ -26,6 +114,18 @@
 60. 本地搜索不能只搜主标题；Venera 的本地收藏搜索心智包含作者、标签和简繁转换。本项目最小可信实现是导入时保留来源标签，Library 卡片暴露 subtitle/tags/aliases，并在主列表和目录页共用同一套搜索折叠规则。
 61. 单目录 JSON 导入/导出应是目录 portability，不是全库备份的另一个入口：包里只放当前目录可见条目及其进度/评分/感想；导入时先恢复/刷新本地记录，再把这些条目加入目标目录，继续保留多目录 membership。目录计数也必须按真实可见条目统计，不能让 stale folder references 虚高。
 62. 本地目录排序可以先补 Venera 的“反转顺序”心智，不必等待完整拖拽重排数据模型；`oldest_updated` 作为只读排序能让用户在目录内从旧到新翻看，同时不改变目录 membership，也不会和未来 display_order 字段冲突。
+63. 本地目录手动排序应落在目录引用层而不是作品层：`display_order` 只属于 `LibraryFolderItem`，新加入或恢复的引用追加到当前目录末尾，读取 `sort=manual` 时保留后端顺序，前端搜索/筛选只过滤不再二次排序。这样后续“读完后移到开头/末尾”也能只改目录引用顺序，不影响同一作品在其它目录里的位置。
+64. Detail 章节导航不能把来源详情页的泛阅读入口当成真实章节：即使 metadata 里有可信 `chapters.total=23`，如果 `items` 唯一条目是 `開始閱讀/开始阅读/read now`，也应过滤掉章节 item、保留总数，并提示同步真实章节列表。
+65. 来源列表里的更新时间不能当作作品简介落库：CopyManga 的 `datetime_updated` 适合保留在 `releaseDate`/更新时间字段，但不应写进 `summary` 或本地 `notes`。Detail 展示层也要过滤纯日期简介，旧污染数据没有真实 summary 时显示诚实空态。
+66. Detail 收藏面板里不能同时放“快捷收藏到默认本地目录”和完整“本地目录”入口；两者都是本地整理语义，会让用户误以为和“来源收藏”是同类按钮。可见入口应保留本地记录、来源收藏、本地目录三个层级。
+67. CopyManga 章节同步和阅读器是两条链路：Detail 章节卡要保留真实来源 `chapterId` 并跳 `/reader/comic/...`，不能只把章节 sort 当进度按钮。图片清单也要在首个 API base 返回空 pages 时继续试备用域名；前端还必须提供 `/api/v1/comic/image` 桥接，否则 reader 的图片 URL 会打到 Next 3000 的 404。
+68. CopyManga reader 图片代理不能每页重新拉一次整章图片列表；竖向阅读里批量 `preload` 会把 39 页放大成大量并发代理请求，容易触发来源设备/账号限制。manifest 与图片代理应短缓存同一份页清单，`code=210` 这类限制响应也要显示为明确来源限制，而不是折叠成“无页面”。
+69. 阅读器进入章节本身就是阅读行为，不应只等滚动页码观察器才写进度；打开成功后要立即记录当前章节/readEpisodes，再用滚动继续更新页码。章节底部应提供上一话/下一话，来源限制导致不能加载图片时也要保留明确错误态而不是恢复刷新按钮。
+70. Detail 的来源收藏状态不能只依赖来源详情接口的 `is_collect`；CopyManga 详情接口波动或缺字段时，账号收藏列表命中当前 `sourceItemId` 也是正证据。只在命中时标记已收藏，读取失败或未命中仍保持未知，避免把 bounded scan 误当完整未收藏证明。
+71. Preview cache 是 Detail 页的隐形输入边界；旧 cache 里的日期 summary 和泛阅读章节入口会绕过 adapter 新解析逻辑再次污染页面。`getPreviewItem` 返回 cache/imported fallback 前必须做同一套简介与章节占位清洗，并保留可信总章节数。
+72. CopyManga 详情总数和真实章节 id 要分层处理：当 `totalEpisodes/chapterCount` 可信但 `listChapters` 返回空时，Detail 可以渲染“按章节号记录进度”的 fallback 导航；但这些 fallback 行不能跳 reader，也不能被写进来源章节 cache 伪装成真实章节。
+73. 选章下载 UI 也必须遵守真实章节边界：只有带 `sourceChapterId` 且非 synthetic fallback 的章节才能生成下载选项。只有可信总数时，页面保留进度按钮，不显示会必然失败的下载选择。
+74. 纯本地 reader manifest 的浏览器验证依赖运行中的后端已经重载：如果 4000 仍是旧代码，无来源参数的 `/reader/comic/:itemId/:chapterId` 会显示旧的“来源页面暂时拉不到”，即使代码和 focused tests 已支持本地 `itemId/chapterId` manifest。遇到这种情况先重启后端再复验，不要把它误判成前端 reader 逻辑回退。
 
 7. 来源收藏目录应先成为后端 adapter 契约，而不是前端为某个站点写特殊 UI；`folderId` 过滤和 `listFavoriteFolders` 能承接 E-Hentai/JM 这类多收藏夹来源，也不影响 nHentai/CopyManga 的单列表路径。
 8. E-Hentai 的远端收藏夹只读接入可以复用 `favorites.php`：目录来自页面的 `div.fp` 收藏夹块，具体目录列表通过 `favcat` 查询；账号态必须同时兼容整串 cookie 和独立 cookie 字段。
@@ -1271,3 +1371,96 @@
 1. Google Drive 自部署配置确实需要一个 client id，但 Settings 的可见输入可以先称为 `Google 授权编号`，把 OAuth 术语留在实现层。
 2. 反馈文案使用 `授权编号` 能延续同一用户语言，避免保存成功后又跳回 `Client ID`。
 3. 这类改名不能改变本地保存和连接逻辑；测试只锁旧占位缺席，不强制某个环境一定展示输入框。
+
+# 2026-06-07 - Android app prototype v3 taste findings
+
+1. Nizigen 的 App 原型不能从 Web 页面结构直接缩小。Web 的主功能可以保留，但移动端入口必须按日常任务重排：今日、内容库、追更、发现、我的。
+2. 看板娘应该成为移动端信息架构的一部分，而不是装饰图。启动页、首页 Hero、搜索导入、空态、手帐反馈和个人资料都需要预留角色承载位。
+3. 用户给的角色资产把视觉方向从多彩 ACGN token 收窄到银白、冰蓝、深蓝灰。粉色适合情绪和收藏，不能再作为普通组件色到处出现。
+4. Android App 版本应更接近黑底媒体 App 和漫画阅读器：大图、弱边界、底部导航、sheet、mini reader controls，而不是一组 Web 卡片。
+5. Font Awesome 图标适合这次原型，但要保持单一 solid 风格。图标优先不等于完全无文字，主动作仍需要短中文标签保证可理解。
+6. `design/refs/android-app-prototype-reference-board.md` 里的参考必须用于提炼组件模式，不用于照抄任何单个 App 的品牌皮肤。
+
+# 2026-06-07 - Android app prototype mascot expression findings
+
+1. 首页 Hero 使用 `mq3rnqfr-dashboard-hero-brand.jpg` 时应尊重图本身的品牌构图；额外叠字和按钮会破坏主视觉，也会让 App 回到 Web 首屏心智。
+2. 看板娘表情不是装饰贴纸，应按动作语义分配：导入成功用开心，保存手帐用眨眼，头像上传用自信，搜索/整理用疑问或认真。
+3. 一张统一的 3×7 表情板比多张零散头像更适合原型阶段：能保证角色一致性，也便于用 CSS 裁切快速替换状态。
+
+# 2026-06-07 - MangaDex reader parity findings
+
+1. MangaDex 搜索结果不等于一定有可读章节；例如 `Sousou no Frieren` 当前 feed 对 `en` 返回 0，详情页必须诚实显示未同步到真实章节，而不是用总数或搜索结果伪造章节。
+2. MangaDex 图片阅读的最小稳定入口是 at-home manifest：优先 `chapter.data`，只有 full data 缺失时才退到 `chapter.dataSaver`，再统一交给 `/api/v1/comic/image` 代理。
+3. opencli 抽取能确认 reader manifest 页数和代理 URL，但图片自然尺寸需要滚动触发视口加载后再检查；这次滚动后 MangaDex reader 图像自然尺寸非 0，代理首图 200。
+
+# 2026-06-07 - Venera source capability parity findings
+
+1. Venera source capability should not be copied into visible UI as an aspirational list. In this project, Settings badges must be driven by implemented catalog flags, so unsupported comments, ratings, and archive downloads stay hidden.
+2. `loadChapterImages` is the reliable signal for a source being wired to the current online reader/download proxy. Today that is MangaDex plus CopyManga, not every source that Venera can theoretically image-load.
+3. The download subsystem is partly real now: queue, page store, local page serving, manager UI, and local shelf exist. The remaining honest gaps are selected-chapter UI, pure-local reader manifest, CBZ import/export, and single-page image favorites.
+
+# 2026-06-09 - Common aggregate source findings
+
+1. A source can be "connected" to Discover before it is reader-capable, but only through the capabilities already implemented: for Komiic、再漫画、漫画柜 and YKMH that currently means keyword search; for Manwaba that means keyword search, detail preview, and chapter sync.
+2. Keyword/filter aggregate search is a safer surface for newly connected common sources than no-keyword recommendations, because it avoids adding latency and noisy adult/long-tail sources to the default Discover page.
+3. Catalog badges must stay implementation-driven after source surfacing: Manwaba should only show image-reading after `loadChapterImages` is wired, and source favorites must stay hidden until list/mutation contracts exist.
+
+# 2026-06-09 - Common aggregate source slice 2 findings
+
+1. Hot Manga, Hitomi, WNACG, jcomic, ManhuaRen, MH1234, H-Comic, and Happy already had implemented Venera searchers, so the lowest-risk parity move is aggregate keyword search rather than new UI capability claims.
+2. These sources should still stay out of no-keyword recommendations: several are adult/long-tail or HTML-scraped sources, and default Discover should remain bounded to predictable sources.
+3. For searcher-only parity, focused tests should prove parser shape per source family: CopyManga-like API, HTML card pages, and JSON search APIs each need at least one source-specific assertion.
+
+# 2026-06-09 - Common aggregate source slice 3 findings
+
+1. IKMMH, MXS, GoDa, MH18, and CCC are implemented searchers that can be safely exposed through keyword/filter aggregation, but they still should not become default recommendations.
+2. Komga, Kavita, and Lanraragi are qualitatively different from public Venera web sources: they depend on a user-provided local/server instance, so adding them to `source=all` would create misleading aggregate failures.
+3. Some source parsers paginate locally after parsing, like IKMMH with `slicePage`; parser tests for those sources should use page 1 unless the fixture includes enough cards to cover later pages.
+
+# 2026-06-09 - Hitomi reader parity findings
+
+1. Hitomi is a single-gallery source in this app: detail, chapters, and reader manifest should all anchor on the numeric gallery id instead of inventing per-chapter ids.
+2. Hitomi image URLs are not simple static paths; the reader path must derive hash folders and the current `gg.js` base before exposing the source as image-capable.
+3. The `图片` catalog badge should follow the tested `loadChapterImages` implementation only. Hitomi source favorites/comments/ratings remain hidden because those contracts are still not wired.
+
+# 2026-06-09 - YKMH reader parity findings
+
+1. YKMH search result `data-key` is not enough for durable source identity; the mobile detail and reader paths need the `/manhua/{slug}/` URL slug.
+2. For sources where search returns both a numeric key and a real detail URL, store the routeable slug as the source item id and keep the numeric key only as metadata/fallback.
+3. YKMH should expose `图片` only after the mobile chapter `chapterImages` parser and Detail reader whitelist are wired; source favorites remain hidden because no list/mutation contract is implemented.
+
+# 2026-06-09 - ZaiManhua reader parity findings
+
+1. ZaiManhua detail and chapter sync are best driven by the app detail API, not by scraping the public web page, because the API already carries grouped chapter data and update metadata.
+2. ZaiManhua image reading should prefer `page_url_hd` and only fall back to `page_url`, matching Venera's reader contract without inventing image hosts.
+3. A source can require login for account settings while still hiding source favorites: ZaiManhua login exists upstream, but this project should not show favorite-list capability until list and mutation adapters are implemented.
+
+# 2026-06-09 - jcomic reader parity findings
+
+1. jcomic uses one routeable work id across search, `/eps/{id}`, and `/page/{id}/{ep}`, so source identity can stay as the slug parsed from card links.
+2. jcomic detail pages can contain page links for multiple works; chapter sync must keep only links whose `/page/{id}/...` id matches the current comic.
+3. jcomic reader pages expose actual pages as `img.comic-thumb`, not a JSON manifest, so image capability should be tied to that parser and not imply source favorites/comments.
+
+# 2026-06-09 - MH1234 reader parity findings
+
+1. MH1234 keeps the same routeable numeric comic id across search and detail, while chapter ids need both comic id and chapter number to reopen `/comic/{comicId}/{chapterNo}.html` without guessing.
+2. MH1234 image pages are not embedded as final `<img>` tags; the stable reader path is the Venera-style `chapterImages` array plus `chapterPath` prefix and the `gmh1234.wszwhg.net` image host.
+3. The `图片` capability belongs to MH1234 only after detail, chapter sync, and image manifest tests pass; source favorites, comments, ratings, and archive download stay hidden because those contracts are still not implemented.
+
+# 2026-06-09 - H-Comic reader parity findings
+
+1. H-Comic's public page is a SvelteKit HTML page carrying `data: [null, ...]`, not a raw JSON API. Search/detail tests should fixture that page-data shape so the adapter does not drift back to `fetchJson`.
+2. H-Comic is a single-chapter source in the current Venera contract: the chapter id should preserve `comic_source`, `media_id`, and `num_pages`, because that is enough to build every page image URL.
+3. H-Comic image reading does not imply remote favorites, comments, ratings, or archive download. The catalog should expose only `图片` until separate list/mutation contracts are implemented.
+
+# 2026-06-09 - Happy reader parity findings
+
+1. Happy search and detail use different upstream shapes: search returns `data.items`, while detail is mobile HTML with embedded `mip-data`. Tests should cover both so the adapter does not collapse them into one guessed JSON shape.
+2. Happy chapters are paged by `chapterByPage` and the first page's item count determines how many follow-up pages are needed. The adapter should keep ascending order and bound pagination.
+3. Happy reading API includes next-chapter preload scans; image manifests must keep only `n === 0` scans before exposing the source as `图片` capable.
+
+# 2026-06-09 - ManhuaRen reader parity findings
+
+1. ManhuaRen source chapter ids should stay as source chapter URLs, because the reader needs to reopen the packed chapter page directly and URL-derived numeric ids are not enough for every path shape.
+2. ManhuaRen image extraction should unpack the Dean Edwards-style dictionary replacement payload and extract URL strings, not evaluate the remote script.
+3. ManhuaRen can expose `图片` after detail, chapter sync, and packed-script image tests pass, but comments, chapter comments, ratings, and favorites still need separate contracts before showing UI capability badges.

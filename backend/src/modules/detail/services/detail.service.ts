@@ -13,7 +13,7 @@ import {
 import { readAnimeTotalEpisodes } from "@/modules/detail/services/anime-metadata";
 import { buildAnimeDetailLayers } from "@/modules/detail/services/anime-detail-view-model";
 import { deriveAnimeCollectionState } from "@/modules/detail/services/anime-collection-state";
-import { hasGenericComicChapterPlaceholder, readComicSourceProgress, readComicSourceProgressCurrent, readComicTotalChapters } from "@/modules/detail/services/comic-metadata";
+import { hasGenericComicChapterPlaceholder, isGenericComicReadEntryTitle, readComicSourceProgress, readComicSourceProgressCurrent, readComicTotalChapters } from "@/modules/detail/services/comic-metadata";
 import { normalizeChapterTitle } from "@/modules/detail/services/chapter-title-normalization";
 import { readCalendarScheduleMeta, summarizeComicChapterUpdates } from "@/modules/discover/services/calendar-schedule-meta";
 import { MangaDexAdapter } from "@/modules/discover/adapters/mangadex-adapter";
@@ -34,6 +34,10 @@ const CAREER_SCORE_DIMENSION_KEYS = ["story", "character", "craft", "soundMood",
 
 type CareerScoreDimensionKey = (typeof CAREER_SCORE_DIMENSION_KEYS)[number];
 type CareerScoreDimensions = Partial<Record<CareerScoreDimensionKey, number | null>>;
+
+function isRecord(input: unknown): input is Record<string, unknown> {
+  return Boolean(input && typeof input === "object" && !Array.isArray(input));
+}
 
 function normalizeCareerScoreValue(value: unknown): number | null {
   const parsed = typeof value === "number" ? value : typeof value === "string" ? Number.parseFloat(value) : Number.NaN;
@@ -58,6 +62,29 @@ function readCareerScoreDimensions(metadata: unknown): CareerScoreDimensions {
     return {};
   }
   return normalizeCareerScoreDimensions((metadata as { careerScoreDimensions?: unknown }).careerScoreDimensions);
+}
+
+function isDateOnlyText(input: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(input.trim());
+}
+
+function readSummaryText(input: unknown): string | null {
+  if (typeof input !== "string") {
+    return null;
+  }
+  const summary = input.trim();
+  return summary && !isDateOnlyText(summary) ? summary : null;
+}
+
+function readDetailSummary(metadata: unknown, notes: unknown): string | null {
+  const noteSummary = readSummaryText(notes);
+  if (noteSummary) {
+    return noteSummary;
+  }
+  if (!isRecord(metadata)) {
+    return null;
+  }
+  return readSummaryText(metadata.summary) ?? readSummaryText(metadata.description) ?? readSummaryText(metadata.brief);
 }
 
 function formatProgressSummary(module: ModuleType, metadata: unknown, progress: { current: number; total: number | null; unit: string } | null): string {
@@ -87,20 +114,24 @@ function readComicChapterCache(metadata: unknown): { total: number; items: Detai
   if (!Array.isArray(rows)) {
     return null;
   }
-  const items = rows
+  const firstRow = rows[0];
+  const hasOnlyGenericReadEntry = rows.length === 1 && isRecord(firstRow) && isGenericComicReadEntryTitle(firstRow.title);
+  const items = (hasOnlyGenericReadEntry ? [] : rows)
     .map((raw, index) => {
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
         return null;
       }
       const row = raw as Record<string, unknown>;
       const sort = typeof row.sort === "number" ? row.sort : index + 1;
-      const id = typeof row.id === "string" ? stableNumericId(row.id) : index + 1;
+      const sourceChapterId = typeof row.id === "string" ? row.id : null;
+      const id = sourceChapterId ? stableNumericId(sourceChapterId) : index + 1;
       return {
         id,
         type: 0,
         sort,
         title: typeof row.title === "string" ? row.title : `Chapter ${sort}`,
-        airdate: typeof row.updatedAt === "string" ? row.updatedAt.slice(0, 10) : null
+        airdate: typeof row.updatedAt === "string" ? row.updatedAt.slice(0, 10) : null,
+        sourceChapterId
       };
     })
     .filter((item): item is DetailEpisodeRow => Boolean(item));
@@ -228,7 +259,7 @@ export class DetailService {
     mangadex: MangaDexAdapter
   ) {
     const veneraAdapters = createVeneraComicSearchAdapters(discoverRepo);
-    const supportedVeneraChapterSources = new Set(["copy-manga", "baozi"]);
+    const supportedVeneraChapterSources = new Set(["copy-manga", "baozi", "ehentai", "nhentai", "picacg"]);
     this.chapterAdapters = {
       [mangadex.source]: mangadex,
       ...Object.fromEntries(veneraAdapters.filter((adapter) => supportedVeneraChapterSources.has(adapter.source)).map((adapter) => [adapter.source, adapter]))
@@ -249,7 +280,7 @@ export class DetailService {
 
     // Enrich anime / comic / novel from Bangumi when we have a subject id. Best-effort:
     // network failures and rate-limits degrade silently to "no episodes / no summary".
-    let summary: string | null = typeof item.notes === "string" ? item.notes : null;
+    let summary: string | null = readDetailSummary(item.metadata, item.notes);
     let totalEpisodes: number | null = item.module === "anime" ? readAnimeTotalEpisodes(item.metadata) : null;
     let episodes: DetailEpisodeRow[] = [];
     let characters: DetailCharacterRow[] = [];

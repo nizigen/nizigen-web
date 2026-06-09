@@ -102,14 +102,15 @@ export async function fetchLibraryCards(module: ModuleType): Promise<LibraryCard
 export async function fetchLibraryFolderCards(
   module: ModuleType,
   folderId: string,
-  input?: { page?: number; pageSize?: number }
+  input?: { page?: number; pageSize?: number; sort?: string }
 ): Promise<{ items: LibraryCardApi[]; page: number; pageSize: number; total: number; hasMore: boolean }> {
   return apiRequest<{ items: LibraryCardApi[]; page: number; pageSize: number; total: number; hasMore: boolean }>(
     `/api/v1/library/${module}/folders/${folderId}/items`,
     {
       query: {
         page: input?.page,
-        pageSize: input?.pageSize
+        pageSize: input?.pageSize,
+        sort: input?.sort
       }
     }
   );
@@ -134,6 +135,13 @@ export async function moveLibraryItemsToFolder(module: ModuleType, folderId: str
   return apiRequest<{ moved: number }>(`/api/v1/library/${module}/folders/${folderId}/items`, {
     method: "POST",
     body: { folderId, itemIds }
+  });
+}
+
+export async function reorderLibraryFolderItems(module: ModuleType, folderId: string, itemIds: string[]): Promise<{ updated: number; itemIds: string[] }> {
+  return apiRequest<{ updated: number; itemIds: string[] }>(`/api/v1/library/${module}/folders/${folderId}/items/reorder`, {
+    method: "POST",
+    body: { itemIds }
   });
 }
 

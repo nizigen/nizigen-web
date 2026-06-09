@@ -29,6 +29,13 @@ export class RefreshLibraryItemsSourceDto {
   itemIds!: string[];
 }
 
+export class ReorderLibraryFolderItemsDto {
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  itemIds!: string[];
+}
+
 export class LibraryFolderSourceSyncSummaryDto {
   @Type(() => Number)
   @Min(0)
@@ -103,6 +110,6 @@ export class LibraryFolderItemsQueryDto {
   pageSize?: number;
 
   @IsOptional()
-  @IsIn(["recent_updated", "title", "rating_desc"])
+  @IsIn(["recent_updated", "oldest_updated", "manual", "title", "rating_desc"])
   sort?: string;
 }

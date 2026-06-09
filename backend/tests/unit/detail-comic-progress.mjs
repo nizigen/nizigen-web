@@ -48,6 +48,119 @@ test("Detail comic progress hides generic one-chapter placeholders", async () =>
   assert.equal(detail.totalEpisodes, null);
 });
 
+test("Detail comic chapter navigation ignores generic read entry while keeping total", async () => {
+  const service = createService({
+    getItem: async () => ({
+      id: "item-1",
+      module: "comic",
+      title: "Copy Manga Item",
+      subtitle: null,
+      coverUrl: null,
+      status: "in_progress",
+      notes: null,
+      favorite: true,
+      source: "copy-manga",
+      sourceItemId: "copy-manga-item",
+      metadata: {
+        chapters: {
+          source: "copy-manga",
+          total: 23,
+          items: [{ id: "read", sort: 1, title: "開始閱讀" }]
+        }
+      }
+    }),
+    getProgress: async () => ({
+      current: 10,
+      total: 23,
+      unit: "章",
+      status: "in_progress",
+      updatedAt: new Date("2026-06-05T00:00:00.000Z")
+    }),
+    getRating: async () => null,
+    getMoments: async () => []
+  });
+
+  const detail = await service.getDetail("user-1", "comic", "item-1");
+
+  assert.equal(detail.progressSummary, "10/23 章");
+  assert.equal(detail.totalEpisodes, 23);
+  assert.deepEqual(detail.episodes, []);
+});
+
+test("Detail comic chapter navigation exposes source chapter ids for reader links", async () => {
+  const service = createService({
+    getItem: async () => ({
+      id: "item-1",
+      module: "comic",
+      title: "Copy Manga Item",
+      subtitle: null,
+      coverUrl: null,
+      status: "in_progress",
+      notes: null,
+      favorite: true,
+      source: "copy-manga",
+      sourceItemId: "copy-manga-item",
+      metadata: {
+        chapters: {
+          source: "copy-manga",
+          total: 2,
+          items: [
+            { id: "chapter-1", sort: 1, title: "第1話", updatedAt: "2026-06-01T00:00:00.000Z" },
+            { id: "chapter-2", sort: 2, title: "第2話", updatedAt: "2026-06-02T00:00:00.000Z" }
+          ]
+        }
+      }
+    }),
+    getProgress: async () => ({
+      current: 1,
+      total: 2,
+      unit: "章",
+      status: "in_progress",
+      updatedAt: new Date("2026-06-05T00:00:00.000Z")
+    }),
+    getRating: async () => null,
+    getMoments: async () => []
+  });
+
+  const detail = await service.getDetail("user-1", "comic", "item-1");
+
+  assert.equal(detail.episodes[0].sourceChapterId, "chapter-1");
+  assert.equal(detail.episodes[1].sourceChapterId, "chapter-2");
+});
+
+test("Detail comic summary ignores imported date-only notes", async () => {
+  const service = createService({
+    getItem: async () => ({
+      id: "item-1",
+      module: "comic",
+      title: "Copy Manga Item",
+      subtitle: null,
+      coverUrl: null,
+      status: "in_progress",
+      notes: "2026-06-02",
+      favorite: true,
+      source: "copy-manga",
+      sourceItemId: "copy-manga-item",
+      metadata: {
+        summary: "真正的漫画简介"
+      }
+    }),
+    getProgress: async () => ({
+      current: 1,
+      total: 23,
+      unit: "章",
+      status: "in_progress",
+      updatedAt: new Date("2026-06-05T00:00:00.000Z")
+    }),
+    getRating: async () => null,
+    getMoments: async () => []
+  });
+
+  const detail = await service.getDetail("user-1", "comic", "item-1");
+
+  assert.equal(detail.summary, "真正的漫画简介");
+});
+
 test("Detail comic progress uses source current without inventing a total", async () => {
   const service = createService({
     getItem: async () => ({

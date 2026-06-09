@@ -1,7 +1,9 @@
-import { Controller, Get, HttpException, HttpStatus, Query, Res, StreamableFile } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpException, HttpStatus, Param, ParseUUIDPipe, Post, Query, Res, StreamableFile } from "@nestjs/common";
 import { CurrentUser, CurrentUserCtx } from "@/common/decorators/current-user.decorator";
 import { fetchWithProxyFallback } from "@/modules/discover/adapters/proxy-fetch";
+import { ComicImageFavoriteQueryDto, CreateComicImageFavoriteDto } from "@/modules/comic/dto/comic-image-favorite.dto";
 import { ComicChapterQueryDto, ComicImageQueryDto } from "@/modules/comic/dto/comic-image.dto";
+import { ComicImageFavoriteService } from "@/modules/comic/services/comic-image-favorite.service";
 import { ComicService } from "@/modules/comic/services/comic.service";
 
 const DEFAULT_IMAGE_CONTENT_TYPE = "image/jpeg";
@@ -11,7 +13,10 @@ type HttpResponseLike = { setHeader(name: string, value: string): void };
 
 @Controller("comic")
 export class ComicController {
-  constructor(private readonly service: ComicService) {}
+  constructor(
+    private readonly service: ComicService,
+    private readonly imageFavorites: ComicImageFavoriteService
+  ) {}
 
   @Get("chapter")
   async getChapter(@CurrentUserCtx() user: CurrentUser, @Query() query: ComicChapterQueryDto) {
@@ -69,5 +74,25 @@ export class ComicController {
     const contentType = upstream.headers.get("content-type") ?? DEFAULT_IMAGE_CONTENT_TYPE;
     const bytes = Buffer.from(await upstream.arrayBuffer());
     return new StreamableFile(bytes, { type: contentType });
+  }
+
+  @Get("image-favorites")
+  async listImageFavorites(@CurrentUserCtx() user: CurrentUser, @Query() query: ComicImageFavoriteQueryDto) {
+    return {
+      data: await this.imageFavorites.list(user.userId, query)
+    };
+  }
+
+  @Post("image-favorites")
+  async addImageFavorite(@CurrentUserCtx() user: CurrentUser, @Body() dto: CreateComicImageFavoriteDto) {
+    return {
+      data: await this.imageFavorites.add(user.userId, dto)
+    };
+  }
+
+  @Delete("image-favorites/:id")
+  async deleteImageFavorite(@CurrentUserCtx() user: CurrentUser, @Param("id", new ParseUUIDPipe()) id: string) {
+    await this.imageFavorites.remove(user.userId, id);
+    return { data: { ok: true } };
   }
 }

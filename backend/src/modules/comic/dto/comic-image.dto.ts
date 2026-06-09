@@ -2,17 +2,23 @@ import { Type } from "class-transformer";
 import { IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Min } from "class-validator";
 
 export class ComicChapterQueryDto {
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
-  source!: string;
+  source?: string;
 
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
-  sourceItemId!: string;
+  sourceItemId?: string;
 
   @IsString()
   @IsNotEmpty()
   chapterId!: string;
+
+  @IsOptional()
+  @IsUUID()
+  itemId?: string;
 }
 
 /**
