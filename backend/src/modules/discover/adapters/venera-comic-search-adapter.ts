@@ -484,6 +484,14 @@ function buildHotMangaHeadersForAccount(account: Record<string, unknown> | null,
   return token ? { ...request.headers, Authorization: `Token ${token}` } : request.headers;
 }
 
+function buildZaimanhuaHeaders(account: Record<string, unknown> | null, token = accountToken(account)): Record<string, string> {
+  return {
+    "user-agent": MOBILE_UA,
+    platform: "h5",
+    ...(token ? { authorization: `Bearer ${token}` } : {})
+  };
+}
+
 function hotMangaApiBase(account: Record<string, unknown> | null): string {
   return normalizeBaseUrl(
     accountString(account, "baseUrl") ?? accountString(account, "base_url") ?? accountString(account, "api"),
@@ -3705,6 +3713,9 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
       if (this.source === "wnacg") {
         return this.listWnacgFavorites(input, start);
       }
+      if (this.source === "zaimanhua") {
+        return this.listZaimanhuaFavorites(input, start);
+      }
       return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "FAVORITES_NOT_IMPLEMENTED" };
     }
 
@@ -3883,6 +3894,40 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
         healthy: true,
         latencyMs: Date.now() - start,
         hits: parseCopyLike("hot-manga", list(object(payload.results).list)).slice(0, pageSize)
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        hits: [],
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async listZaimanhuaFavorites(input: DiscoverAdapterQuery, start: number): Promise<DiscoverAdapterResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const token = accountToken(account);
+      if (!token) {
+        return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "LOGIN_REQUIRED" };
+      }
+      const page = Math.max(1, input.page ?? 1);
+      const pageSize = Math.max(1, Math.min(30, input.pageSize ?? 20));
+      const payload = await this.fetchJson<Record<string, unknown>>(
+        `https://v4api.zaimanhua.com/app/v1/comic/sub/list?status=0&page=${page}&size=${pageSize}`,
+        { headers: buildZaimanhuaHeaders(account, token) }
+      );
+      if (Number(payload.errno ?? 0) !== 0) {
+        return { source: this.source, healthy: false, latencyMs: Date.now() - start, hits: [], errorCode: "SOURCE_FAVORITES_FAILED" };
+      }
+      const data = object(payload.data);
+      return {
+        source: this.source,
+        healthy: true,
+        latencyMs: Date.now() - start,
+        hits: parseZaimanhua(list(data.subList)).map((hit) => withSourceFavoriteStatus(hit, true)).slice(0, pageSize)
       };
     } catch (error) {
       return {
@@ -4196,6 +4241,9 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
     }
     if (this.source === "wnacg" && (input.action === "add" || input.action === "remove")) {
       return this.mutateWnacgFavorite(input, start);
+    }
+    if (this.source === "zaimanhua" && (input.action === "add" || input.action === "remove")) {
+      return this.mutateZaimanhuaFavorite(input, start);
     }
     return {
       source: this.source,
@@ -4644,6 +4692,60 @@ export class VeneraComicSearchAdapter implements DiscoverSourceAdapter {
         sourceItemId: input.sourceItemId,
         favorited: input.action !== "add",
         errorCode: response.status === 401 || response.status === 403 ? "LOGIN_REQUIRED" : `HTTP_${response.status}`
+      };
+    } catch (error) {
+      return {
+        source: this.source,
+        healthy: false,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: input.action !== "add",
+        errorCode: codeForAccountSourceError(error)
+      };
+    }
+  }
+
+  private async mutateZaimanhuaFavorite(input: SourceFavoriteMutationInput, start: number): Promise<SourceFavoriteMutationResult> {
+    try {
+      const account = await this.repo.getComicSourceAccount(input.ownerUserId, this.source);
+      const token = accountToken(account);
+      if (!token) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "LOGIN_REQUIRED"
+        };
+      }
+      const comicId = parseVeneraSourceItemId("zaimanhua", input.sourceItemId);
+      if (!comicId) {
+        return {
+          source: this.source,
+          healthy: false,
+          latencyMs: Date.now() - start,
+          sourceItemId: input.sourceItemId,
+          favorited: input.action !== "add",
+          errorCode: "SOURCE_FAVORITE_ITEM_REQUIRED"
+        };
+      }
+      const path = input.action === "add" ? "add" : "del";
+      const response = await this.fetchWithTimeout(
+        `https://v4api.zaimanhua.com/app/v1/comic/sub/${path}?comic_id=${encodeURIComponent(comicId)}`,
+        { headers: buildZaimanhuaHeaders(account, token) }
+      );
+      const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+      const changed = response.ok && Number(payload.errno ?? 0) === 0;
+      return {
+        source: this.source,
+        healthy: changed,
+        latencyMs: Date.now() - start,
+        sourceItemId: input.sourceItemId,
+        favorited: changed ? input.action === "add" : input.action !== "add",
+        ...(changed
+          ? {}
+          : { errorCode: response.status === 401 || response.status === 403 ? "LOGIN_REQUIRED" : "SOURCE_FAVORITE_MUTATION_FAILED" })
       };
     } catch (error) {
       return {

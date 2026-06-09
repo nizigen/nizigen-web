@@ -1,5 +1,24 @@
 # Progress Log
 
+## 2026-06-09 - Venera parity ZaiManhua source favorites
+
+- Continued the active Venera Library/source parity goal after the WNACG source-favorites slice.
+- Read the upstream Venera ZaiManhua config: favorites are a single remote subscription shelf, list reads `/comic/sub/list?status=0&page={page}&size={size}`, and add/remove use `/comic/sub/add|del?comic_id={id}` with `authorization: Bearer <token>`.
+- Wired ZaiManhua source favorite list behind the saved source-account token and marks returned items with explicit `sourceFavorite.favorited=true`.
+- Wired ZaiManhua remote add/remove favorite through the same subscription API and `errno === 0` success contract.
+- Updated the comic source catalog so ZaiManhua exposes `favorites` and `favoriteList` alongside detail, chapters, and image reading.
+
+## Verification
+
+- `npm run build:backend` passed.
+- `node backend\\tests\\unit\\copy-manga-chapters.mjs` passed: 78 tests.
+- `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` passed: 7 tests.
+- `node backend\\tests\\unit\\comic-chapter-images.mjs` passed: 29 tests.
+- `node backend\\tests\\unit\\venera-comic-source-fields.mjs` passed: 9 tests.
+- `node backend\\tests\\unit\\discover-aggregate.mjs` passed: 2 tests.
+- `npm run typecheck:frontend` passed.
+- `npm run test:backend:unit` passed: 295 tests.
+
 ## 2026-06-09 - Venera parity WNACG source favorites
 
 - Continued the active Venera Library/source parity goal after the Hot Manga/Komiic source-favorites slice.
@@ -6614,7 +6633,7 @@ Verification:
 
 - Added ZaiManhua detail preview, grouped chapter sync, and online image reading using the Venera app API endpoints.
 - Reader images prefer `page_url_hd` and fall back to `page_url` through the existing reader proxy contract.
-- Hid ZaiManhua source-favorite capability in the catalog because this project still lacks a ZaiManhua remote favorite list/mutation implementation.
+- ZaiManhua source favorites are now wired in the later source-favorite slice above.
 - Updated the Venera parity plan, task plan, and findings for the ZaiManhua slice.
 
 ## Verification

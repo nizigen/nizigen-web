@@ -47,17 +47,22 @@ describe("comic source catalog favorite folder capability", () => {
 
   it("keeps Manwaba source favorites hidden until remote favorites are wired", () => {
     const manwaba = getComicSourceCatalogEntry("manwaba");
-    const zaimanhua = getComicSourceCatalogEntry("zaimanhua");
 
     expect(manwaba?.features?.detail).toBe(true);
     expect(manwaba?.features?.chapters).toBe(true);
     expect(manwaba?.features?.images).toBe(true);
     expect(manwaba?.features?.favorites).toBeUndefined();
     expect(manwaba?.enabledByDefault).toBe(false);
+  });
+
+  it("exposes ZaiManhua favorites, chapters, and image reading", () => {
+    const zaimanhua = getComicSourceCatalogEntry("zaimanhua");
+
+    expect(zaimanhua?.features?.favorites).toBe(true);
+    expect(zaimanhua?.features?.favoriteList).toBe(true);
     expect(zaimanhua?.features?.detail).toBe(true);
     expect(zaimanhua?.features?.chapters).toBe(true);
     expect(zaimanhua?.features?.images).toBe(true);
-    expect(zaimanhua?.features?.favorites).toBeUndefined();
   });
 
   it("exposes CCC favorites and chapters without image reading", () => {

@@ -1,3 +1,9 @@
+# 2026-06-09 - ZaiManhua source favorite findings
+
+1. ZaiManhua favorites are a single remote subscription shelf, not a multi-folder source: list reads `comic/sub/list?status=0&page={page}&size={size}` and mutations use `comic/sub/add|del?comic_id={id}`.
+2. The Venera source requires the saved login token as `authorization: Bearer <token>` for both list and mutation paths; missing token should surface as `LOGIN_REQUIRED`, not as an empty shelf.
+3. `errno === 0` is the stable success contract for ZaiManhua favorite writes, so the catalog can now expose `favorites` and `favoriteList` without adding remote folder controls.
+
 # 2026-06-09 - WNACG source favorite findings
 
 1. WNACG is a Venera-style multi-folder favorite source: folders are scraped from `/users-addfav-id-210814.html`, while folder contents come from `/users-users_fav-page-{page}-c-{folderId}.html.html`.
@@ -1433,7 +1439,7 @@
 
 1. ZaiManhua detail and chapter sync are best driven by the app detail API, not by scraping the public web page, because the API already carries grouped chapter data and update metadata.
 2. ZaiManhua image reading should prefer `page_url_hd` and only fall back to `page_url`, matching Venera's reader contract without inventing image hosts.
-3. A source can require login for account settings while still hiding source favorites: ZaiManhua login exists upstream, but this project should not show favorite-list capability until list and mutation adapters are implemented.
+3. ZaiManhua login exists upstream, and the follow-up source-favorite slice now exposes favorite-list capability only after list and mutation adapters are implemented.
 
 # 2026-06-09 - jcomic reader parity findings
 

@@ -99,6 +99,7 @@
   - [x] 已在 E-Hentai/JM 预览页接入添加来源收藏时的远端目录选择；无目录或目录读取失败时回退默认添加。
   - [x] 本地目录绑定来源目录、后续同步与上次同步时间已接入。
   - [x] 已接入 WNACG 远端收藏夹列表、按目录收藏列表、远端添加/移除收藏，以及远端收藏夹创建/删除。
+  - [x] 已接入再漫画单收藏夹来源收藏列表，以及远端添加/移除收藏。
 - [x] 来源收藏页支持远端收藏夹：列文件夹、进入文件夹、全部收藏入口、远端文件夹创建/删除。
   - [x] 已接入只读远端目录 pill 与按目录进入。
   - [x] 已接入 JM 远端文件夹创建/删除后端契约。
@@ -207,7 +208,7 @@
 | IKMMH | 登录、搜索、详情、收藏 | 聚合关键词搜索、搜索结果卡片映射、详情预览、章节同步、图片阅读、来源收藏列表、远端添加/移除收藏 | 上游防验证 cookie 自动重试仍需真实站点 smoke |
 | Hitomi | 搜索、详情 | 聚合关键词搜索、搜索结果卡片映射、详情预览、单章 gallery 入口、图片阅读 | - |
 | WNACG | 登录、搜索、详情、收藏 | 聚合关键词搜索、搜索结果卡片映射、详情预览、单章 gallery 入口、图片阅读、多收藏夹、来源收藏列表、远端添加/移除收藏、远端收藏夹创建/删除 | - |
-| 再漫画 | 登录、搜索、详情、章节、图片、收藏 | 聚合关键词搜索、搜索结果最新章节与更新时间映射、详情预览、章节同步、图片阅读 | 来源收藏 |
+| 再漫画 | 登录、搜索、详情、章节、图片、收藏 | 聚合关键词搜索、搜索结果最新章节与更新时间映射、详情预览、章节同步、图片阅读、来源收藏列表、远端添加/移除收藏 | - |
 | 漫画柜 | 登录、搜索、详情、收藏 | 聚合关键词搜索、详情预览、章节同步、图片阅读 | 来源收藏 |
 | Manwaba | 搜索、详情、章节 | 聚合关键词搜索、详情预览、导入后章节同步、图片阅读 | 来源收藏 |
 | jcomic | 搜索、详情、章节、图片 | 聚合关键词搜索、搜索结果卡片映射、详情预览、章节同步、图片阅读 | - |
@@ -317,7 +318,7 @@
     - [x] 再漫画详情读取 Venera 同款 `comic/detail/{id}?channel=android`，映射标题、作者、状态、标签、更新时间和章节总数。
     - [x] 再漫画章节同步读取 detail payload 的分组章节，保持 Venera 的倒序章节顺序。
     - [x] 再漫画图片阅读读取 `comic/chapter/{comicId}/{chapterId}`，优先使用 `page_url_hd`，再 fallback 到 `page_url`。
-    - [x] 再漫画来源收藏能力继续隐藏，等待 list/mutation 契约真正接通。
+    - [x] 再漫画来源收藏已在后续切片接通 list/mutation 契约后开放。
   - [x] 第 9.4p 切片：jcomic 详情、章节同步与在线图片阅读。
     - [x] jcomic 详情读取 Venera 同款 `/eps/{id}`，映射标题、作者、分类、封面、上传时间和页数。
     - [x] jcomic 章节同步解析 `/page/{id}/{ep}` 链接，过滤其它作品链接。
@@ -374,6 +375,10 @@
     - [x] WNACG 远端收藏夹创建/删除使用 `/users-favc_save-id.html` 与 `/users-favclass_del-id-{folderId}.html?ajax=true&_t=...`。
     - [x] Catalog 已把 WNACG 标为 `favorites` / `favoriteList` / `favoriteFolders`。
     - [x] 漫画柜继续隐藏来源收藏。
+  - [x] 第 9.4ab 切片：再漫画来源收藏。
+    - [x] 再漫画来源收藏列表读取 `/comic/sub/list?status=0&page={page}&size={size}`，使用保存的 `Bearer` token。
+    - [x] 再漫画远端添加/移除收藏使用 `/comic/sub/add|del?comic_id={id}`，并以 `errno === 0` 作为成功契约。
+    - [x] Catalog 已把再漫画标为 `favorites` / `favoriteList`，不显示远端目录控件。
   - [x] 第 9.5 切片：读者内单页图片收藏与按作品/章节查看。
     - [x] 新增单页收藏后端持久化、owner 校验、upsert 复活和软删除。
     - [x] Reader 当前页可收藏/取消收藏，本章收藏图会在 reader 底部即时展示。
@@ -583,6 +588,10 @@
 - [x] `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` 通过 6 个用例，覆盖 WNACG `favoriteFolders` 能力位。
 - [x] 漫画柜来源收藏继续隐藏。
 - [x] `npm run build:backend`、`node backend\\tests\\unit\\comic-chapter-images.mjs`、`node backend\\tests\\unit\\venera-comic-source-fields.mjs`、`node backend\\tests\\unit\\discover-aggregate.mjs`、`npm run typecheck:frontend` 与 `npm run test:backend:unit` 通过；后端全量 unit 当前为 294 个用例。
+- [x] `node backend\\tests\\unit\\copy-manga-chapters.mjs` 通过 78 个用例，覆盖再漫画来源收藏列表、远端添加收藏和远端移除收藏。
+- [x] `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` 通过 7 个用例，覆盖再漫画 `favorites` / `favoriteList` 能力位。
+- [x] `npm run build:backend`、`node backend\\tests\\unit\\comic-chapter-images.mjs`、`node backend\\tests\\unit\\venera-comic-source-fields.mjs`、`node backend\\tests\\unit\\discover-aggregate.mjs` 与 `npm run typecheck:frontend` 通过。
+- [x] `npm run test:backend:unit` 通过 295 个用例。
 
 ## 剩余未对齐项状态评估（2026-06-06）
 

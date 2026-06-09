@@ -38,6 +38,7 @@ Status: In progress
   - [x] Added Hot Manga source favorite list plus remote add/remove favorite.
   - [x] Added Komiic multi-folder favorite list, membership lookup, add/remove favorite, and create/delete remote folder.
   - [x] Added WNACG multi-folder favorite list, add/remove favorite, and create/delete remote folder.
+  - [x] Added ZaiManhua single-folder favorite list plus remote add/remove favorite.
 - [x] Add E-Hentai and JM multi-folder source favorites.
   - [x] Added E-Hentai read-only remote folders and folder-scoped favorites.
   - [x] Added JM read-only remote folders and folder-scoped favorites.
@@ -49,6 +50,9 @@ Status: In progress
   - [x] Added WNACG remote favorite folders, folder-scoped favorite list, add/remove favorite, and remote folder create/delete.
   - [x] WNACG now exposes catalog `favorites`, `favoriteList`, and `favoriteFolders`.
   - [x] ManhuaGui remains hidden.
+- [x] Add ZaiManhua source favorites.
+  - [x] Added ZaiManhua token-backed source favorite list and remote add/remove subscription mutations.
+  - [x] ZaiManhua now exposes catalog `favorites` and `favoriteList`.
 - [x] Add Baozi and Picacg single-folder source favorites.
   - [x] Added Baozi read-only bookshelf favorites behind logged-in source account state.
   - [x] Added Picacg read-only favorite list behind logged-in source account state.
@@ -1139,7 +1143,7 @@ Next Venera parity slices:
 - [x] Add ZaiManhua detail preview, chapter sync, and online image reading.
   - [x] ZaiManhua `getBySourceItemId` and `listChapters` read the Venera app detail API and map grouped chapters.
   - [x] ZaiManhua image reading uses the app chapter API, preferring `page_url_hd` before `page_url`.
-  - [x] ZaiManhua source favorites stay hidden in catalog until remote list/mutation contracts are implemented.
+  - [x] ZaiManhua source favorites are now wired through the Venera subscription API.
 - [x] Add jcomic detail preview, chapter sync, and online image reading.
   - [x] jcomic `getBySourceItemId` and `listChapters` read `/eps/{id}` and map page links for the current comic.
   - [x] jcomic image reading uses `/page/{id}/{ep}` and extracts `img.comic-thumb` pages.
@@ -1189,6 +1193,10 @@ Next Venera parity slices:
   - [x] WNACG now adds favorites with `/users-save_fav-id-{comicId}.html`, removes by resolving `favoriteId` then calling `/users-fav_del-id-{favoriteId}.html?ajax=true`, and creates/deletes folders through `/users-favc_save-id.html` / `/users-favclass_del-id-{folderId}.html?ajax=true`.
   - [x] Catalog now exposes WNACG `favoriteFolders`.
   - [x] ManhuaGui source favorites remain hidden until a complete safe mutation contract exists.
+- [x] Add ZaiManhua source favorites.
+  - [x] ZaiManhua now reads `/comic/sub/list?status=0&page={page}&size={size}` with the saved bearer token.
+  - [x] ZaiManhua now adds/removes favorites through `/comic/sub/add|del?comic_id={id}` and treats `errno === 0` as success.
+  - [x] Catalog now exposes ZaiManhua `favorites` and `favoriteList`.
 - [x] Add JM detail preview and chapter sync without exposing image reading.
   - [x] JM `getBySourceItemId` reads `/album?id=...` and maps album metadata, cover, source URL, and tags.
   - [x] JM `listChapters` maps album `series` entries and falls back to one chapter for single-album payloads.

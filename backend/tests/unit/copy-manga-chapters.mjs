@@ -2433,6 +2433,83 @@ test("ZaiManhua preview detail and chapter sync use app detail API", async () =>
   }
 });
 
+test("ZaiManhua favorites and source favorite mutations use subscription API", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({
+      url: String(url),
+      method: init?.method ?? "GET",
+      authorization: new Headers(init?.headers).get("authorization")
+    });
+    if (String(url).includes("/comic/sub/list")) {
+      return new Response(JSON.stringify({
+        errno: 0,
+        data: {
+          total: 1,
+          subList: [
+            {
+              comic_id: 56793,
+              title: "Favorite Zai",
+              cover: "https://images.zaimanhua.com/webpic/favorite.jpg",
+              description: "Saved from ZaiManhua",
+              authors: "Author A",
+              types: "Action/Adventure",
+              status: "Ongoing",
+              last_update_chapter_name: "Chapter 12",
+              last_updatetime: 1780992000,
+              comic_py: "favorite-zai"
+            }
+          ]
+        }
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    return new Response(JSON.stringify({ errno: 0 }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+
+  try {
+    const adapter = createSourceAdapter("zaimanhua", { token: "token-z" });
+    const favorites = await adapter.listFavorites({
+      ownerUserId: "user-1",
+      module: "comic",
+      page: 2,
+      pageSize: 20
+    });
+    const addResult = await adapter.mutateSourceFavorite({
+      ownerUserId: "user-1",
+      module: "comic",
+      sourceItemId: "zaimanhua-56793",
+      action: "add"
+    });
+    const removeResult = await adapter.mutateSourceFavorite({
+      ownerUserId: "user-1",
+      module: "comic",
+      sourceItemId: "zaimanhua-56793",
+      action: "remove"
+    });
+
+    assert.equal(favorites.healthy, true);
+    assert.equal(favorites.hits[0].sourceItemId, "zaimanhua-56793");
+    assert.equal(favorites.hits[0].title, "Favorite Zai");
+    assert.equal(favorites.hits[0].subtitle, "Author A");
+    assert.equal(favorites.hits[0].coverUrl, "https://images.zaimanhua.com/webpic/favorite.jpg");
+    assert.equal(favorites.hits[0].meta.sourceFavorite.favorited, true);
+    assert.equal(addResult.healthy, true);
+    assert.equal(addResult.favorited, true);
+    assert.equal(removeResult.healthy, true);
+    assert.equal(removeResult.favorited, false);
+    assert.deepEqual(calls.map((call) => call.url), [
+      "https://v4api.zaimanhua.com/app/v1/comic/sub/list?status=0&page=2&size=20",
+      "https://v4api.zaimanhua.com/app/v1/comic/sub/add?comic_id=56793",
+      "https://v4api.zaimanhua.com/app/v1/comic/sub/del?comic_id=56793"
+    ]);
+    assert.ok(calls.every((call) => call.method === "GET"));
+    assert.ok(calls.every((call) => call.authorization === "Bearer token-z"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("jcomic preview detail and chapter sync parse episode page", async () => {
   const originalFetch = globalThis.fetch;
   const urls = [];
