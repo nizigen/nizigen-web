@@ -1,3 +1,9 @@
+# 2026-06-09 - ManhuaGui and Manwaba favorite audit findings
+
+1. Manwaba's Venera source does not define a `favorites`/`FavoriteData` contract. The text "收藏" only appears as a ranking/category option, so this app should not keep "Manwaba source favorites" as a pending parity gap.
+2. ManhuaGui's Venera source has partial favorites: `/user/book/shelf/{page}` can list the shelf and `user_book_shelf_add` can add, but remove explicitly throws unsupported. Exposing it as full source favorites would make the UI promise a remove path that upstream does not provide.
+3. The implementation-driven catalog rule still applies: ManhuaGui remains hidden for source favorites until this app has a safe full mutation contract; Manwaba remains hidden because there is no upstream favorite contract to mirror.
+
 # 2026-06-09 - ZaiManhua source favorite findings
 
 1. ZaiManhua favorites are a single remote subscription shelf, not a multi-folder source: list reads `comic/sub/list?status=0&page={page}&size={size}` and mutations use `comic/sub/add|del?comic_id={id}`.

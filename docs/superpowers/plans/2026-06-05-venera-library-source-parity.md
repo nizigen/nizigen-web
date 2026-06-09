@@ -209,8 +209,8 @@
 | Hitomi | 搜索、详情 | 聚合关键词搜索、搜索结果卡片映射、详情预览、单章 gallery 入口、图片阅读 | - |
 | WNACG | 登录、搜索、详情、收藏 | 聚合关键词搜索、搜索结果卡片映射、详情预览、单章 gallery 入口、图片阅读、多收藏夹、来源收藏列表、远端添加/移除收藏、远端收藏夹创建/删除 | - |
 | 再漫画 | 登录、搜索、详情、章节、图片、收藏 | 聚合关键词搜索、搜索结果最新章节与更新时间映射、详情预览、章节同步、图片阅读、来源收藏列表、远端添加/移除收藏 | - |
-| 漫画柜 | 登录、搜索、详情、收藏 | 聚合关键词搜索、详情预览、章节同步、图片阅读 | 来源收藏 |
-| Manwaba | 搜索、详情、章节 | 聚合关键词搜索、详情预览、导入后章节同步、图片阅读 | 来源收藏 |
+| 漫画柜 | 登录、搜索、详情、收藏 | 聚合关键词搜索、详情预览、章节同步、图片阅读 | 来源收藏只有列表/添加，Venera 明确不支持取消收藏；暂不开放完整来源收藏 |
+| Manwaba | 搜索、详情、章节 | 聚合关键词搜索、详情预览、导入后章节同步、图片阅读 | - |
 | jcomic | 搜索、详情、章节、图片 | 聚合关键词搜索、搜索结果卡片映射、详情预览、章节同步、图片阅读 | - |
 | 漫画人 | 搜索、详情 | 聚合关键词搜索、搜索结果卡片映射、详情预览、章节同步、图片阅读 | - |
 | MXS | 搜索、详情 | 聚合关键词搜索、搜索结果卡片映射、详情预览、章节同步、图片阅读 | - |
@@ -300,7 +300,7 @@
     - [x] Hot Manga 复用 CopyManga-like `chapter2` 图片 payload 进入现有 reader proxy。
   - [x] 第 9.4k 切片：Manwaba 在线图片阅读。
     - [x] Manwaba 图片阅读读取 `/comic/image/:chapterId?page=...&page_size=60`，映射 `data.images[].url` 到现有 reader proxy。
-    - [x] Manwaba 继续不显示来源收藏能力，等待远端收藏 list/mutation 契约接通。
+    - [x] Manwaba 继续不显示来源收藏能力；审计确认 Venera 源本身没有 `favorites` 契约。
   - [x] 第 9.4l 切片：WNACG 详情、单章入口与在线图片阅读。
     - [x] WNACG 详情读取 Venera 同款 `photos-index-page-1-aid-{id}.html`，映射标题、封面、简介、上传者、标签和页数。
     - [x] WNACG 章节同步使用单章 `gallery` 模型，对应 `photos-gallery-aid-{id}.html`。
@@ -379,6 +379,9 @@
     - [x] 再漫画来源收藏列表读取 `/comic/sub/list?status=0&page={page}&size={size}`，使用保存的 `Bearer` token。
     - [x] 再漫画远端添加/移除收藏使用 `/comic/sub/add|del?comic_id={id}`，并以 `errno === 0` 作为成功契约。
     - [x] Catalog 已把再漫画标为 `favorites` / `favoriteList`，不显示远端目录控件。
+  - [x] 第 9.4ac 切片：漫画柜 / Manwaba 来源收藏边界审计。
+    - [x] 漫画柜 Venera 源只支持书架列表和添加收藏，取消收藏明确 unsupported；本项目继续不开放完整来源收藏能力。
+    - [x] Manwaba Venera 源没有 `favorites` 契约，计划表不再把来源收藏列为待接缺口。
   - [x] 第 9.5 切片：读者内单页图片收藏与按作品/章节查看。
     - [x] 新增单页收藏后端持久化、owner 校验、upsert 复活和软删除。
     - [x] Reader 当前页可收藏/取消收藏，本章收藏图会在 reader 底部即时展示。
@@ -592,6 +595,7 @@
 - [x] `npm run test:frontend -- tests/unit/comic-source-catalog.test.ts` 通过 7 个用例，覆盖再漫画 `favorites` / `favoriteList` 能力位。
 - [x] `npm run build:backend`、`node backend\\tests\\unit\\comic-chapter-images.mjs`、`node backend\\tests\\unit\\venera-comic-source-fields.mjs`、`node backend\\tests\\unit\\discover-aggregate.mjs` 与 `npm run typecheck:frontend` 通过。
 - [x] `npm run test:backend:unit` 通过 295 个用例。
+- [x] 人工审计 `C:\\tmp\\venera-configs\\manhuagui.js` 与 `C:\\tmp\\venera-configs\\manwaba.js`：漫画柜只有 list/add 且 remove unsupported，Manwaba 无 `favorites` 契约。
 
 ## 剩余未对齐项状态评估（2026-06-06）
 

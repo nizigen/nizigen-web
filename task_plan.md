@@ -1130,7 +1130,7 @@ Next Venera parity slices:
 - [x] Connect Komiic, ZaiManhua, ManhuaGui, YKMH, Manwaba, Hot Manga, Hitomi, WNACG, jcomic, ManhuaRen, MH1234, H-Comic, Happy, IKMMH, MXS, GoDa, MH18, and CCC as common comic sources for aggregate keyword search.
   - [x] Added Komiic, ZaiManhua, ManhuaGui, YKMH, Manwaba, Hot Manga, Hitomi, WNACG, jcomic, ManhuaRen, MH1234, H-Comic, Happy, IKMMH, MXS, GoDa, MH18, and CCC to comic aggregate sources only for keyword/filter searches; recommendation/no-keyword flow stays bounded to the existing stable sources.
   - [x] Kept Komga, Kavita, and Lanraragi out of global aggregate search because they depend on a user-provided server/account configuration.
-  - [x] Kept Manwaba source favorites hidden while exposing its implemented image-reading capability.
+  - [x] Confirmed Manwaba has no upstream Venera source-favorites contract; its source favorites stay hidden by design while image reading remains exposed.
   - [x] Verified aggregate selection, common-source field mapping, backend unit coverage, and frontend catalog capability boundaries.
 - [x] Add Hitomi detail preview, single-gallery chapter entry, and online image reading.
   - [x] Hitomi `getBySourceItemId` reads `galleries/{id}.js` and maps gallery metadata, cover, tags, source URL, and page count.
@@ -1197,6 +1197,9 @@ Next Venera parity slices:
   - [x] ZaiManhua now reads `/comic/sub/list?status=0&page={page}&size={size}` with the saved bearer token.
   - [x] ZaiManhua now adds/removes favorites through `/comic/sub/add|del?comic_id={id}` and treats `errno === 0` as success.
   - [x] Catalog now exposes ZaiManhua `favorites` and `favoriteList`.
+- [x] Audit ManhuaGui and Manwaba favorite parity.
+  - [x] ManhuaGui source favorites remain hidden because upstream only supports list/add and explicitly does not support remove.
+  - [x] Manwaba source favorites are no longer tracked as a pending gap because the upstream Venera source has no `favorites` contract.
 - [x] Add JM detail preview and chapter sync without exposing image reading.
   - [x] JM `getBySourceItemId` reads `/album?id=...` and maps album metadata, cover, source URL, and tags.
   - [x] JM `listChapters` maps album `series` entries and falls back to one chapter for single-album payloads.

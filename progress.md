@@ -1,5 +1,15 @@
 # Progress Log
 
+## 2026-06-09 - Venera parity ManhuaGui and Manwaba favorite audit
+
+- Audited the upstream Venera ManhuaGui and Manwaba configs after the ZaiManhua source-favorites slice.
+- Confirmed Manwaba has no `FavoriteData`/`favorites` contract in Venera; the source only has ranking/category entries that include a popular-favorite sort. The parity table now treats Manwaba source favorites as no-gap instead of a pending implementation.
+- Confirmed ManhuaGui has only partial source favorites in Venera: shelf list and add favorite exist, but `addOrDelFavorite(..., isAdding=false)` explicitly throws unsupported. The catalog keeps ManhuaGui source favorites hidden until a safe remove/full mutation contract exists.
+
+## Verification
+
+- Documentation/source-contract audit only; no business code changed in this slice.
+
 ## 2026-06-09 - Venera parity ZaiManhua source favorites
 
 - Continued the active Venera Library/source parity goal after the WNACG source-favorites slice.
